@@ -1,9 +1,20 @@
 import {beforeEach,expect,it,vi} from 'vitest';
-const h=vi.hoisted(()=>({row:null as any,updates:[] as any[],validation:'success',branchSha:'b'.repeat(40),infrastructure:false,ownerRole:'admin' as string|null,ownerError:null as any,onOwnedWrite:null as null|(()=>void)}));
+const h=vi.hoisted(()=>({row:null as any,updates:[] as any[],validation:'success',branchSha:'b'.repeat(40),infrastructure:false,ownerRole:'admin' as string|null,ownerError:null as any,onOwnedWrite:null as null|(()=>void),runCreatedAt:new Date().toISOString()}));
+// In-process execution identity (owner order, Dec 26, 2026): repairs run
+// under platform in-process run ids (paris_inprocess_runs), never under
+// GitHub Actions run ids — verifyParisRepairRun refuses those with
+// PARIS_OLD_HANDOFF_RETIRED. Prepare tests therefore claim under an
+// in-process id; the publish tests keep the historical workflow id 7,
+// whose jobs/artifacts the fetch stub below still models.
+const IN_PROCESS_RUN=9000000000007;
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/devstudio/github-token',()=>({getGitHubHeaders:async()=>({Authorization:'Bearer test-only'})}));
 vi.mock('@/lib/devstudio/github-app-token',()=>({getGitHubAppToken:async()=> 'app-only-fixture'}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:string)=>{
+ if(table==='paris_inprocess_runs'){
+  const runRow={run_id:IN_PROCESS_RUN,repair_id:'repair',status:'in_progress',created_at:h.runCreatedAt};
+  const rq:any={select:()=>rq,eq:()=>rq,maybeSingle:async()=>({data:runRow,error:null}),single:async()=>({data:runRow,error:null})};return rq;
+ }
  if(table==='profiles'){
   const profile:any={select:()=>profile,eq:()=>profile,maybeSingle:async()=>({data:h.ownerRole?{role:h.ownerRole}:null,error:h.ownerError})};return profile;
  }
@@ -27,7 +38,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
 import {publishParisRepair,prepareParisRepair} from '@/lib/ai/runtime/code-repair';
 beforeEach(()=>{
  h.row={id:'repair',status:'validating',workflow_run_id:7,ledger_revision:3,worker_lease_until:new Date(Date.now()+3600_000).toISOString(),candidate:{base_sha:'a'.repeat(40),branch:{name:'studio/task',sha:'b'.repeat(40)}}};h.updates=[];h.validation='success';h.branchSha='b'.repeat(40);h.infrastructure=false;h.onOwnedWrite=null;
- h.ownerRole='admin';h.ownerError=null;vi.unstubAllEnvs();
+ h.ownerRole='admin';h.ownerError=null;h.runCreatedAt=new Date().toISOString();vi.unstubAllEnvs();
  vi.stubGlobal('fetch',vi.fn(async(url:string,init:any={})=>{
   if(url.includes('/artifacts?'))return new Response(JSON.stringify({artifacts:[{name:'paris-validated-repair-'+'b'.repeat(40),expired:false}]}));
   if(url.includes('/jobs?'))return new Response(JSON.stringify({jobs:[{name:'validate',status:'completed',conclusion:h.validation}]}));
@@ -52,11 +63,13 @@ it.each([false,true])('recovers archived zero-write edits under the authenticate
  h.row={id:'repair',actor_id:'owner',goal:'Repair current source',status:archived?'patching':'dispatched',
   // A fresh dispatch carries no run id yet (the prepare claim assigns it)
   // and holds a live execution lease; a continuation is already claimed.
-  workflow_run_id:archived?7:null,attempt_count:2,ledger_revision:3,
+  // The claim that created this attempt recorded its in-process run id in
+  // verification, which is how the run is recognized as the owner.
+  workflow_run_id:archived?IN_PROCESS_RUN:null,attempt_count:2,ledger_revision:3,
+  verification:{inProcessRunId:IN_PROCESS_RUN},
   dispatched_at:new Date(Date.now()-60_000).toISOString(),worker_lease_until:new Date(Date.now()+3600_000).toISOString(),
   candidate:archived?null:{kind:'planner-checkpoint',checkpoint},
   attempt_history:archived?[{event:'unmodified-planner-generation-rebased',attempt:2,checkpoint}]:[]};
- vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress',run_attempt:1,display_title:'PARIS repair repair',created_at:new Date().toISOString()}));
  stage.mockImplementationOnce(async(_goal,_id,_owner,continuation)=>{
   expect(continuation?.checkpoint).toBeUndefined();
   expect(continuation?.getRebasedBarredEdits?.(oldBase)?.entries[0]).toMatchObject({key});
@@ -64,7 +77,7 @@ it.each([false,true])('recovers archived zero-write edits under the authenticate
   return Response.json({pending:true,turn:1},{status:202}) as Awaited<ReturnType<typeof engine.stageParisCodeRepair>>;
  });
  try {
-  await expect(prepareParisRepair('repair',7)).resolves.toEqual({pending:true,provider:'internal',turn:1});
+  await expect(prepareParisRepair('repair',IN_PROCESS_RUN)).resolves.toEqual({pending:true,provider:'internal',turn:1});
   expect(stage).toHaveBeenCalledTimes(1);
   expect(h.row.attempt_history).toHaveLength(1);
  } finally {stage.mockRestore();}
@@ -75,14 +88,16 @@ it.each([
  ['unreadable owner','admin',{message:'database unavailable'},false],
  ['forced internal with demoted owner','student',null,true],
 ])('blocks %s before engine selection or repository writes',async(_name,role,error,forced)=>{
- h.row={id:'repair',actor_id:'owner',status:'patching',workflow_run_id:7,candidate:null,ledger_revision:3,
+ h.row={id:'repair',actor_id:'owner',status:'patching',workflow_run_id:IN_PROCESS_RUN,candidate:null,ledger_revision:3,
+  verification:{inProcessRunId:IN_PROCESS_RUN},
   dispatched_at:new Date(Date.now()-60_000).toISOString(),worker_lease_until:new Date(Date.now()+3600_000).toISOString()};
  h.ownerRole=role as string|null;h.ownerError=error;
  if(forced)vi.stubEnv('PARIS_REPAIR_ENGINE','internal');
- vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress',run_attempt:1,display_title:'PARIS repair repair',created_at:new Date().toISOString()}));
- await expect(prepareParisRepair('repair',7)).rejects.toThrow('PARIS_AUTOPILOT_OWNER_AUTHORITY_REQUIRED');
+ await expect(prepareParisRepair('repair',IN_PROCESS_RUN)).rejects.toThrow('PARIS_AUTOPILOT_OWNER_AUTHORITY_REQUIRED');
  expect(h.row.status).toBe('blocked');
- expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+ // The in-process run is verified against the platform run ledger, not
+ // the GitHub API: no HTTP call happens before the owner check fires.
+ expect(vi.mocked(fetch)).toHaveBeenCalledTimes(0);
 });
 it('does not stale a run continuing its own claimed repair when admission stamped dispatched_at after the run was created',async()=>{
  const engine=await import('@/lib/devstudio/paris-code-engineer');
@@ -93,33 +108,38 @@ it('does not stale a run continuing its own claimed repair when admission stampe
  // A follow-up call from the same run must be recognized by the
  // claim binding, not misread as a superseded run.
  h.row={id:'repair',actor_id:'owner',goal:'Repair current source',status:'patching',
-  workflow_run_id:7,attempt_count:1,ledger_revision:3,candidate:null,attempt_history:[],
+  workflow_run_id:IN_PROCESS_RUN,attempt_count:1,ledger_revision:3,candidate:null,attempt_history:[],
+  verification:{inProcessRunId:IN_PROCESS_RUN},
   dispatched_at:new Date().toISOString(),worker_lease_until:new Date(Date.now()+3600_000).toISOString()};
- vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress',run_attempt:1,display_title:'PARIS repair repair',created_at:new Date(Date.now()-600_000).toISOString()}));
+ h.runCreatedAt=new Date(Date.now()-600_000).toISOString();
  stage.mockImplementationOnce(async()=>Response.json({pending:true,turn:2},{status:202}) as Awaited<ReturnType<typeof engine.stageParisCodeRepair>>);
  try {
-  await expect(prepareParisRepair('repair',7)).resolves.toEqual({pending:true,provider:'internal',turn:2});
+  await expect(prepareParisRepair('repair',IN_PROCESS_RUN)).resolves.toEqual({pending:true,provider:'internal',turn:2});
  } finally {stage.mockRestore();}
 });
 it('still stales a run superseded by a newer dispatch it does not own',async()=>{
- // The row is claimed by a different run and its dispatch stamp is
- // newer than this run's creation: the guard keeps firing.
+ // The row is claimed by a different in-process run: the claim binding
+ // names that run, so this run is recognized as superseded.
  h.row={id:'repair',actor_id:'owner',goal:'Repair current source',status:'patching',
-  workflow_run_id:8,attempt_count:1,ledger_revision:3,candidate:null,attempt_history:[],
+  workflow_run_id:IN_PROCESS_RUN+1,attempt_count:1,ledger_revision:3,candidate:null,attempt_history:[],
+  verification:{inProcessRunId:IN_PROCESS_RUN+1},
   dispatched_at:new Date().toISOString(),worker_lease_until:new Date(Date.now()+3600_000).toISOString()};
- vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress',run_attempt:1,display_title:'PARIS repair repair',created_at:new Date(Date.now()-600_000).toISOString()}));
- await expect(prepareParisRepair('repair',7)).rejects.toThrow('PARIS_STALE_RUN');
+ await expect(prepareParisRepair('repair',IN_PROCESS_RUN)).rejects.toThrow('PARIS_STALE_RUN');
+});
+it('refuses a GitHub Actions run id outright — the old handoff is retired',async()=>{
+ await expect(prepareParisRepair('repair',7)).rejects.toThrow('PARIS_OLD_HANDOFF_RETIRED');
+ expect(h.updates).toHaveLength(0);
 });
 it('defers instead of failing when the staging probe finds the owned model temporarily unavailable',async()=>{
  const engine=await import('@/lib/devstudio/paris-code-engineer');
  const stage=vi.spyOn(engine,'stageParisCodeRepair');
  h.row={id:'repair',actor_id:'owner',goal:'Repair current source',status:'patching',
-  workflow_run_id:7,attempt_count:1,ledger_revision:3,candidate:null,attempt_history:[],
+  workflow_run_id:IN_PROCESS_RUN,attempt_count:1,ledger_revision:3,candidate:null,attempt_history:[],
+  verification:{inProcessRunId:IN_PROCESS_RUN},
   dispatched_at:new Date(Date.now()-60_000).toISOString(),worker_lease_until:new Date(Date.now()+3600_000).toISOString()};
- vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress',run_attempt:1,display_title:'PARIS repair repair',created_at:new Date().toISOString()}));
  stage.mockImplementationOnce(async()=>new Response(JSON.stringify({error:'OWNED_MODEL_TEMPORARILY_UNAVAILABLE:request_failed'}),{status:503}) as Awaited<ReturnType<typeof engine.stageParisCodeRepair>>);
  try {
-  await expect(prepareParisRepair('repair',7)).rejects.toThrow('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE');
+  await expect(prepareParisRepair('repair',IN_PROCESS_RUN)).rejects.toThrow('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE');
   // Busy is not dead: no failure was recorded and the row was not blocked.
   expect(h.row.status).toBe('patching');
   expect(h.updates.some((u:any)=>u?.status==='blocked')).toBe(false);
@@ -129,12 +149,12 @@ it('still fails loudly when the owned model is not ready for a non-transient rea
  const engine=await import('@/lib/devstudio/paris-code-engineer');
  const stage=vi.spyOn(engine,'stageParisCodeRepair');
  h.row={id:'repair',actor_id:'owner',goal:'Repair current source',status:'patching',
-  workflow_run_id:7,attempt_count:1,ledger_revision:3,candidate:null,attempt_history:[],
+  workflow_run_id:IN_PROCESS_RUN,attempt_count:1,ledger_revision:3,candidate:null,attempt_history:[],
+  verification:{inProcessRunId:IN_PROCESS_RUN},
   dispatched_at:new Date(Date.now()-60_000).toISOString(),worker_lease_until:new Date(Date.now()+3600_000).toISOString()};
- vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress',run_attempt:1,display_title:'PARIS repair repair',created_at:new Date().toISOString()}));
  stage.mockImplementationOnce(async()=>new Response(JSON.stringify({error:'OWNED_MODEL_NOT_READY:authentication_failed'}),{status:503}) as Awaited<ReturnType<typeof engine.stageParisCodeRepair>>);
  try {
-  await expect(prepareParisRepair('repair',7)).rejects.toThrow('PARIS_PATCH_FAILED: OWNED_MODEL_NOT_READY:authentication_failed');
+  await expect(prepareParisRepair('repair',IN_PROCESS_RUN)).rejects.toThrow('PARIS_PATCH_FAILED: OWNED_MODEL_NOT_READY:authentication_failed');
   expect(h.row.status).toBe('blocked');
  } finally {stage.mockRestore();}
 });
@@ -144,7 +164,7 @@ it('never publishes a failed independent validation',async()=>{
 });
 it('rejects a branch changed after tests and rejects an unrelated workflow authority',async()=>{
  h.branchSha='c'.repeat(40);await expect(publishParisRepair('repair',7)).rejects.toThrow('CHANGED_AFTER_VALIDATION');
- await expect(prepareParisRepair('repair',7)).rejects.toThrow('WORKFLOW_AUTHORITY_REQUIRED');
+ await expect(prepareParisRepair('repair',7)).rejects.toThrow('PARIS_OLD_HANDOFF_RETIRED');
  expect(h.updates).toHaveLength(0);
 });
 it('submits only the validated SHA through a protected PR and keeps deployment pending',async()=>{

@@ -1,0 +1,46 @@
+name: Sweep Watchdog
+# Owner directive (Dec 27, 2026): the queue-processors sweep went
+# silent for hours and nothing noticed — 63 crew pieces sat
+# unattempted. This watchdog scans every 10 minutes and re-fires the
+# sweep (cron-scheduler job=ai-lanes-drain, which runs the
+# queue-processors job) when cron-scheduler has produced no run for
+# over 15 minutes. Detect -> re-dispatch -> verify, ledger lines in
+# this run's log, never a page. Same pattern as the Release Train
+# Watchdog.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Scan and report only; take no action'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: sweep-watchdog
+  cancel-in-progress: false
+jobs:
+  watchdog:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Scan the queue-processors sweep and re-fire it if silent
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            node scripts/gcp/sweep-watchdog.mjs --dry-run
+          else
+            node scripts/gcp/sweep-watchdog.mjs
+          fi

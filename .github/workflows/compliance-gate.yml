@@ -8,8 +8,10 @@ on:
     branches: [main]
 
 concurrency:
-  group: compliance-${{ github.ref }}
-  cancel-in-progress: true
+  group: compliance-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Give each main run its own slot: pending runs must not be replaced either.
+  # PR updates may still cancel superseded checks.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NODE_VERSION: '22'

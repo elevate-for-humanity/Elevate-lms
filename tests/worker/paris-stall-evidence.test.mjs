@@ -17,11 +17,15 @@ const end=source.indexOf('// The claim is authoritative',start);
 const compiled=stripTypeScriptTypes(source.slice(start,end));
 const guardStart=source.indexOf('function executionGuard(');
 const guardEnd=source.indexOf('\n}',guardStart)+2;
+const runPredicateStart=source.indexOf('export function isParisInProcessRunId(');
+const runPredicateEnd=source.indexOf('\n}',runPredicateStart)+2;
+const isParisInProcessRunId=new Function('PARIS_INPROCESS_RUN_ID_FLOOR',
+ stripTypeScriptTypes(source.slice(runPredicateStart,runPredicateEnd).replace('export ',''))+';return isParisInProcessRunId;')(9000000000000);
 const executionGuard=new Function(stripTypeScriptTypes(source.slice(guardStart,guardEnd))+';return executionGuard;')();
 function harness(gh){
  let writes=0;
  const db={from(){return {update(){writes++;return this;},eq(){return this;},select(){return this;},async maybeSingle(){return {data:{id:repair.id},error:null};}}}};
- const run=new Function('hasDurableMainCIObservation','inFlightRepairTimedOut','gh','stalledRepairDisposition','readStalledRepairRunEvidence','executionGuard',compiled+';return requeueTimedOutRepair;')(()=>false,inFlightRepairTimedOut,gh,stalledRepairDisposition,readStalledRepairRunEvidence,executionGuard);
+ const run=new Function('hasDurableMainCIObservation','inFlightRepairTimedOut','gh','stalledRepairDisposition','readStalledRepairRunEvidence','executionGuard','isParisInProcessRunId',compiled+';return requeueTimedOutRepair;')(()=>false,inFlightRepairTimedOut,gh,stalledRepairDisposition,readStalledRepairRunEvidence,executionGuard,isParisInProcessRunId);
  return {run:(r=repair)=>run(db,r),writes:()=>writes};
 }
 test('a second deployment page with an active run is discovered and never authorizes a generic recovery write',async()=>{
@@ -137,7 +141,7 @@ test('stale ledger snapshots cannot recover or escalate even when timestamps mat
   return {data:revision&&revision[1]!==10?null:{id:repair.id},error:null};
  }}}};
  const gh=async path=>path.endsWith('/7')?done(7):{total_count:1,workflow_runs:[done(9)]};
- const run=new Function('hasDurableMainCIObservation','inFlightRepairTimedOut','gh','stalledRepairDisposition','readStalledRepairRunEvidence','executionGuard',compiled+';return requeueTimedOutRepair;')(()=>false,inFlightRepairTimedOut,gh,stalledRepairDisposition,readStalledRepairRunEvidence,executionGuard);
+ const run=new Function('hasDurableMainCIObservation','inFlightRepairTimedOut','gh','stalledRepairDisposition','readStalledRepairRunEvidence','executionGuard','isParisInProcessRunId',compiled+';return requeueTimedOutRepair;')(()=>false,inFlightRepairTimedOut,gh,stalledRepairDisposition,readStalledRepairRunEvidence,executionGuard,isParisInProcessRunId);
  for(const attempt_count of [1,3]){
   writes.length=0;
   assert.equal(await run(db,{...repair,attempt_count}),'deferred');

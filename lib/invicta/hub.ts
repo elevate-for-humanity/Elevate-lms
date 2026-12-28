@@ -1,3 +1,4 @@
+import { INVICTA_CUSTOMER_RUN_FILTER } from './customer-run-scope';
 import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -205,6 +206,7 @@ export async function getRunSummaries(
     .from('studio_runs')
     .select(RUN_COLUMNS)
     .eq('user_id', userId)
+    .or(INVICTA_CUSTOMER_RUN_FILTER)
     .in('id', runIds);
   const runRows = (runs ?? []) as DbRow[];
   if (runRows.length === 0) return summaries;
@@ -214,7 +216,7 @@ export async function getRunSummaries(
     db.from('studio_run_steps').select('run_id, status').in('run_id', ownedIds),
     // Job kind is recorded on the run's own event ledger at creation
     // ('invicta.job.submitted' — see lib/invicta/direct-job.ts); runs
-    // without that event predate the standalone app and are studio jobs.
+    // without that event have no recorded job kind.
     db
       .from('studio_run_events')
       .select('run_id, payload')
@@ -260,6 +262,7 @@ async function runOwnedBy(
     .select('id')
     .eq('id', runId)
     .eq('user_id', userId)
+    .or(INVICTA_CUSTOMER_RUN_FILTER)
     .maybeSingle();
   return Boolean(data);
 }
@@ -384,6 +387,7 @@ export async function listInvictaGoals(
       .from('studio_runs')
       .select('id, status')
       .eq('user_id', userId)
+      .or(INVICTA_CUSTOMER_RUN_FILTER)
       .in('id', runIds);
     for (const run of (runs ?? []) as DbRow[]) runStatuses.set(run.id, run.status);
   }
@@ -537,6 +541,9 @@ export interface InvictaChatMessage {
   role: 'customer' | 'studio';
   body: string;
   run_id: string | null;
+  /** Per-turn serving record for studio replies (mode, provider,
+   * model, owned tier, search use, fallback marker); {} when absent. */
+  meta: Record<string, unknown>;
   created_at: string;
 }
 
@@ -547,7 +554,7 @@ export async function listChatMessages(
 ): Promise<InvictaChatMessage[]> {
   const { data } = await db
     .from('invicta_chat_messages')
-    .select('id, user_id, role, body, run_id, created_at')
+    .select('id, user_id, role, body, run_id, meta, created_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: true })
     .limit(limit);
@@ -557,14 +564,51 @@ export async function listChatMessages(
     role: row.role,
     body: row.body,
     run_id: row.run_id ?? null,
+    meta: (row.meta ?? {}) as Record<string, unknown>,
     created_at: row.created_at,
   }));
+}
+
+/**
+ * The most recent thread messages, oldest first — the conversation-
+ * memory source for the chat answer path (gap build-out, Dec 27,
+ * 2026). listChatMessages above serves the thread display from the
+ * start of the thread; memory needs the tail, so this reads the
+ * newest `limit` rows and reverses them into thread order.
+ */
+export async function listRecentChatMessages(
+  db: SupabaseClient<any>,
+  userId: string,
+  limit = 48,
+): Promise<InvictaChatMessage[]> {
+  const { data } = await db
+    .from('invicta_chat_messages')
+    .select('id, user_id, role, body, run_id, meta, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  return ((data ?? []) as DbRow[])
+    .map((row) => ({
+      id: row.id,
+      user_id: row.user_id,
+      role: row.role,
+      body: row.body,
+      run_id: row.run_id ?? null,
+      meta: (row.meta ?? {}) as Record<string, unknown>,
+      created_at: row.created_at,
+    }))
+    .reverse();
 }
 
 export async function recordChatMessage(
   db: SupabaseClient<any>,
   userId: string,
-  input: { role: 'customer' | 'studio'; body: string; runId?: string | null },
+  input: {
+    role: 'customer' | 'studio';
+    body: string;
+    runId?: string | null;
+    meta?: Record<string, unknown> | null;
+  },
 ): Promise<InvictaChatMessage> {
   const { data, error } = await db
     .from('invicta_chat_messages')
@@ -573,8 +617,9 @@ export async function recordChatMessage(
       role: input.role,
       body: input.body,
       run_id: input.runId ?? null,
+      meta: input.meta ?? {},
     })
-    .select('id, user_id, role, body, run_id, created_at')
+    .select('id, user_id, role, body, run_id, meta, created_at')
     .single();
   if (error) throw new Error(`Invicta chat message could not be recorded: ${error.message}`);
   const row = data as DbRow;
@@ -584,6 +629,7 @@ export async function recordChatMessage(
     role: row.role,
     body: row.body,
     run_id: row.run_id ?? null,
+    meta: (row.meta ?? {}) as Record<string, unknown>,
     created_at: row.created_at,
   };
 }
@@ -626,6 +672,7 @@ export async function listInvictaLibrary(
       .from('studio_runs')
       .select(RUN_COLUMNS)
       .eq('user_id', userId)
+      .or(INVICTA_CUSTOMER_RUN_FILTER)
       .order('created_at', { ascending: false })
       .limit(100);
     runRefs = ((runs ?? []) as DbRow[]).map((run) => ({
@@ -694,7 +741,7 @@ export async function listInvictaLibrary(
 
 export interface InvictaFeedItem {
   id: string;
-  kind: 'job_started' | 'job_completed' | 'job_failed' | 'credit' | 'provisioning';
+  kind: 'job_started' | 'job_completed' | 'job_failed' | 'credit' | 'provisioning' | 'digest';
   title: string;
   detail: string | null;
   at: string;
@@ -756,6 +803,7 @@ export async function listInvictaFeed(
     .from('studio_runs')
     .select('id, goal, status, failure, created_at, completed_at, updated_at')
     .eq('user_id', userId)
+    .or(INVICTA_CUSTOMER_RUN_FILTER)
     .order('created_at', { ascending: false })
     .limit(100);
   for (const run of (runs ?? []) as DbRow[]) {
@@ -829,6 +877,27 @@ export async function listInvictaFeed(
     });
   }
 
+  // Posts Invicta itself writes for the customer (migration
+  // 20261227170000) — today the scheduled digest, composed from the
+  // customer's own records by lib/invicta/schedules.ts. They merge
+  // into the same feed as the derived activity items.
+  const { data: posts } = await db
+    .from('invicta_feed_posts')
+    .select('id, kind, title, body, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  for (const row of (posts ?? []) as DbRow[]) {
+    items.push({
+      id: `post:${row.id}`,
+      kind: 'digest',
+      title: row.title,
+      detail: row.body ?? null,
+      at: row.created_at,
+      runId: null,
+    });
+  }
+
   items.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   return items.slice(0, limit);
 }
@@ -852,14 +921,17 @@ export async function listInvictaIdeas(
 ): Promise<InvictaIdea[]> {
   const ideas: InvictaIdea[] = [];
 
-  // 1. Workspace not ready — nothing else can run until it is.
+  // 1. Workspace not ready — offered as the optional plug-in it is.
+  // Chat, questions, plug-ins and every job that does not need a code
+  // workspace work without any connection; connecting only unlocks
+  // the jobs that run in the customer's own repository and project.
   const workspace = await getInvictaWorkspace(db, userId).catch(() => null);
   if (!workspace || workspace.status !== 'ready') {
     ideas.push({
       key: 'connect-workspace',
-      title: 'Connect your accounts to start building',
-      body: 'Invicta jobs run in your own GitHub repository and Supabase project. Connect both accounts and your workspace provisions itself.',
-      action: { type: 'link', href: '#connectors', label: 'Connect your accounts' },
+      title: 'Connect your accounts to unlock workspace jobs',
+      body: 'Everything here already works without a connection. Connecting GitHub and Supabase is an optional plug-in: it provisions a workspace in your own accounts, so jobs can run against your own repository and project.',
+      action: { type: 'link', href: '#connectors', label: 'See the connectors' },
     });
   }
 
@@ -868,6 +940,7 @@ export async function listInvictaIdeas(
     .from('studio_runs')
     .select(RUN_COLUMNS)
     .eq('user_id', userId)
+    .or(INVICTA_CUSTOMER_RUN_FILTER)
     .order('created_at', { ascending: false })
     .limit(50);
   const runs = (runData ?? []) as DbRow[];
@@ -999,3 +1072,4 @@ export async function recordIdeaAction(
     throw new Error(`Invicta idea action could not be recorded: ${error.message}`);
   }
 }
+

@@ -1,9 +1,6 @@
 {
   "serviceType": "web",
   "name": "elevate-admin",
-  "billing": {
-    "deploymentPlan": "nf-compute-400"
-  },
   "buildEngineConfiguration": {
     "buildEngine": "buildkit"
   },

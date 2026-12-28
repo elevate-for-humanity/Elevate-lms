@@ -41,6 +41,7 @@ on:
           - check-expiring-documents
           - check-licenses
           - daily-attendance-alerts
+          - inactivity-reminders
           - end-of-day-summary
           - morning-reminders
           - missed-checkins
@@ -54,6 +55,7 @@ on:
           - payout-deadline-alert
           - reconcile-apprentice-payments
           - generate-apprentice-invoices
+          - generate-billing-invoices
           - webhook-health-check
           - trial-lifecycle
           - autopilot-tick
@@ -70,9 +72,12 @@ on:
           - ops-scan
           - qa-scan
           - process-application-submissions
+          - process-job-queue
+          - store-paypal-recovery
           - video-render-queue
           - course-builder-queue
           - portal-completion-reminders
+          - paris-code-repair
 
   # ── Daily jobs — 8 AM UTC ──────────────────────────────────────────────────
   schedule:
@@ -85,6 +90,7 @@ on:
     # Clock-out enforcement belongs to the separate Supabase timeclock-enforcer
     # (verify its live schedule independently; do not invent a missing Admin route).
     - cron: '0 14,22 * * *' # twice daily, Indiana daytime hours
+    - cron: '0 14 * * *' # daily-9am-est (inactivity reminders)
 
 env:
   ADMIN_URL: ${{ secrets.ADMIN_URL || 'https://admin.elevateforhumanity.org' }}
@@ -152,6 +158,25 @@ jobs:
             -H "Content-Type: application/json" \
             --max-time 60
 
+  # ── Daily: inactivity reminders — 9 AM EST ─────────────────────────────────
+  # Added by the full-platform compatibility sweep (Dec 27, 2026): the
+  # route's own contract is a daily ~9 AM run, but no workflow carried it.
+  # Its own job on its own trigger so it fires once a day (the 14,22
+  # twice-daily trigger would double-send).
+  daily-inactivity-reminders:
+    name: Inactivity reminders (daily 9 AM EST)
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'schedule' && github.event.schedule == '0 14 * * *'
+      || (github.event_name == 'workflow_dispatch' && github.event.inputs.job == 'inactivity-reminders')
+    steps:
+      - name: Send inactivity reminders
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/inactivity-reminders" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --max-time 60
+
   # ── Every 5 minutes: queue processors ─────────────────────────────────────
   selected-agent-drain:
     name: Run only the agent queue
@@ -185,8 +210,11 @@ jobs:
          || github.event.inputs.job == 'ai-lanes-drain'
          || github.event.inputs.job == 'video-render-queue'
          || github.event.inputs.job == 'course-builder-queue'
+         || github.event.inputs.job == 'paris-code-repair'
          || github.event.inputs.job == 'program-holder-payouts'
          || github.event.inputs.job == 'process-billing-fulfillment'
+         || github.event.inputs.job == 'process-job-queue'
+         || github.event.inputs.job == 'store-paypal-recovery'
          ))
     steps:
       # Agent queue drains ARE steps here again (restored Dec 23, 2026
@@ -211,10 +239,75 @@ jobs:
 
       - name: AI lanes drain sweep (ZORA producer, ELLIE/LIZZY/ZORA lane queues, LIZZY feed health)
         run: |
+          # 900s leash = the drain chain's tick budget
+          # (AI_LANES_DRAIN_BUDGET_MS, lib/ai/deadline-chain.ts): the
+          # tick hosts crew reviews under a 270s provider clamp, so
+          # its window must exceed start offset + clamp.
           curl -sf -X GET "$ADMIN_URL/api/cron/ai-lanes-drain" \
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
-            --max-time 300 || echo "::warning::ai-lanes-drain sweep failed"
+            --max-time 900 || echo "::warning::ai-lanes-drain sweep failed"
+
+      # Orphan job_queue consumer (full-platform compatibility sweep,
+      # Dec 27, 2026): the route describes itself as running "every 5 min
+      # via cron-scheduler" but was never registered in this job — its
+      # job_queue types had no carrier at all. Registered here, with the
+      # other queue processors, on the same */5 sweep.
+      - name: Orphan job queue consumer (job_queue types with no other consumer)
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/process-job-queue" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --max-time 120 || echo "::warning::process-job-queue sweep failed"
+
+      # Stranded PayPal store-order recovery (Dec 27, 2026): an approved
+      # PayPal order whose buyer return never completed the capture sits
+      # at pending forever without this — the sweep reconciles from
+      # PayPal's own record (capture the approved, finalize the captured,
+      # fail the voided/expired with the reason recorded).
+      - name: Stranded PayPal store-order recovery sweep
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/store-paypal-recovery" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --max-time 120 || echo "::warning::store-paypal-recovery sweep failed"
+
+      # Invicta customer schedules (Dec 27, 2026): the standing orders
+      # customers create for themselves — goal work, recurring jobs,
+      # digests — fired through the schedules processor, which
+      # re-checks permission, access, and credits per firing and
+      # ledgers every outcome, including refusals.
+      - name: Invicta customer schedules sweep
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/invicta-schedules" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --max-time 120 || echo "::warning::invicta-schedules sweep failed"
+
+      # PARIS repair engine (owner order, Dec 26, 2026 — PARIS is the
+      # worker): the platform's own scheduler identity drives the
+      # engine's tick, which claims and executes repairs in-process.
+      # No GitHub workflow stands between the clock and the engine.
+      - name: PARIS repair engine tick (in-process execution drive)
+        run: |
+          curl -sf -X POST "$ADMIN_URL/api/cron/paris-code-repair" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{"phase":"tick"}' \
+            --max-time 300 || echo "::warning::paris-code-repair tick sweep failed"
+
+      # PARIS queue detector + self-starting claimer/worker (owner
+      # directive, Dec 26, 2026): detects anything sitting unclaimed
+      # past the grace window, fires the in-process claim itself,
+      # works phase leases, and reconciles run labels to phase
+      # reality. Ledger-only (paris_queue_detector_events).
+      - name: PARIS queue detector (self-starting claimer + standing worker)
+        run: |
+          curl -sf -X POST "$ADMIN_URL/api/cron/paris-queue-detector" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            --max-time 300 || echo "::warning::paris-queue-detector sweep failed"
 
       # Notification Queue Worker is the single canonical POST processor.
       # GET /process-notifications only reads statistics and must never be
@@ -224,6 +317,7 @@ jobs:
           curl -sf -X GET "$ADMIN_URL/api/cron/program-holder-payouts" \
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
+            -d '{}' \
             --max-time 55 || echo "::warning::program-holder-payouts failed"
 
       - name: Interoffice mail queue
@@ -380,6 +474,7 @@ jobs:
          || github.event.inputs.job == 'career-course-emails'
          || github.event.inputs.job == 'job-feed-import'
          || github.event.inputs.job == 'barber-billing'
+         || github.event.inputs.job == 'generate-billing-invoices'
          || github.event.inputs.job == 'escalate-funding-sla'
          || github.event.inputs.job == 'barber-reinstate'
       ))
@@ -562,6 +657,17 @@ jobs:
           curl -sf -X GET "$ADMIN_URL/api/cron/barber-billing" \
             -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
             || echo "::warning::barber-billing failed"
+
+      # Due QuickBooks billing invoices (full-platform compatibility
+      # sweep, Dec 27, 2026): the generate-billing-invoices route had no
+      # carrier in any workflow — due invoice schedules were never
+      # generated on a clock. The handler is due-date driven (not-due
+      # schedules skip), so it rides the daily batch with barber billing.
+      - name: Generate billing invoices
+        run: |
+          curl -sf -X POST "$ADMIN_URL/api/cron/generate-billing-invoices" \
+            -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
+            || echo "::warning::generate-billing-invoices failed"
 
       - name: Escalate funding SLA
         run: |
@@ -807,3 +913,4 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
             --max-time 60 || echo "::warning::lesson-pace-check failed"
+

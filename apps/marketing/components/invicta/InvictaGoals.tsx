@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { InvictaSchedules } from './InvictaSchedules';
 
 /**
  * Invicta hub — Goals.
@@ -405,6 +406,9 @@ export function InvictaGoals() {
           ))}
         </ul>
       )}
+
+      <InvictaSchedules />
     </div>
   );
 }
+

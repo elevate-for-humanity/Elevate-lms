@@ -21,6 +21,12 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
    if(ranged)return {data:[],error:null};
    return {data:eqs.some(([key])=>key==='id')?h.source:h.latest,error:null};
   }
+  // Website generation supervision is an independent bounded read of failed jobs.
+  // These OpenHands retirement scenarios have no failed website-generation jobs.
+  if(table==='website_generation_jobs'&&eqs.some(([key,value])=>key==='status'&&value==='failed')){
+   if(countOnly&&exact)return {data:null,count:0,error:null};
+   if(ranged)return {data:[],error:null};
+  }
   if(table==='platform_incidents')return {data:[],error:null};
   if(table==='ultimate_course_builds')return {data:h.build,error:null};
   if(table==='ai_tasks'){h.reads.push({table,eqs});return {data:[{id:'linked-task',status:'running',result_json:{retained:'receipt'},tool_output:{repairId:h.repair.id,historic:'keep'}}],error:null};}

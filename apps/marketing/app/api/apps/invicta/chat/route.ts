@@ -7,10 +7,26 @@ import {
   attachRunToSpace,
   getRunSummaries,
   listChatMessages,
+  listRecentChatMessages,
   recordChatMessage,
 } from '@/lib/invicta/hub';
-import { directInvictaJob } from '@/lib/invicta/direct-job';
+import { directInvictaJob, resumeWaitingInvictaJobs } from '@/lib/invicta/direct-job';
 import type { DirectInvictaJobResult } from '@/lib/invicta/direct-job';
+import {
+  answerInvictaChatMessage,
+  streamInvictaChatMessage,
+  type InvictaChatAnswer,
+  type InvictaChatAttachmentContext,
+  type InvictaChatMode,
+} from '@/lib/invicta/chat-answer';
+import {
+  assessChatText,
+  moderationBlockReply,
+  MODERATION_OUTBOUND_REPLACEMENT,
+  type ChatModerationCategory,
+} from '@/lib/invicta/chat-moderation';
+import { isInvictaIntensity, isInvictaModelId } from '@/lib/invicta/model-catalog';
+import { isInvictaEnvironmentId } from '@/lib/invicta/environments';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -72,12 +88,28 @@ export async function GET() {
 /**
  * POST /api/apps/invicta/chat  { body, direct?, kind?, targetContext?, spaceId?, goalId? }
  *
- * Records the customer's message. With direct !== true that is all that
- * happens (201 { message }). With direct === true the message is also
- * dispatched immediately as a job through directInvictaJob, and a studio
- * receipt message is recorded either way: the job summary on success, or
- * the denial reason on failure (the job error is also returned in the
- * jobError field so the client can surface upgrade / connect actions).
+ * Records the customer's message. With direct !== true the studio also
+ * answers the message in the thread (201 { message, reply }) — plain
+ * chat is fully usable with no accounts connected, is never charged,
+ * and is never answered with a connect demand. Plain chat runs in
+ * GENERAL mode by default (the universal assistant; a work surface may
+ * pass mode: 'domain' for the grounded assistant), passes through the
+ * consumer-chat moderation filter in both directions, and records the
+ * turn's serving receipt (mode/provider/model/tier/search) on the
+ * reply's meta. Plain chat also carries the conversation's memory
+ * (the thread tail rides as prior turns) and any attachments the
+ * composer uploaded (attachmentIds — prepared and moderated by the
+ * attachments route); with stream: true the same turn is delivered
+ * as SSE deltas with a closing event carrying the recorded reply.
+ * With direct === true the
+ * message is also dispatched immediately as a job through
+ * directInvictaJob, and a studio receipt message is recorded either
+ * way: the job summary on success, or the reason on failure (the job
+ * error is also returned in the jobError field so the client can
+ * surface upgrade / connect actions). A job that needs a workspace
+ * connection the customer has not made yet is not refused: it is
+ * parked as a waiting job and the receipt carries the point-of-need
+ * ask, with the waiting run attached.
  */
 export async function POST(request: NextRequest) {
   const resolved = await resolveCustomer();
@@ -98,10 +130,236 @@ export async function POST(request: NextRequest) {
 
   const db = await requireAdminClient();
 
-  const message = await recordChatMessage(db, user.id, { role: 'customer', body: text });
+  // If the customer's workspace has become ready since a job was
+  // parked, pick the waiting jobs up first (best-effort; the resume
+  // receipts land in this same thread).
+  await resumeWaitingInvictaJobs(db, user.id).catch(() => undefined);
+
+  // The composer's model picker applies to plain chat too: a
+  // customer-selected model is validated against the same catalog
+  // the jobs route uses, before anything is recorded.
+  if (
+    payload?.direct !== true &&
+    payload?.model !== undefined &&
+    !isInvictaModelId(payload.model)
+  ) {
+    return NextResponse.json({ error: 'Unknown model.' }, { status: 400 });
+  }
+
+  // Attachments (gap build-out, Dec 27, 2026): the composer uploads
+  // files first (POST /api/apps/invicta/chat/attachments — stored,
+  // described/extracted, and moderated there) and sends their ids
+  // with the message. Load them, scoped to this customer, BEFORE the
+  // message is recorded: an unknown id fails the send cleanly, and
+  // the recorded message carries the attachment record in its meta.
+  const rawAttachmentIds: unknown = payload?.attachmentIds;
+  let attachmentIds: string[] = [];
+  if (rawAttachmentIds !== undefined) {
+    if (
+      !Array.isArray(rawAttachmentIds) ||
+      rawAttachmentIds.length > 3 ||
+      rawAttachmentIds.some((id) => typeof id !== 'string' || !id)
+    ) {
+      return NextResponse.json(
+        { error: 'Attachments must be a list of at most 3 attachment ids.' },
+        { status: 400 },
+      );
+    }
+    attachmentIds = [...new Set(rawAttachmentIds as string[])];
+  }
+  type AttachmentRow = {
+    id: string;
+    file_name: string;
+    mime_type: string;
+    kind: 'image' | 'file';
+    context_text: string | null;
+    vision_model: string | null;
+  };
+  let attachmentRows: AttachmentRow[] = [];
+  if (attachmentIds.length > 0) {
+    const { data: rows } = await db
+      .from('invicta_chat_attachments')
+      .select('id, file_name, mime_type, kind, context_text, vision_model')
+      .eq('user_id', user.id)
+      .in('id', attachmentIds);
+    const byId = new Map((rows ?? []).map((row) => [row.id as string, row as AttachmentRow]));
+    if (attachmentIds.some((id) => !byId.has(id))) {
+      return NextResponse.json({ error: 'An attachment could not be found.' }, { status: 400 });
+    }
+    attachmentRows = attachmentIds.map((id) => byId.get(id) as AttachmentRow);
+  }
+
+  // Conversation memory (gap build-out): the thread tail BEFORE this
+  // message is recorded — the model receives it as prior turns
+  // (chat-answer windows it), so an answer can build on what the
+  // customer already said instead of starting cold every time.
+  const history =
+    payload?.direct === true
+      ? []
+      : (await listRecentChatMessages(db, user.id)).map((entry) => ({
+          role: entry.role,
+          body: entry.body,
+        }));
+
+  const message = await recordChatMessage(db, user.id, {
+    role: 'customer',
+    body: text,
+    ...(attachmentRows.length > 0
+      ? {
+          meta: {
+            attachments: attachmentRows.map((row) => ({
+              id: row.id,
+              name: row.file_name,
+              kind: row.kind,
+              mimeType: row.mime_type,
+            })),
+          },
+        }
+      : {}),
+  });
+  if (attachmentRows.length > 0) {
+    await db
+      .from('invicta_chat_attachments')
+      .update({ message_id: message.id })
+      .eq('user_id', user.id)
+      .in('id', attachmentIds)
+      .then(() => undefined, () => undefined);
+  }
 
   if (payload?.direct !== true) {
-    return NextResponse.json({ message }, { status: 201 });
+    // The mode is the surface's choice — 'general' (the universal
+    // chat, default) or 'domain' (the grounded work-surface assistant).
+    const mode: InvictaChatMode = payload?.mode === 'domain' ? 'domain' : 'general';
+
+    // Consumer-chat moderation (Dec 27, 2026): a blocking filter on
+    // the chat path. A blocked message is answered in-thread with the
+    // reason, and the block is logged (category + rule, excerpt
+    // capped) — proportionate, auditable, and the model is never
+    // called. Report-AI remains the customer's own reporting path.
+    const inbound = assessChatText(text);
+    if (inbound.blocked && inbound.category) {
+      const category: ChatModerationCategory = inbound.category;
+      await db
+        .from('invicta_chat_moderation_events')
+        .insert({
+          user_id: user.id,
+          direction: 'inbound',
+          category,
+          rule: inbound.rule,
+          excerpt: text.trim().slice(0, 200),
+        })
+        .then(() => undefined, () => undefined);
+      const reply = await recordChatMessage(db, user.id, {
+        role: 'studio',
+        body: moderationBlockReply(category),
+        meta: { mode, moderation: { blocked: true, direction: 'inbound', category } },
+      });
+      return NextResponse.json(
+        { message, reply, moderation: { blocked: true, category } },
+        { status: 201 },
+      );
+    }
+
+    const answerContext = {
+      db,
+      userId: user.id,
+      mode,
+      modelId: isInvictaModelId(payload?.model) ? payload.model : null,
+      history,
+      attachments: attachmentRows.map(
+        (row): InvictaChatAttachmentContext => ({
+          kind: row.kind,
+          name: row.file_name,
+          contextText: row.context_text ?? '',
+        }),
+      ),
+    };
+
+    // The outbound side of the moderation seam, shared by the whole-
+    // reply and streaming paths: a reply that trips the filter is
+    // withheld, replaced, and logged before it is recorded — on the
+    // streaming path the recorded reply (this one) is what the
+    // client's closing event carries, replacing the provisional text.
+    const finalizeReply = async (answer: InvictaChatAnswer) => {
+      let body = answer.body;
+      let receipt: Record<string, unknown> = { ...answer.receipt };
+      if (attachmentRows.length > 0) {
+        receipt.attachments = attachmentRows.length;
+        const visionModel = attachmentRows.find((row) => row.vision_model)?.vision_model;
+        if (visionModel) receipt.visionModel = visionModel;
+      }
+      const outbound = assessChatText(body);
+      if (outbound.blocked && outbound.category) {
+        await db
+          .from('invicta_chat_moderation_events')
+          .insert({
+            user_id: user.id,
+            direction: 'outbound',
+            category: outbound.category,
+            rule: outbound.rule,
+            excerpt: body.slice(0, 200),
+          })
+          .then(() => undefined, () => undefined);
+        body = MODERATION_OUTBOUND_REPLACEMENT;
+        receipt = {
+          ...receipt,
+          moderation: { blocked: true, direction: 'outbound', category: outbound.category },
+        };
+      }
+      return recordChatMessage(db, user.id, { role: 'studio', body, meta: receipt });
+    };
+
+    // Streaming (gap build-out): the same turn as deltas over SSE,
+    // then a closing event with the recorded message + reply — the
+    // record stays the source of truth, the stream is its preview.
+    if (payload?.stream === true) {
+      const encoder = new TextEncoder();
+      const eventStream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          const send = (event: unknown) => {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+          };
+          let answer: InvictaChatAnswer | null = null;
+          try {
+            const gen = streamInvictaChatMessage(text.trim(), answerContext);
+            let step = await gen.next();
+            while (!step.done) {
+              send(step.value);
+              step = await gen.next();
+            }
+            answer = step.value;
+          } catch {
+            answer = null;
+          }
+          if (!answer) {
+            // streamInvictaChatMessage is built never to throw; if
+            // the impossible happens, answer whole rather than
+            // strand the customer's turn.
+            answer = await answerInvictaChatMessage(text.trim(), answerContext).catch(() => null);
+          }
+          if (!answer) {
+            send({ type: 'error', error: 'The reply could not be completed. Please try again.' });
+            controller.close();
+            return;
+          }
+          const reply = await finalizeReply(answer);
+          send({ type: 'final', message, reply });
+          controller.close();
+        },
+      });
+      return new NextResponse(eventStream, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache, no-transform',
+          Connection: 'keep-alive',
+        },
+      });
+    }
+
+    const answer = await answerInvictaChatMessage(text.trim(), answerContext);
+    const reply = await finalizeReply(answer);
+    return NextResponse.json({ message, reply }, { status: 201 });
   }
 
   const rawKind = payload?.kind;
@@ -112,10 +370,25 @@ export async function POST(request: NextRequest) {
   const targetContext =
     typeof payload?.targetContext === 'string' ? payload.targetContext : undefined;
 
+  // The composer's model/intensity/environment pickers ride along when
+  // present — validated against the same catalogs the jobs route uses.
+  if (payload?.model !== undefined && !isInvictaModelId(payload.model)) {
+    return NextResponse.json({ error: 'Unknown model.' }, { status: 400 });
+  }
+  if (payload?.intensity !== undefined && !isInvictaIntensity(payload.intensity)) {
+    return NextResponse.json({ error: 'Unknown intensity.' }, { status: 400 });
+  }
+  if (payload?.environment !== undefined && !isInvictaEnvironmentId(payload.environment)) {
+    return NextResponse.json({ error: 'Unknown environment.' }, { status: 400 });
+  }
+
   const result = await directInvictaJob(db, user.id, {
     goal: text.trim(),
     kind,
     targetContext,
+    model: isInvictaModelId(payload?.model) ? payload.model : null,
+    intensity: isInvictaIntensity(payload?.intensity) ? payload.intensity : null,
+    environment: isInvictaEnvironmentId(payload?.environment) ? payload.environment : null,
     spaceId: typeof payload?.spaceId === 'string' ? payload.spaceId : null,
     goalId: typeof payload?.goalId === 'string' ? payload.goalId : null,
     requestId: request.headers.get('Idempotency-Key'),
@@ -126,7 +399,11 @@ export async function POST(request: NextRequest) {
     // with strictNullChecks off, under which `!result.ok` does not
     // narrow the union for property access.
     const failure = result as Extract<DirectInvictaJobResult, { ok: false }>;
-    const receipt = await recordChatMessage(db, user.id, { role: 'studio', body: failure.error });
+    const receipt = await recordChatMessage(db, user.id, {
+      role: 'studio',
+      body: failure.error,
+      runId: failure.waiting ? (failure.runId ?? null) : null,
+    });
     return NextResponse.json(
       {
         message,
@@ -137,6 +414,8 @@ export async function POST(request: NextRequest) {
           code: failure.code ?? null,
           upgradeUrl: failure.upgradeUrl ?? null,
           connectUrl: failure.connectUrl ?? null,
+          waiting: failure.waiting ?? false,
+          runId: failure.runId ?? null,
         },
       },
       { status: 201 },

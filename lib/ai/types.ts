@@ -294,12 +294,26 @@ export interface ChatCompletionOptions {
   providerPolicy?: 'canonical' | 'owned-only';
   /** Require provider-native JSON output when supported. */
   jsonMode?: boolean;
+  /** Preferred owned-model serving tier for this call. Waited-on interactive
+   * work (customer chat, studio jobs, team chat) passes 'gpu'; background
+   * work (repair drains, crew pieces, batch) passes 'cpu' or omits it and
+   * keeps the platform default. The owned provider degrades honestly: when
+   * the preferred tier is not configured or is unreachable it serves from
+   * the other tier and reports that on the result instead of failing. */
+  inferenceTier?: 'gpu' | 'cpu';
 }
 
 export interface ChatCompletionResult {
   content: string;
   model: string;
   provider?: string;
+  /** Owned-model tier that actually served this call, when known. */
+  inferenceTier?: 'gpu' | 'cpu';
+  /** Tier the caller asked for, when a tier preference was in play. */
+  requestedTier?: 'gpu' | 'cpu';
+  /** True when the call was served by a different tier than requested —
+   * the honest degradation marker; never set silently. */
+  tierFallback?: boolean;
   usage?: {
     promptTokens: number;
     completionTokens: number;

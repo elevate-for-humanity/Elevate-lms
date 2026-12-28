@@ -53,6 +53,14 @@ for (const service of services) {
   const config = readJson(service.configPath);
   const docker = read(service.dockerPath);
 
+  // Google-only deployment rule (owner, 2026-12-27): these configs are
+  // Google Cloud contract inputs. Any Northflank residue — a billing /
+  // deploymentPlan block or an nf-* plan identifier left over from the
+  // retired Northflank service definitions — fails the contract.
+  if (config.billing !== undefined || /northflank|"nf-[a-z]/i.test(read(service.configPath))) {
+    fail(`${service.name}: ${service.configPath} carries Northflank residue (billing/deploymentPlan); production deploys on Google Cloud only.`);
+  }
+
   if (config.name !== service.expectedServiceName) {
     fail(`${service.name}: service name is ${config.name ?? 'missing'}, expected ${service.expectedServiceName}.`);
   }

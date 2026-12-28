@@ -6,9 +6,23 @@ import type { CandidateJob } from '@/lib/invicta/customer-coding-candidate';
 const mocks = vi.hoisted(() => ({
   chat: vi.fn(),
   available: vi.fn(),
+  cfCredentials: vi.fn(),
   paid: vi.fn(),
   reserve: vi.fn(),
   fingerprint: vi.fn(),
+  usage: vi.fn((value: unknown) => {
+    const record = value as { provider?: unknown; model?: unknown; usage?: { promptTokens?: unknown; completionTokens?: unknown } | null } | null;
+    if (!record || typeof record !== 'object' || !record.usage) return null;
+    const inputUnits = Number(record.usage.promptTokens);
+    const outputUnits = Number(record.usage.completionTokens);
+    if (!Number.isFinite(inputUnits) || !Number.isFinite(outputUnits)) return null;
+    return {
+      provider: typeof record.provider === 'string' ? record.provider : null,
+      model: typeof record.model === 'string' ? record.model : null,
+      inputUnits, outputUnits,
+    };
+  }),
+  recordUsage: vi.fn(async () => false),
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/ai/providers/elevate', () => ({
@@ -17,12 +31,24 @@ vi.mock('@/lib/ai/providers/elevate', () => ({
     isAvailable = mocks.available;
   },
 }));
-vi.mock('@/lib/ai/providers/gemini', () => ({ GeminiProvider: class {} }));
+vi.mock('@/lib/ai/providers/gemini', () => ({
+  GeminiProvider: class {
+    chat = mocks.chat;
+    isAvailable = mocks.available;
+  },
+}));
 vi.mock('@/lib/ai/providers/openai', () => ({
   OpenAIProvider: class {
     chat = mocks.chat;
     isAvailable = mocks.available;
   },
+}));
+vi.mock('@/lib/ai/providers/cloudflare', () => ({
+  CloudflareProvider: class {
+    chat = mocks.chat;
+    isAvailable = mocks.available;
+  },
+  cloudflareCredentialsConfigured: mocks.cfCredentials,
 }));
 vi.mock('@/lib/ai/providers/owned-model-config.mjs', () => ({
   resolveOwnedModelConnection: () => ({ tier: 'cpu' }),
@@ -31,9 +57,33 @@ vi.mock('@/lib/ai/paid-inference-gateway', () => ({
   executePaidInference: mocks.paid,
   reservePaidInference: mocks.reserve,
   paidArtifactFingerprint: mocks.fingerprint,
+  usageFromChatResult: mocks.usage,
+  recordProviderUsage: mocks.recordUsage,
 }));
 
 import { createCustomerModelAdapter } from '@/lib/invicta/customer-model-adapter';
+import { INVICTA_GENERAL_BUDGETS } from '@/lib/invicta/model-catalog';
+
+const BILLING_REQUEST = '00000000-0000-0000-0000-0000000000ab';
+
+/** Drive the mocked paid gateway the way the real one behaves on an
+ * approved reservation: authorize, then dispatch, then hand back the
+ * value with the request id. No network, wallet or ledger is touched. */
+function approveThroughGateway() {
+  mocks.reserve.mockResolvedValue({ decision: 'approved', requestId: BILLING_REQUEST });
+  mocks.fingerprint.mockReturnValue('fixture-fingerprint');
+  mocks.paid.mockImplementation(async ({ authorize, dispatch }: {
+    authorize: () => Promise<{ decision: string; requestId: string | null }>;
+    dispatch: (requestId: string) => Promise<unknown>;
+  }) => {
+    const auth = await authorize();
+    if (auth.decision !== 'approved' || !auth.requestId) {
+      return { decision: auth.decision, requestId: auth.requestId ?? undefined };
+    }
+    const value = await dispatch(auth.requestId);
+    return { decision: 'approved', requestId: auth.requestId, value };
+  });
+}
 
 const job: CandidateJob = {
   runId: 'fixture-run', ownerId: 'fictional-owner',
@@ -51,6 +101,18 @@ describe('Invicta exact-model provider errors', () => {
     mocks.available.mockReturnValue(true);
   });
 
+  it('rejects model substitutions, oversized effort, and deep CPU dispatch before any provider call', async () => {
+    const adapter=createCustomerModelAdapter(db,job,{provider:'elevate',model:'elevate-admin-runtime',intensity:'standard'});
+    expect(adapter).not.toBeNull();
+    await expect(adapter!.invoke({...input,maxTokens:1537})).rejects.toThrow('INVICTA_SELECTED_MODEL_UNAVAILABLE');
+    await expect(adapter!.invoke({...input,prompt:'a'.repeat(24577)})).rejects.toThrow('INVICTA_SELECTED_MODEL_UNAVAILABLE');
+    await expect(adapter!.invoke({...input,model:'elevate-local'})).rejects.toThrow('INVICTA_SELECTED_MODEL_UNAVAILABLE');
+    const deep=createCustomerModelAdapter(db,{...job,intensity:'deep'},{provider:'elevate',model:'elevate-admin-runtime',intensity:'deep'});
+    expect(await deep!.available()).toBe(false);
+    await expect(deep!.invoke({...input,intensity:'deep'})).rejects.toThrow('INVICTA_SELECTED_MODEL_UNAVAILABLE');
+    expect(mocks.chat).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['socket timeout with sensitive fixture detail', 'Invicta provider timeout; reconciliation required'],
     ['provider refused sensitive fixture detail', 'Invicta selected provider rejected the request'],
@@ -66,6 +128,83 @@ describe('Invicta exact-model provider errors', () => {
     expect(mocks.chat).toHaveBeenCalledTimes(1);
     expect(mocks.paid).not.toHaveBeenCalled();
     expect(mocks.reserve).not.toHaveBeenCalled();
+  });
+
+  it('routes a Cloudflare general job through the paid gateway with an exact usage receipt', async () => {
+    mocks.cfCredentials.mockReturnValue(true);
+    approveThroughGateway();
+    mocks.chat.mockResolvedValue({
+      content: '{"files":[]}',
+      model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+      usage: { promptTokens: 1200, completionTokens: 300, totalTokens: 1500 },
+    });
+    const adapter = createCustomerModelAdapter(db, { ...job, modelId: 'cloudflare-llama-3-3-70b' },
+      { provider: 'cloudflare', model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', intensity: 'standard' },
+      INVICTA_GENERAL_BUDGETS);
+    expect(adapter).not.toBeNull();
+    expect(await adapter!.available()).toBe(true);
+    const result = await adapter!.invoke({
+      dispatchId: 'fixture-dispatch', prompt: 'Synthetic fixture',
+      model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', maxTokens: 6144, intensity: 'standard',
+    });
+    expect(result.provider).toBe('cloudflare');
+    expect(result.model).toBe('@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+    expect(result.usage).toEqual({ promptTokens: 1200, completionTokens: 300, totalTokens: 1500 });
+    expect(result.billingRequestId).toBe(BILLING_REQUEST);
+    expect(mocks.reserve).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      scopeKey: 'invicta:fictional-owner', provider: 'cloudflare',
+      model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', projectedCostMicros: 34000,
+    }));
+    expect(mocks.chat).toHaveBeenCalledWith(expect.objectContaining({
+      model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', strictModelReceipt: true,
+    }));
+  });
+
+  it('routes a Gemini general job through the paid gateway with an exact usage receipt', async () => {
+    mocks.available.mockReturnValue(true);
+    approveThroughGateway();
+    mocks.chat.mockResolvedValue({
+      content: '{"files":[]}',
+      model: 'gemini-3.8-flash',
+      usage: { promptTokens: 900, completionTokens: 200, totalTokens: 1100 },
+    });
+    const adapter = createCustomerModelAdapter(db, { ...job, modelId: 'gemini-flash' },
+      { provider: 'gemini', model: 'gemini-3.8-flash', intensity: 'standard' },
+      INVICTA_GENERAL_BUDGETS);
+    expect(adapter).not.toBeNull();
+    const result = await adapter!.invoke({
+      dispatchId: 'fixture-dispatch', prompt: 'Synthetic fixture',
+      model: 'gemini-3.8-flash', maxTokens: 6144, intensity: 'standard',
+    });
+    expect(result.provider).toBe('gemini');
+    expect(result.billingRequestId).toBe(BILLING_REQUEST);
+    expect(mocks.reserve).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      scopeKey: 'invicta:fictional-owner', provider: 'gemini',
+      model: 'gemini-3.8-flash', projectedCostMicros: 37000,
+    }));
+  });
+
+  it('keeps Cloudflare unavailable — before any dispatch — when its credentials are not configured', async () => {
+    mocks.cfCredentials.mockReturnValue(false);
+    const adapter = createCustomerModelAdapter(db, { ...job, modelId: 'cloudflare-llama-3-1-8b' },
+      { provider: 'cloudflare', model: '@cf/meta/llama-3.1-8b-instruct-fp8-fast', intensity: 'standard' },
+      INVICTA_GENERAL_BUDGETS);
+    expect(adapter).not.toBeNull();
+    expect(await adapter!.available()).toBe(false);
+    await expect(adapter!.invoke({
+      dispatchId: 'fixture-dispatch', prompt: 'Synthetic fixture',
+      model: '@cf/meta/llama-3.1-8b-instruct-fp8-fast', maxTokens: 6144, intensity: 'standard',
+    })).rejects.toThrow('INVICTA_SELECTED_MODEL_UNAVAILABLE');
+    expect(mocks.chat).not.toHaveBeenCalled();
+    expect(mocks.paid).not.toHaveBeenCalled();
+  });
+
+  it('still refuses a Cloudflare profile that does not match the catalog route', async () => {
+    mocks.cfCredentials.mockReturnValue(true);
+    const adapter = createCustomerModelAdapter(db, { ...job, modelId: 'cloudflare-llama-3-3-70b' },
+      { provider: 'cloudflare', model: '@cf/meta/llama-3.1-8b-instruct-fp8-fast', intensity: 'standard' },
+      INVICTA_GENERAL_BUDGETS);
+    expect(adapter).toBeNull();
   });
 
   it('hands the same sanitized error to the paid-gateway boundary, without real inference or billing', async () => {

@@ -435,6 +435,9 @@ export function InvictaSpaces() {
   const [environment, setEnvironment] = useState('');
   const [model, setModel] = useState('');
   const [intensity, setIntensity] = useState('');
+  const [query, setQuery] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -501,6 +504,7 @@ export function InvictaSpaces() {
       setEnvironment('');
       setModel('');
       setIntensity('');
+      setFormOpen(false);
       await loadSpaces();
     } catch {
       setCreateError('This space could not be created. Try again in a moment.');
@@ -509,14 +513,41 @@ export function InvictaSpaces() {
     }
   }
 
+  const queryText = query.trim().toLowerCase();
+  const visibleSpaces = spaces.filter(
+    (space) => !queryText || `${space.name} ${space.description ?? ''}`.toLowerCase().includes(queryText),
+  );
+
   return (
     <div>
-      <h2 className="text-lg font-semibold text-neutral-900">Spaces</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-bold text-neutral-900">Spaces</h2>
+        <button
+          type="button"
+          onClick={() => setFormOpen(!formOpen)}
+          aria-expanded={formOpen}
+          className="shrink-0 rounded-full bg-neutral-900 px-4 py-2 text-sm font-semibold text-white"
+        >
+          + Create
+        </button>
+      </div>
       <p className="mt-1 text-sm text-neutral-600">
-        A space gives jobs a home: a stack, an environment, and defaults the studio plans against. Direct jobs into
-        a space from Chat, or attach finished runs here.
+        A space is a folder for a body of work — its job threads, files, and deliverables, with the defaults the
+        studio plans against.
       </p>
+      <label htmlFor="invicta-spaces-search" className="sr-only">
+        Search spaces
+      </label>
+      <input
+        id="invicta-spaces-search"
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Search spaces…"
+        className="mt-4 w-full rounded-full border border-neutral-300 px-4 py-2.5 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none"
+      />
 
+      {formOpen && (
       <form onSubmit={createSpace} className="mt-4 rounded-2xl border border-neutral-200 p-4 sm:p-5">
         <h3 className="text-sm font-semibold text-neutral-900">New space</h3>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -610,6 +641,7 @@ export function InvictaSpaces() {
           {creating ? 'Creating…' : 'Create space'}
         </button>
       </form>
+      )}
 
       {loadError && (
         <p role="alert" className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -620,11 +652,35 @@ export function InvictaSpaces() {
       {!loaded ? (
         <p className="mt-4 text-sm text-neutral-600">Loading your spaces…</p>
       ) : spaces.length === 0 ? (
-        <p className="mt-4 text-sm text-neutral-600">No spaces yet. Create your first space above.</p>
+        <p className="mt-4 text-sm text-neutral-600">No spaces yet. Create your first space with + Create.</p>
+      ) : visibleSpaces.length === 0 ? (
+        <p className="mt-4 text-sm text-neutral-600">No spaces match “{query.trim()}”.</p>
       ) : (
-        <ul className="mt-4 space-y-4">
-          {spaces.map((space) => (
-            <SpaceCard key={space.id} space={space} jobs={jobs} onChanged={reload} />
+        <ul className="mt-4 divide-y divide-neutral-100">
+          {visibleSpaces.map((space) => (
+            <li key={space.id}>
+              <button
+                type="button"
+                onClick={() => setExpandedId(expandedId === space.id ? null : space.id)}
+                aria-expanded={expandedId === space.id}
+                className="flex w-full items-baseline justify-between gap-3 py-3.5 text-left"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-semibold text-neutral-900">{space.name}</span>
+                  <span className="block truncate text-xs text-neutral-500">
+                    {space.runCount} job{space.runCount === 1 ? '' : 's'} · {settingsSummary(space.settings)}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs font-medium text-neutral-400">
+                  {formatDate(space.updated_at)}
+                </span>
+              </button>
+              {expandedId === space.id && (
+                <div className="pb-4">
+                  <SpaceCard space={space} jobs={jobs} onChanged={reload} />
+                </div>
+              )}
+            </li>
           ))}
         </ul>
       )}

@@ -263,9 +263,14 @@ jobs:
           # Reserve rollout headroom before creating a replacement revision.
           # Keep the existing runtime identity, secrets, memory and scaling.
           # CPU must remain allocated while leased background renders execute.
+          # --timeout=900 stamps the drain chain's tick budget
+          # (AI_LANES_DRAIN_BUDGET_MS, lib/ai/deadline-chain.ts) as the
+          # service request timeout on every deploy, so the ai-lanes-drain
+          # tick's 900s window survives instead of dying at the Cloud Run
+          # 300s default mid-review.
           gcloud run services update elevate-admin-migration \
             --project=elegant-racer-299721 --region=us-central1 \
-            --image="$IMAGE@$DIGEST" --no-cpu-boost --no-cpu-throttling --no-traffic \
+            --image="$IMAGE@$DIGEST" --no-cpu-boost --no-cpu-throttling --no-traffic --timeout=900 \
             "--update-env-vars=AI_NARRATION_PROVIDER=kokoro,PARIS_GITHUB_AUTH_MODE=workflow,PARIS_GITHUB_APP_SOURCE=workflow,PARIS_REPAIR_ENGINE=$PARIS_REPAIR_ENGINE" "${GITHUB_RUNTIME_FLAGS[@]}" --quiet
       - name: Health-check and activate the exact Admin candidate
         shell: bash

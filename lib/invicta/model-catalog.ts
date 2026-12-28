@@ -63,6 +63,14 @@ export type InvictaModelId =
   | 'gemini-flash'
   | 'openai-gpt-4-1-mini';
 
+export type InvictaModelProvider = 'elevate' | 'cloudflare' | 'gemini' | 'openai';
+export const INVICTA_MODEL_PROVIDERS: Record<InvictaModelId, InvictaModelProvider> = {
+  elevate: 'elevate',
+  'cloudflare-llama-3-3-70b': 'cloudflare',
+  'cloudflare-llama-3-1-8b': 'cloudflare',
+  'gemini-flash': 'gemini',
+  'openai-gpt-4-1-mini': 'openai',
+};
 export type InvictaIntensity = 'light' | 'standard' | 'deep';
 
 export interface InvictaModel {
@@ -91,7 +99,7 @@ export const INVICTA_MODELS: InvictaModel[] = [
     id: 'elevate',
     name: 'Elevate Engine',
     providerLabel: 'Elevate (owned engine)',
-    modelName: 'Elevate owned model',
+    modelName: 'elevate-admin-runtime',
     blurb:
       'The platform\u2019s own engine — the one Invicta runs on by default. Balanced reasoning and code work, first in the platform\u2019s provider order.',
     modeledServeCostUsd: 0.05,
@@ -186,10 +194,11 @@ export type InvictaJobKindForRate = 'studio' | 'browser';
  * studio jobs and browser jobs. Derived from the modeled serve costs
  * by the rule in the file header; the default combination
  * (elevate / standard) reproduces today's flat rates exactly
- * (studio 2, browser 5). Elizabeth sets final prices — this table is
- * a proposal in code, the same status the browser_job rate already
- * carries in lib/invicta/credit-policy.ts. No DB catalog price is
- * touched by this module.
+ * (studio 2, browser 5) — those two anchor rates are Elizabeth's
+ * confirmed prices (browser rate confirmed Dec 26, 2026; see
+ * lib/invicta/credit-policy.ts). The remaining model/intensity
+ * combinations are proposals in code pending her ruling. No DB
+ * catalog price is touched by this module.
  */
 export const INVICTA_MODEL_RATES: Record<
   InvictaModelId,
@@ -233,6 +242,33 @@ export function isInvictaIntensity(value: unknown): value is InvictaIntensity {
   return typeof value === 'string' && INTENSITY_IDS.has(value);
 }
 
+// No fallback: execution rejects any unknown profile, even if a UI default exists.
+export function exactInvictaModelRoute(id: InvictaModelId): {provider: InvictaModelProvider; model: string} | null {
+  const model = INVICTA_MODELS.find(entry => entry.id === id);
+  return model && Object.hasOwn(INVICTA_MODEL_PROVIDERS,id)
+    ? {provider:INVICTA_MODEL_PROVIDERS[id],model:model.modelName} : null;
+}
+
+export const INVICTA_CANDIDATE_BUDGETS = Object.freeze({
+  light: Object.freeze({promptBytes:8192,completionTokens:512}),
+  standard: Object.freeze({promptBytes:24576,completionTokens:1536}),
+  deep: Object.freeze({promptBytes:60000,completionTokens:4096}),
+});
+
+/**
+ * General customer job budgets (Dec 26, 2026): a general studio job
+ * writes whole files — often several — so its prompt and completion
+ * budgets exceed the single-file candidate budgets. The credit price
+ * does not change with intensity (credit-policy: a standard studio
+ * job is a flat 2 credits); only the model budget does. The SQL lane
+ * (transition_invicta_general_job_v1) enforces the same completion
+ * ceilings (2048 / 6144 / 12288) on the recorded inference receipt.
+ */
+export const INVICTA_GENERAL_BUDGETS = Object.freeze({
+  light: Object.freeze({promptBytes:16384,completionTokens:2048}),
+  standard: Object.freeze({promptBytes:49152,completionTokens:6144}),
+  deep: Object.freeze({promptBytes:120000,completionTokens:12288}),
+});
 export function getInvictaModel(id: InvictaModelId): InvictaModel {
   return INVICTA_MODELS.find((model) => model.id === id) ?? INVICTA_MODELS[0];
 }

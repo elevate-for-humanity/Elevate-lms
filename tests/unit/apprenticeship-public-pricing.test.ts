@@ -13,8 +13,14 @@ describe('apprenticeship public price authority',()=>{
    const data=await result.json();
    expect(data.tuition_cents).toBe(600000);
    expect(data.deposit_default_cents).toBe(60000);
-   expect(data.payment_frequency).toBe('monthly');
+   expect(data.payment_frequency).toBe('weekly');
+   expect(data.payment_weeks).toBe(54);
    expect(fixture.tables).toEqual(['programs']);
+ });
+ it.each(['cosmetology-apprenticeship','esthetician-apprenticeship','nail-technician-apprenticeship'])('publishes 54 weekly invoices after the canonical deposit for %s',async slug=>{
+   const response=await GET(new NextRequest('https://www.elevateforhumanity.org/api/programs/pricing?slug='+slug));
+   expect(response.status).toBe(200);
+   expect(await response.json()).toMatchObject({source:'programs',tuition_cents:600000,deposit_default_cents:60000,deposit_min_cents:60000,payment_frequency:'weekly',payment_weeks:54});
  });
  it('publishes the barber $600 deposit and 29-week schedule used by checkout',async()=>{
    fixture.row={title:'Barber Apprenticeship',price:4980,tuition:4980,total_cost:4980};

@@ -1,21 +1,34 @@
-"""Bake the existing approved checkpoint and verify every weight shard."""
+"""Bake the approved GPU-tier checkpoint and verify every weight shard.
+
+The GPU tier serves Qwen3-Coder-30B-A3B-Instruct in its AWQ 4-bit form:
+the official BF16 (~61GB) and FP8 (~32GB) checkpoints cannot fit an
+L4's 24GB, and Qwen publishes no AWQ of its own, so the checkpoint is
+the QuantTrio AWQ build, pinned by exact revision. The shard inventory
+is derived from the checkpoint's own safetensors index (never a
+hardcoded count) and every shard's sha256 is verified against the
+Hugging Face metadata before the image is allowed to exist.
+"""
 import hashlib
 import json
 from pathlib import Path
 from huggingface_hub import HfApi, snapshot_download
 
-MODEL = 'Qwen/Qwen2.5-7B-Instruct'
-REVISION = 'a09a35458c702b33eeacc393d103063234e8bc28'
+MODEL = 'QuantTrio/Qwen3-Coder-30B-A3B-Instruct-AWQ'
+REVISION = 'c58857a7f41c0920f73d1b56678640f9c02017d7'
 DESTINATION = Path('/models/elevate')
 info = HfApi().model_info(MODEL, revision=REVISION, files_metadata=True)
 if info.sha != REVISION:
     raise RuntimeError('Checkpoint revision mismatch')
 snapshot_download(MODEL, revision=REVISION, local_dir=DESTINATION,
                   allow_patterns=['*.json', '*.safetensors', 'merges.txt', 'vocab.json', 'LICENSE'])
+config = json.loads((DESTINATION / 'config.json').read_text())
+quantization = config.get('quantization_config') or {}
+if quantization.get('quant_method') != 'awq':
+    raise RuntimeError('Approved checkpoint is not the AWQ build')
 index = json.loads((DESTINATION / 'model.safetensors.index.json').read_text())
 required = set(index['weight_map'].values())
-if len(required) != 4:
-    raise RuntimeError('Approved checkpoint shard inventory mismatch')
+if not required:
+    raise RuntimeError('Approved checkpoint shard inventory is empty')
 verified = []
 for sibling in info.siblings:
     if sibling.rfilename not in required:

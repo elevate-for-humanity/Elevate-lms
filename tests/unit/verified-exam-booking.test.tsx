@@ -13,6 +13,17 @@ describe('verified course/exam selection user flow',()=>{
   expect(await screen.findByRole('link',{name:'Sign in to choose your exam'})).toHaveAttribute('href',expect.stringContaining('/login?next='));
   expect(screen.queryByTestId('verified-payment')).not.toBeInTheDocument();
  });
+ it('recognizes the public signed-out envelope without enabling payment',async()=>{
+  vi.stubGlobal('fetch',vi.fn(()=>response({authenticated:false,needsSignIn:true,options:[]})));render(<VerifiedExamBooking/>);
+  expect(await screen.findByRole('link',{name:'Sign in to choose your exam'})).toBeVisible();
+  expect(screen.queryByTestId('verified-payment')).not.toBeInTheDocument();
+ });
+ it('surfaces provider verification outages rather than hiding them behind sign-in',async()=>{
+  vi.stubGlobal('fetch',vi.fn(()=>response({error:'Sign-in verification unavailable',authenticated:false,needsSignIn:true},503)));render(<VerifiedExamBooking/>);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Sign-in verification unavailable');
+  expect(screen.queryByRole('link',{name:'Sign in to choose your exam'})).not.toBeInTheDocument();
+  expect(screen.queryByTestId('verified-payment')).not.toBeInTheDocument();
+ });
  it('shows review-required state without inventing an exam for an unmapped course',async()=>{
   vi.stubGlobal('fetch',vi.fn(()=>response({options:[],email:'student@example.invalid'})));render(<VerifiedExamBooking/>);
   expect(await screen.findByRole('link',{name:'Request an exam review'})).toBeVisible();

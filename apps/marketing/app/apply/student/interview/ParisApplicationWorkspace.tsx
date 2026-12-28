@@ -675,9 +675,9 @@ export default function ParisApplicationWorkspace({
         <div role="status" className="flex items-center gap-3 text-sm font-bold text-slate-700">
           <Loader2 className="h-5 w-5 animate-spin" /> Preparing PARIS… / Preparando a PARIS…
         </div>
-        <Link className="inline-flex min-h-11 items-center font-bold underline" href={standardApplicationHref}>
+        <a className="inline-flex min-h-11 items-center font-bold underline" href={standardApplicationHref}>
           Continue with the standard application / Continuar con la solicitud estándar
-        </Link>
+        </a>
       </div>
     );
   }
@@ -723,9 +723,9 @@ export default function ParisApplicationWorkspace({
             Continuar en español
           </button>
         </div>
-        <Link className="mt-5 inline-flex min-h-11 items-center font-bold underline" href={standardApplicationHref}>
+        <a className="mt-5 inline-flex min-h-11 items-center font-bold underline" href={standardApplicationHref}>
           Use the standard form instead / Usar el formulario estándar
-        </Link>
+        </a>
       </div>
     );
   }
@@ -734,7 +734,7 @@ export default function ParisApplicationWorkspace({
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900">
         <p role="alert">{error || 'Unable to start the application interview.'}</p>
-        <Link className="mt-4 inline-block min-h-11 font-bold underline" href={standardApplicationHref}>Continue with the standard application / Continuar con la solicitud estándar</Link>
+        <a className="mt-4 inline-block min-h-11 font-bold underline" href={standardApplicationHref}>Continue with the standard application / Continuar con la solicitud estándar</a>
       </div>
     );
   }

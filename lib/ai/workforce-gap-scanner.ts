@@ -285,9 +285,11 @@ async function calculateCompletionScore(programId: string, programTitle: string)
       });
     }
 
-    // Check quizzes
+    // Check quizzes — production table is `quizzes` (course_id). The old
+    // name `course_quizzes` does not exist; the query errored silently and
+    // every course scored 0 quizzes (crew compatibility audit, Dec 27, 2026).
     const { data: quizzes } = await supabase
-      .from('course_quizzes')
+      .from('quizzes')
       .select('id')
       .eq('course_id', course.id);
 
@@ -308,9 +310,11 @@ async function calculateCompletionScore(programId: string, programTitle: string)
       });
     }
 
-    // Check videos
+    // Check videos — production table is `course_media_assets` (course_id,
+    // media_type). The old name `course_media` does not exist; same silent
+    // zero as quizzes above.
     const { data: videos } = await supabase
-      .from('course_media')
+      .from('course_media_assets')
       .select('id')
       .eq('course_id', course.id)
       .eq('media_type', 'video');

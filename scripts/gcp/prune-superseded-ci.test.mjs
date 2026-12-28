@@ -30,6 +30,8 @@ test('releases obsolete CI runners while preserving latest tests, releases, work
       writes.push(path);
       return {};
     }
+    if (path.includes('/jobs?'))
+      return { total_count: 1, jobs: [{ name: 'CI Preflight', status: 'queued' }] };
     return path.includes('/workflows/')
       ? { workflow_runs: inventory }
       : inventory.find((r) => path.endsWith('/' + r.id));
@@ -41,6 +43,8 @@ test('dry run cannot mutate and completion racing cleanup is preserved', async (
   for (const completed of [false, true]) {
     const api = async (path, method = 'GET') => {
       assert.equal(method, 'GET');
+      if (path.includes('/jobs?'))
+        return { total_count: 1, jobs: [{ name: 'CI Preflight', status: 'queued' }] };
       return path.includes('/workflows/')
         ? { workflow_runs: [run(1)] }
         : run(1, { status: completed ? 'completed' : 'queued' });
@@ -60,10 +64,10 @@ test('incomplete inventories and invalid main identity fail closed', async () =>
     /INVALID_MAIN/,
   );
 });
-test('CI concurrency is per branch and keeps every gate on the current commit', () => {
+test('main CI has independent run groups while PR updates share their ref group', () => {
   const workflow = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   const policy = workflow.split('concurrency:')[1].split('jobs:')[0];
-  assert.match(policy, /group: ci-\$\{\{ github.workflow \}\}-\$\{\{ github.ref \}\}/);
+  assert.ok(policy.includes("group: ${{ github.event_name == 'pull_request' && format('ci-{0}-{1}', github.workflow, github.ref) || format('ci-{0}-{1}', github.workflow, github.run_id) }}"));
   assert.doesNotMatch(policy, /github.sha/);
   assert.ok(policy.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"));
   assert.match(workflow, /Run required Vitest suite/);
@@ -75,6 +79,8 @@ test('a cancellation conflict is accepted only after a terminal receipt for the 
     const api = async (path, method = 'GET') => {
       if (method === 'POST') throw Error('RELEASE_API_HTTP_409');
       if (path.includes('/workflows/')) return { workflow_runs: [run(1)] };
+      if (path.includes('/jobs?'))
+        return { total_count: 1, jobs: [{ name: 'CI Preflight', status: 'queued' }] };
       reads++;
       return run(1, { status: terminal && reads > 1 ? 'completed' : 'in_progress' });
     };
@@ -99,6 +105,8 @@ test('normal cancellation must fail before force cancellation of the same obsole
       if (path.endsWith('/cancel')) throw Error('RELEASE_API_HTTP_409');
       return {};
     }
+    if (path.includes('/jobs?'))
+      return { total_count: 1, jobs: [{ name: 'CI Preflight', status: 'queued' }] };
     return path.includes('/workflows/') ? { workflow_runs: [run(1)] } : run(1);
   };
   assert.equal(
@@ -112,11 +120,12 @@ test('normal cancellation must fail before force cancellation of the same obsole
 });
 
 const now=Date.parse('2026-11-02T14:30:00Z');
-test('active validation survives newer main commits but an unstarted queue and historical hang still retire',async()=>{
+test('active validation survives newer main commits at any age; only an unstarted queue still retires',async()=>{
  for(const scenario of [
   {age:5,started:true,expected:'active_validation_preserved',writes:0},
   {age:5,started:false,expected:'cancellation_requested',writes:1},
-  {age:46,started:true,expected:'cancellation_requested',writes:1},
+  {age:46,started:true,expected:'active_validation_preserved',writes:0},
+  {age:46,started:false,expected:'cancellation_requested',writes:1},
  ]) {
   const current=run(1,{run_started_at:new Date(now-scenario.age*60000).toISOString()});
   const writes=[];

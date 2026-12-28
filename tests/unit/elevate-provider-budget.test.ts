@@ -69,6 +69,7 @@ describe('Elevate dispatch budget (owned-CPU time fit)', () => {
 
   it('keeps the context budget for generation-class requests on the GPU tier', () => {
     vi.stubEnv('ELEVATE_LLM_CONTEXT_TOKENS', '4096');
+    vi.stubEnv('ELEVATE_LLM_GPU_CONTEXT_TOKENS', '4096');
     vi.stubEnv('PARIS_GPU_ENABLED', 'true');
     vi.stubEnv('PARIS_INFERENCE_TIER', 'gpu');
     const budget = elevateDispatchBudget({

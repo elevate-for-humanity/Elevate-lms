@@ -57,6 +57,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { canAgentUseTool, getAITool } from '@/lib/ai/tools/registry';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
+import { elevateRequestTimeoutMs } from '@/lib/ai/providers/elevate';
+import { CREW_REVIEW_FINISH_MARGIN_MS } from '@/lib/ai/deadline-chain';
 
 export const LIZZY_AGENT_TYPE = 'LIZZY';
 export const LIZZY_ROLE = 'LOGISTICS';
@@ -120,6 +122,7 @@ export type LizzyTaskRow = {
   correlation_id?: string | null;
   result_json?: Record<string, unknown> | null;
   error_message?: string | null;
+  execution_token?: string | null;
 };
 
 /**
@@ -128,6 +131,7 @@ export type LizzyTaskRow = {
  * in-memory fake in tests.
  */
 export interface LizzyTaskStore {
+  reviewCrewTask?(task: LizzyTaskRow): Promise<LizzyExecutionResult>;
   /** Lane this store is bound to (defaults to LIZZY for legacy fakes). */
   agentType?: AiLaneAgent;
   /** All rows for this lane currently in one of `statuses`. */
@@ -155,6 +159,10 @@ export function createSupabaseLaneStore(
 ): LizzyTaskStore {
   return {
     agentType,
+    async reviewCrewTask(task) {
+      const { reviewParisCrewTask } = await import('@/lib/ai/runtime/crew-review');
+      return reviewParisCrewTask(db, task);
+    },
     async fetchTasks(statuses) {
       let query = db
         .from('ai_tasks')
@@ -231,8 +239,29 @@ export type LizzyEngineDeps = {
   /** Defaults to the canonical runtime (`executeAICommand`), lazily imported. */
   execute?: LizzyExecutor;
   actorRoles?: readonly string[];
+  /** Resolve the roles of the task's owner (requested_by ?? user_id) when
+   * no explicit actorRoles are supplied. The lane drains execute a task
+   * under its owner's authority — the same contract as /api/paris/execute,
+   * which passes the actor's effectiveRoles. Without this, the drain ran
+   * every lane with actorRoles [] and the tool executor's role gate refused
+   * every role-gated tool ("Authenticated role is not authorized for this
+   * tool"), so ELLIE/LIZZY/ZORA crew pieces could never complete. */
+  resolveActorRoles?: (task: LizzyTaskRow) => Promise<readonly string[]>;
   approvalGranted?: boolean;
   now?: () => Date;
+  /** Hosting budget of the calling tick (ms epoch). A crew review is
+   * claimed only when the host's remaining budget covers the review's
+   * full provider window plus the finish margin (the drain chain in
+   * lib/ai/deadline-chain.ts) — a review claimed later than that dies
+   * with its host mid-generation and orphans: the reaper rescues the
+   * piece, but binding then refuses the post-verdict completion, so
+   * the review is discarded either way (Dec 27, 2026). Hosts that
+   * cannot host a review (the 60s agent-queue-drain route, detached
+   * in-process triggers) pass a deadline already inside the
+   * requirement, so crew pieces stay queued — unattempted — for the
+   * ai-lanes-drain tick that can host them. Undefined = no hosting
+   * contract (direct/unit callers keep the pre-chain behavior). */
+  hostDeadlineAt?: number;
 };
 
 /** Production executor: the canonical AI runtime. Engineering commands
@@ -290,6 +319,40 @@ function eligibleForDrain(task: LizzyTaskRow, agent: AiLaneAgent = 'LIZZY'): boo
     Number.isSafeInteger(ceiling) && attempts < ceiling;
 }
 
+/** Crew check-in cadence (owner ruling, Dec 27, 2026): a claimed crew
+ * piece must check in while it executes, not just at claim and finish —
+ * otherwise a context that dies mid-review is indistinguishable from a
+ * slow, living review, and its row sits `running` forever. The beat
+ * touches only `updated_at`, fenced on the claim's status + attempts +
+ * execution token (the same fence finish() uses), so a beat can never
+ * resurrect or overwrite a piece that was finished, failed, or reaped
+ * first: the update simply matches zero rows. 30s is one tenth of the
+ * orphan reaper's 300s stale bound (crew-review.ts
+ * PARIS_CREW_ORPHAN_STALE_MS) and one seventh of the review's 210s
+ * provider window — a living piece would have to miss ten consecutive
+ * beats, spanning longer than any context that can hold it, before the
+ * reaper can call it silent. Mirrors the phase-job heartbeat pattern in
+ * lib/ai/runtime/repair-phase-worker.ts. */
+export const PARIS_CREW_HEARTBEAT_MS = 30_000;
+
+export function startCrewHeartbeat(
+  store: LizzyTaskStore,
+  taskId: string,
+  fence: { expectedAttempts: number; expectedToken: string },
+  now: () => Date = () => new Date(),
+  intervalMs: number = PARIS_CREW_HEARTBEAT_MS,
+): () => void {
+  const heartbeat = setInterval(() => {
+    void store.updateTask(taskId, { updated_at: now().toISOString() }, {
+      expectedStatus: 'running',
+      expectedAttempts: fence.expectedAttempts,
+      expectedToken: fence.expectedToken,
+    }).catch(() => { /* a missed beat is evidence for the reaper, never a review failure */ });
+  }, intervalMs);
+  heartbeat.unref?.();
+  return () => clearInterval(heartbeat);
+}
+
 /**
  * Claim and execute one LIZZY task end-to-end. Returns a typed outcome;
  * every terminal outcome is recorded on the task row before returning.
@@ -306,6 +369,19 @@ export async function executeLaneTask(
   const engineId = AI_LANE_ENGINE_IDS[agent];
 
   if (!eligibleForDrain(task, agent)) return { outcome: 'not_claimed', taskId: task.id };
+
+  // --- Hosting contract for crew reviews (see hostDeadlineAt) ---
+  // Checked BEFORE the claim: a piece this host cannot outlive is
+  // never attempted, so it is never orphaned and never binding-refused
+  // after the fact — it simply waits for a host that fits it.
+  if (
+    deps.hostDeadlineAt !== undefined &&
+    task.correlation_id?.startsWith('paris-repair:') &&
+    task.correlation_id.includes(':run:') &&
+    deps.hostDeadlineAt - now().getTime() < elevateRequestTimeoutMs() + CREW_REVIEW_FINISH_MARGIN_MS
+  ) {
+    return { outcome: 'not_claimed', taskId: task.id };
+  }
 
   // --- Claim (optimistic fence on status + attempts) ---
   const attempts = Number(task.attempts ?? 0);
@@ -371,6 +447,38 @@ export async function executeLaneTask(
     return fail('failed', `${agent}_EMPTY_COMMAND: task carries no command, title, or description to execute.`);
   }
 
+  // Crew reviews use a current-run, owner- and token-bound internal reader.
+  // Interactive HTTP tools cannot supply background review authentication.
+  if (task.correlation_id?.startsWith('paris-repair:') && task.correlation_id.includes(':run:')) {
+    if (!store.reviewCrewTask) return fail('blocked', 'PARIS_CREW_REVIEW_UNAVAILABLE');
+    // Check in while the review executes (owner ruling, Dec 27, 2026):
+    // the heartbeat keeps updated_at fresh for exactly the claim's
+    // token, so the orphan reaper's silence test measures a dead
+    // context, never a slow review. Stopped before any finish write.
+    const stopHeartbeat = startCrewHeartbeat(store, task.id, { expectedAttempts: attempts + 1, expectedToken: token }, now);
+    try {
+      let reviewed: LizzyExecutionResult;
+      try {
+        reviewed = await store.reviewCrewTask({ ...task, execution_token: token });
+      } finally {
+        stopHeartbeat();
+      }
+      const prefix = { ELLIE: 'ACCEPTANCE', LIZZY: 'LANDING', ZORA: 'RULES' }[agent];
+      if (!reviewed.ok || !reviewed.executed || reviewed.status !== 'completed' ||
+          reviewed.tool !== 'paris.crew.review' || !new RegExp(`^${prefix} (CLEAR|BLOCKING)\\b`).test(reviewed.message)) {
+        return fail('blocked', 'PARIS_CREW_REVIEW_VERDICT_REQUIRED');
+      }
+      if (!await finish({ status: 'completed', completed_at: now().toISOString(), error_message: null,
+        result_json: { ...(task.result_json ?? {}), ok: true, engine: engineId, agent, role,
+          executed: true, status: 'completed', tool: reviewed.tool, message: reviewed.message, provider: reviewed.provider },
+        tool_output: reviewed.payload ?? null, tool_name: reviewed.tool, updated_at: now().toISOString(),
+      })) return lost;
+      return { outcome: 'completed', taskId: task.id, tool: reviewed.tool };
+    } catch (error) {
+      return fail('blocked', error instanceof Error ? error.message : 'PARIS_CREW_REVIEW_FAILED');
+    }
+  }
+
   // --- Plan against the real tool registry; refuse what Lizzy may not run ---
   const plannedTool = planAIToolFromCommand(command, {
     toolName: task.tool_name ?? undefined,
@@ -418,12 +526,17 @@ export async function executeLaneTask(
     return fail('blocked', `${agent}_REPAIR_OWNER_MISMATCH: engineering dispatch requires the task owner.`);
   }
   let result: LizzyExecutionResult;
+  const actorRoles = deps.actorRoles?.length
+    ? deps.actorRoles
+    : deps.resolveActorRoles
+      ? await deps.resolveActorRoles(task).catch(() => [] as readonly string[])
+      : [];
   try {
     result = await execute(command, {
       agent,
       actorId,
       idempotencyKey: `devstudio:${task.id}:${plannedTool?.name ?? 'advisory'}`,
-      actorRoles: deps.actorRoles ?? [],
+      actorRoles,
       tenantId: task.tenant_id ?? null,
       correlationId: task.trace_id ?? task.correlation_id ?? task.id,
       approvalGranted: deps.approvalGranted === true,

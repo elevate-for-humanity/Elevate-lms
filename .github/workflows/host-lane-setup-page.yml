@@ -1,0 +1,62 @@
+name: Host lane GitHub-apps setup page on GCS (owner hosting fix, Dec 26 2026)
+# One-shot hosting job: the lane GitHub-apps setup page
+# (tools/lane-setup/lane-github-apps-setup-20261226.html) must render in an
+# ordinary phone browser. The muse.ai file link downloads instead of
+# rendering, and Cloudflare is only the owner's DNS/registrar — her platform
+# houses are the Admin platform and Google. So the page is served from a
+# Google Cloud Storage object in her own project (elegant-racer-299721) at an
+# unguessable path. The page holds no credentials (three GitHub App manifest
+# forms only); the manifests and redirect handling are byte-identical to the
+# original file — this job only uploads it and makes that one object public.
+# Manual dispatch only. It presses NO button on the page: no lane's one-hour
+# manifest clock is started by hosting.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  host-lane-setup-page:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 15
+    concurrency:
+      group: google-lane-setup-hosting
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Create bucket if absent, upload the page as text/html, make the bucket's objects public-read
+        run: |
+          set -euo pipefail
+          BUCKET=elevate-lane-setup-9d41c7
+          OBJ=s-0b449532f36c38d1b4a4ace0/index.html
+          if ! gcloud storage buckets describe "gs://$BUCKET" >/dev/null 2>&1; then
+            gcloud storage buckets create "gs://$BUCKET" \
+              --project=elegant-racer-299721 \
+              --location=us-central1 \
+              --uniform-bucket-level-access
+          fi
+          gcloud storage cp tools/lane-setup/lane-github-apps-setup-20261226.html "gs://$BUCKET/$OBJ"
+          gcloud storage objects update "gs://$BUCKET/$OBJ" --content-type=text/html
+          gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" \
+            --member=allUsers --role=roles/storage.objectViewer
+          echo "PUBLIC_URL=https://storage.googleapis.com/$BUCKET/$OBJ"
+      - name: Verify the public URL serves text/html with all three lane buttons
+        run: |
+          set -euo pipefail
+          URL=https://storage.googleapis.com/elevate-lane-setup-9d41c7/s-0b449532f36c38d1b4a4ace0/index.html
+          curl -sI "$URL" | grep -i '^content-type: text/html'
+          BODY=$(curl -s "$URL")
+          for NAME in "Elevate ELLIE" "Elevate LIZZY" "Elevate ZORA"; do
+            echo "$BODY" | grep -q "$NAME" && echo "FOUND: $NAME"
+          done
+          echo "$BODY" | grep -q 'github.com/organizations/elevate-for-humanity/settings/apps/new' && echo "FOUND: manifest form action"

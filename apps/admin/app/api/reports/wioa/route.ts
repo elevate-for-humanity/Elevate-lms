@@ -69,6 +69,10 @@ export async function GET(request: NextRequest) {
         programs!inner(title, slug, wioa_approved)
       `)
       .eq('programs.wioa_approved', true)
+      // QA E2E fixture enrollments are not WIOA participants and must
+      // never reach workforce reporting (authenticity audit, 2026-12-27).
+      .not('email', 'ilike', '%@qa.invalid')
+      .or('payment_status.is.null,payment_status.neq.qa_test')
       .gte('created_at', from)
       .lte('created_at', to);
 

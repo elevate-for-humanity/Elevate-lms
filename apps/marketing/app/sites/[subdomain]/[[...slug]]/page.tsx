@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { PublicTenantComposableSite } from '@/components/tenant/PublicTenantComposableSite';
 import { TenantAnalytics } from '@/components/tenant/TenantSiteClientOps';
@@ -47,11 +48,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = page?.seo?.description || config.seo?.description;
   const hero = page?.sections.find((section) => section.type === 'hero');
   const heroImage = typeof hero?.content.image === 'string' ? hero.content.image : config.homepage.heroImage;
+  // Self-referential canonical on the serving host. Tenant pages used to
+  // declare no canonical at all, so the same site served here and on its
+  // own domain reached Google as duplicate content with no user-selected
+  // canonical (Search Console, Dec 24, 2026).
+  const host = ((await headers()).get('host') ?? '').split(',')[0].trim();
+  const canonical = `https://${host}/sites/${subdomain}${path === '/' ? '' : path}`;
   return {
     title,
     description,
+    alternates: { canonical },
     keywords: page?.seo?.keywords?.length ? page.seo.keywords : config.seo?.keywords,
-    robots: { index: true, follow: true },
+    // A page can declare itself out of the index (legal documents and
+    // similar): reachable by link, never a search result.
+    robots: page?.seo?.noindex ? { index: false, follow: true } : { index: true, follow: true },
     openGraph: { title, description, type: 'website', images: heroImage ? [{ url: heroImage }] : undefined },
     // Tenant pages must never inherit the platform root layout's default
     // share image. Use this site's own hero image, or no image at all.

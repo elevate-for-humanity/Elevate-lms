@@ -178,7 +178,8 @@ jobs:
             rm -- "$QA_PORTAL_E2E_STATE_PATH"
           fi
       - name: Preserve bookkeeping acceptance evidence
-        if: ${{ success() }}
+        # Failure screenshots and reports are needed to diagnose stalled navigation.
+        if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
           name: bookkeeping-persistence-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.project }}

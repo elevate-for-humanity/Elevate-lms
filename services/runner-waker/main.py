@@ -17,6 +17,11 @@ Lanes (label -> machine type):
   elevate-critical -> e2-standard-4  (PARIS tick + production deploys)
   elevate-verify   -> e2-standard-4  (post-merge checks on main)
   elevate-ci       -> e2-standard-4  (general overflow)
+  elevate-priority -> e2-standard-4  (owner-designated PARIS repair stages;
+    a dedicated label pool so the shared critical FIFO — thousands of
+    queued monitor ticks — can never starve a repair the owner has
+    designated priority: GitHub schedules on matching labels, so a
+    runner minted for this lane can only be assigned a priority job)
 """
 import base64
 import hashlib
@@ -47,6 +52,7 @@ LANES = {
     "elevate-critical": "e2-standard-4",
     "elevate-verify": "e2-standard-4",
     "elevate-ci": "e2-standard-4",
+    "elevate-priority": "e2-standard-4",
 }
 GH = "https://api.github.com"
 GCE = "https://compute.googleapis.com/compute/v1"
@@ -182,7 +188,7 @@ def _read_owned_pool():
         raise RuntimeError("RUNNER_POOL_INVENTORY_INCOMPLETE")
     result = []
     for vm in data.get("items", []):
-        match = re.fullmatch(r"jit-(critical|verify|ci)-([1-9][0-9]*)", vm.get("name", ""))
+        match = re.fullmatch(r"jit-(critical|verify|ci|priority)-([1-9][0-9]*)", vm.get("name", ""))
         if match and _owned_instance(vm, vm["name"], "elevate-"+match[1], match[2]):
             result.append((vm, "elevate-"+match[1], match[2]))
     return result
@@ -197,6 +203,34 @@ def _address_capacity() -> bool:
         raise RuntimeError("RUNNER_ADDRESS_QUOTA_UNVERIFIED")
     return quotas[0]["usage"] < quotas[0]["limit"]
 
+def _await_orphan_window(name: str, token: str) -> bool:
+    """Bounded proof that a conflicting registration is a true orphan.
+
+    A duplicate create for the same job (the workflow_job webhook and
+    the drain watcher's /wake land near-simultaneously) can reach the
+    generate-jitconfig 409 while its sibling is between mint and VM
+    insert: the sibling's registration then reads offline/idle and no
+    instance exists yet, so an immediate delete kills the sibling's
+    live registration and its VM boots to registration_rejected
+    (diagnosed Dec 26, run 51903887246). Poll briefly instead: if the
+    sibling's instance appears, or the registration connects
+    (non-quiescent) or vanishes, it is not ours to delete. Only a
+    registration that stays present, quiescent, and instanceless for
+    the whole window is an orphan from an attempt whose insert never
+    happened, and only then may the 409 path delete and re-mint.
+    """
+    deadline = time.time() + 40
+    while True:
+        if _read_instance(name) is not None:
+            return False
+        registration = _find_runner_registration(name, token)
+        if registration is None or not _runner_quiescent(registration):
+            return False
+        if time.time() >= deadline:
+            return True
+        time.sleep(5)
+
+
 def _mint_jitconfig(name: str, labels, token: str) -> str:
     headers = {"Authorization": f"Bearer {token}",
                "Accept": "application/vnd.github+json"}
@@ -208,8 +242,10 @@ def _mint_jitconfig(name: str, labels, token: str) -> str:
     if resp.status_code == 409:
         # Orphaned registration from an earlier attempt whose VM never
         # ran the job. Delete it and mint once more; never let a stale
-        # registration permanently block this job's runner.
-        if _read_instance(name) is not None or not _delete_runner_registration(name, token):
+        # registration permanently block this job's runner. The delete
+        # is gated on the orphan window above: a registration whose
+        # owning create may still be mid-insert is never deleted here.
+        if not _await_orphan_window(name, token) or not _delete_runner_registration(name, token):
             raise RuntimeError("RUNNER_REGISTRATION_ACTIVE_OR_UNVERIFIED")
         resp = requests.post(
             f"{GH}/repos/{OWNER}/{REPO}/actions/runners/generate-jitconfig",
@@ -272,6 +308,16 @@ def create_runner_for_job(job_id, labels) -> dict:
     if len(_read_owned_pool()) >= 4 or not _address_capacity():
         return {"created": False, "reason": "runner-address-capacity"}
     token = _gh_token({"administration": "write", "metadata": "read"})
+    registration = _find_runner_registration(name, token)
+    if registration is not None and not _runner_quiescent(registration):
+        # A live or connecting runner already holds this job's exact
+        # name; a second mint can only race its registration. Defer to
+        # the VM that is already coming up for this job.
+        return {"created": False, "reason": "already-exists", "vm": name}
+    # A quiescent registration with no instance is ambiguous — a
+    # sibling create mid-insert or an orphan from a failed attempt.
+    # Fall through to the mint; its guarded 409 path refuses to delete
+    # anything until the orphan window proves which one it is.
     jitconfig = _mint_jitconfig(name, current["labels"], token)
     body = {
         "name": name,
@@ -333,7 +379,7 @@ def delete_runner_for_job(job_id, labels) -> dict:
     actions_token = _gh_token({"actions": "read", "metadata": "read"})
     job = _read_job(job_id, actions_token)
     name = job.get("runner_name") or ""
-    match = re.fullmatch(r"jit-(critical|verify|ci)-([1-9][0-9]*)", name)
+    match = re.fullmatch(r"jit-(critical|verify|ci|priority)-([1-9][0-9]*)", name)
     if (job.get("status") != "completed" or not match
             or "elevate-"+match[1] != lane or _lane_of(job.get("labels")) != lane
             or "self-hosted" not in job.get("labels", [])):

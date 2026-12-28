@@ -11,9 +11,15 @@ import { recordLizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
 import { produceZoraComplianceTasks } from '@/lib/ai/zora-producer';
 import { checkZoraSecret } from '@/lib/ai/zora-alarm';
 import { drainStudioMediaAcquisition } from '@/lib/studio/media-acquisition/worker';
+import { recoverParisCrewReviewTasks, reapOrphanedParisCrewTasks } from '@/lib/ai/runtime/crew-review';
+import { AI_LANES_DRAIN_BUDGET_MS } from '@/lib/ai/deadline-chain';
 
 export const runtime = 'nodejs';
-export const maxDuration = 300;
+// 900s is the drain chain's tick budget (lib/ai/deadline-chain.ts):
+// a queue-worker window, deliberately NOT the 300s long-job value —
+// the deadline sync only rewrites 'aligned' manifest entries and this
+// route is recorded 'background' there so the literal survives.
+export const maxDuration = 900;
 export const dynamic = 'force-dynamic';
 
 /**
@@ -38,6 +44,11 @@ async function handle(request: NextRequest) {
   if (!cronSecret || request.headers.get('authorization') !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  // The hosting contract for crew reviews (lib/ai/deadline-chain.ts):
+  // the lane engine claims a crew review only while this tick's
+  // remaining budget covers the review's full provider window plus
+  // the finish margin, so a hosted review always outlives its host.
+  const hostDeadlineAt = Date.now() + AI_LANES_DRAIN_BUDGET_MS;
   const db = await requireAdminClient();
   if (!db) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
   try {
@@ -50,10 +61,61 @@ async function handle(request: NextRequest) {
       logger.error('[ai-lanes-drain] ZORA producer failed', error);
       zoraProducer = { error: error instanceof Error ? error.message : 'zora_producer_failed' };
     }
+    let crewRecovery: unknown;
+    try { crewRecovery = await recoverParisCrewReviewTasks(db); }
+    catch (error) {
+      logger.error('[ai-lanes-drain] crew recovery failed', error);
+      crewRecovery = { error: 'PARIS_CREW_RECOVERY_FAILED' };
+    }
+    // Orphan rescue (owner ruling, Dec 27, 2026): a crew piece whose
+    // execution context died mid-review sits `running` past the stale
+    // bound with no check-in; the reaper returns it to `queued` BEFORE
+    // the lane drains below, so the same tick can claim and re-execute
+    // it. Work is rescued and finished, never written off, never left
+    // hanging.
+    let crewOrphanReap: unknown;
+    try { crewOrphanReap = await reapOrphanedParisCrewTasks(db); }
+    catch (error) {
+      logger.error('[ai-lanes-drain] crew orphan reap failed', error);
+      crewOrphanReap = { error: 'PARIS_CREW_ORPHAN_REAP_FAILED' };
+    }
+    // Lane tasks execute under their owner's roles (profiles.role + roles),
+    // exactly as /api/paris/execute passes the actor's effectiveRoles.
+    // Crew pieces are filed by the repair's actor; running them role-less
+    // made the tool executor refuse every role-gated tool.
+    const resolveActorRoles = async (task: { requested_by?: string | null; user_id?: string | null }) => {
+      const ownerId = task.requested_by ?? task.user_id;
+      if (!ownerId) return [] as string[];
+      const { data } = await db.from('profiles').select('role, roles').eq('id', ownerId).maybeSingle();
+      const roles = new Set<string>();
+      if (typeof data?.role === 'string' && data.role) roles.add(data.role);
+      if (Array.isArray(data?.roles)) {
+        for (const r of data.roles) if (typeof r === 'string' && r) roles.add(r);
+      }
+      return [...roles];
+    };
+    // The three lanes drain CONCURRENTLY (Dec 27, 2026): sequentially,
+    // ZORA — last in the order — started its reviews minutes into the
+    // tick, after ELLIE and LIZZY had consumed the window and the CPU
+    // worker's slots, and systematically starved (one completion in a
+    // full day of crew runs). The lanes are independent queues; the
+    // only shared resource is the owned model, whose contention the
+    // provider now absorbs (GPU preference + 429 slot retry). Each
+    // lane keeps its own per-tick limit.
     const lanes: Record<string, unknown> = {};
-    for (const agent of AI_LANE_AGENTS) {
-      const limit = agent === 'LIZZY' ? 25 : 10;
-      const summary = await drainLaneQueue(createSupabaseLaneStore(db, agent), {}, limit, agent);
+    const laneSummaries = await Promise.all(
+      AI_LANE_AGENTS.map(async (agent) => {
+        const limit = agent === 'LIZZY' ? 25 : 10;
+        const summary = await drainLaneQueue(
+          createSupabaseLaneStore(db, agent),
+          { resolveActorRoles, hostDeadlineAt },
+          limit,
+          agent,
+        );
+        return [agent, summary] as const;
+      }),
+    );
+    for (const [agent, summary] of laneSummaries) {
       lanes[agent] = {
         claimed: summary.claimed,
         completed: summary.completed,
@@ -96,7 +158,7 @@ async function handle(request: NextRequest) {
       logger.error('[ai-lanes-drain] media acquisition stage failed', error);
       media = { error: error instanceof Error ? error.message : 'media acquisition failed' };
     }
-    return NextResponse.json({ success: true, lanes, zoraProducer, recovery, zora, feed, media });
+    return NextResponse.json({ success: true, lanes, crewRecovery, crewOrphanReap, zoraProducer, recovery, zora, feed, media });
   } catch (error) {
     logger.error('[ai-lanes-drain] failed', error);
     return NextResponse.json({ error: 'AI lanes drain failed' }, { status: 500 });

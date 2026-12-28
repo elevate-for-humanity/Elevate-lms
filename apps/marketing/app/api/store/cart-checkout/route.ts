@@ -16,6 +16,8 @@ import { getPublicOrigin } from '@/lib/routing/public-origin';
 
 const STORE_ORIGIN = 'https://store.elevateforhumanity.org';
 import { recordStoreOrderFailure } from '@/lib/store/finalize-paypal-store-order';
+import { validateStorePromoCode, type StorePromoCode } from '@/lib/store/promo-codes';
+import { finalizeCouponStoreOrder } from '@/lib/store/finalize-coupon-store-order';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { enforceInvictaCartAgreement } from '@/lib/invicta/checkout-gate';
 import { invictaAddendumReference, invictaAgreementReference } from '@/lib/invicta/agreement';
@@ -108,6 +110,8 @@ export async function POST(request: NextRequest) {
   if (requestBody?.paymentProvider !== undefined && requestBody.paymentProvider !== 'paypal') {
     return NextResponse.json({ error: 'Choose PayPal to pay the full amount now.' }, { status: 400 });
   }
+  const couponCode =
+    typeof requestBody?.couponCode === 'string' ? requestBody.couponCode.trim().toUpperCase() : '';
   const buyerName = user ? null : guestName;
   const buyerEmail = user?.email || guestEmail;
 
@@ -288,11 +292,28 @@ export async function POST(request: NextRequest) {
       track_inventory: Boolean(item.track_inventory),
     };
   });
-  const totalCents = snapshot.reduce((sum, item) => sum + item.unit_price_cents * item.quantity, 0);
+  const grossTotalCents = snapshot.reduce((sum, item) => sum + item.unit_price_cents * item.quantity, 0);
+
+  // Promo codes (promo_codes) are validated server-side against the
+  // server-computed cart total — never against a client-supplied amount.
+  // A code covering the full amount settles on the coupon rail with no
+  // payment provider involved; a partial code discounts the PayPal total.
+  let appliedPromo: StorePromoCode | null = null;
+  let discountCents = 0;
+  if (couponCode) {
+    const promoResult = await validateStorePromoCode(db, couponCode, grossTotalCents);
+    if (!promoResult.valid) {
+      return NextResponse.json({ error: promoResult.error }, { status: 400 });
+    }
+    appliedPromo = promoResult.promo ?? null;
+    discountCents = promoResult.discountCents ?? 0;
+  }
+  const totalCents = grossTotalCents - discountCents;
+  const orderProvider = totalCents === 0 && discountCents > 0 ? 'coupon' : paymentProvider;
 
   const priorOrder = await db
     .from('store_orders')
-    .select('id,user_id,guest_email,total_cents,items,status,shipping_address,billing_provider,provider_invoice_id,provider_session_id,confirmation_token')
+    .select('id,user_id,guest_email,total_cents,discount_cents,coupon_code,items,status,shipping_address,billing_provider,provider_invoice_id,provider_session_id,confirmation_token')
     .eq('checkout_attempt_id', checkoutAttemptId)
     .maybeSingle();
   if (priorOrder.error)
@@ -303,12 +324,39 @@ export async function POST(request: NextRequest) {
   if (
     priorOrder.data &&
     (!priorBelongsToBuyer || Number(priorOrder.data.total_cents) !== totalCents ||
+      Number(priorOrder.data.discount_cents || 0) !== discountCents ||
+      (priorOrder.data.coupon_code || null) !== (appliedPromo?.code ?? null) ||
       !checkoutSnapshotsMatch(priorOrder.data.items, snapshot))
   )
     return NextResponse.json(
       { error: 'This checkout attempt belongs to a different cart.' },
       { status: 409 },
     );
+  if (priorOrder.data?.status === 'paid' && priorOrder.data.billing_provider === 'coupon') {
+    // A coupon-settled order retried with the same attempt: re-run the
+    // idempotent settlement so a grant failure on the first pass heals,
+    // then send the buyer to the confirmation page.
+    const healed = await finalizeCouponStoreOrder(db, { orderId: priorOrder.data.id });
+    if (!healed.success) {
+      return NextResponse.json(
+        { error: healed.error || 'Your order is settled but access could not be granted yet.', orderId: priorOrder.data.id, retryable: true },
+        { status: 500 },
+      );
+    }
+    const healedOrigin = getPublicOrigin(request, STORE_ORIGIN);
+    const healedConfirmationUrl =
+      `${healedOrigin}/store/checkout/confirmation?order_id=${encodeURIComponent(priorOrder.data.id)}` +
+      `&ct=${encodeURIComponent(priorOrder.data.confirmation_token)}`;
+    return NextResponse.json({
+      checkoutUrl: healedConfirmationUrl,
+      orderId: priorOrder.data.id,
+      provider: 'coupon',
+      confirmationUrl: healedConfirmationUrl,
+      totalCents: 0,
+      discountCents,
+      couponCode: appliedPromo?.code ?? priorOrder.data.coupon_code,
+    });
+  }
   if (priorOrder.data?.status && !['pending', 'failed'].includes(priorOrder.data.status)) {
     return NextResponse.json({ error: 'This order is no longer awaiting checkout. Review it in My purchases.' }, { status: 409 });
   }
@@ -316,7 +364,7 @@ export async function POST(request: NextRequest) {
   // twice. A failed/declined attempt may switch; an open one may not.
   if (
     priorOrder.data?.status === 'pending' && priorOrder.data.billing_provider &&
-    priorOrder.data.billing_provider !== paymentProvider &&
+    priorOrder.data.billing_provider !== orderProvider &&
     (priorOrder.data.provider_invoice_id || priorOrder.data.provider_session_id)
   )
     return NextResponse.json(
@@ -351,9 +399,11 @@ export async function POST(request: NextRequest) {
           guest_name: buyerName,
           guest_email: user ? null : guestEmail,
           confirmation_token: confirmationToken,
-          billing_provider: paymentProvider,
+          billing_provider: orderProvider,
           status: 'pending',
           total_cents: totalCents,
+          discount_cents: discountCents,
+          coupon_code: appliedPromo?.code ?? null,
           items: snapshot,
           ...(shippingAddress ? { shipping_address: shippingAddress } : {}),
           checkout_attempt_id: checkoutAttemptId,
@@ -367,7 +417,7 @@ export async function POST(request: NextRequest) {
       .from('store_orders')
       .update({
         status: 'pending',
-        billing_provider: paymentProvider,
+        billing_provider: orderProvider,
         confirmation_token: confirmationToken,
         payment_failure_reason: null,
         updated_at: new Date().toISOString(),
@@ -399,7 +449,42 @@ export async function POST(request: NextRequest) {
   const publicOrigin = getPublicOrigin(request, STORE_ORIGIN);
   const confirmationUrl =
     `${publicOrigin}/store/checkout/confirmation?order_id=${encodeURIComponent(pendingOrder.id)}` +
-    `&token=${encodeURIComponent(confirmationToken)}`;
+    `&ct=${encodeURIComponent(confirmationToken)}`;
+
+  if (orderProvider === 'coupon') {
+    // The promo code covered the full amount: settle now on the coupon
+    // rail. No payment session exists and no money moves.
+    const settled = await finalizeCouponStoreOrder(db, { orderId: pendingOrder.id });
+    if (!settled.success) {
+      logger.error(
+        '[store/cart-checkout] coupon settlement failed',
+        new Error(settled.error || 'Coupon settlement failed.'),
+        { orderId: pendingOrder.id, userId: user?.id ?? null },
+      );
+      return NextResponse.json(
+        {
+          error: settled.error || 'Your coupon order could not be completed. No charge was made. Please try again.',
+          orderId: pendingOrder.id,
+          confirmationUrl,
+          retryable: true,
+        },
+        { status: 500 },
+      );
+    }
+    const acceptsJson = request.headers.get('accept')?.includes('application/json');
+    if (acceptsJson) {
+      return NextResponse.json({
+        checkoutUrl: confirmationUrl,
+        orderId: pendingOrder.id,
+        provider: 'coupon',
+        confirmationUrl,
+        totalCents: 0,
+        discountCents,
+        couponCode: appliedPromo?.code ?? null,
+      });
+    }
+    return NextResponse.redirect(confirmationUrl, 303);
+  }
 
   try {
     if (paymentProvider === 'paypal') {
@@ -407,6 +492,7 @@ export async function POST(request: NextRequest) {
       const paypal = await createPayPalStoreOrder({
         storeOrderId: pendingOrder.id,
         totalCents,
+        ...(discountCents > 0 ? { itemTotalCents: grossTotalCents, discountCents } : {}),
         lines: lineItems.map((line) => ({
           name: line.name,
           quantity: line.quantity,
@@ -432,6 +518,9 @@ export async function POST(request: NextRequest) {
           orderId: pendingOrder.id,
           provider: 'paypal',
           confirmationUrl,
+          totalCents,
+          discountCents,
+          couponCode: appliedPromo?.code ?? null,
           ...(invictaGate.hasInvictaItems
             ? {
                 ...invictaAgreementReference(),

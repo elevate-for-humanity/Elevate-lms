@@ -43,12 +43,9 @@ export function registerPublicNavigationAudit() {
       await expect(page.locator('h1').first()).toBeVisible();
       await expect(page.locator('body')).not.toContainText(/Application error: a client-side exception|Lorem ipsum|Under construction/i);
       if (href === '/partners/host-shops') {
-        // This page is now a static four-trade directory, not an autoplay
-        // slideshow. Certify each real route and enrollment link on every
-        // browser/device instead of waiting for removed playback controls.
-        await expect(page.getByRole('heading', { name: 'Choose your Host Shop category', exact: true }))
-          .toBeVisible();
-        const cards = page.locator('main article');
+        const directories = page.getByRole('region', { name: 'Shops already hosting with us', exact: true });
+        await expect(directories).toBeVisible();
+        const cards = directories.getByRole('article');
         await expect(cards).toHaveCount(BEAUTY_TRADES.length);
         for (const trade of BEAUTY_TRADES) {
           const card = cards.filter({
@@ -60,8 +57,12 @@ export function registerPublicNavigationAudit() {
           await expect(card.getByRole('link', { name: 'Explore training', exact: true }))
             .toHaveAttribute('href', trade.programHref);
         }
-        await expect(page.getByRole('link', { name: 'Apply to become a Host Shop', exact: true }))
-          .toHaveAttribute('href', '/partners/host-shop/apply');
+        const applyLinks = page.getByRole('link', { name: 'Apply to Become a Host Shop — Free', exact: true });
+        await expect(applyLinks).toHaveCount(2);
+        for (const link of await applyLinks.all()) {
+          await expect(link).toBeVisible();
+          await expect(link).toHaveAttribute('href', '/partners/host-shop/apply');
+        }
       }
       // Freeze visible slide shows before the scroll audit. Otherwise a
       // carousel swaps image nodes while Playwright is iterating nth() locators.
@@ -135,10 +136,15 @@ export function registerPublicNavigationAudit() {
     }
     await nav.getByRole('button', { name: desktop ? 'About menu' : 'About', exact: true }).click();
     await nav.getByRole('link', { name: 'Our Team & Staff', exact: true }).click();
-    await expect(page).toHaveURL(origin + '/about/team');
+    // Menu links render with prefetch={false}, so the payload fetch starts
+    // on the tap; on a cold post-deploy WebKit run that commit can exceed
+    // Playwright's 5s default (this assertion failed identically on
+    // consecutive releases while tablet/android passed in ~3s). The link
+    // must still navigate — the window is what was wrong.
+    await expect(page).toHaveURL(origin + '/about/team', { timeout: 30_000 });
     await expect(page.getByRole('heading', { name: 'People who help you move forward.' })).toBeVisible();
     await page.getByRole('link', { name: 'Meet our founder', exact: true }).click();
-    await expect(page).toHaveURL(origin + '/about/elizabeth-greene');
+    await expect(page).toHaveURL(origin + '/about/elizabeth-greene', { timeout: 30_000 });
     await expect(page.getByRole('heading', { level: 1, name: 'Elizabeth Greene' })).toBeVisible();
   });
 

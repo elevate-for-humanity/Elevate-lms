@@ -5,7 +5,9 @@ import subprocess
 
 PROJECT = 'elegant-racer-299721'
 ZONE = 'us-central1-a'
-NAME = re.compile(r'jit-(critical|verify|ci)-([1-9][0-9]*)')
+NAME = re.compile(r'jit-(critical|verify|ci|priority)-([1-9][0-9]*)')
+REJECTION = re.compile(r'(?:runner|registration|jit)[^\n]{0,160}(?:unauthorized|not authorized|expired|already registered|registration failed|invalid token)', re.I)
+TOKENISH = re.compile(r'[A-Za-z0-9_\-]{24,}')
 
 
 def owned_instances(rows):
@@ -35,8 +37,43 @@ def classify_serial(serial):
         'job_started': bool(re.search(r'Running job:', serial, re.I)),
         'job_terminal': bool(re.search(r'Job monitor completed with result', serial, re.I)),
         'agent_exited': bool(re.search(r'jit-runner[^\n]*(?:exited|failed)|runner\.listener[^\n]*(?:exited|failed)', serial, re.I)),
-        'registration_rejected': bool(re.search(r'(?:runner|registration|jit)[^\n]{0,160}(?:unauthorized|not authorized|expired|already registered|registration failed|invalid token)', serial, re.I)),
+        'registration_rejected': bool(REJECTION.search(serial)),
     }
+
+
+def _sanitize(line):
+    return TOKENISH.sub('[redacted]', line.strip())[:200]
+
+
+def extract_evidence(serial):
+    """Name what the agent actually did: which jobs it started (the agent
+    prints 'Running job: <name>' on its console) and the exact bounded,
+    token-redacted lines behind a registration_rejected classification.
+    Booleans alone could not distinguish a runner executing a different
+    queued job from a registration rejection; the names and lines can."""
+    jobs = []
+    for match in re.finditer(r'Running job:\s*([^\n]{1,120})', serial):
+        name = match.group(1).strip()
+        if name and name not in jobs:
+            jobs.append(name)
+        if len(jobs) >= 5:
+            break
+    rejections = []
+    for match in REJECTION.finditer(serial):
+        line = _sanitize(match.group(0))
+        if line and line not in rejections:
+            rejections.append(line)
+        if len(rejections) >= 3:
+            break
+    terminals = []
+    for match in re.finditer(r'Job monitor completed with result:\s*([^\n]{1,80})', serial):
+        name = match.group(1).strip()
+        if name and name not in terminals:
+            terminals.append(name)
+        if len(terminals) >= 5:
+            break
+    return {'jobs_started': jobs, 'job_results': terminals,
+            'rejection_lines': rejections}
 
 
 def read_gcloud(args):
@@ -61,6 +98,7 @@ def main():
         evidence = {'job_id': job_id, 'vm_id': str(row['id']), 'state': row.get('status') if row.get('status') in {'RUNNING','STAGING','PROVISIONING','STOPPING','TERMINATED','SUSPENDING','SUSPENDED','REPAIRING'} else 'UNKNOWN', 'serial_read': out is not None}
         if out is not None:
             evidence.update(classify_serial(out))
+            evidence.update(extract_evidence(out))
         print(json.dumps(evidence))
 
 

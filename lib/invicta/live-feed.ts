@@ -1,3 +1,4 @@
+import { INVICTA_CUSTOMER_RUN_FILTER } from './customer-run-scope';
 import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -118,6 +119,7 @@ export async function getInvictaLiveFeed(
     )
     .eq('id', runId)
     .eq('user_id', userId)
+    .or(INVICTA_CUSTOMER_RUN_FILTER)
     .maybeSingle();
   if (error) throw error;
   if (!run) return null;

@@ -19,7 +19,8 @@ export DEBIAN_FRONTEND=noninteractive
 mark APT_UPDATE
 apt-get update -qq
 mark APT_INSTALL
-apt-get install -y -qq curl git jq libicu74 libssl3 sudo ca-certificates build-essential docker.io > /dev/null
+apt-get install -y -qq curl git gh jq libicu74 libssl3 sudo ca-certificates build-essential docker.io > /dev/null
+gh --version > /dev/null || exit 1
 systemctl enable docker > /dev/null 2>&1 || true
 mark NODE
 curl -fsSL https://deb.nodesource.com/setup_20.x | bash - > /dev/null 2>&1

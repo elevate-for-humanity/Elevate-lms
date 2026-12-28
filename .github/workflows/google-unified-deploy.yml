@@ -12,8 +12,14 @@ permissions:
   actions: write
 
 concurrency:
-  group: google-deployment-coordination
-  cancel-in-progress: true
+  # A deployment-coordination run, once started, runs to completion. Push
+  # runs each get their own group (keyed by run id), so a newer main commit
+  # can never supersede or cancel an in-flight coordination run — the same
+  # root fix CI received (723d1f24c). Manual dispatches serialize in the
+  # shared group with the full queue retained, never cancelled.
+  group: ${{ github.event_name == 'workflow_dispatch' && 'google-deployment-coordination' || format('google-deployment-coordination-{0}', github.run_id) }}
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   coordinate:

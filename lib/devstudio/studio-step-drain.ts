@@ -414,9 +414,12 @@ export async function drainStudioSteps(
   // (lane 0), then checkpoint candidates (lane 1), oldest first in
   // each lane, so an admitted customer check is never starved by
   // older stranded platform graphs.
-  const kinds = process.env.INVICTA_CUSTOMER_CANDIDATE_ENABLED === 'true'
-    ? ['workspace_inspection', 'candidate_patch']
-    : ['workspace_inspection'];
+  // Every customer lane drains unconditionally (Dec 27, 2026): the
+  // candidate-lane safety switch was removed on the owner's order, so
+  // candidate_patch is always among the drained kinds; each lane's own
+  // admission and execution checks (entitlement, credits, workspace
+  // ownership) remain the gates.
+  const kinds = ['workspace_inspection', 'candidate_patch', 'general_job', 'browser_job'];
   const { data: queued, error } = await db.rpc('select_studio_drain_runs_v1', {
     p_kinds: kinds,
     p_candidate_limit: 50,
@@ -459,6 +462,32 @@ export async function drainStudioSteps(
         const {runCustomerCodingCandidate}=await import('@/lib/invicta/customer-candidate-store');
         await runCustomerCodingCandidate(db,runRow.id,runRow.user_id);
         outcomes.push({runId:runRow.id,outcome:'observed'});
+      } else if (runRow.context?.invicta_execution_kind==='general_job') {
+        // The general customer lane (Dec 26, 2026): admission is the
+        // gate (access + credits + ready workspace, all atomic in the
+        // admit RPC), so no feature flag stands here. The worker plans,
+        // stages a branch in the customer's own repository and verifies
+        // by readback; its own store fences the model dispatch and
+        // settles failures truthfully (refund before the plan exists,
+        // recorded failure after it).
+        const {runCustomerGeneralJob}=await import('@/lib/invicta/customer-general-store');
+        await runCustomerGeneralJob(db,runRow.id,runRow.user_id);
+        outcomes.push({runId:runRow.id,outcome:'observed'});
+      } else if (runRow.context?.invicta_execution_kind==='browser_job') {
+        // The browser customer lane (Dec 26, 2026): admission is the
+        // gate (access + credits + a ready browser runtime, all atomic
+        // in the admit RPC), so no feature flag stands here. The
+        // worker opens an isolated browser session owned by the
+        // customer, drives the canonical browser planner against the
+        // bound browser.execute task, and settles through the lane's
+        // transition RPC (verified completion from the task record,
+        // refund only before a session is bound, recorded failure
+        // after it). A pass may legitimately end 'continuing' — the
+        // job stays 'executing' and the next pass resumes its
+        // checkpoint.
+        const {runCustomerBrowserJob}=await import('@/lib/invicta/customer-browser-store');
+        await runCustomerBrowserJob(db,runRow.id,runRow.user_id);
+        outcomes.push({runId:runRow.id,outcome:'observed'});
       } else {
         // Standalone Invicta receipts must never fall through to the platform
         // engineering tools/shared checkout, including historical submissions.
@@ -470,6 +499,17 @@ export async function drainStudioSteps(
           continue;
         }
         outcomes.push(await resumeStudioRun(db, runRow));
+      }
+      // Play job-finished notification (Play unblock, Dec 27, 2026):
+      // after a customer lane runs, a run that just reached a terminal
+      // state gets its push attempt. The notifier is idempotent via the
+      // run's event ledger, bounded, and best-effort: it can never fail
+      // or delay the drain's own verdict for the run.
+      if (runRow.context?.invicta_execution_kind) {
+        try {
+          const { notifyInvictaPlayJobFinished } = await import('@/lib/invicta/play-notifications');
+          await notifyInvictaPlayJobFinished(db, runRow.id);
+        } catch { /* notification is supplementary; the run record is the truth */ }
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

@@ -74,6 +74,7 @@ export function InvictaPlugins() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [startingTrial, setStartingTrial] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const [businessName, setBusinessName] = useState('');
   const [brief, setBrief] = useState('');
   const [generating, setGenerating] = useState(false);
@@ -206,12 +207,33 @@ export function InvictaPlugins() {
 
   const planName = data.customerPlanSlug ? PLAN_NAMES[data.customerPlanSlug] ?? data.customerPlanSlug : null;
 
+  const CATEGORIES: Array<{ id: string; label: string; slugs: string[] }> = [
+    { id: 'build', label: 'Build', slugs: ['website-builder'] },
+    { id: 'learn', label: 'Learn', slugs: ['course-builder'] },
+    { id: 'grants', label: 'Grants', slugs: ['grants', 'sam-gov'] },
+    { id: 'media', label: 'Media', slugs: ['video-studio'] },
+  ];
+  const queryText = query.trim().toLowerCase();
+  const visible = data.plugins.filter(
+    (entry) => !queryText || `${entry.name} ${entry.blurb}`.toLowerCase().includes(queryText),
+  );
+  const grouped = CATEGORIES.map((category) => ({
+    ...category,
+    entries: visible.filter((entry) => category.slugs.includes(entry.slug)),
+  })).filter((category) => category.entries.length > 0);
+  const uncategorized = visible.filter(
+    (entry) => !CATEGORIES.some((category) => category.slugs.includes(entry.slug)),
+  );
+  if (uncategorized.length > 0) {
+    grouped.push({ id: 'more', label: 'More', slugs: [], entries: uncategorized });
+  }
+
   return (
     <section aria-label="Plugins">
-      <div className="rounded-2xl border border-neutral-200 p-4 sm:p-5">
-        <h2 className="text-lg font-semibold text-neutral-900">Plugins</h2>
+      <div>
+        <h2 className="text-xl font-bold text-neutral-900">Plugins</h2>
         <p className="mt-1 text-sm text-neutral-600">
-          Extra tools that plug into your Invicta account. Every plugin lists the plan it needs
+          Tools that plug into your Invicta account
           {planName ? (
             <>
               {' '}— your plan is <span className="font-semibold text-neutral-900">{planName}</span>
@@ -219,21 +241,53 @@ export function InvictaPlugins() {
           ) : (
             <> — you are not on a paid Invicta plan yet</>
           )}
-          . On a qualifying plan, each plugin starts with a free trial allowance; when the trial
-          credits are used up, the plugin continues as its own subscription on its own product site.
+          . On a qualifying plan, each starts with a free trial allowance.
         </p>
+        <label htmlFor="invicta-plugins-search" className="sr-only">
+          Search plugins
+        </label>
+        <input
+          id="invicta-plugins-search"
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search plugins…"
+          className="mt-4 w-full rounded-full border border-neutral-300 px-4 py-2.5 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none"
+        />
       </div>
 
-      <div className="mt-4 space-y-4">
-        {data.plugins.map((entry) => (
-          <article key={entry.slug} className="rounded-2xl border border-neutral-200 p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <h3 className="text-base font-semibold text-neutral-900">{entry.name}</h3>
-              <span className="rounded-full border border-neutral-300 px-2.5 py-0.5 text-xs font-semibold text-neutral-700">
-                {entry.requiredPlanName}
-              </span>
-            </div>
-            <p className="mt-1 text-sm text-neutral-600">{entry.blurb}</p>
+      {grouped.map((category) => (
+        <div key={category.id} className="mt-7">
+          <h3 className="text-xs font-semibold uppercase tracking-widest text-neutral-400">{category.label}</h3>
+          <div className="mt-3 space-y-4">
+            {category.entries.map((entry) => (
+              <article key={entry.slug} className="rounded-2xl border border-neutral-200 p-4 sm:p-5">
+                <div className="flex items-start gap-3">
+                  <span
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-base font-black text-amber-900"
+                    aria-hidden
+                  >
+                    {entry.name.replace(/[^A-Za-z]/g, '').slice(0, 1)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-base font-semibold text-neutral-900">{entry.name}</h4>
+                      <span className="rounded-full border border-neutral-300 px-2.5 py-0.5 text-xs font-semibold text-neutral-700">
+                        {entry.requiredPlanName}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 text-sm text-neutral-600">{entry.blurb}</p>
+                    <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                      {entry.availability === 'live'
+                        ? entry.unlocked
+                          ? 'Try now'
+                          : 'Included with a higher plan'
+                        : entry.availability === 'packaging'
+                          ? 'Coming soon'
+                          : 'In development'}
+                    </p>
+                  </div>
+                </div>
 
             {entry.availability === 'in-development' && (
               <p className="mt-3 text-sm font-medium text-neutral-500">In development — not open yet.</p>
@@ -415,9 +469,14 @@ export function InvictaPlugins() {
                 )}
               </div>
             )}
-          </article>
-        ))}
-      </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      ))}
+      {visible.length === 0 && (
+        <p className="mt-6 text-sm text-neutral-600">No plugins match “{query.trim()}”.</p>
+      )}
 
       {actionError && (
         <p className="mt-4 text-sm font-medium text-red-700" role="alert">

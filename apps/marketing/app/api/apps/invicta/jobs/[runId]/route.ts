@@ -1,3 +1,4 @@
+import { INVICTA_CUSTOMER_RUN_FILTER } from '@/lib/invicta/customer-run-scope';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -44,6 +45,7 @@ export async function GET(
     )
     .eq('id', runId)
     .eq('user_id', user.id)
+    .or(INVICTA_CUSTOMER_RUN_FILTER)
     .maybeSingle();
   if (error) {
     return NextResponse.json({ error: 'This studio job could not be loaded.' }, { status: 500 });
@@ -79,9 +81,67 @@ export async function GET(
       ? 'browser'
       : 'studio';
 
+  // Browser jobs: the lane's own ledger row carries the tier, and
+  // the bound task's checkpoint carries a payment step parked for
+  // the customer's confirmation. Both are read from the customer's
+  // own rows only — the run lookup above already proved ownership,
+  // and these reads are scoped by the same user id.
+  let browser: {
+    tier: string;
+    state: string;
+    vaultLoginNamed: boolean;
+    pendingConfirmation: { id: string; summary: string; url: string; requestedAt: string } | null;
+  } | null = null;
+  if (kind === 'browser') {
+    const { data: browserJob } = await db
+      .from('invicta_browser_jobs')
+      .select('tier, state, vault_item_id, task_id')
+      .eq('run_id', run.id)
+      .eq('owner_id', user.id)
+      .maybeSingle();
+    if (browserJob) {
+      let pendingConfirmation: { id: string; summary: string; url: string; requestedAt: string } | null = null;
+      if (browserJob.task_id) {
+        const { data: task } = await db
+          .from('ai_tasks')
+          .select('result_json')
+          .eq('id', browserJob.task_id)
+          .eq('requested_by', user.id)
+          .maybeSingle();
+        const pending = (task?.result_json as Record<string, unknown> | null)?.pendingConfirmation as
+          | Record<string, unknown>
+          | undefined;
+        const consumed = (task?.result_json as Record<string, unknown> | null)?.consumedConfirmations;
+        if (
+          pending &&
+          pending.kind === 'payment' &&
+          typeof pending.id === 'string' &&
+          typeof pending.summary === 'string' &&
+          typeof pending.url === 'string' &&
+          typeof pending.requestedAt === 'string' &&
+          !(Array.isArray(consumed) && consumed.includes(pending.id))
+        ) {
+          pendingConfirmation = {
+            id: pending.id,
+            summary: pending.summary,
+            url: pending.url,
+            requestedAt: pending.requestedAt,
+          };
+        }
+      }
+      browser = {
+        tier: browserJob.tier === 'work' ? 'work' : 'browse',
+        state: browserJob.state,
+        vaultLoginNamed: Boolean(browserJob.vault_item_id),
+        pendingConfirmation,
+      };
+    }
+  }
+
   return NextResponse.json({
     run,
     kind,
+    browser,
     steps: steps ?? [],
     events: events ?? [],
     artifacts: artifacts ?? [],

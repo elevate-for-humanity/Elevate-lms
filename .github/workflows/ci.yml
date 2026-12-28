@@ -12,9 +12,12 @@ on:
     branches: [main, work, 'fix/unified-paris-acceptance-20261023']
 
 concurrency:
-  # Finish active main validation; retain only the newest pending commit.
-  # PR updates may cancel obsolete checks without starving main release evidence.
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # The main gate must reach a verdict on every main commit. Push and
+  # workflow_dispatch runs each get their own group (keyed by run id), so a
+  # newer commit can never supersede or cancel an older commit's CI run.
+  # Only pull_request runs share a per-ref group, where cancelling obsolete
+  # checks when a PR is updated is legitimate.
+  group: ${{ github.event_name == 'pull_request' && format('ci-{0}-{1}', github.workflow, github.ref) || format('ci-{0}-{1}', github.workflow, github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -32,7 +35,9 @@ jobs:
         env:
           REQUESTED_SHA: ${{ inputs.requested_sha }}
         run: |
-          [[ "$GITHUB_REF" == refs/heads/main ]]
+          # Workflow-dispatched exact-SHA validation is allowed from the
+          # selected repair branch; the SHA must still equal the checked-out head.
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$GITHUB_REF" == refs/heads/main ]]
           [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
@@ -454,7 +459,7 @@ jobs:
       - name: Verify installed holder MOU receipt protections
         run: node --test scripts/supabase/holder-mou-receipt-schema.test.mjs scripts/gcp/pin-holder-mou-rollback.test.mjs
       - name: Run isolated PARIS schema admission and recovery checks
-        run: node --test scripts/supabase/paris-schema-gate.test.mjs scripts/supabase/reviewed-stabilization-migrations.test.mjs tests/worker/paris-atomic-approval-db.test.mjs tests/worker/paris-atomic-graph-db.test.mjs tests/worker/paris-expiry-fence.test.mjs tests/worker/paris-interruption-dispatch.test.mjs tests/worker/paris-repair-ledger-revision.test.mjs tests/worker/paris-stale-plan-snapshot.test.mjs tests/worker/paris-versioned-run-projection-db.test.mjs tests/worker/paris-single-dispatch-audit.test.mjs tests/worker/paris-planner-checkpoint-audit.test.mjs tests/worker/paris-original-task-audit.test.mjs tests/worker/paris-original-task-rejection.test.mjs tests/worker/paris-recover-stale-isolation.test.mjs tests/worker/exact-apprenticeship-cleanup-owner.test.mjs
+        run: node --test scripts/supabase/paris-schema-gate.test.mjs scripts/supabase/reviewed-stabilization-migrations.test.mjs tests/database/paris-core-dispatch.node.test.mjs tests/worker/paris-atomic-approval-db.test.mjs tests/worker/paris-atomic-graph-db.test.mjs tests/worker/paris-expiry-fence.test.mjs tests/worker/paris-interruption-dispatch.test.mjs tests/worker/paris-repair-ledger-revision.test.mjs tests/worker/paris-stale-plan-snapshot.test.mjs tests/worker/paris-versioned-run-projection-db.test.mjs tests/worker/paris-single-dispatch-audit.test.mjs tests/worker/paris-planner-checkpoint-audit.test.mjs tests/worker/paris-original-task-audit.test.mjs tests/worker/paris-original-task-rejection.test.mjs tests/worker/paris-recover-stale-isolation.test.mjs tests/worker/exact-apprenticeship-cleanup-owner.test.mjs
       - name: Verify exact-source release, cost and interruption boundaries
         run: node --test scripts/gcp/verify-release-marker-rules.test.mjs scripts/gcp/native-original-web-jobs.test.mjs scripts/gcp/claim-approved-release.test.mjs scripts/gcp/require-approved-web-child.test.mjs scripts/gcp/release-approved-web.test.mjs scripts/gcp/require-approved-course-release.test.mjs scripts/gcp/course-release-scope.test.mjs scripts/gcp/plan-approved-course-release.test.mjs scripts/gcp/studio-build-boundary.test.mjs scripts/gcp/continue-course-queue.test.mjs tests/worker/paris-deployment-evidence.test.mjs scripts/gcp/require-reviewed-schema-release.test.mjs tests/worker/paris-approved-web-release-discovery.test.mjs tests/worker/paris-verified-newer-runtime.test.mjs tests/worker/paris-deployment-intent-isolation.test.mjs tests/worker/paris-merge-authorization.test.mjs
       - name: Verify Studio public routing and live workspace preservation
@@ -572,10 +577,24 @@ jobs:
       - name: Prove actual CLI handles mixed-width history and exact reviewed pending set
         run: node scripts/supabase/reviewed-cli-ordering.integration.mjs
 
+  schema-contract-gate:
+    name: Schema Contract Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Gate tests — planted phantom references must fail, clean fixtures must pass
+        run: node --test scripts/schema-contract/check.test.mjs
+      - name: Fail the build on code references to schema objects production does not have
+        run: node scripts/schema-contract/check.mjs
+
   ci-gate:
     name: CI Required Gate
     runs-on: ubuntu-24.04
-    needs: [preflight, typecheck, lint, enrollment-database, website-database, diagnostics]
+    needs: [preflight, typecheck, lint, enrollment-database, website-database, diagnostics, schema-contract-gate]
     # The protected branch requires this exact check. The gate waits for
     # exact-head browser evidence within its budget below and fails closed
     # if that evidence never arrives; the completion finalizer remains as
@@ -602,6 +621,7 @@ jobs:
           test "${{ needs.enrollment-database.result }}" = "success"
           test "${{ needs.website-database.result }}" = "success"
           test "${{ needs.diagnostics.result }}" = "success"
+          test "${{ needs.schema-contract-gate.result }}" = "success"
       - name: Require completed exact-head browser acceptance for pull requests
         if: ${{ github.event_name == 'pull_request' }}
         env:

@@ -18,10 +18,12 @@ import {budgetRepairMessages,repairCompletionTokens,REPAIR_INFERENCE_TIMEOUT_MS,
 import {budgetRepairTurn,parisTurnReserveMs} from './repair-inference-time-budget.mjs';
 import {retryRepairInference} from './repair-inference-retry.mjs';
 import { probeOwnedModel } from '@/lib/ai/providers/owned-model-health.mjs';
+import { ownedContextTokensForTier } from '@/lib/ai/providers/elevate';
 import { NextResponse } from 'next/server';
 import { aiChat } from '@/lib/ai/ai-service';
+import type { ChatCompletionResult } from '@/lib/ai/types';
 import {requireAdminClient} from '@/lib/supabase/admin';
-import {executePaidInference,reservePaidInference,paidArtifactFingerprint} from '@/lib/ai/paid-inference-gateway';
+import {executePaidInference,recordProviderUsage,reservePaidInference,paidArtifactFingerprint,usageFromChatResult} from '@/lib/ai/paid-inference-gateway';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { getGitHubHeaders, getGitHubToken, githubApiErrorMessage, verifyGitHubBranchAuthority } from '@/lib/devstudio/github-token';
 import { classifySearchFailure, type SearchFallback } from './github-search-fallback';
@@ -408,7 +410,7 @@ function parseAction(value: Record<string, unknown>): AgentAction {
 }
 
 export type ParisRepairCheckpoint = {
-  version: 1; boundedCpuEdits?: boolean; verifiedSourceRead?: boolean; startedAt?: string; branch: string; baseSha: string; headSha: string; nextTurn: number;
+  version: 1; boundedCpuEdits?: boolean; verifiedSourceRead?: boolean; startedAt?: string; budgetRunId?: number; branch: string; baseSha: string; headSha: string; nextTurn: number;
   observations: string[]; changedFiles: string[]; newRegressionTests: string[];
   inspectionHistory?: string[]; editHistory?: string[]; strategyStop?: {stops:number}; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
   barredEdits?: {entries:{key:string;path:string;lines:string[];recheckSource?:boolean}[];repeats:number}; goalPartsAddressed?: number[]; lastIncompleteGoal?: string;
@@ -422,6 +424,7 @@ export type ParisRepairCheckpoint = {
 };
 type RepairContinuation = {
   checkpoint?: ParisRepairCheckpoint;
+  runId?: number;
   getRebasedBarredEdits?: (baseSha: string) => ParisRepairCheckpoint['barredEdits'];
   sourceEvidence?: Record<string, unknown>;
   save: (checkpoint: ParisRepairCheckpoint) => Promise<void>;
@@ -451,7 +454,12 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   // the platform deadline, which surfaces as an unattributed HTTP 502. A model
   // that goes down between turns is reported by the inference path itself.
   if(provider==='elevate' && !continuation?.checkpoint){
-    const owned = await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true});
+    // The probe verifies the tier the turns below will actually use:
+    // repair inference expresses the GPU preference (see ownedTier), so
+    // the readiness gate probes with the same preference — and the
+    // probe's request is what wakes the scale-to-zero GPU tier ahead
+    // of the first turn it gates.
+    const owned = await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true,tier:'gpu'});
     if (!owned.verified) {
       const transient = owned.status === 'request_failed' || [408, 429, 500, 502, 503, 504].includes(owned.httpStatus ?? 0);
       return NextResponse.json({error: (transient ? 'OWNED_MODEL_TEMPORARILY_UNAVAILABLE:' : 'OWNED_MODEL_NOT_READY:') + owned.status}, {status:503});
@@ -459,13 +467,33 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   }
   const taskId = repairId ?? crypto.randomUUID();
   const saved = continuation?.checkpoint;
-  const startedAt = saved?.startedAt ?? new Date().toISOString();
-  const startedMs = Date.parse(startedAt);
+  let startedAt = saved?.startedAt ?? new Date().toISOString();
+  let startedMs = Date.parse(startedAt);
   if (!Number.isFinite(startedMs) || startedMs > Date.now() + 60_000) {
     throw Error('PARIS_REPAIR_CHECKPOINT_TIME_INVALID');
   }
   if (Date.now() - startedMs > REPAIR_PLANNING_BUDGET_MS - REPAIR_TURN_RESERVE_MS) {
-    return NextResponse.json({error:'PARIS_REPAIR_PLANNING_DEADLINE_REACHED'}, {status:422});
+    // The planning budget bounds ONE execution (one in-process run),
+    // not the repair's whole lifetime. The checkpoint is repair-scoped,
+    // so without this seam a repair whose first execution spent the
+    // budget could never be planned again: every later claim died here
+    // in about a second with PLANNING_DEADLINE_REACHED, the backlog
+    // disposition requeued the zero-write failure, and the claim scan
+    // re-picked the same row first on every tick — a permanent
+    // head-of-line starvation loop (repair 511bc402, Dec 27, 2026:
+    // budget spent ~02:20Z; the claims at 02:23Z, 02:55Z and 06:09Z
+    // were all born dead and the queue behind the row froze). A
+    // staging call carrying a DIFFERENT run identity than the one
+    // that opened the current budget window inherits the planner's
+    // work (branch, turns, commits) but opens a fresh window.
+    // Continuations of the SAME run keep the original anchor: the
+    // deadline still survives planner continuations inside the
+    // execution that opened it.
+    if (!saved || saved.budgetRunId === continuation?.runId) {
+      return NextResponse.json({error:'PARIS_REPAIR_PLANNING_DEADLINE_REACHED'}, {status:422});
+    }
+    startedAt = new Date().toISOString();
+    startedMs = Date.parse(startedAt);
   }
   if (saved && (saved.version !== 1 || !/^studio\/[a-z0-9-]+$/.test(saved.branch) ||
     !/^[a-f0-9]{40}$/.test(saved.baseSha) || !/^[a-f0-9]{40}$/.test(saved.headSha) ||
@@ -579,7 +607,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     const ref = await githubJson(`/git/ref/heads/${encodeURIComponent(branch)}`);
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
-    await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,surfaceDiscoverySha,
+    await continuation.save({version:1,boundedCpuEdits:true,startedAt,budgetRunId:continuation?.runId ?? saved?.budgetRunId,branch,baseSha,headSha,nextTurn,surfaceDiscoverySha,
       observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],
       verifiedReadPaths,newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
   };
@@ -605,7 +633,15 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       const writeOnly = plannerWriteOnlyMode({writes, verifiedSourceExcerpts, verifiedReadPaths, forcedWriteTurns});
       const remainingPartNumbers = outstanding.numbers;
       const needsMoreSource = remainingPartNumbers.length > 0 && !missingRepairDeliverables(changedFiles, newRegressionTests);
-      const ownedTier = provider === 'elevate' ? resolveOwnedModelConnection().tier : undefined;
+      // The tier that will serve this planner's calls: repair inference
+      // is waited-on work, so it expresses the GPU preference through
+      // the same resolver the provider dispatches with (honest CPU
+      // fallback when the GPU tier is unarmed or unconfigured). The
+      // budgets below key off the SERVING tier — before this, the tier
+      // was read from the bare default resolution, which is always the
+      // CPU tier, so turns were budgeted (and dispatched) as CPU work
+      // even on a machine with a live GPU tier.
+      const ownedTier = provider === 'elevate' ? resolveOwnedModelConnection(process.env, {tier:'gpu'}).tier : undefined;
       const inferenceOptions = {
         correlationId: taskId,
         messages: [
@@ -646,9 +682,13 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         jsonMode: true,
       } as Parameters<typeof aiChat>[0];
       if (provider === 'elevate') {
+        // Dispatch with the same GPU preference the budgets assumed:
+        // without the option on the call itself the provider resolves
+        // the default (CPU) tier no matter what ownedTier computed.
+        inferenceOptions.inferenceTier = 'gpu';
         const reserveMs = parisTurnReserveMs(inferenceStrikes);
         inferenceOptions.messages = budgetRepairMessages(inferenceOptions.messages,
-          Number(process.env.ELEVATE_LLM_CONTEXT_TOKENS ?? 8192), inferenceOptions.maxTokens, ownedTier, reserveMs);
+          ownedContextTokensForTier(ownedTier ?? 'cpu'), inferenceOptions.maxTokens, ownedTier, reserveMs);
         // PR2 (#2515): estimate this turn against the 210s CPU budget
         // BEFORE dispatching. A turn that cannot fit is deferred with its
         // checkpoint intact instead of burning the single CPU slot for a
@@ -682,10 +722,11 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       // times; if the provider stays down, surface a retryable infrastructure
       // error instead of a misleading "no verifiable repository change".
       let result: Awaited<ReturnType<typeof aiChat>>;
+      const inferenceStartedAt = Date.now();
       try {
         result = await retryRepairInference(async (signal: AbortSignal) => {
           const dispatch=()=>infer(signal);
-          const paid=provider==='elevate'?null:await executePaidInference({db,authorize:()=>reservePaidInference(db,{scopeKey:'studio-chat',actorId,runId:taskId,artifactFingerprint:paidArtifactFingerprint({taskId,turn,task}),idempotencyKey:`paris-repair:${taskId}:${turn}`,provider,model:'canonical',operation:'paris-code-repair',projectedCostMicros:Math.max(0,Number(process.env.STUDIO_CHAT_PROJECTED_COST_MICROS??'100000'))}),dispatch});
+          const paid=provider==='elevate'?null:await executePaidInference<ChatCompletionResult>({db,authorize:()=>reservePaidInference(db,{scopeKey:'studio-chat',actorId,runId:taskId,artifactFingerprint:paidArtifactFingerprint({taskId,turn,task}),idempotencyKey:`paris-repair:${taskId}:${turn}`,provider,model:'canonical',operation:'paris-code-repair',projectedCostMicros:Math.max(0,Number(process.env.STUDIO_CHAT_PROJECTED_COST_MICROS??'100000'))}),dispatch,usageOf:usageFromChatResult,meterAs:{provider,model:'canonical'}});
           if(paid&&paid.decision!=='approved')throw Error('PARIS_INFERENCE_'+paid.decision.toUpperCase());
           if(paid&&!paid.value)throw Error('PARIS_INFERENCE_RESULT_REQUIRED');
           return paid?paid.value!:await dispatch();
@@ -718,6 +759,22 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
           branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:503});
       }
       usedProvider=result.provider;
+
+      if (usedProvider === 'elevate' && result.usage) {
+        // The owned stack never passes the paid-inference governor, so it
+        // was never metered. Record the turn's real usage + allocated
+        // Cloud Run cost in the usage ledger (best-effort: metering must
+        // never fail a repair).
+        await recordProviderUsage(db, {
+          scopeKey: 'studio-chat', actorId, runId: taskId,
+          artifactFingerprint: paidArtifactFingerprint({ taskId, turn, task }),
+          provider: 'elevate', model: result.model, operation: 'paris-code-repair',
+          inputUnits: result.usage.promptTokens, outputUnits: result.usage.completionTokens,
+          latencyMs: Date.now() - inferenceStartedAt,
+        }).catch((cause) => {
+          logger.warn('[PARIS] usage metering failed', { repairId: taskId, turn: turn + 1, cause: String(cause) });
+        });
+      }
 
       let action: AgentAction;
       try { action = parseAction(jsonObject(result.content)); }

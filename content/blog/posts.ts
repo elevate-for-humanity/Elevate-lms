@@ -244,6 +244,86 @@ The right structure depends on the shop’s capacity, business model, legal resp
 
 [See approved Host Shop profiles](/partners/host-shops) or [check the Host Site requirements](/partners/host-shop/apply).`,
   },
+  {
+    id: 'static-invicta-1',
+    slug: 'autonomous-ai-coding-studio-workforce-training-github-supabase',
+    title: 'How We Built an Autonomous AI Coding Studio That Ships Directly to GitHub & Supabase',
+    excerpt:
+      'Inside Invicta: how Elevate for Humanity built a 4-agent AI coding crew (PARIS, ELLIE, LIZZY, ZORA) to run real workforce platforms and teach full-ownership software development.',
+    published_at: '2026-12-26T00:00:00.000Z',
+    author_name: 'Elizabeth Greene',
+    category: 'Technology',
+    tags: ['Invicta', 'AI Coding Studio', 'Workforce Training', 'GitHub', 'Supabase'],
+    image: '/images/invicta/invicta-logo-full.jpg',
+    published: true,
+    content: `Elevate for Humanity is a workforce institute in Indianapolis. We run career training, Registered Apprenticeships, testing, and credential pathways, and all of it sits on top of a live web platform: program pages, student portals, stores, and the internal tools our staff use every day. That platform has to be built, repaired, and improved constantly, and like every training organization we know, we could not hire a full software team to do it.
+
+So we built one. Invicta is the autonomous coding studio we created to do that work, and it is now available to other builders, schools, and workforce programs. This article explains why Invicta works the way it does — a crew of four specialized AI agents, shipping real code directly into accounts the customer owns — and what running it in production has taught us.
+
+## The Problem With Sandboxed AI Builders
+
+The current generation of AI app builders is genuinely impressive at one thing: the first demo. Describe an app, and a few minutes later something that looks like the app appears on screen. For a prototype or a pitch, that is valuable, and we do not dismiss it.
+
+The problems start where the demo ends. In a sandboxed builder, your project lives inside the vendor's environment. The code sits in their repository or in no repository you control. The database is provisioned under their account, under their rules. When something breaks in production — a payment flow, a login, a migration that never ran — you are not debugging your system; you are describing your system to a chat window and hoping it guesses correctly. And when you outgrow the tool, leaving means extracting whatever export the vendor chooses to offer and rebuilding the rest by hand.
+
+There is a deeper issue for anyone who teaches software for a living. A sandbox hides exactly the parts of the craft that employers pay for: a real repository with a real commit history, a real database with real migrations, a real deployment pipeline, and the discipline of finishing unglamorous work — the repair that sat in a queue, the page that was never built, the integration that half-works. A student who learns inside a closed builder learns the builder. A student who learns inside GitHub and Supabase learns the profession.
+
+There is also the question of what happens on day ninety. Most software work is not creation; it is maintenance — small repairs, content changes, a dependency that needs attention, a form that stopped sending. Sandboxed tools are priced and designed for the excitement of day one, and the cost of every change inside them is opaque: credits burn inside a black box, and the owner cannot see what a change cost or why. A business that cannot see what its own website costs to maintain does not really own its website, whatever the marketing page says.
+
+Generation was never the hard part of software. Finishing, deploying, maintaining, and owning are the hard parts. We built Invicta to be judged on those.
+
+## Inside the 4-Agent Crew (PARIS, ELLIE, LIZZY, ZORA)
+
+A single AI agent asked to do everything — plan, write code, check its own work, talk to the customer, and declare victory — will eventually do all of it badly. Real software teams split the work because different work needs different accountability. Invicta is organized the same way, as a crew of four named specialists.
+
+PARIS leads the engineering lane. PARIS takes the job, plans it, writes and repairs the code, runs the migrations, and ships the result. When you hand Invicta a broken checkout page or a missing feature, PARIS is the agent doing the work in your repository.
+
+ELLIE works the support lane — the human-facing side of a job: what was asked, what is happening, and what the customer needs to know, in plain language rather than engineering jargon.
+
+LIZZY works the admin and media lane: the content, pages, and operational material that surround the code, so a job that needs a page written as well as built does not stall waiting for a human to fill in the blanks.
+
+ZORA works the quality and compliance lane. ZORA checks the work before anyone calls it done, because the most expensive sentence in software is "it should be fixed now" said about something nobody verified.
+
+A job moves through the crew the way work moves through a real team. The request is taken in and understood, the work is planned, the build happens in the customer's own repository, the result is checked, and the outcome is reported back in plain words. Each lane sees the same job record, so the support answer ELLIE gives you, the page LIZZY produced, the code PARIS committed, and the checks ZORA ran are all describing the same piece of work — not four separate conversations that have to be reconciled by the customer.
+
+Two operating rules hold the crew together. First, a job completes, or it comes back with a named, honest reason. Queued and spinning forever is treated as a defect, not a status. Second, every job is recorded in a run ledger the customer can inspect: what ran, what it produced, and what it cost. The crew's work is not a black box that asks for trust; it is a record that can be checked.
+
+## Zero Lock-In Architecture (GitHub + Supabase)
+
+Invicta's architecture follows from one decision: the customer brings their own accounts. When you start, you connect your own GitHub and your own Supabase. Each customer gets their own repository and their own Supabase project, provisioned for them and isolated to them. The crew then works the way a hired engineering team would — it reads the project you already have, commits code to your repository, runs migrations against your database, and deploys the result.
+
+Getting started is deliberately undramatic. You sign up, connect the two accounts you already use, and the workspace is provisioned inside them. Then you describe a job the way you would describe it to a contractor: the website you need, the app you have in mind, the store that needs building, the repair that has been waiting. The crew plans it, builds it, and ships a deployed result — and because every customer's workspace lives in that customer's own accounts, one customer's project is never mixed into another's. Isolation is not a policy promise; it is a consequence of where the work physically lives.
+
+Because the work lands in your accounts from the first commit, there is nothing to export at the end of a job and nothing held hostage if you cancel. Your code, your data, and your commit history go with you, because they were never anywhere else. Your Git history doubles as an audit trail: every change the crew makes is a commit you can read, diff, and revert.
+
+The metering follows the same transparency rule. Work in the studio is charged in credits, and a standard job costs 2 credits. Every grant, purchase, and spend is written to your credit ledger, and your balance is the ledger — there is no separate counter that can drift from the record. When credits run out, work pauses; nothing runs on empty and nothing bills you by surprise.
+
+This is deliberately boring infrastructure. GitHub and Supabase are the tools working developers already use, which is the point: skills and projects built on Invicta transfer directly to the wider industry, and no customer has to bet their business on a proprietary runtime surviving.
+
+## Case Study — Running Elevate for Humanity in Production
+
+Invicta's first and most demanding customer is Elevate for Humanity itself. The same crew that customers hire maintains Elevate's own training platform, stores, and program sites — the live systems that our students, instructors, employer partners, and staff depend on daily.
+
+That platform is not a brochure site. It carries program pages across healthcare, skilled trades, beauty apprenticeships, and business training; enrollment and student-facing flows; testing and credential information; and the storefronts of the businesses under the Elevate umbrella. It changes constantly, because programs open, schedules move, and partners need new pages — and every change is a job the crew has to finish in the same production environment our applicants and students are using at that moment.
+
+That arrangement disciplines the product in a way no beta program can. When the crew builds a program page, real applicants use it. When it repairs a store flow, real orders move through it. When it fails, it fails in front of the organization that built it, and the failure becomes a fix in the product rather than a ticket that disappears into a vendor's queue. The rule we hold every job to — done, or honestly explained — was not written for marketing. It was written because a workforce institute cannot tell a student "your portal should work now" on the strength of an agent's confidence.
+
+Running our own platform on Invicta also closed the loop between the software business and the training business. The workflows Invicta performs for Elevate — building pages, repairing flows, maintaining stores and program sites — are the same workflows our technology students are learning to direct and supervise. The tool our students train on is the tool that runs the school.
+
+## How Schools & Workforce Programs Can License Invicta
+
+Invicta is available to individuals, and it is built to be licensed by schools, bootcamps, career centers, and workforce programs that want students working in real repositories instead of training sandboxes.
+
+The plans are simple. Personal is $20 per month with 60 credits for solo builders and small projects. Pro is $60 per month with 250 credits for active products and growing teams. Invicta Business is $120 per month with 700 credits pooled across your seats, so instructors and student cohorts draw from one shared balance instead of juggling individual accounts. On any plan, a standard job costs 2 credits, and the shared ledger gives program administrators an inspectable record of what was run and what it cost — the kind of documentation workforce funding expects.
+
+For a training program, the educational argument matters as much as the price. Learners direct real jobs, read real commits, and watch a professional workflow — plan, build, verify, ship — happen inside accounts the institution controls. When the cohort ends, the work remains in your repositories, owned by you.
+
+Rolling it out is straightforward. An instructor holds the Business plan, the cohort draws from the pooled balance, and students begin with small, real jobs — a page for a local business, a repair on a practice project, a storefront for a class venture — each one reviewed in class through the same ledger and commit history the crew worked from. Students leave with something no sandbox can give them: a public record of real work, in real tools, that an employer can open and read.
+
+You can start the same way our own team did: with a small, real job. The free trial runs 14 days and includes 25 credits, with no card required to look around.
+
+[See Invicta's plans and start the free trial](/apps/invicta).`,
+  },
 ];
 
 export const STATIC_POSTS: BlogPost[] = [...ELEVATE_POSTS, ...DURABLE_POSTS];

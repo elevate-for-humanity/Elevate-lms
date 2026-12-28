@@ -9,6 +9,7 @@ vi.mock('@/lib/secrets', () => ({ hydrateProcessEnv: vi.fn() }));
 vi.mock('@/lib/ai/ai-service', () => ({ aiChat: vi.fn(), getActiveProviderName: vi.fn() }));
 vi.mock('@/lib/ai/paid-inference-gateway', () => ({
   executePaidInference: vi.fn(), reservePaidInference: vi.fn(), paidArtifactFingerprint: vi.fn(() => 'fingerprint'),
+  usageFromChatResult: vi.fn(() => null),
 }));
 const profile = { single: vi.fn(), eq: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis() };
 const db = { from: vi.fn(() => profile) } as unknown as SupabaseClient;

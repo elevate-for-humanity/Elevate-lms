@@ -8,6 +8,9 @@ const source = vi.hoisted(() => ({
   filters: [] as [string, string, boolean | string][],
 }));
 
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers({ host: 'www.elevateforhumanity.org' }),
+}));
 vi.mock('@/lib/supabase/public', () => ({
   createPublicClient: () => ({
     from: (table: string) => {
@@ -70,6 +73,17 @@ describe('program publication in public sitemaps', () => {
       ['eq', 'published', true], ['eq', 'is_active', true], ['neq', 'status', 'archived'],
       ['eq', 'published', true], ['eq', 'is_active', true], ['neq', 'status', 'archived'],
     ]);
+  });
+
+  it('includes AI Engineering in both indexes once it is published', async () => {
+    source.error = null;
+    source.rows = [{ slug: 'ai-engineering' }];
+    const urls = (await sitemap()).map(({ url }) => new URL(url).pathname);
+    const images = await (await imageSitemap()).text();
+    expect(urls).toContain('/programs/ai-engineering');
+    expect(images).toContain('/programs/ai-engineering</loc>');
+    expect(urls).not.toContain('/programs/commercial-cleaning');
+    expect(images).not.toContain('/programs/commercial-cleaning</loc>');
   });
 
   it('preserves canonical entries when publication cannot be verified', async () => {

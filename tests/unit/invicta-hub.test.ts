@@ -71,6 +71,15 @@ class FakeQuery {
   select() {
     return this;
   }
+  or(filter: string) {
+    // The same-owner PARIS and other non-Invicta rows remain visible in the
+    // fake database; simulate the exact PostgREST scope predicate.
+    expect(filter).toBe('context->>invicta_execution_kind.in.(workspace_inspection,candidate_patch,browser_job,general_job),context->invicta_waiting->>reason.eq.workspace_connection');
+    this.filters.push((row) =>
+      ['workspace_inspection','candidate_patch','browser_job','general_job'].includes(row.context?.invicta_execution_kind) ||
+      row.context?.invicta_waiting?.reason === 'workspace_connection');
+    return this;
+  }
   eq(column: string, value: unknown) {
     this.filters.push((row) =>
       value == null ? row[column] == null : row[column] === value,
@@ -297,6 +306,7 @@ function seedRun(overrides: Row = {}): Row {
   return {
     id: `run-${runSeq}`,
     user_id: A,
+    context: {invicta_execution_kind: 'candidate_patch'},
     goal: `Run goal ${runSeq}`,
     status: 'completed',
     preview_url: null,
@@ -826,18 +836,41 @@ describe('getRunSummaries — caller-scoped map, missing ids absent', () => {
       preview_url: 'https://preview.example/a',
     });
     const bRun = seedRun({ id: 'run-b-1', user_id: B, goal: 'B summary run' });
+    const internal = seedRun({ id: 'internal-paris', user_id: A, context: { plan_id: 'internal' } });
+    const waiting = seedRun({
+      id: 'customer-waiting',
+      user_id: A,
+      context: { invicta_waiting: { reason: 'workspace_connection' } },
+    });
+    const general = seedRun({
+      id: 'run-general-1',
+      user_id: A,
+      goal: 'General lane run',
+      context: { invicta_execution_kind: 'general_job' },
+    });
     const db = makeFakeDb({
-      studio_runs: [aRun, bRun],
+      studio_runs: [aRun, bRun, internal, waiting, general],
       studio_run_steps: [
         seedStep(aRun.id, 'verified', 1),
         seedStep(aRun.id, 'skipped', 2),
         seedStep(aRun.id, 'pending', 3),
       ],
-      studio_run_events: [seedSubmittedEvent(aRun.id, 'studio')],
+      studio_run_events: [seedSubmittedEvent(aRun.id, 'studio'), seedSubmittedEvent(general.id, 'studio')],
     });
 
-    const summaries = await getRunSummaries(db, A, [aRun.id, bRun.id, 'run-missing']);
-    expect(summaries.size).toBe(1);
+    const summaries = await getRunSummaries(db, A, [aRun.id, bRun.id, internal.id, waiting.id, general.id, 'run-missing']);
+    expect(summaries.size).toBe(3);
+    expect(summaries.has(internal.id)).toBe(false);
+    expect(summaries.has(waiting.id)).toBe(true);
+    // A run executed through the general lane (invicta_execution_kind
+    // 'general_job') is a customer job: it surfaces in the hub with the
+    // studio kind it was submitted as.
+    expect(summaries.get(general.id)).toMatchObject({
+      id: general.id,
+      goal: 'General lane run',
+      status: 'completed',
+      kind: 'studio',
+    });
     expect(summaries.has(bRun.id)).toBe(false);
     expect(summaries.has('run-missing')).toBe(false);
     expect(summaries.get(aRun.id)).toMatchObject({
@@ -849,5 +882,26 @@ describe('getRunSummaries — caller-scoped map, missing ids absent', () => {
       // 'verified' and 'skipped' both count as completed steps.
       steps: { total: 3, completed: 2 },
     });
+  });
+
+  it('surfaces a general_job run in the hub feed', async () => {
+    const general = seedRun({
+      id: 'run-general-feed',
+      user_id: A,
+      goal: 'Build the bakery site',
+      status: 'completed',
+      context: { invicta_execution_kind: 'general_job' },
+    });
+    const db = makeFakeDb({
+      studio_runs: [general],
+      studio_run_events: [seedSubmittedEvent(general.id, 'studio')],
+    });
+
+    const feed = await listInvictaFeed(db, A);
+    const started = feed.find((item) => item.id === `run:${general.id}`);
+    expect(started).toMatchObject({ kind: 'job_started', title: 'Build the bakery site', runId: general.id });
+    expect(feed.some((item) => item.id === `run:${general.id}:completed`)).toBe(true);
+    // The same run stays invisible to another customer.
+    expect(await listInvictaFeed(db, B)).toEqual([]);
   });
 });

@@ -44,7 +44,7 @@ export function TenantParis({business,accent,basePath=''}:{business:string;accen
     }catch{setError('PARIS is temporarily unavailable. Please use the Contact page to reach '+business+'.');}
     finally{setBusy(false);}
   }
-  return <aside className="fixed bottom-5 right-4 z-40 max-w-[calc(100vw-2rem)] font-sans">
+  return <aside className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 z-40 max-w-[calc(100vw-2rem)] font-sans">
     {open&&<section id="tenant-paris-panel" aria-label={'PARIS for '+business} className="mb-3 w-80 max-w-full rounded-2xl border border-black/10 bg-white p-5 text-slate-950 shadow-2xl">
       <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold">PARIS · {business}</h2><button type="button" aria-label="Close PARIS" onClick={close}>✕</button></div>
       <p className="mt-3 text-sm">Ask about this business, its published services, or how to get in touch.</p>
@@ -56,6 +56,6 @@ export function TenantParis({business,accent,basePath=''}:{business:string;accen
       {!voiceAvailable&&<p className="mt-2 text-xs">Voice input is unavailable in this browser. Keyboard input is available.</p>}
       <a href={tenantSiteHref('/contact',basePath)} className="mt-3 inline-block text-sm font-bold underline">Contact {business}</a>
     </section>}
-    <button type="button" aria-expanded={open} aria-controls="tenant-paris-panel" onClick={()=>{if(open)close();else setOpen(true);}} className="rounded-full px-5 py-3 font-bold text-white shadow-xl" style={{backgroundColor:accent}}>Need help? Ask PARIS</button>
+    <button type="button" aria-label="Need help? Ask PARIS" aria-expanded={open} aria-controls="tenant-paris-panel" onClick={()=>{if(open)close();else setOpen(true);}} className="rounded-full px-4 py-2.5 text-sm font-bold text-white shadow-xl sm:px-5 sm:py-3 sm:text-base" style={{backgroundColor:accent}}><span className="sm:hidden">Ask PARIS</span><span className="hidden sm:inline">Need help? Ask PARIS</span></button>
   </aside>;
 }

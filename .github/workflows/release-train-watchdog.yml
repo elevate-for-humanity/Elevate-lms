@@ -1,0 +1,46 @@
+name: Release Train Watchdog
+# Owner directive (Dec 26, 2026): "Make sure the train behind is moving —
+# that never happen again." A release whose deploy job is cancelled
+# mid-flight, whose confirm job fails with nothing to confirm, or whose
+# lock-release job sits queued must clear ITSELF: this watchdog scans
+# every 10 minutes, frees a release lock whose owning run is terminal,
+# and re-fires the release for the current main tip when the newest
+# release for that tip is cancelled, failed, or frozen. Detect ->
+# re-dispatch -> verify, ledger lines in this run's log, never a page.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Scan and report only; take no action'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: release-train-watchdog
+  cancel-in-progress: false
+jobs:
+  watchdog:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Scan the release train and clear any frozen state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            node scripts/gcp/release-train-watchdog.mjs --dry-run
+          else
+            node scripts/gcp/release-train-watchdog.mjs
+          fi

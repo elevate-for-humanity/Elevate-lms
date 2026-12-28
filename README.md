@@ -1,244 +1,176 @@
 # Elevate for Humanity
-**Production Build Sync: 2026-06-21T03:00:00Z**
 
-## Enterprise AI Workforce Operating System
+**Workforce training and registered apprenticeships, run on one platform.**
 
-<div align="center">
+Elevate for Humanity is a workforce training and apprenticeship platform based in
+Indianapolis, Indiana. This repository is the monorepo behind it: the public
+website, the learning platform, the operator admin, a multi-tenant website and
+course builder, an online store, an internal AI repair crew, a self-hosted AI
+inference stack, and Invicta — the AI build studio that grew out of this
+platform and also stands on its own.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
-[![Next.js](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/)
-[![Supabase](https://img.shields.io/badge/Supabase-Azure-green)](https://supabase.com/)
-
-**The only AI-powered workforce operating system with DOL-registered apprenticeship tracking, payment enforcement, and government compliance built in.**
-
-[Website](https://www.elevateforhumanity.org) • [Documentation](ARCHITECTURE_DOCUMENTATION.md) • [API Docs](#api) • [Contributing](#contributing)
-
-</div>
+- Website: [www.elevateforhumanity.org](https://www.elevateforhumanity.org)
+- Invicta: [joininvicta.com](https://joininvicta.com)
+- Registered apprenticeship sponsor (U.S. Department of Labor RAPIDS):
+  program **2025-IN-132301**
 
 ---
 
-## 🎯 What is Elevate for Humanity?
+## Who the platform serves
 
-Elevate for Humanity is an **Enterprise AI Workforce Operating System** that combines:
+One account system carries every role in a training program, end to end —
+application, enrollment, funding, coursework, on-the-job hours, and the
+credential at the end:
 
-- 📚 **Learning Management System** - AI-powered course generation
-- 🏛️ **DOL-Registered Apprenticeships** - Official RAPIDS codes
-- 📍 **Geofenced Timeclock** - GPS-verified training hours
-- 💳 **Payment Enforcement** - Automatic lockout for non-payment
-- 📊 **Government Compliance** - WIOA reporting automated
-- 🤖 **AI Agents** - MCP-enabled workflow automation
+- **Students and apprentices** — apply, enroll, complete coursework and
+  workbooks, track hours and progress, and earn credentials.
+- **Program holders** — the training organizations that deliver programs under
+  Elevate: they receive their applicants, run their cohorts, and report
+  progress.
+- **Host shops** — the businesses where apprentices train on the job. They
+  approve placements and hours and sign off on competencies.
+- **Employers** — browse the program directory and job feeds and hire from the
+  pipeline. Employer onboarding is free.
+- **WorkOne and workforce partners** — a scoped view of the funded learners
+  they case-manage.
+- **Operators** — admissions, billing, compliance, and platform administration
+  in the admin app.
 
----
+Programs span healthcare, the skilled trades, beauty apprenticeships, and
+professional skills — including CNA, Medical Assistant, Phlebotomy,
+Bookkeeping, Barber, Cosmetology, Esthetician, Manicurist, HVAC, and CDL
+training. Several run as DOL-registered apprenticeships under the RAPIDS
+sponsorship above.
 
-## ✨ Features
+## What's in this repository
 
-### For Apprentices
-- AI-generated RTI coursework
-- GPS-verified clock-in at host shops
-- Progress tracking and competency sign-offs
-- Verifiable digital credentials
+### The three apps — `apps/`
 
-### For Employers
-- Host shop management
-- Apprentice oversight dashboard
-- Hour approval and competency tracking
-- Document signing
+Three Next.js applications share one account system, one database, and the
+libraries in `lib/`:
 
-### For Agencies
-- WIOA compliance reporting
-- DOL submission automation
-- Multi-tenant management
-- Real-time analytics
+| App | Directory | What it is |
+|-----|-----------|------------|
+| Marketing | `apps/marketing` | The public platform: www.elevateforhumanity.org, program pages, the store, tenant websites, and the Invicta web app |
+| Admin | `apps/admin` | admin.elevateforhumanity.org — operations, admissions, billing, compliance, and the Dev Studio |
+| LMS | `apps/lms` | The learning app: dashboards and coursework for students, holders, host shops, employers, and workforce partners |
 
----
+### The builders
 
-## 🏆 Programs
+- **Website builder** — a multi-tenant builder that publishes real websites
+  for Elevate and for tenant organizations, each on its own domain, with an
+  owner backend for the tenant.
+- **Course builder** — authors full courses: lessons with objectives,
+  quizzes, competency checks, activities, and workbooks.
 
-| Program | RAPIDS Code | Hours | Status |
-|---------|-------------|-------|--------|
-| Barber Apprenticeship | 0030CB | 2,000 | ✅ Live |
-| Esthetician Apprenticeship | 2089CB | 2,000 | ✅ Live |
-| Nail Technician Apprenticeship | 2090CB | 2,000 | ✅ Live |
+### The store
 
----
+The platform store sells courses, workbooks, and products. Billing runs on
+**QuickBooks and PayPal** — invoicing through QuickBooks, checkout capture
+through PayPal. (Stripe is not used anywhere in this platform.)
 
-## 🛠️ Tech Stack
+### PARIS and the crew
 
-| Layer | Technology |
-|-------|------------|
-| **Frontend** | Next.js 15, React 19, TypeScript, Tailwind CSS |
-| **Backend** | Supabase (Azure PostgreSQL), Edge Functions |
-| **AI** | OpenAI GPT-4, MCP (Model Context Protocol) |
-| **Payments** | QuickBooks + PayPal (Subscriptions, Lockout Enforcement) |
-| **Auth** | Supabase Auth (MFA, JWT) |
-| **Hosting** | Northflank (Azure) |
-| **Storage** | Supabase Storage (S3-compatible) |
+PARIS is the platform's internal repair engine, built into the admin app. It
+detects defects, plans a repair, and works it through a governed pipeline
+with a specialist crew — ELLIE (curriculum), LIZZY (logistics), and ZORA
+(compliance) — claiming one job together and landing their parts against it.
+Repairs are recorded in an append-only ledger, and fixes ship the same way
+everything else here ships: straight to `main`, then out through the
+automated release train.
 
----
+### Owned AI inference — `services/`
 
-## 📁 Project Structure
+The platform runs its own inference instead of depending on an outside
+provider for its core work:
+
+- `services/llm-cpu-worker` — the production CPU worker (llama.cpp serving a
+  self-hosted open-weight model).
+- `services/llm-gpu-worker` — the GPU worker (vLLM).
+
+External models exist only as customer-selected options under a budget
+governor; the platform's own work runs on the owned engine.
+`scripts/training-data/` holds the pipeline that harvests the platform's own
+verified, successful work into training data for that engine.
+
+### Invicta
+
+Invicta is the AI build studio this platform produced, and it exists in two
+forms on the same code:
+
+- **Inside Elevate** — the Dev Studio in the admin app, where PARIS and the
+  crew work.
+- **Standalone** — the public app at [joininvicta.com](https://joininvicta.com):
+  a customer states a goal in plain language and Invicta plans and builds the
+  work — websites, courses, and more — through the same job system, credit
+  wallets, and subscription plans that live in `lib/invicta/`.
+
+Invicta is a universal app: anybody can use it, for any goal they want to call
+on AI for. Elevate is the platform it was built and trained on — the logic
+underneath it — not a boundary around what it can do. The standalone surface
+includes its own Play distribution (a Bubblewrap trusted web activity in
+`apps/marketing/twa-invicta/`) and Google Play Billing for subscriptions
+bought inside the app, verified server-side against Google before anything
+is granted.
+
+## How it is built and deployed
+
+- **Stack:** Next.js 15, React 19, TypeScript, Tailwind CSS; Supabase
+  (PostgreSQL, Auth, and Storage) as the data layer.
+- **Monorepo:** pnpm workspaces — `apps/*` and `packages/*` (see
+  `pnpm-workspace.yaml`).
+- **Hosting:** Google Cloud Run. Each app serves `/api/version` reporting the
+  exact build it is running.
+- **Releases:** changes land directly on `main` — there is no pull-request
+  workflow in this repository. An automated release train builds the three
+  apps from `main`, runs the migration and verification gates, and deploys
+  them together; a release is only counted when all three apps serve the
+  same build.
+
+## Repository map
 
 ```
-Elevate-lms/
-├── app/                    # Next.js 15 App Router
-│   ├── (auth)/            # Authentication routes
-│   ├── (app)/             # Authenticated app routes
-│   │   ├── apprentice/    # Apprentice dashboard
-│   │   ├── employer/       # Employer portal
-│   │   └── admin/         # Admin panel
-│   ├── api/               # API routes
-│   │   ├── mcp/           # MCP server for AI agents
-│   │   └── ...            # Other endpoints
-│   └── programs/          # Public program pages
-├── packages/
-│   ├── db/                # Database types & schemas
-│   ├── shared/            # Shared utilities
-│   └── ui/                # UI components
-├── lib/                   # Shared libraries
-│   ├── ai/                # AI service layer
-│   ├── billing/           # QuickBooks + PayPal integration
-│   └── supabase/          # Supabase clients
-└── scripts/               # Build & deployment scripts
+apps/
+  marketing/        Public platform, store, tenant sites, Invicta web app
+  admin/            Operator admin and Dev Studio
+  lms/              Learning app for every training role
+lib/                Shared libraries: ai, invicta, billing, store, and more
+components/         Shared UI components
+packages/           Workspace packages
+services/           Self-hosted inference workers (CPU and GPU)
+supabase/           Database configuration and migrations
+scripts/            Build, release, audit, and training-data tooling
+tests/              Unit and end-to-end tests
+docs/               Architecture and operations documents
+infra/              Infrastructure definitions
 ```
 
----
+## Local development
 
-## 🚀 Quick Start
-
-### Prerequisites
-
-- Node.js 20+
-- pnpm 8+
-- Supabase account
-- QuickBooks and PayPal accounts
-- OpenAI API key
-
-### Installation
+Prerequisites: Node.js 20.11.1 or later, and pnpm 10 (the exact version is
+pinned in `package.json`).
 
 ```bash
-# Clone the repository
 git clone https://github.com/elevate-for-humanity/Elevate-lms.git
 cd Elevate-lms
-
-# Install dependencies
 pnpm install
-
-# Copy environment variables
-cp .env.example .env.local
-
-# Fill in your environment variables
-# SUPABASE_URL=your_supabase_url
-# SUPABASE_ANON_KEY=your_anon_key
-# OPENAI_API_KEY=your_openai_key
-# QB_CLIENT_ID / PAYPAL_CLIENT_ID — billing provider credentials
-
-# Start development server
+cp .env.example .env.local   # fill in your own values; never commit real credentials
 pnpm dev
 ```
 
-### Build for Production
+Production credentials are never stored in this repository. They live in the
+platform's own secret stores and are supplied to the deployed services at
+runtime.
 
-```bash
-pnpm build
-pnpm start
-```
+## Security
 
----
-
-## <a name="api"></a> 🔌 API
-
-### MCP Server (AI Agents)
-
-The MCP server enables external AI agents to interact with the platform:
-
-```bash
-# Health check
-curl https://www.elevateforhumanity.org/api/mcp
-
-# List available tools
-curl -X POST https://www.elevateforhumanity.org/api/mcp \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
-```
-
-**Available Tools:**
-- `get_apprentice_progress` - Get apprentice hours & competencies
-- `clock_in` - GPS-verified clock in
-- `clock_out` - Clock out with hours calculation
-- `get_enrollment_status` - Check payment/suspension status
-- `list_courses` - Get program courses
-- `get_analytics` - Platform metrics
-- `search_knowledge` - Knowledge base search
-
-### REST API
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/auth/*` | * | Authentication |
-| `/api/users/*` | GET/PATCH | User management |
-| `/api/programs/*` | GET/POST | Program management |
-| `/api/timeclock/*` | POST/GET | Timeclock operations |
-| `/api/billing/*` | * | QuickBooks + PayPal billing |
-| `/api/reports/*` | GET | Reporting |
-| `/api/ai/*` | POST | AI operations |
-
----
-
-## 🤖 AI Agents
-
-Elevate for Humanity supports AI agents via the Model Context Protocol (MCP):
-
-### Available Agents
-
-| Agent | Description |
-|-------|-------------|
-| **Enrollment Agent** | Handles apprentice enrollment |
-| **Timeclock Agent** | Manages clock-in/out with GPS |
-| **Billing Agent** | Payment collection and lockout |
-| **Compliance Agent** | WIOA reporting |
-| **Course Agent** | AI content generation |
-
-### Using with AI Assistants
-
-```javascript
-// Example: Using MCP with Claude
-const response = await fetch('https://www.elevateforhumanity.org/api/mcp', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    jsonrpc: '2.0',
-    id: 1,
-    method: 'tools/call',
-    params: {
-      name: 'get_apprentice_progress',
-      arguments: { apprentice_id: 'user-123' }
-    }
-  })
-});
-```
-
----
-
-## 📊 Impact Metrics
-
-| Metric | Value |
-|--------|-------|
-| Apprentices Enrolled | 200+ |
-| DOL Programs | 3 (Live) |
-| WIOA Compliance | 100% |
-| AI Course Generation | 80% time saved |
-| Billing Overhead | $0 |
-
----
-
-## 🔐 Security
-
-- Row-Level Security (RLS) on all tables
-- JWT authentication with MFA support
-- Rate limiting on API endpoints
-- Audit logging for compliance
-- HTTPS-only (TLS 1.3)
+- Row-Level Security on the database, with role-scoped access per audience —
+  students see their own program, host shops their own apprentices, workforce
+  partners only the learners in their scope.
+- Audit logging across administrative and financial actions.
+- Payment integrity is enforced server-side: an order or subscription is
+  only ever settled from the payment provider's own record, never from the
+  client's word.
 
 ### Protect verified release markers
 
@@ -251,35 +183,14 @@ The production release controller uses append-only Git tags to identify the orig
 5. Select **Create**. If GitHub opens **Confirm access**, select **Use GitHub Mobile** and approve the matching request in the GitHub Mobile app. Complete the confirmation in GitHub; never share authentication codes or credentials.
 6. Return to [Rulesets](https://github.com/elevate-for-humanity/Elevate-lms/rules) and verify the saved rule is active and matches steps 2–4. Confirm whether GitHub saved the rule before trying **Create** again. A confirmation prompt by itself does not mean the rule was saved.
 
----
+## License
 
-## 📜 License
+Proprietary. See [LICENSE](LICENSE) — © 2Exclusive LLC-S d/b/a Elevate for
+Humanity Career and Training Institute. This repository is published for
+transparency, security review, and platform documentation purposes.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## Contact
 
----
-
-## 👥 Contact
-
-- **Website:** [elevateforhumanity.org](https://www.elevateforhumanity.org)
-- **Email:** info@elevateforhumanity.org
-- **DOL Registration:** 2025-IN-132301
-- **GitHub:** [github.com/elevate-for-humanity](https://github.com/elevate-for-humanity)
-
----
-
-## 🙏 Acknowledgments
-
-- [Next.js](https://nextjs.org/) - React framework
-- [Supabase](https://supabase.com/) - Backend as a service
-- [Tailwind CSS](https://tailwindcss.com/) - Utility-first CSS
-- [shadcn/ui](https://ui.shadcn.com/) - UI components
-- [OpenAI](https://openai.com/) - AI capabilities
-
----
-
-<div align="center">
-
-**Built with ❤️ for workforce development**
-
-</div>
+- Website: [elevateforhumanity.org](https://www.elevateforhumanity.org)
+- Email: info@elevateforhumanity.org
+- Apprenticeship sponsor (RAPIDS): 2025-IN-132301

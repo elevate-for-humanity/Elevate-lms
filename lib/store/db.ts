@@ -338,9 +338,30 @@ export async function getProduct(identifier: string): Promise<Product | null> {
  * This is the canonical way to look up products — replaces the hardcoded getProductBySlug.
  */
 export async function getCatalogProduct(identifier: string): Promise<CatalogProduct | null> {
-  const product = await getProduct(identifier);
-  if (!product) return null;
-  return toCatalogProduct(product);
+  const supabase = await createClient();
+  if (!supabase) return null;
+
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(identifier);
+
+  // Catalog pages need only the product row itself. Do not route this read
+  // through getProduct(): its optional product_images/product_variants embeds
+  // are not part of the CatalogProduct shape, and a missing optional relation
+  // (for example, product_variants has no FK to products in production) makes
+  // PostgREST fail the entire product read, incorrectly marking an active,
+  // correctly priced product unavailable.
+  const { data, error } = await supabase
+    .from('products')
+    .select('*')
+    .eq(isUuid ? 'id' : 'slug', identifier)
+    .eq('is_active', true)
+    .maybeSingle();
+
+  if (error) {
+    logger.error('Error fetching catalog product:', error);
+    return null;
+  }
+
+  return data ? toCatalogProduct(data) : null;
 }
 
 /**

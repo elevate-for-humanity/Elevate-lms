@@ -44,5 +44,5 @@ test('the production compare-and-swap uses the new dispatch payload and reads th
  const fields=queued.match(/\.select\('([^']+)'\)/)?.[1].split(',')??[];
  for(const required of ['id','ledger_revision','attempt_count','source_job_id','attempt_history','workflow_run_id','candidate','goal','verification'])
   assert.ok(fields.includes(required),'missing prior association field: '+required);
- assert.match(queued,/update\(repairDispatchValues\(pending\)\)\.eq\('id',pending.id\)\.eq\('ledger_revision',pending.ledger_revision\)\.eq\('status','queued'\)\.eq\('attempt_count',pending.attempt_count\)/);
+  assert.match(queued,/db\.rpc\('claim_paris_core_dispatch',\{\s*p_repair_id:pending\.id,p_revision:pending\.ledger_revision,p_attempt:pending\.attempt_count/);
 });

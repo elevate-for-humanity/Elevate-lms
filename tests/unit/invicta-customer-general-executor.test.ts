@@ -1,0 +1,249 @@
+// @vitest-environment node
+import { test, onTestFinished } from 'vitest';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import {
+  prepareCustomerGeneralJob, publishCustomerGeneralJob, assertGeneralPath,
+  type GeneralJob,
+} from '@/lib/invicta/customer-general-executor';
+
+const uid = (n: number) => '00000000-0000-0000-0000-' + String(n).padStart(12, '0');
+
+function fixture(t: unknown) {
+  const root = mkdtempSync(join(tmpdir(), 'invicta-general-git-'));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  function git(dir: string, args: string[], input?: Buffer | string, moreEnv?: Record<string, string>) {
+    return execFileSync('git', ['-C', dir, ...args], { input, env: { ...process.env, ...moreEnv }, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+  }
+  const owners: Record<string, any> = {};
+  for (const [name, n] of [['alice', 1], ['bob', 2]] as Array<[string, number]>) {
+    const dir = join(root, name); mkdirSync(dir);
+    git(dir, ['init', '-b', 'main']); git(dir, ['config', 'user.name', 'Fictional QA']); git(dir, ['config', 'user.email', 'qa@example.invalid']);
+    writeFileSync(join(dir, 'README.md'), '# ' + name + ' workspace\n');
+    git(dir, ['add', '.']); git(dir, ['commit', '-m', 'synthetic base']);
+    const base = git(dir, ['rev-parse', 'HEAD']);
+    owners[name] = { name, dir, n, base, ownerId: uid(n), projectRef: name[0].repeat(20), repo: name + '/invicta-workspace' };
+  }
+  const jobs = new Map<string, any>(), checkpoints = new Map<string, any>();
+  const stats = { model: 0, blob: 0, tree: 0, commit: 0, refCreate: 0, calls: [] as Array<{ url: string; method: string; token: string }> };
+  let creditOk = true, failModel = false, wrongModel = false, workflowsExist = false, loseRefCreate = false;
+  let modelFiles: Array<{ path: string; content: string }> | null = null;
+  const ref = (o: any, branch: string) => { try { return git(o.dir, ['rev-parse', '--verify', 'refs/heads/' + branch]); } catch { return null; } };
+  const readAt = (o: any, at: string, p: string) => {
+    const sha = git(o.dir, ['rev-parse', at + ':' + p]);
+    const content = execFileSync('git', ['-C', o.dir, 'cat-file', 'blob', sha]);
+    return { type: 'file', path: p, sha, encoding: 'base64', content: content.toString('base64') };
+  };
+  function makeJob(name: string, extra: Record<string, unknown> = {}): GeneralJob {
+    const o = owners[name], runId = uid(50 + o.n);
+    const job: GeneralJob = {
+      runId, ownerId: o.ownerId,
+      scope: { user_id: o.ownerId, workspace_id: uid(100 + o.n), repo: o.repo, project_ref: o.projectRef },
+      goal: 'Create a simple one-page website for a sample bakery: a hero section with the bakery name, a short menu list, and a contact section.',
+      modelId: 'elevate', intensity: 'standard', creditReceiptId: uid(1000 + o.n), creditCost: 2, state: 'reserved', ...extra,
+    } as GeneralJob;
+    jobs.set(job.runId, structuredClone(job));
+    return job;
+  }
+  const store = {
+    async load(run: string, owner: string) { const j = jobs.get(run); return j?.ownerId === owner && j.state !== 'refunded' ? structuredClone(j) : null; },
+    async verifyCredit(job: GeneralJob) { return creditOk && jobs.get(job.runId)?.creditReceiptId === job.creditReceiptId; },
+    async beginInference(job: GeneralJob) { const j = jobs.get(job.runId); if (j.state !== 'reserved') return null; j.state = 'planning'; j.dispatchId = uid(3000); return j.dispatchId; },
+    async savePlan(job: GeneralJob, c: any) { const j = jobs.get(job.runId); if (j.state !== 'planning') return false; checkpoints.set(job.runId, structuredClone(c)); j.checkpoint = structuredClone(c); j.state = 'planned'; return true; },
+    async loadCheckpoint(run: string, owner: string) { const c = checkpoints.get(run); return c?.ownerId === owner ? structuredClone(c) : null; },
+    async recordStaged(job: GeneralJob, result: any) { const j = jobs.get(job.runId); if (!['planned', 'staged'].includes(j.state)) return false; j.state = 'staged'; j.result = structuredClone(result); return true; },
+    async refund(job: GeneralJob, dispatchId: string | null) {
+      const j = jobs.get(job.runId);
+      if (!((j.state === 'reserved' && dispatchId === null) || (j.state === 'planning' && dispatchId === j.dispatchId))) return false;
+      j.state = 'refunded'; return true;
+    },
+    async fail(job: GeneralJob, _reason: string) { const j = jobs.get(job.runId); if (!['planning', 'planned'].includes(j.state)) return false; j.state = 'failed'; return true; },
+  };
+  let treeSeq = 0;
+  const deps = {
+    store,
+    credential: async (id: string) => { const o = Object.values(owners).find((x: any) => x.ownerId === id) as any; return { token: o.repo.split('/')[0] + '-token', externalAccountLogin: o.repo.split('/')[0], externalAccountId: String(o.n) }; },
+    verifyWorkspace: async (scope: any) => { const o = Object.values(owners).find((x: any) => x.ownerId === scope.user_id) as any; return { repo: o.repo, project_ref: o.projectRef, commit: ref(o, 'main') }; },
+    adapter: async (profile: any) => ({
+      provider: profile.provider, model: profile.model, tier: 'cpu' as const, available: async () => true,
+      invoke: async (input: any) => {
+        stats.model++;
+        if (failModel) throw new Error('fictional timeout');
+        const prompt = JSON.parse(input.prompt);
+        const files = modelFiles ?? [
+          { path: 'index.html', content: '<!doctype html>\n<h1>Customer One Bakery</h1>\n<ul><li>Sourdough loaf</li><li>Butter croissant</li></ul>\n<section>Contact us</section>\n' },
+          { path: 'README.md', content: String(prompt.context['README.md'] ?? '') + '\nWebsite staged by Invicta.\n' },
+        ];
+        return { provider: profile.provider, model: wrongModel ? 'wrong-model' : profile.model, content: JSON.stringify({ files }), usage: { promptTokens: 120, completionTokens: 400, totalTokens: 520 } };
+      },
+    }),
+    fetch: async (url: string, init: any = {}) => {
+      const u = new URL(url), parts = u.pathname.split('/').filter(Boolean), name = parts[1], o = owners[name];
+      const token = (init.headers as Record<string, string>)?.Authorization ?? '';
+      stats.calls.push({ url, method: init.method ?? 'GET', token });
+      if (!o || token !== 'Bearer ' + name + '-token' || parts[2] !== 'invicta-workspace') return Response.json({}, { status: 403 });
+      const p = '/' + parts.slice(3).join('/'), body = init.body ? JSON.parse(init.body) : null;
+      if (p === '/') return Response.json({ full_name: o.repo, owner: { id: o.n, login: name }, default_branch: 'main', permissions: { push: true }, private: true, archived: false });
+      if (p === '/hooks') return Response.json([]);
+      if (p.startsWith('/contents/.github/workflows')) return workflowsExist ? Response.json([{ name: 'ci.yml', path: '.github/workflows/ci.yml', type: 'file' }]) : Response.json({}, { status: 404 });
+      if (p.startsWith('/contents/')) {
+        const path = decodeURIComponent(p.slice('/contents/'.length));
+        try { return Response.json(readAt(o, u.searchParams.get('ref') ?? 'main', path)); } catch { return Response.json({}, { status: 404 }); }
+      }
+      if (p.startsWith('/git/ref/heads/')) {
+        const branch = decodeURIComponent(p.slice('/git/ref/heads/'.length)), head = ref(o, branch);
+        if ((init.method ?? 'GET') === 'PATCH') {
+          if (!head) return Response.json({}, { status: 404 });
+          git(o.dir, ['update-ref', 'refs/heads/' + branch, body.sha, head]);
+          return Response.json({ ref: 'refs/heads/' + branch, object: { sha: body.sha, type: 'commit' } });
+        }
+        return head ? Response.json({ ref: 'refs/heads/' + branch, object: { sha: head, type: 'commit' } }) : Response.json({}, { status: 404 });
+      }
+      if (p === '/git/refs' && init.method === 'POST') {
+        stats.refCreate++;
+        const branch = body.ref.slice('refs/heads/'.length);
+        if (ref(o, branch)) return Response.json({}, { status: 422 });
+        git(o.dir, ['update-ref', body.ref, body.sha, '0'.repeat(40)]);
+        if (loseRefCreate) { loseRefCreate = false; throw new Error('simulated lost HTTP response after ref created'); }
+        return Response.json({ ref: body.ref, object: { sha: body.sha, type: 'commit' } }, { status: 201 });
+      }
+      if (p.startsWith('/git/trees/') && (init.method ?? 'GET') === 'GET') {
+        const sha = p.slice('/git/trees/'.length);
+        const out = git(o.dir, ['ls-tree', '-r', sha]);
+        const tree = out.split('\n').filter(Boolean).map((line: string) => {
+          const [meta, path] = line.split('\t'); const [mode, type, entrySha] = meta.split(' ');
+          return { path, mode, type, sha: entrySha };
+        });
+        return Response.json({ sha, tree, truncated: false });
+      }
+      if (p === '/git/trees' && init.method === 'POST') {
+        stats.tree++;
+        const index = join(root, name + '-tree-index-' + (++treeSeq)); const env = { GIT_INDEX_FILE: index };
+        git(o.dir, ['read-tree', body.base_tree], undefined, env);
+        for (const e of body.tree) git(o.dir, ['update-index', '--add', '--cacheinfo', '100644,' + e.sha + ',' + e.path], undefined, env);
+        const tree = git(o.dir, ['write-tree'], undefined, env);
+        return Response.json({ sha: tree }, { status: 201 });
+      }
+      if (p === '/git/commits' && init.method === 'POST') {
+        stats.commit++;
+        const args = ['commit-tree', body.tree, '-m', body.message];
+        for (const parent of body.parents ?? []) args.push('-p', parent);
+        const sha = git(o.dir, args);
+        return Response.json({ sha }, { status: 201 });
+      }
+      if (p.startsWith('/git/commits/')) {
+        const sha = p.slice('/git/commits/'.length);
+        const tree = git(o.dir, ['rev-parse', sha + '^{tree}']);
+        const parents = git(o.dir, ['rev-list', '--parents', '-n', '1', sha]).split(' ').slice(1).map((s: string) => ({ sha: s }));
+        return Response.json({ sha, tree: { sha: tree }, parents });
+      }
+      if (p.startsWith('/git/blobs') && init.method === 'POST') {
+        stats.blob++;
+        const sha = git(o.dir, ['hash-object', '-w', '--stdin'], Buffer.from(body.content, 'base64'));
+        return Response.json({ sha }, { status: 201 });
+      }
+      if (p.startsWith('/git/blobs/')) {
+        const sha = p.slice('/git/blobs/'.length), bytes = execFileSync('git', ['-C', o.dir, 'cat-file', 'blob', sha]);
+        return Response.json({ sha, encoding: 'base64', content: bytes.toString('base64') });
+      }
+      if (p.startsWith('/commits/')) {
+        const sha = p.slice('/commits/'.length);
+        const parents = git(o.dir, ['rev-list', '--parents', '-n', '1', sha]).split(' ').slice(1).map((s: string) => ({ sha: s }));
+        const message = git(o.dir, ['show', '-s', '--format=%B', sha]);
+        const files = git(o.dir, ['diff-tree', '--no-commit-id', '--name-status', '-r', sha]).split('\n').filter(Boolean).map((x: string) => {
+          const [status, filename] = x.split('\t');
+          return { filename, status: status === 'A' ? 'added' : 'modified', sha: git(o.dir, ['rev-parse', sha + ':' + filename]) };
+        });
+        return Response.json({ sha, parents, commit: { message }, files });
+      }
+      throw new Error('unexpected endpoint ' + p);
+    },
+  };
+  return {
+    owners, makeJob, jobs, deps, stats, git, ref, checkpoints,
+    flags: {
+      creditDenied: () => { creditOk = false; }, failModel: () => { failModel = true; },
+      wrongModel: () => { wrongModel = true; }, workflows: () => { workflowsExist = true; },
+      loseRefCreate: () => { loseRefCreate = true; }, setFiles: (f: Array<{ path: string; content: string }>) => { modelFiles = f; },
+    },
+  };
+}
+
+test('two owners: general job plans, stages a branch with create+modify, verifies by readback; main untouched', async (t) => {
+  const f = fixture(t), a = f.makeJob('alice'), b = f.makeJob('bob');
+  for (const [job, o] of [[a, f.owners.alice], [b, f.owners.bob]] as Array<[GeneralJob, any]>) {
+    const checkpoint = await prepareCustomerGeneralJob(f.deps as never, job.runId, job.ownerId);
+    assert.equal(checkpoint.files.length, 2);
+    assert.deepEqual(checkpoint.files.map((x) => x.action).sort(), ['create', 'modify']);
+    const result = await publishCustomerGeneralJob(f.deps as never, job.runId, job.ownerId);
+    assert.equal(result.status, 'general_staged');
+    assert.equal(result.testsVerified, false);
+    assert.equal(result.deploymentVerified, false);
+    assert.equal(result.branch, 'invicta/job-' + job.runId);
+    assert.equal(f.ref(o, 'main'), o.base);
+    assert.equal(f.git(o.dir, ['rev-parse', result.commit + '^']), o.base);
+    assert.match(f.git(o.dir, ['show', result.commit + ':index.html']), /Customer One Bakery/);
+    assert.match(f.git(o.dir, ['show', result.commit + ':README.md']), /Website staged by Invicta/);
+    assert.equal(f.jobs.get(job.runId).state, 'staged');
+  }
+  assert.equal(f.stats.model, 2);
+  assert.ok(!JSON.stringify([...f.checkpoints.values()]).includes('Customer One Bakery'));
+});
+
+test('lost response after branch creation reconciles by readback without a second model call or commit', async (t) => {
+  const f = fixture(t), a = f.makeJob('alice');
+  await prepareCustomerGeneralJob(f.deps as never, a.runId, a.ownerId);
+  f.flags.loseRefCreate();
+  const first = await publishCustomerGeneralJob(f.deps as never, a.runId, a.ownerId);
+  const second = await publishCustomerGeneralJob(f.deps as never, a.runId, a.ownerId);
+  assert.equal(first.commit, second.commit);
+  assert.equal(f.stats.model, 1);
+  assert.equal(f.stats.commit, 1);
+  assert.equal(f.stats.refCreate, 1);
+});
+
+test('wrong model receipt fences replay and writes no blob, tree or branch', async (t) => {
+  const f = fixture(t), a = f.makeJob('alice');
+  f.flags.wrongModel();
+  await assert.rejects(prepareCustomerGeneralJob(f.deps as never, a.runId, a.ownerId), /INVICTA_GENERAL_MODEL_RECEIPT_UNVERIFIED/);
+  await assert.rejects(prepareCustomerGeneralJob(f.deps as never, a.runId, a.ownerId), /INVICTA_GENERAL_INFERENCE_RECONCILIATION_REQUIRED/);
+  assert.equal(f.stats.model, 1);
+  assert.equal(f.stats.blob, 0);
+  assert.equal(f.stats.tree, 0);
+  assert.equal(f.ref(f.owners.alice, 'invicta/job-' + a.runId), null);
+});
+
+test('denied paths from the model are refused before any repository write', async (t) => {
+  for (const bad of ['.env', '../escape.ts', '.github/workflows/ci.yml', 'src/auth/token.ts', 'node_modules/pkg/index.js', 'assets/logo.png']) {
+    const f = fixture(t), a = f.makeJob('alice');
+    f.flags.setFiles([{ path: bad, content: 'x = 1\n' }]);
+    await assert.rejects(prepareCustomerGeneralJob(f.deps as never, a.runId, a.ownerId), /INVICTA_GENERAL_FILE_SCOPE_DENIED/);
+    assert.equal(f.stats.blob, 0);
+    assert.throws(() => assertGeneralPath(bad), /INVICTA_GENERAL_FILE_SCOPE_DENIED/);
+  }
+});
+
+test('a plan that changes nothing is an honest failure, not a staged success', async (t) => {
+  const f = fixture(t), a = f.makeJob('alice');
+  f.flags.setFiles([{ path: 'README.md', content: '# alice workspace\n' }]);
+  await assert.rejects(prepareCustomerGeneralJob(f.deps as never, a.runId, a.ownerId), /INVICTA_GENERAL_NO_VALID_CHANGE/);
+  assert.equal(f.ref(f.owners.alice, 'invicta/job-' + a.runId), null);
+});
+
+test('repository with workflow files is refused before the model is called', async (t) => {
+  const f = fixture(t), a = f.makeJob('alice');
+  f.flags.workflows();
+  await assert.rejects(prepareCustomerGeneralJob(f.deps as never, a.runId, a.ownerId), /INVICTA_GENERAL_AUTOMATIC_EXECUTION_UNVERIFIED/);
+  assert.equal(f.stats.model, 0);
+});
+
+test('denied credit receipt blocks every provider call', async (t) => {
+  const f = fixture(t), a = f.makeJob('alice');
+  f.flags.creditDenied();
+  await assert.rejects(prepareCustomerGeneralJob(f.deps as never, a.runId, a.ownerId), /INVICTA_GENERAL_CREDIT_RECEIPT_UNVERIFIED/);
+  assert.equal(f.stats.calls.length, 0);
+  assert.equal(f.stats.model, 0);
+});

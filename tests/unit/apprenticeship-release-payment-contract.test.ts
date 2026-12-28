@@ -5,7 +5,7 @@ const valid = () => ({
   barberHtml: '<main>Have a code from admissions? Enter it at checkout.</main>',
   estheticsHtml: '<main>$6,000 tuition, $600 standard deposit, 25 hrs/week</main>',
   barberPricing: { program_slug: 'barber-apprenticeship', tuition_cents: 498000, deposit_min_cents: 60000, deposit_default_cents: 60000, payment_frequency: 'weekly', payment_weeks: 29 },
-  estheticsPricing: { program_slug: 'esthetician-apprenticeship', tuition_cents: 600000, deposit_min_cents: 60000, deposit_default_cents: 60000, payment_frequency: 'monthly' },
+  estheticsPricing: { program_slug: 'esthetician-apprenticeship', tuition_cents: 600000, deposit_min_cents: 60000, deposit_default_cents: 60000, payment_frequency: 'weekly', payment_weeks: 54 },
 });
 
 it('accepts current public terms without requiring an expired code', () => {
@@ -32,6 +32,12 @@ it('rejects an incorrect tuition or program identity', () => {
   expect(() => assertApprenticeshipPaymentContract(data)).toThrow(/tuition/);
   data.barberPricing.tuition_cents = 498000; data.estheticsPricing.program_slug = 'barber-apprenticeship';
   expect(() => assertApprenticeshipPaymentContract(data)).toThrow(/identity/);
+});
+it('rejects the former monthly esthetics payment term', () => {
+  const data = valid(); data.estheticsPricing.payment_frequency = 'monthly';
+  expect(() => assertApprenticeshipPaymentContract(data)).toThrow(/weekly/);
+  const data2 = valid(); data2.estheticsPricing.payment_weeks = 12;
+  expect(() => assertApprenticeshipPaymentContract(data2)).toThrow(/54 weeks/);
 });
 it('rejects the former monthly or incorrect barber payment term', () => {
   const data = valid(); data.barberPricing.payment_frequency = 'monthly';

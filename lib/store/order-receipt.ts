@@ -60,7 +60,7 @@ export async function sendStoreOrderReceipt(
   const items = (Array.isArray(order.items) ? order.items : []) as ReceiptItem[];
   const origin = (process.env.NEXT_PUBLIC_STORE_URL || 'https://store.elevateforhumanity.org').replace(/\/$/, '');
   const confirmationUrl = order.confirmation_token
-    ? `${origin}/store/checkout/confirmation?order_id=${encodeURIComponent(order.id)}&token=${encodeURIComponent(order.confirmation_token)}`
+    ? `${origin}/store/checkout/confirmation?order_id=${encodeURIComponent(order.id)}&ct=${encodeURIComponent(order.confirmation_token)}`
     : `${origin}/store/orders?order_id=${encodeURIComponent(order.id)}`;
   const lines = items.map(
     (item) => `${item.name} x ${item.quantity} — ${currency(Number(item.unit_price_cents) * Number(item.quantity))}`,

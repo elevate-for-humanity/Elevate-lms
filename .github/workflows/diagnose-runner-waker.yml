@@ -11,6 +11,10 @@ on:
         description: Optional exact queued PARIS monitor job ID; wake only, no new run or deploy
         required: false
         type: string
+      existing_prepare_job_id:
+        description: Optional exact queued PARIS prepare job ID; wake only, no new run or deploy
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -22,7 +26,7 @@ concurrency:
 
 jobs:
   diagnose:
-    if: github.ref == 'refs/heads/main' && inputs.existing_monitor_job_id == ''
+    if: github.ref == 'refs/heads/main' && inputs.existing_monitor_job_id == '' && inputs.existing_prepare_job_id == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: production
@@ -125,3 +129,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EXISTING_MONITOR_JOB_ID: ${{ inputs.existing_monitor_job_id }}
         run: python3 scripts/gcp/wake_existing_paris_monitor.py
+  wake-existing-prepare:
+    if: github.ref == 'refs/heads/main' && inputs.existing_prepare_job_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: production
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Verify exact-job wake safety contract
+        run: python3 -m unittest discover -s scripts/gcp -p 'test_wake_existing_paris_prepare.py' -v
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Wake only the already-queued PARIS prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXISTING_PREPARE_JOB_ID: ${{ inputs.existing_prepare_job_id }}
+        run: python3 scripts/gcp/wake_existing_paris_prepare.py

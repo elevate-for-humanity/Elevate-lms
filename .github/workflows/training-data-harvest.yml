@@ -1,0 +1,44 @@
+name: Training Data Harvest
+
+# Manually dispatched: runs the shipped training-data harvester on the
+# platform's own infrastructure, where the full checkout already lives.
+# Produces the dataset (training/eval JSONL + manifest) as a workflow
+# artifact for collection. Owner-approved Dec 27, 2026.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  harvest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Check out the full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Give the checkout a local main branch (the git extractor logs main)
+        run: git switch -C main
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run the harvester over the full git history and the Supabase sources
+        env:
+          # The harvester reads SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY;
+          # the repo's URL secret is the public project URL used by deploys.
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/training-data/harvest.mjs --out dataset --git-repo . --git-limit 30000
+
+      - name: Upload the dataset
+        uses: actions/upload-artifact@v4
+        with:
+          name: training-data
+          path: dataset
+          if-no-files-found: error

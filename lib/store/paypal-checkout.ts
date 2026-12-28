@@ -86,7 +86,13 @@ export async function createPayPalStoreOrder(input: {
   description?: string;
   merchantId?: string;
   idempotencyKey?: string;
+  /** Gross line total before a promo discount (defaults to totalCents). */
+  itemTotalCents?: number;
+  /** Promo discount in cents; sent as the breakdown's discount component. */
+  discountCents?: number;
 }): Promise<{ paypalOrderId: string; approveUrl: string }> {
+  const itemTotalCents = input.itemTotalCents ?? input.totalCents;
+  const discountCents = input.discountCents ?? 0;
   const body = await payPalRequest<PayPalOrderBody>('/v2/checkout/orders', {
     method: 'POST',
     body: JSON.stringify({
@@ -100,7 +106,10 @@ export async function createPayPalStoreOrder(input: {
             currency_code: 'USD',
             value: centsToPayPalValue(input.totalCents),
             breakdown: {
-              item_total: { currency_code: 'USD', value: centsToPayPalValue(input.totalCents) },
+              item_total: { currency_code: 'USD', value: centsToPayPalValue(itemTotalCents) },
+              ...(discountCents > 0
+                ? { discount: { currency_code: 'USD', value: centsToPayPalValue(discountCents) } }
+                : {}),
             },
           },
           items: input.lines.map((line) => ({
@@ -127,6 +136,15 @@ export async function createPayPalStoreOrder(input: {
   return { paypalOrderId: String(body.id), approveUrl };
 }
 
+/** Read a PayPal order back without capturing (recovery sweep, diagnostics). */
+export async function getPayPalStoreOrder(paypalOrderId: string): Promise<PayPalCaptureSummary> {
+  const body = await payPalRequest<PayPalOrderBody>(
+    `/v2/checkout/orders/${encodeURIComponent(paypalOrderId)}`,
+    { method: 'GET' },
+  );
+  return summarizePayPalOrder(body);
+}
+
 export async function capturePayPalStoreOrder(paypalOrderId: string): Promise<PayPalCaptureSummary> {
   try {
     const body = await payPalRequest<PayPalOrderBody>(
@@ -141,11 +159,7 @@ export async function capturePayPalStoreOrder(paypalOrderId: string): Promise<Pa
     // verify the completed capture instead of failing a paid order.
     const message = error instanceof Error ? error.message : '';
     if (!/ORDER_ALREADY_CAPTURED|already been captured/i.test(message)) throw error;
-    const body = await payPalRequest<PayPalOrderBody>(
-      `/v2/checkout/orders/${encodeURIComponent(paypalOrderId)}`,
-      { method: 'GET' },
-    );
-    return summarizePayPalOrder(body);
+    return getPayPalStoreOrder(paypalOrderId);
   }
 }
 

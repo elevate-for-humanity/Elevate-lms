@@ -118,8 +118,13 @@ jobs:
           test -n "$MAIN_SHA"
           if [[ -n "$DEPLOYED_SHA" ]]; then
             [[ "$DEPLOYED_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Invalid source release SHA"; exit 1; }
-            test "$MAIN_SHA" = "$DEPLOYED_SHA" || { echo "::error::main advanced beyond source release"; exit 1; }
           fi
+          # Certification binds to the commit production is SERVING (the
+          # /api/ready check below, repeated after the test), never to the
+          # main branch tip: parallel lanes land on main continuously, so a
+          # tip-equality gate aborts this suite before it tests anything.
+          # (Dec 26, 2026 regression hunt: the job died on that gate on every
+          # run while main advanced inside the release's own window.)
           EXPECTED_SHA="${DEPLOYED_SHA:-$MAIN_SHA}"
           echo "QA_EXPECTED_MAIN_SHA=$EXPECTED_SHA" >> "$GITHUB_ENV"
           EXPECTED_SHA="$EXPECTED_SHA" node --input-type=module -e '
@@ -136,9 +141,13 @@ jobs:
       - name: Provision two disposable approved Host Shop identities and match requests
         id: provision
         # This job is restricted to trusted main and the attested production LMS.
-        # The shared fixture refuses production unless explicitly opted in.
-        env:
-          QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1'
+        # NOTE (2026-12-27): the shared apprenticeship fixture is now bound
+        # to the isolated QA project by owner order — it refuses production
+        # unconditionally, so this provisioning step fails at its guard
+        # until this suite is redesigned onto the QA-served stack or the
+        # owner re-approves a production exception. The retired opt-in flag
+        # (QA_E2E_ALLOW_PRODUCTION_DISPOSABLES) is no longer set here: the
+        # fixture does not read it.
         run: node scripts/qa/host-shop-cross-shop-acceptance.mjs provision
       - name: Certify authenticated roster and cross-shop API isolation
         id: browser
@@ -151,8 +160,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          MAIN_SHA=$(git ls-remote origin refs/heads/main | cut -f1)
-          test "$MAIN_SHA" = "$QA_EXPECTED_MAIN_SHA" || { echo "::error::main advanced during Host Shop acceptance"; exit 1; }
+          # The invariant that matters is the SERVING commit, re-checked
+          # here: it must not change under the test. The main branch tip may
+          # advance freely (parallel lanes land continuously) and is not
+          # compared.
           EXPECTED_SHA="$QA_EXPECTED_MAIN_SHA" node --input-type=module -e '
             const r=await fetch("https://lms.elevateforhumanity.org/api/ready",{headers:{"Cache-Control":"no-cache"}});
             const j=await r.json();
@@ -166,8 +177,6 @@ jobs:
         # with an import failure when pnpm install never ran. Cancellation can leave
         # partial fixtures too, so clean up every started provisioning outcome.
         if: ${{ always() && (steps.provision.outcome == 'success' || steps.provision.outcome == 'failure' || steps.provision.outcome == 'cancelled') }}
-        env:
-          QA_E2E_ALLOW_PRODUCTION_DISPOSABLES: '1'
         run: node scripts/qa/host-shop-cross-shop-acceptance.mjs cleanup
       # Playwright screenshots, videos, traces and error contexts can contain
       # authenticated browser state. Never upload the raw test-results directory.

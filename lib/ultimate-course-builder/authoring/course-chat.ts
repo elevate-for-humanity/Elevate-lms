@@ -1,6 +1,6 @@
 import 'server-only';
 import { aiChat, getActiveProviderName } from '@/lib/ai/ai-service';
-import { executePaidInference, paidArtifactFingerprint, reservePaidInference } from '@/lib/ai/paid-inference-gateway';
+import { executePaidInference, paidArtifactFingerprint, reservePaidInference, usageFromChatResult } from '@/lib/ai/paid-inference-gateway';
 import type { ChatCompletionOptions, ChatCompletionResult } from '@/lib/ai/types';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import type { SupabaseClient } from '@/lib/supabase';
@@ -30,13 +30,15 @@ export async function createCourseAuthoringChat(db: SupabaseClient, actorId: str
     const model = provider === 'openai' ? options.model : undefined;
     const artifactFingerprint = fingerprint && provider === 'openai' ? fingerprint :
       paidArtifactFingerprint({ operation, provider, ...options, model });
-    const result = await executePaidInference({
+    const result = await executePaidInference<ChatCompletionResult>({
       db,
       authorize: () => reservePaidInference(db, {
         scopeKey, tenantId, actorId, operation, artifactFingerprint, provider, model: model ?? provider,
         idempotencyKey: `${operation}:${artifactFingerprint}`, projectedCostMicros,
       }),
       dispatch: () => aiChat({ ...options, model, provider, providerPolicy: 'canonical' }),
+      usageOf: usageFromChatResult,
+      meterAs: { provider, model: model ?? provider },
     });
     if (result.decision !== 'approved' || !result.value) {
       throw new CourseAuthoringUnavailable(result.decision === 'budget_exceeded' ? 402 : 409, result.decision, projectedCostMicros);

@@ -1,0 +1,115 @@
+name: GCP savings execution (owner decisions D1, D2, D3, D4, D5b, D6)
+# One-shot execution of the owner's approved GCP savings decisions
+# (approved 2026-12-26; priced in gcp-cost-savings-20261226.md §6.5):
+#   D1  registry-lifecycle — the Artifact Registry cleanup policies with
+#       dry-run lifted to LIVE (registry-lifecycle.mjs desired state).
+#   D5b browser-excess-tags — release the excess warm tagged revisions of
+#       elevate-studio-browser (release-browser-excess-tags.mjs,
+#       acceptance-gated, rollback armed; serving warmth untouched — the
+#       serving revision's own warmth is the separate decision D5).
+#   D2/D3/D4 retired-vms — delete the legacy studio-browser VM, the
+#       terminated studio-browser trial VM, and the standing
+#       marketing-release-runner VM (delete-retired-vms.mjs, per-item
+#       verification and read-back).
+#   D6  inventory-after — post-deletion orphan-reaper listing (report
+#       mode): reserved addresses and unattached disks read back.
+# Manual dispatch only; every job re-verifies live state before acting.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  registry-lifecycle:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 15
+    concurrency:
+      group: google-artifact-lifecycle
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - run: node --test scripts/gcp/gcp-guardian.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Apply registry cleanup policies with dry-run OFF (D1)
+        run: node scripts/gcp/registry-lifecycle.mjs
+  browser-excess-tags:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 20
+    concurrency:
+      group: google-savings-browser-tags
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - run: node --test scripts/gcp/gcp-guardian.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Release excess warm browser tags (D5b, acceptance-gated)
+        run: node scripts/gcp/release-browser-excess-tags.mjs
+  retired-vms:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 20
+    concurrency:
+      group: google-savings-retired-vms
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - run: node --test scripts/gcp/gcp-guardian.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Delete retired VMs (D2, D3, D4 — per-item verified)
+        run: node scripts/gcp/delete-retired-vms.mjs
+  inventory-after:
+    if: github.ref == 'refs/heads/main'
+    needs: retired-vms
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 15
+    concurrency:
+      group: google-orphan-reaper
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - run: node --test scripts/gcp/gcp-guardian.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Post-deletion inventory — reserved addresses and unattached disks (D6 read-back)
+        run: node scripts/gcp/orphan-reaper.mjs

@@ -11,11 +11,17 @@ import { WEBSITE_BUILDER_TRIAL } from '@/lib/apps/website-builder-trial';
 import { INVICTA_TRIAL } from '@/lib/invicta/credit-policy';
 import { INVICTA_APP_SLUG } from '@/lib/invicta/plans';
 import { ensureInvictaWorkspace } from '@/lib/invicta/provisioning';
+import {
+  INVICTA_TRIAL_HELD_STATUS,
+  invictaHeldTrialWindow,
+  invictaTrialLaunchPending,
+} from '@/lib/invicta/trial-hold';
 
 const TRIAL_DURATION_DAYS = 14;
 
 export type StartTrialResult =
   | { status: 'started'; trialEndsAt: string }
+  | { status: 'held'; trialStartsAt: string; trialEndsAt: string }
   | { status: 'exists' }
   | { status: 'unauthenticated' }
   | { status: 'error'; message: string };
@@ -59,6 +65,17 @@ export async function startAppTrial(
     }
 
     const now = new Date();
+
+    // Invicta pre-launch trial hold (Elizabeth's ruling, Dec 26, 2026):
+    // before launch day a sign-up holds the customer's place WITHOUT
+    // starting the trial clock — the row is recorded as 'trial_held'
+    // with its period pre-set to the launch window, and the credit
+    // grant + workspace provisioning are deferred to activation on
+    // launch day (lib/invicta/trial-hold.ts). Other apps are unaffected.
+    const holdInvictaTrial =
+      appSlug === INVICTA_APP_SLUG && invictaTrialLaunchPending(now);
+    const heldWindow = holdInvictaTrial ? invictaHeldTrialWindow() : null;
+
     const trialEndsAt = new Date(now);
     trialEndsAt.setDate(trialEndsAt.getDate() + TRIAL_DURATION_DAYS);
 
@@ -66,10 +83,10 @@ export async function startAppTrial(
       user_id: userId,
       app_slug: appSlug,
       plan: 'starter',
-      status: 'trial',
-      trial_ends_at: trialEndsAt.toISOString(),
-      current_period_start: now.toISOString(),
-      current_period_end: trialEndsAt.toISOString(),
+      status: heldWindow ? INVICTA_TRIAL_HELD_STATUS : 'trial',
+      trial_ends_at: heldWindow ? heldWindow.endsAt : trialEndsAt.toISOString(),
+      current_period_start: heldWindow ? heldWindow.startsAt : now.toISOString(),
+      current_period_end: heldWindow ? heldWindow.endsAt : trialEndsAt.toISOString(),
     });
 
     if (error) {
@@ -80,6 +97,14 @@ export async function startAppTrial(
         message: error.message,
       });
       return { status: 'error', message: error.message };
+    }
+
+    if (heldWindow) {
+      return {
+        status: 'held',
+        trialStartsAt: heldWindow.startsAt,
+        trialEndsAt: heldWindow.endsAt,
+      };
     }
 
     if (appSlug === 'website-builder') {

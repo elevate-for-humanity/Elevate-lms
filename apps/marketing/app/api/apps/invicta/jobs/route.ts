@@ -1,3 +1,10 @@
+import { INVICTA_CUSTOMER_RUN_FILTER } from '@/lib/invicta/customer-run-scope';
+import {
+  decideInvictaBrowserTier,
+  decideInvictaPermission,
+  getInvictaPermission,
+  getInvictaPermissions,
+} from '@/lib/invicta/permissions';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -6,7 +13,7 @@ import { getInvictaAccess } from '@/lib/invicta/access';
 import { getInvictaCreditBalance } from '@/lib/invicta/credits';
 import { INVICTA_CREDIT_COSTS } from '@/lib/invicta/credit-policy';
 import { customerCandidateEnabled } from '@/lib/invicta/customer-candidate-feature';
-import { directInvictaJob, type DirectInvictaJobResult } from '@/lib/invicta/direct-job';
+import { directInvictaJob, resumeWaitingInvictaJobs, type DirectInvictaJobResult } from '@/lib/invicta/direct-job';
 import {
   INVICTA_INTENSITIES,
   INVICTA_MODELS,
@@ -101,9 +108,10 @@ export async function GET() {
   const { data: runs, error } = await db
     .from('studio_runs')
     .select(
-      'id, goal, command, status, preview_url, result, failure, started_at, completed_at, created_at, updated_at',
+      'id, goal, command, status, preview_url, result, failure, context, started_at, completed_at, created_at, updated_at',
     )
     .eq('user_id', user.id)
+    .or(INVICTA_CUSTOMER_RUN_FILTER)
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) {
@@ -115,7 +123,7 @@ export async function GET() {
   const kinds = new Map<string, InvictaJobKind>();
   const selections = new Map<
     string,
-    { model: string | null; intensity: string | null; environment: string | null }
+    { model: string | null; intensity: string | null; environment: string | null; tier: string | null }
   >();
   if (runRows.length > 0) {
     const runIds = runRows.map((run) => run.id);
@@ -123,7 +131,7 @@ export async function GET() {
       db.from('studio_run_steps').select('run_id, status').in('run_id', runIds),
       // Job kind is recorded on the run's own event ledger at creation
       // ('invicta.job.submitted' — see POST below); runs without that
-      // event predate the standalone app and are studio jobs.
+      // event have no recorded job kind.
       db
         .from('studio_run_events')
         .select('run_id, payload')
@@ -149,6 +157,7 @@ export async function GET() {
         model: typeof payload.model === 'string' ? payload.model : null,
         intensity: typeof payload.intensity === 'string' ? payload.intensity : null,
         environment: typeof payload.environment === 'string' ? payload.environment : null,
+        tier: typeof payload.tier === 'string' ? payload.tier : null,
       });
     }
   }
@@ -161,14 +170,31 @@ export async function GET() {
   ]);
 
   return NextResponse.json({
-    jobs: runRows.map((run) => ({
-      ...run,
+    jobs: runRows.map((run) => {
+      // The run context is internal bookkeeping; the only part the
+      // client renders is whether the job is parked waiting for a
+      // workspace connection (and whether it can now be resumed).
+      const { context: runContext, ...runFields } = run as Record<string, unknown> & {
+        context?: {
+          invicta_waiting?: { reason?: string; missing?: string[]; resume_available?: boolean; resumed_run_id?: string };
+        } | null;
+      };
+      const parked = runContext?.invicta_waiting;
+      const waiting =
+        parked && parked.reason === 'workspace_connection' && !parked.resumed_run_id
+          ? { missing: parked.missing ?? [], resumeAvailable: parked.resume_available === true }
+          : null;
+      return {
+      ...runFields,
+      waiting,
       kind: kinds.get(run.id) ?? 'studio',
+      tier: selections.get(run.id)?.tier ?? null,
       model: selections.get(run.id)?.model ?? null,
       intensity: selections.get(run.id)?.intensity ?? null,
       environment: selections.get(run.id)?.environment ?? null,
       steps: rollups.get(run.id) ?? { total: 0, byStatus: {}, completed: 0 },
-    })),
+      };
+    }),
     creditBalance,
     access,
     candidateEnabled: customerCandidateEnabled(user.id),
@@ -194,7 +220,7 @@ export async function GET() {
 
 /**
  * POST /api/apps/invicta/jobs
- * { goal, kind?, targetContext?, model?, intensity?, environment? }
+ * { goal, kind?, targetContext?, tier?, vaultItemId?, model?, intensity?, environment? }
  *
  * kind is 'studio' (build / repair, studio_job operation) or 'browser'
  * (browser-automation task, browser_job operation — a first-class,
@@ -202,6 +228,16 @@ export async function GET() {
  * targetContext naming the site/account the task runs against). Both
  * kinds are included in the free trial through the same credit ledger
  * and neither is free beyond it.
+ *
+ * Browser jobs carry a tier: 'browse' (look only — the original
+ * behavior) or 'work' (the transacting tier: sign in with the
+ * customer's vault login, fill in and submit forms). tier 'work'
+ * may name vaultItemId — one of the customer's own vault logins the
+ * job may sign in with. The tier gate above (jobs.browser, plus
+ * jobs.browser.transact and vault.use for the work tier) decides
+ * before admission; a purchase or payment step is never part of
+ * admission at all — the executor parks for the customer's own
+ * confirmation of that step.
  *
  * model / intensity / environment are the customer's selection from
  * the Invicta catalogs (lib/invicta/model-catalog.ts,
@@ -215,11 +251,13 @@ export async function GET() {
  * Creates a job through THE canonical path — createMasterStudioRun —
  * which checks entitlement and debits credits through the ledger before
  * the run exists. A gate denial surfaces as the thrown error message and
- * is mapped to 403 with the upgrade URL. Before any of that, the strict
- * isolation gate (inside directInvictaJob) requires the customer's own
- * workspace (their GitHub repo + their Supabase project) to be ready,
- * and the workspace identifiers are recorded on the run's params so
- * the ledger shows where the work runs.
+ * is mapped to 403 with the upgrade URL. Connecting accounts is an
+ * optional plug-in, never an entry gate: inside directInvictaJob the
+ * customer's workspace is consulted only by the jobs that genuinely
+ * need it, at the point of need — a job that needs a connection the
+ * customer has not made yet comes back as a parked waiting job (202,
+ * WORKSPACE_CONNECTION_NEEDED, with the waiting run's id), not a
+ * refusal, and no credits are charged while it waits.
  *
  * An optional spaceId directs the job into one of the customer's own
  * spaces: the space's saved defaults join the selection resolution
@@ -292,12 +330,103 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Browser tier (Dec 27, 2026): 'browse' is the original look-only
+  // tier; 'work' is the transacting tier — sign in with the
+  // customer's vault login, fill in and submit forms. A vault login
+  // can only be named on a work-tier browser job, and it must be a
+  // well-formed item id (ownership and kind are proven again in the
+  // admission SQL — this door never trusts the id on its own).
+  const rawTier = body?.tier;
+  if (rawTier !== undefined && rawTier !== 'browse' && rawTier !== 'work') {
+    return NextResponse.json({ error: 'Browser tier must be "browse" or "work".' }, { status: 400 });
+  }
+  const browserTier: 'browse' | 'work' = kind === 'browser' && rawTier === 'work' ? 'work' : 'browse';
+  const rawVaultItemId =
+    typeof body?.vaultItemId === 'string' && body.vaultItemId.trim() ? body.vaultItemId.trim() : null;
+  if (rawVaultItemId && !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(rawVaultItemId)) {
+    return NextResponse.json({ error: 'That vault login id is not well-formed.' }, { status: 400 });
+  }
+  if (rawVaultItemId && (kind !== 'browser' || browserTier !== 'work')) {
+    return NextResponse.json(
+      { error: 'A vault login can only be named on a do-work browser job.' },
+      { status: 400 },
+    );
+  }
+
   const db = await requireAdminClient();
+
+  // Per-action permission (Dec 27, 2026): the customer's own mode for
+  // this job kind governs, consulted here — the one door every job
+  // submission passes through. Deny refuses before any admission;
+  // ask without the customer's confirmation answers 409 so the
+  // surface can ask and resubmit with confirmed: true. The catalog
+  // defaults (jobs allow) preserve the pre-permissions behavior.
+  if (kind === 'browser') {
+    // The browser-tier gate composes the customer's modes:
+    // jobs.browser governs every browser job; the work tier also
+    // answers to jobs.browser.transact (default Ask), and a named
+    // vault login to vault.use (default Ask). The 409 prompt names
+    // what the job will do before it runs.
+    const modes = await getInvictaPermissions(db, user.id);
+    const gate = decideInvictaBrowserTier({
+      tier: browserTier,
+      browserMode: modes['jobs.browser'] ?? 'allow',
+      transactMode: modes['jobs.browser.transact'] ?? 'ask',
+      vaultMode: modes['vault.use'] ?? 'ask',
+      hasVaultItem: Boolean(rawVaultItemId),
+      interactive: true,
+      confirmed: body?.confirmed === true,
+    });
+    if (!gate.allowed) {
+      if (gate.confirmationRequired) {
+        return NextResponse.json(
+          {
+            error: 'PERMISSION_CONFIRMATION_REQUIRED',
+            message: gate.prompt,
+            action: gate.blockedBy ?? (browserTier === 'work' ? 'jobs.browser.transact' : 'jobs.browser'),
+          },
+          { status: 409 },
+        );
+      }
+      return NextResponse.json({ error: gate.prompt }, { status: 403 });
+    }
+  } else {
+    const permissionMode = await getInvictaPermission(db, user.id, 'jobs.studio');
+    const permission = decideInvictaPermission(permissionMode, {
+      interactive: true,
+      confirmed: body?.confirmed === true,
+    });
+    if (!permission.allowed) {
+      if (permission.confirmationRequired) {
+        return NextResponse.json(
+          {
+            error: 'PERMISSION_CONFIRMATION_REQUIRED',
+            message: 'Your permissions ask you to confirm this kind of job first. Confirm to run it.',
+            action: 'jobs.studio',
+          },
+          { status: 409 },
+        );
+      }
+      return NextResponse.json(
+        {
+          error:
+            'Your permissions block this kind of job. Change it in Settings, under Permissions, if you want Invicta to run it.',
+        },
+        { status: 403 },
+      );
+    }
+  }
+
+  // If the workspace became ready since a job was parked, pick the
+  // waiting jobs up first (best-effort).
+  await resumeWaitingInvictaJobs(db, user.id).catch(() => undefined);
   // The shared customer-admission path rechecks entitlement and scope.
   const result = await directInvictaJob(db, user.id, {
     goal,
     kind,
     targetContext,
+    browserTier,
+    browserVaultItemId: rawVaultItemId,
     model: requestedModel,
     intensity: requestedIntensity,
     environment: requestedEnvironment,
@@ -321,6 +450,9 @@ export async function POST(request: NextRequest) {
           upgradeUrl: failure.upgradeUrl,
           activeSessions: failure.activeSessions,
           sessionLimit: failure.sessionLimit,
+          waiting: failure.waiting ?? false,
+          runId: failure.runId ?? null,
+          missingConnections: failure.missingConnections ?? null,
         },
         { status: failure.status },
       );
@@ -337,6 +469,7 @@ export async function POST(request: NextRequest) {
     {
       runId: result.runId,
       kind: result.kind,
+      tier: result.tier ?? null,
       model: result.model,
       intensity: result.intensity,
       environment: result.environment,
@@ -349,3 +482,5 @@ export async function POST(request: NextRequest) {
     { status: 201 },
   );
 }
+
+

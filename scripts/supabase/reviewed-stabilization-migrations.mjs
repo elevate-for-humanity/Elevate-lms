@@ -14,7 +14,7 @@ import { icbpEmptyMediaMigration, icbpEmptyMediaSchemaQuery } from './icbp-empty
 import { studioReviewMigrations, studioReviewPolicy, studioReviewSchemaQuery, requireStudioReviewSchema } from './studio-team-review-schema.mjs';
 import { parisMigrations, parisReviewedMigrations, parisCheckpointMigration, parisMergeFenceMigration, parisMergeFenceSchemaQuery, parisSchemaQuery, parisCheckpointSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
 
-import { invictaExecutionMigrations, invictaExecutionPrerequisitesQuery, invictaExecutionReadbackQueries, invictaExecutionReadbackKeys } from './invicta-execution-schema.mjs';
+import { invictaExecutionMigrations, invictaExecutionPrerequisitesQuery, invictaExecutionReadbackQueries, invictaExecutionReadbackKeys, invictaInspectionPredecessorQuery, invictaCandidateReceiptUpgrade, invictaCandidateReceiptPredecessorQuery } from './invicta-execution-schema.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
 export const productionProject = 'cuxzzpsyufcewtmicszk';
@@ -519,6 +519,46 @@ const invictaInspectionLeaseReclaimMigrations = Object.freeze([
 // Owner-approved format-only replacement of the two infinite Auth bans.
 const authFiniteBanRepairMigration = Object.freeze({version:'20261226001729',name:'auth_finite_ban_repair',sha256:'dddb2afaad37ab9b14f2e83276623552bb500f53c36fff18caf0593fb790f8aa'});
 
+// Registered Dec 26, 2026 for the owner's priority mechanism (Elizabeth
+// Greene, Dec 25, 2026: "it finishes priority first"): the priority
+// marker + designation record on paris_code_repairs that the tick's
+// dispatch ordering honors ahead of the general backlog.
+const parisRepairPriorityMigrations = Object.freeze([
+  Object.freeze({version:'20261226021000',name:'paris_repair_priority',sha256:'4f6cb8b64941f1ef5c6feba03dc51728473be159bd1d784b3c599560437ef62d'}),
+]);
+
+// Registered Dec 26, 2026 for the PARIS in-process executor (owner
+// order, Dec 26, 2026: "take the fresh worker out and make PARIS be
+// the worker"): the platform-issued run ledger (paris_inprocess_runs)
+// and its run-id sequence (floor 9,000,000,000,000) that the
+// in-process claim, drive, and run-provenance checks read and write.
+// The SQL file landed with the executor (ee471aa6f5) but — like
+// paris_lease_heartbeat before it — was never enrolled here, so the
+// release schema jobs reported success while applying nothing for it
+// and production had no table. It carries the highest version in the
+// reviewed set, so the flat list appends it last (the ordering
+// contract requires version order).
+const parisInProcessRunsMigrations = Object.freeze([
+  Object.freeze({version:'20261226073000',name:'paris_inprocess_runs',sha256:'2678b9a565dbf378992260cad6043ec4c54047d140ac42f5ff2a4f1e92f9b444'}),
+]);
+
+// Registered Dec 27, 2026 for the provider-joint fix (the drain chain
+// in lib/ai/deadline-chain.ts): the crew wake-up's pg_net timeout rises
+// from 300s to the drain tick's 900s budget, so a crew-woken drain is
+// not severed at 300s while hosting reviews under the provider clamp.
+// The SQL landed as a file (f41ebd94) but was never enrolled here, so
+// the release schema jobs reported success while applying nothing for
+// it — the same invisibility defect the paris_lease_heartbeat note
+// above records. Applied to production Dec 27, 2026 via the Management
+// API with its schema_migrations ledger row inserted in the same pass
+// (prosrc read back at timeout_milliseconds 900000); enrolling it here
+// makes the reviewed set complete. It carries the highest version in
+// the reviewed set, so the flat list appends it last (the ordering
+// contract requires version order).
+const crewWakeDrainTimeoutMigrations = Object.freeze([
+  Object.freeze({version:'20261227230000',name:'crew_wake_drain_timeout',sha256:'2e4fca611b6e2c5bfd2ee38196268f1f06b9914cfee27d32ffdc48d7888e652b'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -590,6 +630,14 @@ export const reviewedMigrations = Object.freeze([
   ...studioDrainSelectionMigrations,
   ...invictaInspectionLeaseReclaimMigrations,
   authFiniteBanRepairMigration,
+  ...parisRepairPriorityMigrations,
+  ...parisInProcessRunsMigrations,
+  invictaCandidateReceiptUpgrade,
+  Object.freeze({version:'20261226151000',name:'paris_atomic_core_dispatch',sha256:'d5974cb5328f2e85efc6e743bf655708dd5a54e7bbb0f2b293ce2b51e7502b77'}),
+  Object.freeze({version:'20261226170000',name:'paris_priority_redrive_guard',sha256:'da8d070a75fe68653be589075e2bc488e3cd597d59bb0925ea7cdca561338e2f'}),
+  Object.freeze({version:'20261226190000',name:'paris_no_attempt_ceiling',sha256:'e91ead02bd4261cab7b633c5f004e38c575f5896d2763490fd63ca864cda8d51'}),
+  Object.freeze({version:'20261226193000',name:'paris_queue_detector',sha256:'f3f32c1358f3d5fff7d935edfbb76ce66863e33653d80692314c1d6ff67d70da'}),
+  ...crewWakeDrainTimeoutMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -1011,6 +1059,16 @@ export function runReviewedCLI(args, options, spawn = spawnSync) {
 // One transient Management API or GitHub failure must not kill a release:
 // bounded retries with backoff absorb 429/5xx responses and network errors,
 // and the stage tag names where an unclassified failure stopped the run.
+// A later reviewed claim body must not be mistaken for database drift.
+// Keep exact pins for every installed generation; unknown bodies still fail.
+export function parisCoreClaimDigest(history) {
+  if (history.some(row=>row.version==='20261227090000' && row.name==='paris_claim_reconciles_orphaned_runs'))
+    return '83ea9429ef242cca6830e1e5408089ad82a2b5c46b4e1789dd41903b33b4b9c3';
+  if (history.some(row=>row.version==='20261226190000' && row.name==='paris_no_attempt_ceiling'))
+    return '34c5475e62823c36f74d6475f12dc0c803ed4dff2c6177b2731d6d03fadb34df';
+  return '2ef662c34f14e0dfe0c2fd521eaea1bd798b5e6e22bbd8aa39aeeca4d5d586dc';
+}
+
 export const reviewedRetryDelaysMs = [1000, 3000, 9000];
 export const isRetryableReviewedHttpStatus = (status) => status === 429 || status >= 500;
 let reviewedStage = 'startup';
@@ -1151,9 +1209,24 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const verifySubscriptionsCleaning = () => verifyFoldMigration(subscriptionsCleaningQuery,'subscriptions_cleaning_ready','REVIEWED_MIGRATION_SUBSCRIPTIONS_CLEANING_READBACK_FAILED');
   const verifyTaxWorkspace = () => verifyFoldMigration(taxWorkspaceQuery,'tax_workspace_ready','REVIEWED_MIGRATION_TAX_WORKSPACE_READBACK_FAILED');
   const invictaPending = invictaExecutionMigrations.map(m=>pending.filter(item=>item.version===m.version));
+  const invictaInspectionUpgradeVersion = invictaInspectionLeaseReclaimMigrations[0].version;
+  const invictaInspectionUpgradePending = pending.filter(item=>item.version===invictaInspectionUpgradeVersion);
+  const inspectionUpgradeInstalled = () => history.some(row=>row.version===invictaInspectionUpgradeVersion);
+  const invictaCandidateUpgradePending = pending.filter(item=>item.version===invictaCandidateReceiptUpgrade.version);
+  const candidateUpgradeInstalled = () => history.some(row=>row.version===invictaCandidateReceiptUpgrade.version);
+  if ((inspectionUpgradeInstalled() || candidateUpgradeInstalled()) && invictaPending.some(batch=>batch.length)) {
+    throw Error('REVIEWED_MIGRATION_INVICTA_HISTORY_INVALID');
+  }
   const verifyInvictaPrerequisites = () => verifyFoldMigration(invictaExecutionPrerequisitesQuery,'invicta_execution_prerequisites_ready','REVIEWED_MIGRATION_INVICTA_PREREQUISITES_FAILED');
-  const verifyInvicta = i => verifyFoldMigration(invictaExecutionReadbackQueries[i],invictaExecutionReadbackKeys[i],'REVIEWED_MIGRATION_INVICTA_READBACK_FAILED');
-  const afterMergeFence = pending.filter(item=>!invictaExecutionMigrations.some(m=>m.version===item.version)&&!foldMigrations.some(m=>m.version===item.version)&&item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version!==executionMigration.version&&item.version>mergeFenceVersion);
+  // Use the ledger observed at each phase, including the verified receipt
+  // appended by runPhase. A pending successor must not invalidate the exact
+  // installed predecessor, and a recorded successor may never use it.
+  const verifyInvicta = i => i===0 && !inspectionUpgradeInstalled()
+    ? verifyFoldMigration(invictaInspectionPredecessorQuery,'invicta_inspection_predecessor_ready','REVIEWED_MIGRATION_INVICTA_READBACK_FAILED')
+    : i===1 && !candidateUpgradeInstalled()
+      ? verifyFoldMigration(invictaCandidateReceiptPredecessorQuery,'invicta_candidate_predecessor_ready','REVIEWED_MIGRATION_INVICTA_READBACK_FAILED')
+      : verifyFoldMigration(invictaExecutionReadbackQueries[i],invictaExecutionReadbackKeys[i],'REVIEWED_MIGRATION_INVICTA_READBACK_FAILED');
+  const afterMergeFence = pending.filter(item=>item.version!==invictaInspectionUpgradeVersion&&item.version!==invictaCandidateReceiptUpgrade.version&&!invictaExecutionMigrations.some(m=>m.version===item.version)&&!foldMigrations.some(m=>m.version===item.version)&&item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version!==executionMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -1244,18 +1317,33 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     if (row?.recovery_disposition_ready !== true) throw Error('REVIEWED_MIGRATION_RECOVERY_DISPOSITION_READBACK_FAILED');
   };
   const verifyExecutionGuard = async () => {
+    const coreDispatchInstalled=history.some(row=>row.version==='20261226151000');
+    const leaseWindowInstalled=history.some(row=>row.version==='20261226210000');
+    const guardDigest=leaseWindowInstalled
+      ? '693c998dbda6ff4d9a667c44e52920b4c2f58f4234173dad486dd60667c59716'
+      : coreDispatchInstalled
+        ? '261b576db1197814f46a5d03407af15fbd59364afea66cf3488f2b13bdb60edc'
+        : 'd4d9186e6e229cf1ca5ea4c4274b2ad2c35221b193a7a777134c0838c7621e34';
     const [state] = await query(`select (
       exists(select from pg_trigger where tgrelid='public.paris_code_repairs'::regclass
         and tgname='paris_execution_guard' and tgenabled in ('O','A') and tgtype=23
         and tgfoid=to_regprocedure('public.guard_paris_execution()'))
       and (select count(*)=3 from (values
-        ('public.guard_paris_execution()', 'd4d9186e6e229cf1ca5ea4c4274b2ad2c35221b193a7a777134c0838c7621e34'),
+        ('public.guard_paris_execution()', '${guardDigest}'),
         ('public.claim_exact_paris_merge_owner_v3(uuid,bigint,bigint,text,bigint,integer,text)', '892628164a34cd6e4a0a82f975af7b0653402786ffd99ecf08223fd2eae800c3'),
         ('public.record_exact_paris_merge_receipt_v3(uuid,bigint,bigint,text,bigint,integer,text,jsonb)', '51318e6e8e378e448e9d197b6a028f8f9882498d2244ec5f01393dea554de341')
       ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
         where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest
           and not has_function_privilege('anon',p.oid,'execute')
           and not has_function_privilege('authenticated',p.oid,'execute'))
+      ${coreDispatchInstalled?`and (select count(*)=2 from (values
+        ('public.claim_paris_core_dispatch(uuid,bigint,integer,integer,jsonb,jsonb,jsonb)','${parisCoreClaimDigest(history)}'),
+        ('public.reconcile_paris_unbound_dispatch(uuid,bigint,integer,timestamp with time zone,boolean)','fb062ba2390dea0b0cae320b4734e71b3ed08ef4589d39e1a2ff00aa7cffbc9d')
+      ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
+        where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest
+          and not has_function_privilege('anon',p.oid,'execute')
+          and not has_function_privilege('authenticated',p.oid,'execute')
+          and has_function_privilege('service_role',p.oid,'execute'))`:''}
       and exists(select from pg_class where oid=to_regclass('public.paris_execution_runs') and relrowsecurity)
       and (select count(*)=3 from information_schema.columns where table_schema='public'
        and (table_name,column_name,udt_name) in (('paris_autopilot_policy','pilot_repair_id','uuid'),
@@ -1430,6 +1518,15 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       ...invictaPending.map((batch,i)=>[batch,{before:parisMergeFenceSchemaQuery,
         quiescence:async()=>{await verifyInvictaPrerequisites();for(let j=0;j<i;j++) await verifyInvicta(j);},
         verifyApplied:()=>verifyInvicta(i)}]),
+      // A fresh database must install the three base Invicta contracts first.
+      // On an existing database prove the original inspection body immediately
+      // before the write and the exact upgraded body/heartbeat after receipt.
+      [invictaInspectionUpgradePending,{before:parisMergeFenceSchemaQuery,
+        quiescence:async()=>{await verifyInvictaPrerequisites();await verifyInvicta(0);},
+        verifyApplied:()=>verifyInvicta(0)}],
+      [invictaCandidateUpgradePending,{before:parisMergeFenceSchemaQuery,
+        quiescence:async()=>{await verifyInvictaPrerequisites();await verifyInvicta(1);},
+        verifyApplied:()=>verifyInvicta(1)}],
     ];
     markReviewedStage('migration_phases');
     for (const [batch,checks] of phases) {

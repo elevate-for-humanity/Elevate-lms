@@ -21,8 +21,8 @@ it('offers the Phone prompt and opens the provisioned dial pad only after instal
 
 it('the dashboard exposes one clearly named canonical Phone install action', () => {
   const dashboard = readFileSync('apps/admin/app/dashboard/page.tsx', 'utf8');
-  expect(dashboard).toContain('href="/phone/install"');
+  expect(dashboard).toContain('href="https://phone.elevateforhumanity.org/phone/install"');
   expect(dashboard.match(/Install Phone ·/g)).toHaveLength(1);
-  expect(readFileSync('components/admin/dashboard/PwaInstallCenter.tsx', 'utf8')).toContain("app.name !== 'Elevate Phone'");
+  expect(readFileSync('components/admin/dashboard/PwaInstallCenter.tsx', 'utf8')).toContain("installHref: 'https://phone.elevateforhumanity.org/phone/install'");
   expect(readFileSync('apps/admin/app/phone/layout.tsx', 'utf8')).toContain("manifest: '/manifest-phone.json'");
 });

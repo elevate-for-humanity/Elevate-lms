@@ -11,9 +11,11 @@ const checkpoint={kind:'planner-checkpoint',checkpoint:{branch:'studio/abc',base
 // excluded 'dispatched' entirely and expireUnclaimedRepairDispatch only
 // covers dispatched rows with NO run. If the run completed without the
 // repair ever being claimed into 'patching', the row sat forever:
-// silently parked. Stall detection must cover it, recovery must resume
-// from the checkpoint, and a repair whose attempt budget is spent must
-// escalate to blocked instead of requeueing forever.
+// silently parked. Stall detection must cover it, and recovery must
+// resume from the checkpoint. (Owner ruling, Dec 26, 2026: the attempt
+// budget is gone — a stalled repair recovers no matter how many attempts
+// it has recorded; escalation remains only for rows with no admissible
+// dispatch path at all, e.g. replay-forbidden or already released.)
 it('detects a stalled dispatched repair whose workflow run already settled',()=>{
   const repair={status:'dispatched',workflow_run_id:123,updated_at:ago(61),attempt_count:1};
   expect(inFlightRepairTimedOut(repair,now)).toBe(true);
@@ -38,11 +40,14 @@ it('recovers a stalled repair from its checkpoint instead of parking it',()=>{
   expect(stalledRepairDisposition({...repair,updated_at:ago(10)},[{status:'completed',conclusion:'success'}],now)).toEqual({action:'wait',reason:'NOT_TIMED_OUT'});
 });
 
-it('escalates a stalled repair whose attempt budget is exhausted instead of requeueing it',()=>{
+it('recovers a stalled repair regardless of attempt count — the attempt budget no longer escalates (owner ruling, Dec 26, 2026)',()=>{
   const repair={status:'patching',workflow_run_id:7,updated_at:ago(120),attempt_count:3,attempt_history:[],candidate:checkpoint};
   const disposition=stalledRepairDisposition(repair,[{status:'completed',conclusion:'success'}],now);
-  expect(disposition.action).toBe('escalate');
-  expect(disposition.errorCode).toBe('PARIS_REPAIR_STALL_ATTEMPT_BUDGET_EXHAUSTED');
+  expect(disposition.action).toBe('recover');
+  expect(disposition.resumeFromCheckpoint).toBe(true);
+  // Even a heavily attempted repair recovers; attempts are recorded, never a ceiling.
+  const manyAttempts={...repair,attempt_count:25};
+  expect(stalledRepairDisposition(manyAttempts,[{status:'completed',conclusion:'success'}],now).action).toBe('recover');
 });
 
 it('dispatch dedup: identical actor + goal yields one deterministic fingerprint',()=>{

@@ -14,6 +14,7 @@ vi.mock('@/lib/supabase/admin', () => ({
       let action = 'select';
       let owner = '';
       let kind = '';
+      let excludeOwnerFollowups = false;
       const result = () => ({
         data:
           table === 'communication_email_outbox'
@@ -37,6 +38,7 @@ vi.mock('@/lib/supabase/admin', () => ({
                     subject: 'Welcome',
                     body: 'For two',
                   },
+                  ...(!excludeOwnerFollowups ? [{ id: 'owner-followup', campaign_key: 'paris-followup-previous', recipient_email: 'followup@example.org', mailbox_id: 'admissions', user_id: 'followup', subject: 'Followup', body: 'Owner review required' }] : []),
                 ]
               : [{ id: 'claimed' }]
             : table === 'communication_email_mailboxes'
@@ -54,6 +56,12 @@ vi.mock('@/lib/supabase/admin', () => ({
           action = method;
           return query;
         };
+      query.or = (filter: string) => {
+        expect(table).toBe('communication_email_outbox');
+        expect(filter).toBe('campaign_key.is.null,campaign_key.not.like.paris-followup-*');
+        excludeOwnerFollowups = true;
+        return query;
+      };
       query.eq = (field: string, value: string) => {
         if (field === 'owner_user_id') owner = value;
         if (field === 'mailbox_kind') kind = value;
@@ -80,6 +88,7 @@ it('keeps each campaign copy in its recipient’s individual inbox', async () =>
   mocks.copy.mockResolvedValue({ stored: true, mailboxCount: 1 });
   expect(await processInterofficeOutbox()).toMatchObject({ sent: 2, failed: 0 });
   expect(mocks.copy).toHaveBeenCalledTimes(2);
+  expect(mocks.send).toHaveBeenCalledTimes(2);
   expect(mocks.copy.mock.calls[0][0]).toMatchObject({
     envelopeRecipients: ['one@elevateforhumanity.org'],
     eventId: 'outbox-copy:delivery-one',

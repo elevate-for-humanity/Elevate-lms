@@ -1,3 +1,10 @@
+# RETIRED Dec 27, 2026 — archived copy, NOT a live workflow.
+# This workflow built the retired org.elevateforhumanity.invicta Gradle project
+# with the real Invicta upload key; its verifier asserted the org. package, so it
+# could mint a "passing" signed AAB that Google Play would reject (the submitted
+# listing is com.elevateforhumanity.invicta). Removed from .github/workflows so it
+# can never run again. Kept for history only.
+
 name: Build the Invicta Android upload artifact
 
 # This workflow only packages the reviewed live Play surface. It never publishes

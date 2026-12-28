@@ -25,6 +25,16 @@ test('502/503/504 gateway failures are resumable on the same repair id', () => {
   assert.equal(classifyRepairPhaseFailure(Error('PARIS_GITHUB_HTTP_401')).resumable, false);
 });
 
+test('branch and App permission failures retain their actionable codes', () => {
+  for (const code of ['GITHUB_APP_403_BRANCH', 'GITHUB_APP_WRITE_PERMISSIONS_REQUIRED', 'GITHUB_APP_WORKFLOWS_PERMISSION_REQUIRED']) {
+    for (const prefix of ['', 'PARIS_PATCH_FAILED: ']) {
+      const result = classifyRepairPhaseFailure(Error(`${prefix}${code}: write authorization refused`));
+      assert.equal(result.errorCode, code);
+      assert.equal(result.resumable, false);
+    }
+  }
+});
+
 test('active-set unique violations classify by name, never as a raw SQLSTATE (bounded parallelism)', () => {
   // The Dec 24, 2026 proof dispatch died on exactly this shape and the
   // workflow received the bare code '23505' at HTTP 502.

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Pause, Play, RotateCcw } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Download, Pause, Play, RotateCcw } from 'lucide-react';
 import { InvictaLiveView } from './InvictaLiveView';
 import {
   DEMO_DURATION_SECONDS,
@@ -198,20 +198,27 @@ export function InvictaRunDemo() {
             <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800" role="status">
               Job submitted — the team is on it. Watch it happen on the right.
             </p>
-            <ol className="mt-4 space-y-2">
+            <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              Drive it yourself — tap a step to jump to that moment
+            </p>
+            <ol className="mt-2 space-y-1">
               {DEMO_TRAIL.map((item) => {
                 const reached = elapsed >= item.at;
                 const isLast = DEMO_TRAIL[DEMO_TRAIL.length - 1] === item;
                 return (
-                  <li
-                    key={item.at}
-                    className={`flex items-start gap-2 text-sm ${reached ? 'text-neutral-900' : 'text-neutral-400'}`}
-                  >
-                    <CheckCircle2
-                      className={`mt-0.5 h-4 w-4 shrink-0 ${reached ? 'text-emerald-600' : 'text-neutral-300'}`}
-                      aria-hidden="true"
-                    />
-                    <span className={reached && isLast ? 'font-semibold' : undefined}>{item.label}</span>
+                  <li key={item.at}>
+                    <button
+                      type="button"
+                      onClick={() => seek(item.at)}
+                      aria-label={`Jump to: ${item.label}`}
+                      className={`flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left text-sm transition hover:bg-amber-50 ${reached ? 'text-neutral-900' : 'text-neutral-400'}`}
+                    >
+                      <CheckCircle2
+                        className={`mt-0.5 h-4 w-4 shrink-0 ${reached ? 'text-emerald-600' : 'text-neutral-300'}`}
+                        aria-hidden="true"
+                      />
+                      <span className={reached && isLast ? 'font-semibold' : undefined}>{item.label}</span>
+                    </button>
                   </li>
                 );
               })}
@@ -238,10 +245,34 @@ export function InvictaRunDemo() {
 
       {/* Closing frame: this run's actual result */}
       {finished && (
-        <p className="mt-5 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">
-          Done the first time — one pass, one file changed (+7/−1), every check green. That is this
-          run&apos;s actual record: no second attempt, no patch-over.
-        </p>
+        <div className="mt-5 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-4" role="status">
+          <p className="text-sm font-semibold text-emerald-800">
+            Done the first time — one pass, one file changed (+7/−1), every check green. That is this
+            run&apos;s actual record: no second attempt, no patch-over.
+          </p>
+          <p className="mt-2 text-base font-black text-neutral-900">
+            That was a real job. Now hand it yours.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <a
+              href="/apps/invicta/play"
+              className="inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-black text-white hover:bg-neutral-700"
+            >
+              Try it free — start your first job
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <a
+              href="/apps/invicta#get-the-app"
+              className="inline-flex items-center gap-2 rounded-lg border border-neutral-900 bg-white px-4 py-2.5 text-sm font-black text-neutral-900 hover:bg-neutral-100"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Download the app
+            </a>
+          </div>
+          <p className="mt-2 text-xs font-semibold text-neutral-600">
+            14-day free trial · 25 credits · no card to start.
+          </p>
+        </div>
       )}
       <p className="mt-4 text-xs leading-5 text-slate-500">
         A recorded run, replayed — timing is compressed, and every step, file, test result, and

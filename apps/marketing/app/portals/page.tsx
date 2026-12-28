@@ -5,7 +5,7 @@ import { PortalRouter, PORTAL_KEYS, PORTAL_META } from '@/lib/routing/portal-rou
 import { PORTAL_MAP } from '@/lib/routing/portal-map';
 import {
   ArrowRight, Briefcase, Building2, ClipboardCheck, ClipboardList, Crown,
-  GraduationCap, Heart, Palette, Scissors, Shield, UserCheck, Users, Wrench,
+  GraduationCap, Heart, Palette, Scissors, Shield, UserCheck, Users, Wrench, type LucideIcon,
 } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://www.elevateforhumanity.org/portals' },
 };
 
-const IconMap: Record<string, React.ElementType> = {
+const IconMap: Record<string, LucideIcon> = {
   GraduationCap, Shield, Briefcase, Users, Building2, Crown, ClipboardList,
   ClipboardCheck, UserCheck, Palette, Scissors, Wrench, Heart,
 };

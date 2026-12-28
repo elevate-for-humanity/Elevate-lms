@@ -15,8 +15,8 @@ function fixture({ env = {}, stored = {}, status = 200, mismatch = false, invali
   const environment = { GITHUB_APP_ID: '5477907', GITHUB_APP_INSTALLATION_ID: '42',
     ...(mounted ? { GITHUB_APP_PRIVATE_KEY_FILE: '/mounted/key.pem' } : { GITHUB_APP_PRIVATE_KEY: pem }), ...env };
   const factory = new Function('isGitHubRateLimited', 'createHash', 'createPrivateKey', 'sign', 'readFileSync', 'process', 'fetch', 'Date', 'getDecryptedPlatformSecret', 'getAdminGitHubAppSecret',
-    source + '\nreturn getGitHubAppToken;');
-  const get = factory(isGitHubRateLimited, createHash, createPrivateKey, sign, () => pem, { env: environment }, async (url, init) => {
+    source + '\nreturn { get: getGitHubAppToken, getLane: getLaneGitHubAppToken };');
+  const clients = factory(isGitHubRateLimited, createHash, createPrivateKey, sign, () => pem, { env: environment }, async (url, init) => {
     calls.push({ url, init });
     if (pause) await pause(url);
     if (network) throw new Error('network error containing sensitive upstream details');
@@ -24,7 +24,7 @@ function fixture({ env = {}, stored = {}, status = 200, mismatch = false, invali
       ? { id: mismatch ? 99 : 42, app_id: 5477907, suspended_at: null }
       : { token: 'ghs_fixture_installation_token', expires_at: invalidToken ? 'invalid' : new Date(now + 3600_000).toISOString(), permissions }), { status });
   }, { now: () => now, parse: Date.parse }, async key => stored[key], async key => stored[key]);
-  return { get, calls, env: environment, advance: ms => { now += ms; } };
+  return { ...clients, calls, env: environment, advance: ms => { now += ms; } };
 }
 test('signs verifiable RSA JWT and scopes token to only Elevate-lms', async () => {
   const f = fixture();
@@ -39,6 +39,29 @@ test('signs verifiable RSA JWT and scopes token to only Elevate-lms', async () =
   assert.equal(f.calls[1].url, 'https://api.github.com/app/installations/42/access_tokens');
   assert.deepEqual(JSON.parse(f.calls[1].init.body), { repositories: ['Elevate-lms'] });
   assert.ok(f.calls.every(c => c.init.redirect === 'error' && c.init.cache === 'no-store'));
+});
+test('crew lane uses its configured App JWT for both repository-bound requests', async () => {
+  const f = fixture({
+    stored: {
+      ELLIE_GITHUB_APP_ID: '5477907',
+      ELLIE_GITHUB_APP_INSTALLATION_ID: '42',
+      ELLIE_GITHUB_APP_PRIVATE_KEY: pem,
+    },
+  });
+  assert.deepEqual(await f.getLane('ELLIE'), {
+    token: 'ghs_fixture_installation_token',
+    appId: '5477907',
+    installationId: '42',
+  });
+  assert.equal(f.calls.length, 2);
+  const authorization = f.calls[0].init.headers.Authorization;
+  assert.match(authorization, /^Bearer /);
+  const parts = authorization.slice(7).split('.');
+  assert.equal(parts.length, 3);
+  assert.ok(verify('RSA-SHA256', Buffer.from(parts.slice(0, 2).join('.')), pair.publicKey, Buffer.from(parts[2], 'base64url')));
+  assert.equal(JSON.parse(Buffer.from(parts[1], 'base64url')).iss, '5477907');
+  assert.equal(f.calls[1].init.headers.Authorization, authorization);
+  assert.deepEqual(JSON.parse(f.calls[1].init.body), { repositories: ['Elevate-lms'] });
 });
 test('a cancelled diagnostic waiter cannot cancel or duplicate shared installation issuance', async () => {
   let release;

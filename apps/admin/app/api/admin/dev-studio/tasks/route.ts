@@ -122,12 +122,40 @@ export async function GET(request: NextRequest) {
         completed_at: run.completed_at,
       };
     });
+    // PARIS repair queue — the REAL queue the claimer works (owner
+    // correction, Dec 26, 2026): this panel previously counted only
+    // tenant-scoped Studio tasks, so it read 0 while production held
+    // 200+ queued repairs and live in-process runs. These counts read
+    // the same tables the claimer claims from (paris_code_repairs,
+    // paris_inprocess_runs, and the crew's ai_tasks), unscoped, for
+    // the operator's queue view.
+    const repairStatuses = ['queued', 'dispatched', 'patching', 'validating', 'deploying', 'verifying', 'blocked', 'failed'];
+    const repairCounts: Record<string, number> = {};
+    await Promise.all(repairStatuses.map(async (status) => {
+      const { count } = await db.from('paris_code_repairs')
+        .select('id', { count: 'exact', head: true }).eq('status', status);
+      repairCounts[status] = count ?? 0;
+    }));
+    const { count: inProcessRuns } = await db.from('paris_inprocess_runs')
+      .select('run_id', { count: 'exact', head: true }).eq('status', 'in_progress');
+    const { count: openCrewTasks } = await db.from('ai_tasks')
+      .select('id', { count: 'exact', head: true })
+      .like('correlation_id', 'paris-repair:%')
+      .in('status', ['pending', 'queued', 'planning', 'in_progress', 'running']);
+    const parisQueue = {
+      repairs: repairCounts,
+      queued: repairCounts.queued ?? 0,
+      inProgress: (repairCounts.dispatched ?? 0) + (repairCounts.patching ?? 0) +
+        (repairCounts.validating ?? 0) + (repairCounts.deploying ?? 0) + (repairCounts.verifying ?? 0),
+      inProcessRuns: inProcessRuns ?? 0,
+      openCrewTasks: openCrewTasks ?? 0,
+    };
     const normalizedTasks = (data ?? []).map((task) => ({ ...task, source: 'ai_task' }));
     const tasks = [...normalizedTasks, ...normalizedAgenticTasks]
       .sort((left, right) => String(right.created_at).localeCompare(String(left.created_at)))
       .slice(0, limit);
 
-    return jsonOk({ tasks });
+    return jsonOk({ tasks, parisQueue });
   } catch (err) {
     return safeInternalError(err, 'Failed to load tasks');
   }

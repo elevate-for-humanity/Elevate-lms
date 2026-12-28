@@ -2,6 +2,7 @@
 'use client';
 
 import { Component, Fragment, type CSSProperties, type ErrorInfo, type MouseEvent, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import './legacy83-premium.css';
 import './website-designs.css';
 import './website-premium.css';
@@ -33,6 +34,24 @@ import {
   TenantTrackedLink,
   type TenantCustomFormField,
 } from '@/components/tenant/TenantSiteClientOps';
+/* The Invicta interactive simulation ("Try it out for free") is a heavy
+   client component with a 3D studio floor. It is loaded lazily and only
+   ever mounts on a page whose config carries an `invicta_demo` section,
+   so no other tenant site pays for its bundle. */
+const InvictaSimDemo = dynamic(
+  () => import('@/apps/marketing/components/invicta/InvictaSimDemo').then((mod) => mod.InvictaSimDemo),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[320px] items-center justify-center rounded-3xl bg-slate-950 px-6 text-center">
+        <p role="status" className="rounded-full bg-slate-950/85 px-4 py-2 text-sm font-bold text-amber-300 ring-1 ring-amber-500/40">
+          Loading the simulation…
+        </p>
+      </div>
+    ),
+  },
+);
+
 
 function external(href: string) {
   return /^https?:\/\//i.test(href);
@@ -280,11 +299,31 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
 
   if (section.type === 'video') {
     const url = text(c.url);
+    const poster = text(c.poster);
+    const autoplay = section.settings?.autoplay === true;
     // Portrait films (phone-shot commercials, 9:16) get a frame shaped like
     // the film itself, centred and height-capped — never a landscape box the
     // film pillarboxes inside. Opt in per section: settings.frame = 'portrait'.
     const portrait = section.settings?.frame === 'portrait';
-    return <section className="mx-auto max-w-5xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="mb-6 text-3xl font-black">{text(c.title)}</h2> : null}{url ? <div className={portrait ? 'mx-auto aspect-[9/16] max-h-[82vh] w-full max-w-[430px] overflow-hidden rounded-3xl bg-black shadow-2xl ring-1 ring-black/10' : 'aspect-video overflow-hidden rounded-3xl bg-black'}>{url.includes('youtube.com') || url.includes('youtu.be') || url.includes('vimeo.com') ? <iframe src={url} className="h-full w-full" title={text(c.title) || 'Video'} allowFullScreen /> : <video src={url} controls className={portrait ? 'h-full w-full object-contain' : 'h-full w-full'} />}</div> : null}</section>;
+    return <section className="mx-auto max-w-5xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="mb-6 text-3xl font-black">{text(c.title)}</h2> : null}{url ? <div className={portrait ? 'mx-auto aspect-[9/16] max-h-[82vh] w-full max-w-[430px] overflow-hidden rounded-3xl bg-black shadow-2xl ring-1 ring-black/10' : 'aspect-video overflow-hidden rounded-3xl bg-black'}>{url.includes('youtube.com') || url.includes('youtu.be') || url.includes('vimeo.com') ? <iframe src={url} className="h-full w-full" title={text(c.title) || 'Video'} allowFullScreen /> : <video src={url} controls autoPlay={autoplay} muted={autoplay} loop={autoplay} playsInline poster={poster || undefined} preload={poster ? 'metadata' : undefined} ref={autoplay ? (el: HTMLVideoElement | null) => { if (el) el.muted = true; } : undefined} className={portrait ? 'h-full w-full object-contain' : 'h-full w-full'} />}</div> : null}</section>;
+  }
+
+  if (section.type === 'invicta_demo') {
+    // The interactive Invicta simulation — built for the Invicta product
+    // page (apps/marketing/components/invicta/InvictaSimDemo) and wired
+    // into the builder as an opt-in section so the builder-served
+    // joininvicta.com homepage can carry it. No other tenant config uses
+    // this type.
+    return (
+      <section {...narration} data-section-id={section.id} className="border-y border-amber-500/20 bg-black px-4 py-14">
+        <div className="mx-auto max-w-6xl">
+          <p className="text-sm font-black uppercase tracking-widest text-amber-400">{text(c.eyebrow) || 'The simulation'}</p>
+          <h2 className="mt-2 text-3xl font-black text-white">{text(c.title) || 'Try it out for free'}</h2>
+          {text(c.text) ? <p className="mt-3 max-w-3xl leading-7 text-slate-300">{text(c.text)}</p> : null}
+          <div className="mt-8"><InvictaSimDemo /></div>
+        </div>
+      </section>
+    );
   }
 
   if (section.type === 'faq') {
@@ -337,6 +376,7 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   const groupedIds = new Set(resolveSiteLinkGroups(config.navigationGroups, config.pages || []).flatMap(group => group.links.map(page => page.id)));
   const flatNavigation = navigation.filter(page => !groupedIds.has(page.id));
   const design = config.meta?.designPreferences ? readWebsiteDesign(config.meta.designPreferences) : null;
+  const heroScheme = (config.meta?.designPreferences as Record<string, unknown> | undefined)?.heroScheme === 'light' ? 'light' : undefined;
   const isLegacy83 = config.template.id === 'legacy83-premium';
   function navigateDraft(event: MouseEvent<HTMLDivElement>) {
     if (!onNavigate || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -355,13 +395,27 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
     </WellnessStorefront>{site.parisEnabled ? <TenantParis key={site.id} business={site.siteName} accent={primary} basePath={basePath} /> : null}</div>;
   }
 
+  // The tenant's own Organization schema, built from its own published
+  // contact facts — the platform's Elevate schema is never emitted on a
+  // tenant host (see the marketing root layout), so a tenant site carries
+  // its own name and address in its metadata, and no one else's.
+  const tenantJsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: site.siteName,
+  };
+  if (text(config.contact?.email)) tenantJsonLd.email = text(config.contact?.email);
+  if (text(config.contact?.phone)) tenantJsonLd.telephone = text(config.contact?.phone);
+  if (text(config.contact?.address)) tenantJsonLd.address = text(config.contact?.address);
+
   return (
-    <TenantCommerce site={{...site,config}} basePath={basePath}><div data-template={design?.template} data-density={design?.density} data-page={page.slug} data-design-quality={config.meta?.designQuality === 'premium' && !isLegacy83 ? 'premium' : undefined} onClickCapture={onNavigate ? navigateDraft : undefined} className={`min-h-screen antialiased ${design ? 'tenant-designed' : ''} ${isLegacy83 ? "legacy83-premium" : ""}`} style={{ backgroundColor: background, color: textColor, '--tenant-primary': primary, '--tenant-accent': config.branding.accentColor || secondary, '--tenant-paper': background } as CSSProperties}>
+    <TenantCommerce site={{...site,config}} basePath={basePath}><div data-template={design?.template} data-density={design?.density} data-page={page.slug} data-design-quality={config.meta?.designQuality === 'premium' && !isLegacy83 ? 'premium' : undefined} data-hero-scheme={heroScheme} onClickCapture={onNavigate ? navigateDraft : undefined} className={`min-h-screen antialiased ${design ? 'tenant-designed' : ''} ${isLegacy83 ? "legacy83-premium" : ""}`} style={{ backgroundColor: background, color: textColor, '--tenant-primary': primary, '--tenant-accent': config.branding.accentColor || secondary, '--tenant-paper': background } as CSSProperties}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(tenantJsonLd) }} />
       {config.homepage.announcement ? <div className="px-4 py-2 text-center text-sm font-black text-white" style={{ backgroundColor: primary }}>{config.homepage.announcement}</div> : null}
       {/* Real document links remain usable when client routing cannot complete. */}
       <header className="sticky top-0 z-20 border-b border-black/10 bg-white/95 shadow-sm backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-4 py-4 sm:px-6">
-          <a href={hrefFor('/', basePath)} className="flex min-w-0 items-center gap-3 transition-opacity hover:opacity-80">{config.branding.logoImage ? <img src={config.branding.logoImage} alt={`${config.branding.logoText} logo`} className="h-12 w-auto max-w-44 object-contain" /> : null}<span className="truncate text-lg font-black" style={{ color: primary }}>{config.branding.logoText || site.siteName}</span></a>
+          <a href={hrefFor('/', basePath)} className="flex min-w-0 items-center gap-3 transition-opacity hover:opacity-80">{config.branding.logoImage ? <img src={config.branding.logoImage} alt={`${config.branding.logoText} logo`} className="h-12 w-auto max-w-44 shrink-0 object-contain" /> : null}<span className="truncate text-lg font-black" style={{ color: primary }}>{config.branding.logoText || site.siteName}</span></a>
           <nav aria-label="Main navigation" className="order-last flex w-full flex-wrap items-center gap-5 text-sm font-bold md:order-none md:w-auto">{flatNavigation.filter((item) => item.slug !== '/contact').map((item) => <a key={item.id} href={hrefFor(item.slug, basePath)} className={item.slug === page.slug ? 'font-black' : 'text-slate-600 hover:text-slate-950'} style={item.slug === page.slug ? { color: primary } : undefined}>{item.navLabel || item.title}</a>)}<TenantGroupedLinks config={config} basePath={basePath} pathname={page.slug} /></nav>
           <TenantBagButton />{navigation.some((item) => item.slug === '/contact') ? <a href={paulPublic ? ELEVATE_TRAINING_APPLY : hrefFor('/contact', basePath)} className="rounded-full px-5 py-2.5 text-sm font-black text-white shadow-sm transition-transform hover:-translate-y-0.5" style={{ backgroundColor: primary }}>{paulPublic ? 'Apply for Training' : text(config.meta?.headerCtaText) || 'Contact'}</a> : null}
         </div>
@@ -374,4 +428,5 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
     </div></TenantCommerce>
   );
 }
+
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import DigitalWorkbook from '@/components/lms/DigitalWorkbook';
@@ -9,6 +10,12 @@ import {
 import { bookkeepingWorkedExample } from '@/lib/lms/bookkeeping-workbook-guidance';
 import { loadLessonWorkbook } from '@/lib/lms/lesson-workbook';
 import { BUSINESS_RETAIL_WORKBOOK_SLUG } from '@/lib/lms/business-retail-workbook.mjs';
+
+vi.mock('next/link', () => ({
+  default: ({children,href,className}: {children:ReactNode;href:string;className?:string}) => (
+    <a href={href} className={className} data-next-client-route="true">{children}</a>
+  ),
+}));
 
 vi.mock('@/components/lms/BusinessRetailWorkbookLab', () => ({
   default: ({ onRecord }: { onRecord: (record: string) => Promise<boolean> }) => (
@@ -133,6 +140,7 @@ it('recommends a computer for spreadsheet files while preserving phone study and
     `/lms/courses/${BOOKKEEPING_COURSE_ID}`,
   );
   expect(screen.getAllByRole('link')).toHaveLength(1);
+  expect(screen.getByRole('link', {name:'Open my bookkeeping course and workbook'})).not.toHaveAttribute('data-next-client-route');
 });
 
 it('clears a saved chapter review when a learner records new lab evidence', async () => {

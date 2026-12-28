@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { ArrowLeft, ArrowRight, CheckCircle, Calendar, Sun, Moon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle, Calendar, Sun, Moon, type LucideIcon } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
@@ -51,7 +51,7 @@ const COHORT_OPTIONS: CohortOption[] = [
   },
 ];
 
-const SCHEDULE_ICONS: Record<SchedulePreference, React.ElementType> = {
+const SCHEDULE_ICONS: Record<SchedulePreference, LucideIcon> = {
   day: Sun,
   evening: Moon,
   weekend: Calendar,

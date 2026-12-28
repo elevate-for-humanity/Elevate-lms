@@ -109,7 +109,9 @@
     {
       "source": "app/tax-software/self-file/return/page.tsx",
       "target": "apps/marketing/app/tax-software/self-file/return/page.tsx",
-      "sha256": "63801581ca99b5e787b6cf58236c9d04aa31f094fdd056bb9d20072678db275d",
+      "sha256": "8f052c3409067fa61e6eb49494e137445e5324aa3ab86c82496607d0c1f4d704",
+      "sourceSha256": "63801581ca99b5e787b6cf58236c9d04aa31f094fdd056bb9d20072678db275d",
+      "localRevisionReason": "Reviewed Supersonic landing 88a63314 (four census-proven missing functions, including the IRS tax-owed payment step) changed this local file after the manifest review; local digest recorded Dec 27, 2026 at release completion, immutable upstream source digest preserved.",
       "sourceSha256": "deb47a15cccdc64c911ea90ac333a46ab6431c16fd7eb55ddfb3cab0f9e0ea4b",
       "localRevisionReason": "Reviewed branded return workspace, preparation navigation, manual-income entry and calculated refund/amount-owed display.",
       "changeReason": "Reviewed PR #3431 (Supersonic pricing correction, Dec 20): the self-file fee estimate now shows the transmission line and the total due when you file, from the pricing constants (state $40, transmission $35). Upstream source digest preserved. Dec 23, 2026 presentation fix: a zero preparation subtotal is labelled FREE while the transmission line and total due remain explicit; no price changed."
@@ -147,7 +149,9 @@
     {
       "source": "app/api/tax/w2/confirm/route.ts",
       "target": "apps/marketing/app/api/tax/w2/confirm/route.ts",
-      "sha256": "2e55242d9a97beaefaaa433c499938270450005f9e3cb619e4dfd8b7dbc04cbf",
+      "sha256": "a4c8c70e775c08f3cf936c9a66c42d38c383887c837b06a90836f45e20b67cb8",
+      "sourceSha256": "2e55242d9a97beaefaaa433c499938270450005f9e3cb619e4dfd8b7dbc04cbf",
+      "localRevisionReason": "Reviewed Supersonic landing 2934cb43 (four census-proven missing functions, including the payroll W-2 import seam) changed this local file after the manifest review; local digest recorded Dec 27, 2026 at release completion, immutable upstream source digest preserved.",
       "sourceSha256": "4747d469384b4bad80336f73f855d70e409ac966a62aa65e253be67811a904bf",
       "localRevisionReason": "Reviewed Oct 27 consolidation of tax repair 4005e98e: distinguish blank optional W-2 amounts from zero, reject invalid value types and keep responses private; tax W-2 regressions passed. Dec 11, 2026 reviewed revision (PR #3262 consolidation): session reads converted to the shared verified resolver getVerifiedUser; the endpoint still requires the same authenticated user, and a temporary verification failure now answers 503 instead of proceeding on an unverified session read."
     },
@@ -176,7 +180,9 @@
     {
       "source": "lib/tax-software/form-registry-2026.ts",
       "target": "lib/tax-software/form-registry-2026.ts",
-      "sha256": "ddf592b6b822b4a63ab71aedd8fe6d1a3149d95392e5926835cdba722d3ea11a"
+      "sha256": "ea12a417ceba11d122f7e18b6bd7e1f477b99b7d132d5450ffc29d9b05409f09",
+      "sourceSha256": "ddf592b6b822b4a63ab71aedd8fe6d1a3149d95392e5926835cdba722d3ea11a",
+      "localRevisionReason": "Reviewed tax-ATS Phase 0 landing 68143934 (TY2026 scenario fixtures, Form 4868 and Form 1040-SS generators) changed this local file after the manifest review; local digest recorded Dec 27, 2026 at release completion, immutable upstream source digest preserved."
     },
     {
       "source": "lib/tax-software/mef-readiness.ts",

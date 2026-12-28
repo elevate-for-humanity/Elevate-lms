@@ -107,6 +107,7 @@ export async function streamOrchestratedPlan(
 
 export async function fetchAiHealth(): Promise<{
   ok: boolean;
+  down: boolean;
   label: string;
   providers: Record<string, boolean>;
 }> {
@@ -126,10 +127,46 @@ export async function fetchAiHealth(): Promise<{
       gemini: Boolean(data.hasGemini),
     };
     const ok = res.ok && providers.elevate;
-    const label = ok ? 'Private model verified reachable' : 'Private model unavailable';
-    return { ok, label, providers };
+    // "Unavailable" is a positive finding, not a default. The health
+    // snapshot distinguishes a completed probe that positively failed
+    // (bad credentials, model not answering, connection not configured)
+    // from a probe that never completed inside its budget — the handler
+    // itself reports the latter as verification-incomplete. Rendering
+    // both as "Private model unavailable" produced a false outage
+    // banner on Dec 26, 2026 while the owned model was answering real
+    // inference in the same minutes (repair-gate readiness records and
+    // ai.chat completions in paris_runtime_events). Only a completed
+    // probe with a positive failure status may claim the model is down;
+    // anything else is reported as unverified, never as an outage.
+    const ownedModel = data.ownedModel as
+      | { verified?: unknown; status?: unknown }
+      | undefined;
+    const aiProbeStatus = (data.probes as { ai?: { status?: unknown } } | undefined)?.ai?.status;
+    const POSITIVE_MODEL_FAILURES = new Set([
+      'authentication_failed',
+      'model_unavailable',
+      'not_configured',
+      'google_endpoint_required',
+      'trusted_endpoint_required',
+      'invalid_endpoint',
+    ]);
+    const down = Boolean(
+      !ok &&
+        res.ok &&
+        aiProbeStatus === 'completed' &&
+        ownedModel &&
+        ownedModel.verified === false &&
+        typeof ownedModel.status === 'string' &&
+        POSITIVE_MODEL_FAILURES.has(ownedModel.status),
+    );
+    const label = ok
+      ? 'Private model verified reachable'
+      : down
+        ? 'Private model unavailable'
+        : 'Private model status could not be verified';
+    return { ok, down, label, providers };
   } catch {
-    return { ok: false, label: 'offline', providers: {} };
+    return { ok: false, down: false, label: 'Private model status could not be verified', providers: {} };
   }
 }
 

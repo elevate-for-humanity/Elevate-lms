@@ -1,3 +1,5 @@
+> **RETIRED (Dec 27, 2026) — do not build or upload from this project.** It carries the never-submitted `org.elevateforhumanity.invicta` package. The submitted Play app is `com.elevateforhumanity.invicta` (Bubblewrap TWA). See `RETIRED.md` in this directory.
+
 # Invicta Play Android wrapper (first-party build)
 This minimal Trusted Web Activity uses Google Android Browser Helper 2.8.0 and Android Gradle Plugin 8.13.2, targets Android 16 (36), and launches only the dedicated consumption-only Play path. The existing web PWA and web checkout are unchanged. No Bubblewrap npm downloader is run with signing credentials: Bubblewrap 1.28.1 currently surfaced high-severity transitive audit findings in its archive extractors. The Android wrapper uses the existing application icon in the repository, no new external infrastructure.
  

@@ -50,7 +50,14 @@ export function canonicalSiteUrl(raw: string | undefined): string {
   if (!raw) return fallback;
   try {
     const host = new URL(raw).hostname.toLowerCase();
-    if (host === 'elevateforhumanity.org' || host.endsWith('.elevateforhumanity.org')) {
+    if (
+      host === 'elevateforhumanity.org'
+      || host.endsWith('.elevateforhumanity.org')
+      || (
+        (process.env.ELEVATE_PLAYWRIGHT_DEV === '1' || process.env.NEXT_PUBLIC_ISOLATED_QA_ORIGINS === '1')
+        && (host === 'localhost' || host === '127.0.0.1')
+      )
+    ) {
       return new URL(raw).origin;
     }
     console.warn(

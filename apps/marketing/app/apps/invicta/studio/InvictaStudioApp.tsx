@@ -22,6 +22,11 @@ import {
   type InvictaVoiceApi,
 } from '@/apps/marketing/components/invicta/InvictaVoiceControls';
 import type { VoiceProgressSnapshot } from '@/lib/invicta/voice-narration';
+import {
+  invictaDeliveryBranchUrl,
+  invictaDeliveryCommitUrl,
+  parseInvictaDelivery,
+} from '@/lib/invicta/delivery';
 
 /**
  * Ledger operation recorded by lib/invicta/grade-upgrade.ts when a site
@@ -76,10 +81,12 @@ type JobSummary = {
   id: string;
   goal: string;
   kind?: 'studio' | 'browser';
+  tier?: string | null;
   model?: string | null;
   intensity?: string | null;
   environment?: string | null;
   status: string;
+  waiting?: { missing: string[]; resumeAvailable: boolean } | null;
   preview_url: string | null;
   created_at: string;
   completed_at: string | null;
@@ -106,6 +113,12 @@ type JobsResponse = {
 type JobDetail = {
   run: JobSummary & { result: unknown; failure: unknown };
   kind?: 'studio' | 'browser';
+  browser?: {
+    tier: string;
+    state: string;
+    vaultLoginNamed: boolean;
+    pendingConfirmation: { id: string; summary: string; url: string; requestedAt: string } | null;
+  } | null;
   steps: Array<{
     id: string;
     ordinal: number;
@@ -219,6 +232,11 @@ function daysUntil(value: string | null): number | null {
 
 function gatedCopy(reason: string | null): { title: string; body: string } {
   switch (reason) {
+    case 'trial_scheduled':
+      return {
+        title: 'Your Invicta trial starts today',
+        body: 'You signed up during pre-launch, and Invicta launched on December 27, 2026 — so your 14-day free trial, with its 25 trial credits, begins in full today. Reload in a moment and studio jobs will be open.',
+      };
     case 'trial_expired':
       return {
         title: 'Your Invicta free trial has ended',
@@ -242,19 +260,374 @@ function gatedCopy(reason: string | null): { title: string; body: string } {
   }
 }
 
+function ElapsedTimer({ fromIso, toIso }: { fromIso: string; toIso: string | null }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (toIso) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [toIso]);
+  const end = toIso ? new Date(toIso).getTime() : now;
+  const secs = Math.max(0, Math.floor((end - new Date(fromIso).getTime()) / 1000));
+  const hours = Math.floor(secs / 3600);
+  const minutes = Math.floor((secs % 3600) / 60);
+  const seconds = secs % 60;
+  return (
+    <span>
+      {hours > 0 ? `${hours}h ` : ''}
+      {minutes}m {String(seconds).padStart(2, '0')}s
+    </span>
+  );
+}
+
+function missionStatusWord(status: string): string {
+  if (status === 'completed' || status === 'succeeded' || status === 'verified') return 'Done';
+  if (status === 'running' || status === 'in_progress' || status === 'claimed' || status === 'executing') return 'In progress';
+  if (status === 'failed') return 'Failed';
+  if (status === 'skipped') return 'Skipped';
+  return 'Not started';
+}
+
+type DiffLineView = { kind: 'context' | 'add' | 'remove' | 'marker'; text: string };
+type DiffHunkView = {
+  index: number;
+  header: string;
+  lines: DiffLineView[];
+  decision: 'kept' | 'rejected' | null;
+};
+type DiffFileView = {
+  path: string;
+  status: string;
+  blobSha: string | null;
+  hunks: DiffHunkView[] | null;
+};
+type DiffView = {
+  delivery: {
+    repo: string;
+    branch: string;
+    baseSha: string;
+    commit: string;
+    head: string;
+    applied: { commit: string; rejectedHunks: number; at: string } | null;
+  };
+  files: DiffFileView[];
+};
+
+/**
+ * Per-hunk review of a job's staged delivery (gap build-out,
+ * Dec 27, 2026). The diff itself is read at view time from the
+ * customer's own repository by the diff route — the platform never
+ * stores customer source; what persists is the customer's decisions
+ * and, when they apply rejections, the new branch commit the route
+ * writes and verifies. Self-contained: renders nothing when the job
+ * has no staged delivery.
+ */
+function DeliveryHunks({ runId }: { runId: string }) {
+  const [view, setView] = useState<DiffView | null>(null);
+  const [phase, setPhase] = useState<'loading' | 'ready' | 'hidden' | 'error'>('loading');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/apps/invicta/jobs/${runId}/diff`, { cache: 'no-store' });
+      if (res.status === 409) {
+        setPhase('hidden');
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(typeof data?.error === 'string' ? data.error : 'The changes could not be loaded.');
+      }
+      setView(data as DiffView);
+      setPhase('ready');
+    } catch (cause) {
+      setPhase('error');
+      setError(cause instanceof Error ? cause.message : 'The changes could not be loaded.');
+    }
+  }, [runId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function decide(path: string, hunkIndex: number, decision: 'kept' | 'rejected') {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/apps/invicta/jobs/${runId}/diff`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'decide', path, hunkIndex, decision }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(typeof data?.error === 'string' ? data.error : 'Your decision could not be recorded.');
+      }
+      setView((current) =>
+        current
+          ? {
+              ...current,
+              files: current.files.map((file) =>
+                file.path !== path
+                  ? file
+                  : {
+                      ...file,
+                      hunks: file.hunks?.map((hunk) =>
+                        hunk.index === hunkIndex ? { ...hunk, decision } : hunk,
+                      ) ?? null,
+                    },
+              ),
+            }
+          : current,
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Your decision could not be recorded.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function applyRejections() {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/apps/invicta/jobs/${runId}/diff`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'apply' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(typeof data?.error === 'string' ? data.error : 'The rejected changes could not be applied.');
+      }
+      const commit = typeof data?.applied?.commit === 'string' ? data.applied.commit : '';
+      setNotice(
+        `Rejections applied — the branch now sits at commit ${commit.slice(0, 10)} with only the changes you kept.`,
+      );
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The rejected changes could not be applied.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (phase === 'hidden') return null;
+  if (phase === 'loading') {
+    return <p className="text-sm text-neutral-500">Loading the changes…</p>;
+  }
+  if (phase === 'error' || !view) {
+    return (
+      <div>
+        <h3 className="text-sm font-semibold text-neutral-900">Review the changes</h3>
+        <p className="mt-1 text-sm text-red-700">{error ?? 'The changes could not be loaded.'}</p>
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="mt-2 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-800"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  const rejectedCount = view.files.reduce(
+    (total, file) =>
+      total + (file.hunks?.filter((hunk) => hunk.decision === 'rejected').length ?? 0),
+    0,
+  );
+
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-neutral-900">Review the changes, piece by piece</h3>
+      <p className="mt-1 text-sm text-neutral-600">
+        Each block below is one change the job made. Keep the ones you want; reject the ones you
+        don&apos;t, then apply — the branch is rewritten with only the kept changes, as a new commit
+        you can see in your repository.
+      </p>
+      {view.delivery.applied && (
+        <p className="mt-1 text-xs text-neutral-500">
+          Rejections were applied {formatDate(view.delivery.applied.at)} — current commit{' '}
+          {view.delivery.head.slice(0, 10)}.
+        </p>
+      )}
+      <div className="mt-3 space-y-4">
+        {view.files.map((file) => (
+          <div key={file.path}>
+            <p className="text-sm font-medium text-neutral-900">
+              {file.path}{' '}
+              <span className="text-xs font-normal text-neutral-500">
+                {file.status}
+                {file.blobSha ? ` · ${file.blobSha.slice(0, 10)}` : ' · removed'}
+              </span>
+            </p>
+            {file.hunks === null ? (
+              <p className="mt-1 text-xs text-neutral-500">
+                This file&apos;s changes could not be shown line by line.
+              </p>
+            ) : (
+              <div className="mt-2 space-y-3">
+                {file.hunks.map((hunk) => (
+                  <div key={hunk.index} className="overflow-hidden rounded-lg border border-neutral-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-3 py-1.5">
+                      <span className="font-mono text-xs text-neutral-500">{hunk.header}</span>
+                      <span className="flex items-center gap-1.5">
+                        {hunk.decision && (
+                          <span className="text-xs font-medium text-neutral-500">
+                            {hunk.decision === 'kept' ? 'Kept' : 'Rejected'}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busy || hunk.decision === 'kept'}
+                          onClick={() => void decide(file.path, hunk.index, 'kept')}
+                          className="rounded-full bg-neutral-900 px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-40"
+                        >
+                          Keep
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy || hunk.decision === 'rejected'}
+                          onClick={() => void decide(file.path, hunk.index, 'rejected')}
+                          className="rounded-full border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-800 disabled:opacity-40"
+                        >
+                          Reject
+                        </button>
+                      </span>
+                    </div>
+                    <pre className="overflow-x-auto px-0 py-1 font-mono text-xs leading-relaxed">
+                      {hunk.lines.map((line, lineIndex) => (
+                        <div
+                          key={lineIndex}
+                          className={
+                            line.kind === 'add'
+                              ? 'bg-emerald-50 px-3 text-emerald-900'
+                              : line.kind === 'remove'
+                                ? 'bg-red-50 px-3 text-red-900'
+                                : line.kind === 'marker'
+                                  ? 'px-3 text-neutral-400'
+                                  : 'px-3 text-neutral-600'
+                          }
+                        >
+                          {line.kind === 'add' ? '+ ' : line.kind === 'remove' ? '− ' : '  '}
+                          {line.text}
+                        </div>
+                      ))}
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {rejectedCount > 0 && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void applyRejections()}
+          className="mt-3 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+        >
+          Apply rejections — rewrite the branch without {rejectedCount} rejected change
+          {rejectedCount === 1 ? '' : 's'}
+        </button>
+      )}
+      {notice && <p className="mt-2 text-sm text-emerald-800">{notice}</p>}
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+    </div>
+  );
+}
+
+/**
+ * A work-tier browser job parked at a payment step (Dec 27, 2026).
+ * The executor never finishes a purchase or payment on its own —
+ * it stops at the step and waits here, in the job's own ledger,
+ * for the customer's confirmation of exactly that step. Confirming
+ * records the decision on the run's event ledger through the
+ * confirm-payment route; the job then resumes on its own and
+ * completes only the step named. Self-contained: renders nothing
+ * when no step is waiting.
+ */
+function BrowserPaymentConfirmation({
+  runId,
+  pending,
+}: {
+  runId: string;
+  pending: { id: string; summary: string; url: string; requestedAt: string };
+}) {
+  const [busy, setBusy] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function confirm() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/apps/invicta/jobs/${runId}/confirm-payment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmationId: pending.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(typeof data?.error === 'string' ? data.error : 'Your confirmation could not be recorded.');
+      }
+      setConfirmed(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Your confirmation could not be recorded.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="rounded-lg bg-amber-50 px-3 py-3 ring-1 ring-amber-200">
+      <h3 className="text-sm font-semibold text-amber-900">This job is waiting for you — a payment step</h3>
+      <p className="mt-1 text-sm text-amber-900">{pending.summary}</p>
+      <p className="mt-0.5 text-xs text-amber-800">
+        At {pending.url} · Invicta stopped before this step. It never finishes a purchase or payment
+        without your own confirmation of that exact step.
+      </p>
+      {confirmed ? (
+        <p className="mt-2 text-sm font-medium text-emerald-800" role="status">
+          Confirmed — the job is resuming and will complete only this step. Any further payment step
+          stops for you again.
+        </p>
+      ) : (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void confirm()}
+          className="mt-2 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+        >
+          {busy ? 'Recording…' : 'Confirm this payment step'}
+        </button>
+      )}
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+    </div>
+  );
+}
+
 export function InvictaStudioApp({
   userEmail,
   access,
   subscription,
+  initialGoal,
 }: {
   userEmail: string;
   access: AccessProp;
   subscription: SubscriptionProp;
+  initialGoal?: string;
 }) {
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [creditBalance, setCreditBalance] = useState<number | null>(null);
   const [account, setAccount] = useState<AccountResponse | null>(null);
-  const [goal, setGoal] = useState('');
+  const [goal, setGoal] = useState(initialGoal ?? '');
   const [candidateEnabled,setCandidateEnabled]=useState(false);
   const [candidatePath,setCandidatePath]=useState('');
   const [candidateBaseSha,setCandidateBaseSha]=useState('');
@@ -271,6 +644,42 @@ export function InvictaStudioApp({
   const workspaceInspection = goal.trim().toLowerCase() === 'verify my workspace (read only)';
   const [jobKind, setJobKind] = useState<'studio' | 'browser'>('studio');
   const [targetContext, setTargetContext] = useState('');
+  // Browser tier: 'browse' looks only; 'work' does the work — sign
+  // in with a vault login, fill in and submit forms. The vault
+  // picker lists the customer's own login items (metadata only —
+  // the secrets themselves never come to this page).
+  const [browserTier, setBrowserTier] = useState<'browse' | 'work'>('browse');
+  const [vaultLogins, setVaultLogins] = useState<
+    Array<{ id: string; label: string; usernameHint: string | null }>
+  >([]);
+  const [vaultItemId, setVaultItemId] = useState('');
+
+  useEffect(() => {
+    if (jobKind !== 'browser' || browserTier !== 'work') return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/apps/invicta/vault', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          items?: Array<{ id: string; label: string; kind: string; usernameHint: string | null }>;
+        };
+        if (!cancelled) {
+          setVaultLogins(
+            (data.items ?? [])
+              .filter((item) => item.kind === 'login')
+              .map((item) => ({ id: item.id, label: item.label, usernameHint: item.usernameHint })),
+          );
+        }
+      } catch {
+        // The picker simply stays empty; the server enforces the
+        // vault rules on submission either way.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [jobKind, browserTier]);
   // Model / intensity / environment selection. Initialized from the
   // customer's saved preferences when the account loads (until then,
   // and until the customer touches the picker, the catalog defaults
@@ -282,13 +691,7 @@ export function InvictaStudioApp({
   const [sessions, setSessions] = useState<{ active: number; limit: number | null } | null>(null);
   // Personalization form (defaults + favorites), saved through
   // PUT /api/apps/invicta/preferences.
-  const [prefModel, setPrefModel] = useState<InvictaModelId>('elevate');
-  const [prefIntensity, setPrefIntensity] = useState<InvictaIntensity>('standard');
-  const [prefEnvironment, setPrefEnvironment] = useState<InvictaEnvironmentId>('auto');
   const [prefFavorites, setPrefFavorites] = useState<InvictaModelId[]>([]);
-  const [savingPrefs, setSavingPrefs] = useState(false);
-  const [prefsNotice, setPrefsNotice] = useState<string | null>(null);
-  const [prefsError, setPrefsError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitErrorTarget, setSubmitErrorTarget] = useState<{ href: string; label: string }>({
@@ -299,6 +702,9 @@ export function InvictaStudioApp({
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [detail, setDetail] = useState<JobDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [review, setReview] = useState<{ decision: 'approved' | 'rejected'; at: string } | null>(null);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [connectingProvider, setConnectingProvider] = useState<string | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
@@ -342,9 +748,8 @@ export function InvictaStudioApp({
 
   const applyPreferences = useCallback((prefs: PreferencesState) => {
     if (!prefs) return;
-    setPrefModel(prefs.defaultModel);
-    setPrefIntensity(prefs.defaultIntensity);
-    setPrefEnvironment(prefs.defaultEnvironment);
+    // Editing defaults lives in Settings now; here they only seed the
+    // composer picker (favorites first) until the customer touches it.
     setPrefFavorites(prefs.favoriteModels ?? []);
     if (!pickerTouchedRef.current) {
       setModelId(prefs.defaultModel);
@@ -381,37 +786,6 @@ export function InvictaStudioApp({
       // Account panel is supplementary; the jobs feed carries its own error state.
     }
   }, [applyPreferences]);
-
-  async function savePreferences(event: React.FormEvent) {
-    event.preventDefault();
-    if (savingPrefs) return;
-    setSavingPrefs(true);
-    setPrefsNotice(null);
-    setPrefsError(null);
-    try {
-      const res = await fetch('/api/apps/invicta/preferences', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          defaultModel: prefModel,
-          defaultIntensity: prefIntensity,
-          defaultEnvironment: prefEnvironment,
-          favoriteModels: prefFavorites,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setPrefsError(typeof data?.error === 'string' ? data.error : 'Your preferences could not be saved.');
-        return;
-      }
-      if (data?.preferences) applyPreferences(data.preferences as PreferencesState);
-      setPrefsNotice('Preferences saved — new jobs start with these defaults.');
-    } catch {
-      setPrefsError('Your preferences could not be saved. Check your connection and try again.');
-    } finally {
-      setSavingPrefs(false);
-    }
-  }
 
   useEffect(() => {
     if (!access.allowed) return;
@@ -455,6 +829,75 @@ export function InvictaStudioApp({
     };
   }, [selectedRunId, jobs]);
 
+  // The customer's own review of a completed job (approve / reject),
+  // recorded on the run's event ledger by the review route — the same
+  // ledger the Play surface writes, latest decision wins.
+  useEffect(() => {
+    setReview(null);
+    setReviewError(null);
+    if (!detail || detail.run.status !== 'completed') return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/apps/invicta/jobs/${detail.run.id}/review`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          review: { decision: 'approved' | 'rejected'; at: string } | null;
+        };
+        if (!cancelled) setReview(data.review);
+      } catch {
+        // A failed review read leaves the decision buttons usable;
+        // recording a decision re-reads the ledger state.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [detail]);
+
+  async function submitReview(decision: 'approved' | 'rejected') {
+    if (!detail || reviewBusy) return;
+    setReviewBusy(true);
+    setReviewError(null);
+    try {
+      const res = await fetch(`/api/apps/invicta/jobs/${detail.run.id}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setReviewError(
+          typeof data?.error === 'string' ? data.error : 'Your review could not be recorded.',
+        );
+        return;
+      }
+      setReview(
+        data.review ?? { decision, at: new Date().toISOString() },
+      );
+    } catch {
+      setReviewError('Your review could not be recorded. Check your connection and try again.');
+    } finally {
+      setReviewBusy(false);
+    }
+  }
+
+  // Deep link from Recents / Library / search: #job-<id> or the
+  // 'invicta:open-job' event opens that run's ledger in place.
+  useEffect(() => {
+    const openFromHash = () => {
+      const match = window.location.hash.match(/^#job-([0-9a-fA-F-]{36})$/);
+      if (match) setSelectedRunId(match[1]);
+    };
+    const openFromEvent = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (typeof id === 'string' && id) setSelectedRunId(id);
+    };
+    openFromHash();
+    window.addEventListener('invicta:open-job', openFromEvent);
+    return () => window.removeEventListener('invicta:open-job', openFromEvent);
+  }, []);
+
   async function submitJob(event?: React.FormEvent) {
     event?.preventDefault();
     const trimmed = goal.trim();
@@ -471,35 +914,64 @@ export function InvictaStudioApp({
     try {
       const candidate = candidateEnabled && !workspaceInspection && jobKind==='studio' && !!candidatePath.trim();
       const requestFingerprint=JSON.stringify({goal:trimmed,kind:jobKind,model:modelId,intensity,environment:candidate?'auto':environmentId,
-        candidatePath:candidate?candidatePath.trim():null,candidateBaseSha:candidate?candidateBaseSha.trim():null});
+        candidatePath:candidate?candidatePath.trim():null,candidateBaseSha:candidate?candidateBaseSha.trim():null,
+        tier:jobKind==='browser'?browserTier:null,vaultItemId:jobKind==='browser'&&browserTier==='work'&&vaultItemId?vaultItemId:null});
       if (!inspectionRequest.current || inspectionRequest.current.goal !== requestFingerprint) {
         inspectionRequest.current = { goal: requestFingerprint, id: crypto.randomUUID() };
       }
-      const res = await fetch('/api/apps/invicta/jobs', {
+      const jobPayload = {
+        goal: trimmed,
+        kind: jobKind,
+        model: modelId,
+        intensity,
+        environment: candidate?'auto':environmentId,
+        ...(candidate?{candidatePath:candidatePath.trim(),candidateBaseSha:candidateBaseSha.trim()}:{}),
+        ...(jobKind === 'browser' ? {
+          targetContext: targetContext.trim(),
+          tier: browserTier,
+          ...(browserTier === 'work' && vaultItemId ? { vaultItemId } : {}),
+        } : {}),
+      };
+      const sendJob = (confirmed: boolean) => fetch('/api/apps/invicta/jobs', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': inspectionRequest.current.id },
-        body: JSON.stringify({
-          goal: trimmed,
-          kind: jobKind,
-          model: modelId,
-          intensity,
-          environment: candidate?'auto':environmentId,
-          ...(candidate?{candidatePath:candidatePath.trim(),candidateBaseSha:candidateBaseSha.trim()}:{}),
-          ...(jobKind === 'browser' ? { targetContext: targetContext.trim() } : {}),
-        }),
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': inspectionRequest.current!.id },
+        body: JSON.stringify({ ...jobPayload, ...(confirmed ? { confirmed: true } : {}) }),
       });
-      const data = await res.json().catch(() => ({}));
+      let res = await sendJob(false);
+      let data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data?.error === 'PERMISSION_CONFIRMATION_REQUIRED') {
+        const question = typeof data?.message === 'string'
+          ? data.message
+          : 'Your permissions ask you to confirm this kind of job first. Confirm to run it.';
+        if (!window.confirm(question)) {
+          setSubmitError('Job not started — confirmation was declined. You can change this rule in Settings, under Permissions.');
+          return;
+        }
+        res = await sendJob(true);
+        data = await res.json().catch(() => ({}));
+      }
       if (!res.ok) {
         const errorText =
           typeof data?.error === 'string' ? data.error : 'The job could not be started.';
+        if (data?.code === 'WORKSPACE_CONNECTION_NEEDED') {
+          // Not a refusal: the job is parked as a waiting job. Show
+          // the point-of-need ask as a notice, keep the job in the
+          // list below, and speak the same words the screen shows.
+          setSubmitError('');
+          setSubmitNotice(errorText);
+          voiceApiRef.current?.speak(errorText);
+          setGoal('');
+          inspectionRequest.current = null;
+          if (jobKind === 'browser') setTargetContext('');
+          await loadJobs();
+          await loadAccount();
+          return;
+        }
         setSubmitError(errorText);
         // A refusal is spoken in the same named words the screen shows.
         voiceApiRef.current?.speak(errorText);
-        if (data?.code === 'WORKSPACE_NOT_READY') {
-          setSubmitErrorTarget({ href: '#workspace', label: 'Finish connecting your accounts' });
-          void loadAccount();
-        } else if (data?.code === 'CUSTOMER_EXECUTOR_UNAVAILABLE') {
-          setSubmitErrorTarget({ href: '#workspace', label: 'Verify your workspace first' });
+        if (data?.code === 'CUSTOMER_EXECUTOR_UNAVAILABLE') {
+          setSubmitErrorTarget({ href: '#workspace', label: 'Verify my workspace (free)' });
         } else {
           setSubmitErrorTarget({ href: '/store/apps/invicta', label: 'View plans and credits' });
         }
@@ -569,7 +1041,9 @@ export function InvictaStudioApp({
 
   const isTrial = (subscription?.status || access.status) === 'trial';
   const trialDays = isTrial ? daysUntil(subscription?.trialEndsAt ?? null) : null;
-  const hasActiveJobs = jobs.some((job) => !TERMINAL_JOB_STATUSES.has(job.status));
+  // A parked waiting job is not a running session: it sits free of
+  // charge until the customer connects the workspace it needs.
+  const hasActiveJobs = jobs.some((job) => !TERMINAL_JOB_STATUSES.has(job.status) && !job.waiting);
   const workspace = account?.workspace ?? null;
   const workspaceReady = workspace?.ready === true;
   // Until the account fetch lands we do not know the workspace state;
@@ -581,66 +1055,32 @@ export function InvictaStudioApp({
     grade && grade.ceiling > 0 ? Math.min(100, Math.round((grade.consumedThisPeriod / grade.ceiling) * 100)) : 0;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 py-6 sm:py-10">
-      <header className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="flex min-w-0 items-center gap-3">
-          <Image
-            src="/images/invicta/invicta-logo-full.jpg"
-            alt="Invicta — the golden phoenix"
-            width={1024}
-            height={1024}
-            className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-amber-500/40"
-          />
-          <div className="min-w-0">
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-700">Invicta Studio</p>
-            <h1 className="mt-0.5 text-xl font-bold text-neutral-900 sm:text-2xl">Direct a job. Inspect every run.</h1>
-            <p className="truncate text-xs text-neutral-500">{userEmail}</p>
-          </div>
-        </div>
-        <div className="w-full shrink-0 rounded-xl border border-amber-200 bg-white px-4 py-3 text-left sm:w-auto sm:max-w-xs sm:text-right">
-          <p className="text-xs uppercase tracking-wide text-neutral-500">Credit balance</p>
-          <p className="text-2xl font-bold text-neutral-900">{creditBalance ?? '—'}</p>
-          <p className="text-xs text-neutral-500">
-            {STUDIO_JOB_COST} credits per studio job on the standard profile
-            {typeof BROWSER_JOB_COST === 'number' ? ` · ${BROWSER_JOB_COST} per browser task` : ''} — model &amp; intensity adjust the rate
+    <div className="flex flex-col">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <div>
+          <h2 className="text-xl font-bold text-neutral-900">Jobs</h2>
+          <p className="mt-0.5 text-sm text-neutral-600">
+            Direct a job below — the crew plans it, runs it, and keeps the full ledger here.
           </p>
         </div>
-      </header>
-
-      <section className="mt-4 flex flex-wrap gap-2 text-sm">
-        <span className="rounded-full bg-neutral-100 px-3 py-1 font-medium text-neutral-800">
-          Plan: {(subscription?.plan || access.plan || '—').toString()}
-        </span>
-        <span className="rounded-full bg-neutral-100 px-3 py-1 font-medium text-neutral-800">
-          Status: {subscription?.status || access.status}
-        </span>
         {isTrial && trialDays !== null && (
-          <span className="rounded-full bg-amber-100 px-3 py-1 font-medium text-amber-900">
-            Trial: {trialDays} day{trialDays === 1 ? '' : 's'} remaining
-          </span>
+          <p className="text-sm font-medium text-amber-800">
+            Trial — {trialDays} day{trialDays === 1 ? '' : 's'} remaining
+          </p>
         )}
-        {!isTrial && subscription?.currentPeriodEnd && (
-          <span className="rounded-full bg-neutral-100 px-3 py-1 font-medium text-neutral-800">
-            Current period ends {formatDate(subscription.currentPeriodEnd)}
-          </span>
+        {creditBalance !== null && (
+          <p className="text-xs text-neutral-500">
+            {creditBalance} credit{creditBalance === 1 ? '' : 's'} left · longer jobs cost more
+            {subscription?.currentPeriodEnd ? ` · resets ${formatDate(subscription.currentPeriodEnd)}` : ''}
+          </p>
         )}
-        {hasActiveJobs && (
-          <span className="rounded-full bg-emerald-100 px-3 py-1 font-medium text-emerald-900">Jobs running — refreshing automatically</span>
-        )}
-        {sessions && (
-          <span className="rounded-full bg-neutral-100 px-3 py-1 font-medium text-neutral-800">
-            Active sessions: {sessions.active}
-            {sessions.limit !== null ? ` of ${sessions.limit}` : ' (unlimited)'}
-          </span>
-        )}
-      </section>
-
-      {jobs.some((job) => !TERMINAL_JOB_STATUSES.has(job.status)) && (
+      </div>
+      {jobs.some((job) => !TERMINAL_JOB_STATUSES.has(job.status) && !job.waiting) && (
         <section className="mt-4 rounded-2xl border border-neutral-200 p-4 sm:p-5" aria-label="Running sessions">
           <h2 className="text-sm font-semibold text-neutral-900">Running sessions</h2>
           <ul className="mt-2 space-y-2">
             {jobs
-              .filter((job) => !TERMINAL_JOB_STATUSES.has(job.status))
+              .filter((job) => !TERMINAL_JOB_STATUSES.has(job.status) && !job.waiting)
               .map((job) => (
                 <li key={job.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-neutral-700">
                   <span className="font-medium text-neutral-900">{job.goal}</span>
@@ -662,86 +1102,12 @@ export function InvictaStudioApp({
         </section>
       )}
 
-      <section id="workspace" className="mt-6 scroll-mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
-        <h2 className="text-lg font-semibold text-neutral-900">Your workspace</h2>
-        <p className="mt-1 text-sm font-medium text-neutral-800">
-          Your workspace — your GitHub, your Supabase. Elevate never hosts your code.
-        </p>
-        <p className="mt-1 text-sm text-neutral-600">
-          Every Invicta job runs in your own GitHub repository and your own Supabase project, created in your connected
-          accounts. Elevate keeps only the account record — your plan, credits, and run ledger.
-        </p>
-        {connectionNotice && (
-          <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-            {connectionNotice}
-          </p>
-        )}
-        {connectError && (
-          <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-            {connectError}
-          </p>
-        )}
-        {!workspaceKnown ? (
-          <p className="mt-3 text-sm text-neutral-600">Loading your workspace…</p>
-        ) : workspaceReady && workspace ? (
-          <dl className="mt-3 space-y-2 text-sm">
-            <div className="flex flex-wrap items-baseline gap-x-2">
-              <dt className="font-semibold text-neutral-900">GitHub repository:</dt>
-              <dd className="text-neutral-700">
-                {workspace.githubRepoUrl && workspace.githubRepoFullName ? (
-                  <a href={workspace.githubRepoUrl} target="_blank" rel="noreferrer" className="underline">
-                    {workspace.githubRepoFullName}
-                  </a>
-                ) : (
-                  (workspace.githubRepoFullName ?? '—')
-                )}
-              </dd>
-            </div>
-            <div className="flex flex-wrap items-baseline gap-x-2">
-              <dt className="font-semibold text-neutral-900">Supabase project:</dt>
-              <dd className="text-neutral-700">
-                {workspace.supabaseProjectName ?? '—'}
-                {workspace.supabaseProjectRef ? <span className="text-neutral-500"> · ref {workspace.supabaseProjectRef}</span> : null}
-              </dd>
-            </div>
-            <div className="flex flex-wrap items-baseline gap-x-2">
-              <dt className="font-semibold text-neutral-900">Status:</dt>
-              <dd className="text-emerald-700">Ready — jobs run in this workspace.</dd>
-            </div>
-          </dl>
-        ) : (
-          <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            <p className="font-semibold">Finish connecting your accounts</p>
-            <p className="mt-1">
-              {workspace?.status === 'provisioning'
-                ? 'Your workspace is being provisioned in your accounts — this page refreshes automatically, and job creation opens as soon as it is ready.'
-                : workspace?.status === 'error'
-                  ? 'Workspace provisioning hit a problem. Reconnect the account below and we will retry provisioning automatically.'
-                  : 'Invicta needs your GitHub and Supabase accounts connected before your first job, so your repository and project can be created in your own accounts.'}
-            </p>
-            <ul className="mt-2 list-inside list-disc">
-              <li>GitHub: {workspace?.githubConnected ? 'connected' : 'not connected'}</li>
-              <li>Supabase: {workspace?.supabaseConnected ? 'connected' : 'not connected'}</li>
-            </ul>
-            {workspace?.lastError && <p className="mt-2 text-red-800">Last error: {workspace.lastError}</p>}
-          </div>
-        )}
-      </section>
-
-      <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+      <section id="direct-a-job" className="mt-6 scroll-mt-20 rounded-2xl border border-neutral-200 p-4 sm:p-5">
         <h2 className="text-lg font-semibold text-neutral-900">Direct a job</h2>
         <p className="mt-1 text-sm text-neutral-600">
-          Describe the outcome. Invicta plans the work, runs it in your workspace, and keeps a full step-and-event ledger
-          you can inspect.
+          Describe the outcome. Invicta plans the work and keeps a full step-and-event ledger you can inspect. If a job
+          needs your workspace, it asks for the connection at that point and waits, free of charge, until you connect.
         </p>
-        {workspaceKnown && !workspaceReady && (
-          <p role="alert" className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            Job creation is paused until your workspace is ready.{' '}
-            <a href="#workspace" className="font-semibold underline">
-              Finish connecting your accounts
-            </a>
-          </p>
-        )}
         <form onSubmit={submitJob} className="mt-3">
           <fieldset className="mb-3">
             <legend className="text-sm font-medium text-neutral-900">Job type</legend>
@@ -794,8 +1160,7 @@ export function InvictaStudioApp({
                   pickerTouchedRef.current = true;
                   setModelId(event.target.value as InvictaModelId);
                 }}
-                disabled={workspaceKnown && !workspaceReady}
-                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
               >
                 {[
                   ...INVICTA_MODELS.filter((model) => prefFavorites.includes(model.id)),
@@ -822,8 +1187,7 @@ export function InvictaStudioApp({
                   pickerTouchedRef.current = true;
                   setEnvironmentId(event.target.value as InvictaEnvironmentId);
                 }}
-                disabled={workspaceKnown && !workspaceReady}
-                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
+                                className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
               >
                 {INVICTA_ENVIRONMENTS.map((env) => (
                   <option key={env.id} value={env.id}>
@@ -868,7 +1232,7 @@ export function InvictaStudioApp({
             </p>
           </fieldset>
           <button type="button" onClick={() => { setJobKind('studio'); setGoal('Verify my workspace (read only)'); setCandidatePath(''); }}
-            className="mb-3 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold" disabled={submitting || (workspaceKnown && !workspaceReady)}>
+            className="mb-3 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold" disabled={submitting}>
             Verify my workspace (free, read-only)
           </button>
           <p className="mb-3 text-sm text-neutral-600">The workspace check is free and read-only. General coding, browser, terminal and production deployment remain unavailable.</p>
@@ -893,14 +1257,19 @@ export function InvictaStudioApp({
             onChange={(event) => setGoal(event.target.value)}
             rows={4}
             maxLength={4000}
-            disabled={workspaceKnown && !workspaceReady}
-            placeholder={
+                        placeholder={
               jobKind === 'browser'
                 ? 'e.g. Log in to my supplier portal, download last month\u2019s invoices, and list anything overdue.'
                 : 'e.g. Build a landing page for my spring promotion and wire the signup form to my mailing list.'
             }
             className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
           />
+          {initialGoal && goal === initialGoal && (
+            <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900" role="status">
+              Your simulation job came with you — it is loaded above. Press Run when you are ready
+              and it runs for real, in your workspace.
+            </p>
+          )}
           {jobKind === 'browser' && (
             <div className="mt-3">
               <label htmlFor="invicta-target-context" className="text-sm font-medium text-neutral-900">
@@ -912,15 +1281,77 @@ export function InvictaStudioApp({
                 value={targetContext}
                 onChange={(event) => setTargetContext(event.target.value)}
                 maxLength={1000}
-                disabled={workspaceKnown && !workspaceReady}
-                placeholder="e.g. supplier.example.com — my connected supplier account"
+                                placeholder="e.g. supplier.example.com — my connected supplier account"
                 className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
               />
               <p className="mt-1 text-xs text-neutral-500">
-                The browser task runs against your own connected accounts and workspace — progress and results land in the
-                run ledger below, like any other job.
+                The browser task&apos;s progress and results land in the run ledger below, like any other job.
               </p>
             </div>
+          )}
+          {jobKind === 'browser' && (
+            <fieldset className="mt-3">
+              <legend className="text-sm font-medium text-neutral-900">What may the browser do?</legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <label className={`flex cursor-pointer flex-col rounded-lg border px-3 py-2 ${browserTier === 'browse' ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-300'}`}>
+                  <span className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+                    <input
+                      type="radio"
+                      name="invicta-browser-tier"
+                      value="browse"
+                      checked={browserTier === 'browse'}
+                      onChange={() => setBrowserTier('browse')}
+                    />
+                    Look only
+                  </span>
+                  <span className="mt-1 text-xs text-neutral-600">
+                    Reads pages and reports back. Never signs in, submits, or changes anything.
+                  </span>
+                </label>
+                <label className={`flex cursor-pointer flex-col rounded-lg border px-3 py-2 ${browserTier === 'work' ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-300'}`}>
+                  <span className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+                    <input
+                      type="radio"
+                      name="invicta-browser-tier"
+                      value="work"
+                      checked={browserTier === 'work'}
+                      onChange={() => setBrowserTier('work')}
+                    />
+                    Do the work
+                  </span>
+                  <span className="mt-1 text-xs text-neutral-600">
+                    Signs in with your vault login, fills in forms, and submits them to finish the task.
+                    A purchase or payment step always stops for your own confirmation of that step.
+                  </span>
+                </label>
+              </div>
+              {browserTier === 'work' && (
+                <div className="mt-3">
+                  <label htmlFor="invicta-vault-login" className="text-sm font-medium text-neutral-900">
+                    Sign in with (optional)
+                  </label>
+                  <select
+                    id="invicta-vault-login"
+                    value={vaultItemId}
+                    onChange={(event) => setVaultItemId(event.target.value)}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
+                  >
+                    <option value="">No sign-in — work without logging in</option>
+                    {vaultLogins.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                        {item.usernameHint ? ` · ${item.usernameHint}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-xs text-neutral-500">
+                    {vaultLogins.length === 0
+                      ? 'You have no logins in your vault yet — add one in Settings, under Vault, and it can be picked here. The login itself never leaves your vault except to sign this job in.'
+                      : 'The login goes straight from your vault to the sign-in page when the job needs it. It is never shown to the planner or written into the job record.'}
+                  </p>
+                </div>
+              )}
+            </fieldset>
           )}
           <InvictaVoiceControls
             goal={goal}
@@ -928,8 +1359,7 @@ export function InvictaStudioApp({
             onConfirmSubmit={() => {
               void submitJob();
             }}
-            disabled={workspaceKnown && !workspaceReady}
-            onReady={handleVoiceReady}
+                        onReady={handleVoiceReady}
           />
           {submitError && (
             <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
@@ -946,7 +1376,7 @@ export function InvictaStudioApp({
           )}
           <button
             type="submit"
-            disabled={submitting || !goal.trim() || (workspaceKnown && !workspaceReady)}
+            disabled={submitting || !goal.trim()}
             className="mt-3 w-full rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto"
           >
             {submitting
@@ -956,6 +1386,73 @@ export function InvictaStudioApp({
                 : workspaceInspection ? 'Verify workspace — 0 credits' : candidateEnabled && candidatePath.trim() ? `Reserve source candidate — ${invictaCreditRate(modelId,intensity,'studio')} credits` : 'Check coding availability'}
           </button>
         </form>
+      </section>
+
+      <section id="workspace" className="mt-6 scroll-mt-20 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+        <h2 className="text-lg font-semibold text-neutral-900">Your workspace</h2>
+        <p className="mt-1 text-sm font-medium text-neutral-800">
+          Your workspace — your GitHub, your Supabase. Elevate never hosts your code.
+        </p>
+        <p className="mt-1 text-sm text-neutral-600">
+          Connecting is an optional plug-in: chat, questions and plug-ins never need it. Jobs that work on code run in
+          your own GitHub repository and your own Supabase project, created in your connected accounts. Elevate keeps
+          only the account record — your plan, credits, and run ledger.
+        </p>
+        {connectionNotice && (
+          <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            {connectionNotice}
+          </p>
+        )}
+        {connectError && (
+          <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+            {connectError}
+          </p>
+        )}
+        {!workspaceKnown ? (
+          <p className="mt-3 text-sm text-neutral-600">Loading your workspace…</p>
+        ) : workspaceReady && workspace ? (
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <dt className="font-semibold text-neutral-900">GitHub repository:</dt>
+              <dd className="text-neutral-700">
+                {workspace.githubRepoUrl && workspace.githubRepoFullName ? (
+                  <a href={workspace.githubRepoUrl} target="_blank" rel="noreferrer" className="underline">
+                    {workspace.githubRepoFullName}
+                  </a>
+                ) : (
+                  (workspace.githubRepoFullName ?? '—')
+                )}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <dt className="font-semibold text-neutral-900">Supabase project:</dt>
+              <dd className="text-neutral-700">
+                {workspace.supabaseProjectName ?? '—'}
+                {workspace.supabaseProjectRef ? <span className="text-neutral-500"> · ref {workspace.supabaseProjectRef}</span> : null}
+              </dd>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <dt className="font-semibold text-neutral-900">Status:</dt>
+              <dd className="text-emerald-700">Ready — jobs run in this workspace.</dd>
+            </div>
+          </dl>
+        ) : (
+          <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p className="font-semibold">Connect your accounts (optional)</p>
+            <p className="mt-1">
+              {workspace?.status === 'provisioning'
+                ? 'Your workspace is being provisioned in your accounts — this page refreshes automatically.'
+                : workspace?.status === 'error'
+                  ? 'Workspace provisioning hit a problem. Reconnect the account below and we will retry provisioning automatically.'
+                  : 'Connecting provisions a workspace in your own accounts, so jobs can run against your own repository and project. Nothing else waits on it: chat, questions and plug-ins work without it, and a job that needs your workspace will ask here and wait — free of charge — until you connect.'}
+            </p>
+            <ul className="mt-2 list-inside list-disc">
+              <li>GitHub: {workspace?.githubConnected ? 'connected' : 'not connected'}</li>
+              <li>Supabase: {workspace?.supabaseConnected ? 'connected' : 'not connected'}</li>
+            </ul>
+            {workspace?.lastError && <p className="mt-2 text-red-800">Last error: {workspace.lastError}</p>}
+          </div>
+        )}
       </section>
 
       {loadError && (
@@ -985,9 +1482,13 @@ export function InvictaStudioApp({
                         job.kind === 'browser' ? 'bg-indigo-100 text-indigo-900' : 'bg-neutral-200 text-neutral-700'
                       }`}
                     >
-                      {job.kind === 'browser' ? 'Browser task' : 'Studio job'}
+                      {job.kind === 'browser'
+                        ? job.tier === 'work'
+                          ? 'Browser task · does work'
+                          : 'Browser task'
+                        : 'Studio job'}
                     </span>
-                    {job.status} · {job.steps.completed}/{job.steps.total} steps · {formatDate(job.created_at)}
+                    {job.waiting ? 'Waiting for connection' : job.status} · {job.steps.completed}/{job.steps.total} steps · {formatDate(job.created_at)}
                     {(job.model || job.environment) && (
                       <>
                         {' · '}
@@ -1010,8 +1511,59 @@ export function InvictaStudioApp({
                           goal={job.goal}
                           onProgress={handleVoiceProgress}
                         />
+                        {detail.browser?.pendingConfirmation && (
+                          <BrowserPaymentConfirmation
+                            runId={job.id}
+                            pending={detail.browser.pendingConfirmation}
+                          />
+                        )}
+                        {detail.browser?.tier === 'work' && !detail.browser.pendingConfirmation && (
+                          <p className="text-xs text-neutral-500">
+                            Do-work browser job — it can sign in with your vault login and submit forms.
+                            Every action it takes is receipted in the ledger below.
+                          </p>
+                        )}
+                        {!TERMINAL_JOB_STATUSES.has(detail.run.status) && !detail.run.waiting && (
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-white px-3 py-2 text-sm text-neutral-800 ring-1 ring-neutral-200">
+                            <span className="font-medium text-neutral-900">
+                              {(() => {
+                                const active = detail.steps.find((step) =>
+                                  ['running', 'in_progress', 'claimed', 'executing'].includes(step.status),
+                                );
+                                const next = detail.steps.find(
+                                  (step) => !['completed', 'succeeded', 'verified', 'failed', 'skipped'].includes(step.status),
+                                );
+                                const current = active ?? next;
+                                return current ? `Now: ${current.name}` : 'Finishing up';
+                              })()}
+                            </span>
+                            <span className="text-neutral-500">
+                              <ElapsedTimer fromIso={detail.run.created_at} toIso={detail.run.completed_at} />
+                            </span>
+                            <span className="text-neutral-500">
+                              {detail.steps.filter((step) => ['completed', 'succeeded', 'verified'].includes(step.status)).length}/
+                              {detail.steps.length} steps
+                            </span>
+                            <span className="text-neutral-500">Working — you can leave and come back; the job keeps running.</span>
+                          </div>
+                        )}
                         <div>
-                          <h3 className="text-sm font-semibold text-neutral-900">Steps</h3>
+                          <h3 className="text-sm font-semibold text-neutral-900">Mission — steps &amp; owners</h3>
+                          <p className="mt-0.5 text-xs text-neutral-500">Goal: {job.goal}</p>
+                          {detail.steps.length > 0 && (
+                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-200" aria-hidden="true">
+                              <div
+                                className="h-full rounded-full bg-amber-500"
+                                style={{
+                                  width: `${Math.round(
+                                    (detail.steps.filter((step) => ['completed', 'succeeded', 'verified'].includes(step.status)).length /
+                                      detail.steps.length) *
+                                      100,
+                                  )}%`,
+                                }}
+                              />
+                            </div>
+                          )}
                           {detail.steps.length === 0 ? (
                             <p className="mt-1 text-sm text-neutral-600">No steps recorded yet.</p>
                           ) : (
@@ -1022,7 +1574,7 @@ export function InvictaStudioApp({
                                     {step.ordinal + 1}. {step.name}
                                     {step.specialist ? <span className="text-neutral-500"> · {step.specialist}</span> : null}
                                   </span>
-                                  <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-neutral-500">{step.status}</span>
+                                  <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-neutral-500">{missionStatusWord(step.status)}</span>
                                 </li>
                               ))}
                             </ol>
@@ -1049,6 +1601,104 @@ export function InvictaStudioApp({
                             </ul>
                           </div>
                         )}
+                        {(() => {
+                          const delivery = parseInvictaDelivery(detail.run.result);
+                          if (!delivery) return null;
+                          const openItems = [
+                            !delivery.testsVerified && 'Tests are not verified by this delivery',
+                            !delivery.deploymentVerified && 'Deployment is not verified',
+                            !delivery.readyToMerge && 'The branch is not merged',
+                          ].filter(Boolean) as string[];
+                          return (
+                            <div>
+                              <h3 className="text-sm font-semibold text-neutral-900">Delivery</h3>
+                              <p className="mt-1 text-sm text-neutral-700">
+                                Staged on a branch in your repository and verified by readback — every file
+                                below was re-read from the commit before this delivery was recorded.
+                              </p>
+                              <ul className="mt-2 space-y-1 text-sm text-neutral-800">
+                                <li>
+                                  Branch:{' '}
+                                  <a
+                                    href={invictaDeliveryBranchUrl(delivery)}
+                                    className="underline"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    {delivery.branch}
+                                  </a>{' '}
+                                  <span className="text-xs text-neutral-500">in {delivery.repo}</span>
+                                </li>
+                                <li>
+                                  Commit:{' '}
+                                  <a
+                                    href={invictaDeliveryCommitUrl(delivery)}
+                                    className="underline"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    {delivery.commit.slice(0, 10)}
+                                  </a>
+                                </li>
+                              </ul>
+                              <ul className="mt-2 space-y-1 text-sm text-neutral-800">
+                                {delivery.files.map((file) => (
+                                  <li key={file.path} className="flex items-baseline justify-between gap-3">
+                                    <span>{file.path}</span>
+                                    <span className="shrink-0 text-xs text-neutral-500">
+                                      {file.blobSha.slice(0, 10)}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                              {openItems.length > 0 && (
+                                <p className="mt-2 text-xs text-neutral-500">
+                                  {openItems.join('. ')}. Review the changes, then direct a follow-up job or
+                                  merge when you are ready.
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })()}
+                        {detail.run.status === 'completed' && (
+                          <DeliveryHunks runId={detail.run.id} />
+                        )}
+                        {detail.run.status === 'completed' && (
+                          <div>
+                            <h3 className="text-sm font-semibold text-neutral-900">Your review</h3>
+                            {review ? (
+                              <p className="mt-1 text-sm text-neutral-700">
+                                You {review.decision === 'approved' ? 'approved' : 'rejected'} this result
+                                {review.at ? ` · ${formatDate(review.at)}` : ''}. You can change your decision
+                                below — the latest one is the one that counts.
+                              </p>
+                            ) : (
+                              <p className="mt-1 text-sm text-neutral-600">
+                                Does this result do what you asked? Record your decision — it lands on the
+                                job&apos;s ledger.
+                              </p>
+                            )}
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                disabled={reviewBusy || review?.decision === 'approved'}
+                                onClick={() => void submitReview('approved')}
+                                className="rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                              >
+                                Approve this result
+                              </button>
+                              <button
+                                type="button"
+                                disabled={reviewBusy || review?.decision === 'rejected'}
+                                onClick={() => void submitReview('rejected')}
+                                className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-800 disabled:opacity-50"
+                              >
+                                Reject this result
+                              </button>
+                            </div>
+                            {reviewError && <p className="mt-2 text-sm text-red-700">{reviewError}</p>}
+                          </div>
+                        )}
                         <div>
                           <h3 className="text-sm font-semibold text-neutral-900">Run ledger</h3>
                           {detail.events.length === 0 ? (
@@ -1065,6 +1715,40 @@ export function InvictaStudioApp({
                             </ol>
                           )}
                         </div>
+                        {TERMINAL_JOB_STATUSES.has(detail.run.status) && (
+                          <div className="flex flex-wrap gap-2">
+                            {job.preview_url && (
+                              <a
+                                href={job.preview_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-white"
+                              >
+                                Try your new page
+                              </a>
+                            )}
+                            {job.preview_url && (
+                              <a
+                                href={job.preview_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-800"
+                              >
+                                View the changes
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setGoal(`Follow-up to "${job.goal}": `);
+                                document.getElementById('direct-a-job')?.scrollIntoView({ behavior: 'smooth' });
+                              }}
+                              className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-800"
+                            >
+                              Edit with the crew
+                            </button>
+                          </div>
+                        )}
                         {job.preview_url && (
                           <a href={job.preview_url} target="_blank" rel="noreferrer" className="inline-block text-sm font-semibold text-neutral-900 underline">
                             Open preview
@@ -1083,7 +1767,7 @@ export function InvictaStudioApp({
         )}
       </section>
 
-      <section className="mt-8 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+      <section id="connected-accounts" className="mt-8 rounded-2xl border border-neutral-200 p-4 sm:p-5 scroll-mt-20">
         <h2 className="text-lg font-semibold text-neutral-900">Connected accounts</h2>
         {!account ? (
           <p className="mt-2 text-sm text-neutral-600">Loading connected accounts…</p>
@@ -1107,8 +1791,8 @@ export function InvictaStudioApp({
                 ) : (
                   <>
                     <span className="text-sm text-neutral-600">
-                      Not connected yet. {provider.displayName} must be connected before your workspace can be provisioned —
-                      see <a href="#workspace" className="font-medium underline">Your workspace</a> above.
+                      Not connected yet. Connecting is optional — it lets Invicta provision a workspace in your own
+                      accounts for jobs that run on your code — see <a href="#workspace" className="font-medium underline">Your workspace</a> above.
                     </span>
                     <button
                       type="button"
@@ -1131,7 +1815,7 @@ export function InvictaStudioApp({
       </section>
 
       {grade && (
-        <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+        <section id="site-grade" className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5 scroll-mt-20">
           <h2 className="text-lg font-semibold text-neutral-900">Your site grade</h2>
           <p className="mt-1 text-sm font-medium text-neutral-800">
             Your site grade: {grade.gradeName}
@@ -1168,7 +1852,7 @@ export function InvictaStudioApp({
         </section>
       )}
 
-      <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+      <section id="credit-history" className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5 scroll-mt-20">
         <h2 className="text-lg font-semibold text-neutral-900">Credit history</h2>
         {!account ? (
           <p className="mt-2 text-sm text-neutral-600">Loading credit history…</p>
@@ -1214,119 +1898,7 @@ export function InvictaStudioApp({
         )}
       </section>
 
-      <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
-        <h2 className="text-lg font-semibold text-neutral-900">Your defaults &amp; favorites</h2>
-        <p className="mt-1 text-sm text-neutral-600">
-          Personalize how Invicta works for you. New jobs start with these defaults — you can still change the model,
-          intensity, or environment on any single job. Favorites pin to the top of the model picker.
-        </p>
-        {!account ? (
-          <p className="mt-2 text-sm text-neutral-600">Loading your preferences…</p>
-        ) : (
-          <form onSubmit={savePreferences} className="mt-3">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <label htmlFor="invicta-pref-model" className="text-sm font-medium text-neutral-900">
-                  Default model
-                </label>
-                <select
-                  id="invicta-pref-model"
-                  value={prefModel}
-                  onChange={(event) => setPrefModel(event.target.value as InvictaModelId)}
-                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
-                >
-                  {INVICTA_MODELS.map((model) => (
-                    <option key={model.id} value={model.id}>
-                      {model.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="invicta-pref-intensity" className="text-sm font-medium text-neutral-900">
-                  Default intensity
-                </label>
-                <select
-                  id="invicta-pref-intensity"
-                  value={prefIntensity}
-                  onChange={(event) => setPrefIntensity(event.target.value as InvictaIntensity)}
-                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
-                >
-                  {INVICTA_INTENSITIES.map((level) => (
-                    <option key={level.id} value={level.id}>
-                      {level.name} — {level.blurb}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="invicta-pref-environment" className="text-sm font-medium text-neutral-900">
-                  Default environment
-                </label>
-                <select
-                  id="invicta-pref-environment"
-                  value={prefEnvironment}
-                  onChange={(event) => setPrefEnvironment(event.target.value as InvictaEnvironmentId)}
-                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
-                >
-                  {INVICTA_ENVIRONMENTS.map((env) => (
-                    <option key={env.id} value={env.id}>
-                      {env.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <fieldset className="mt-3">
-              <legend className="text-sm font-medium text-neutral-900">Favorite models</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {INVICTA_MODELS.map((model) => {
-                  const active = prefFavorites.includes(model.id);
-                  return (
-                    <label
-                      key={model.id}
-                      className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${active ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-300 text-neutral-800'}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={active}
-                        onChange={(event) =>
-                          setPrefFavorites((current) =>
-                            event.target.checked
-                              ? [...current, model.id]
-                              : current.filter((id) => id !== model.id),
-                          )
-                        }
-                        className="sr-only"
-                      />
-                      ★ {model.name}
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-            {prefsError && (
-              <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-                {prefsError}
-              </p>
-            )}
-            {prefsNotice && (
-              <p role="status" className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-                {prefsNotice}
-              </p>
-            )}
-            <button
-              type="submit"
-              disabled={savingPrefs}
-              className="mt-3 rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              {savingPrefs ? 'Saving…' : 'Save preferences'}
-            </button>
-          </form>
-        )}
-      </section>
-
-      <section className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+      <section id="billing" className="mt-6 rounded-2xl border border-neutral-200 p-4 sm:p-5 scroll-mt-20">
         <h2 className="text-lg font-semibold text-neutral-900">Billing</h2>
         <p className="mt-1 text-sm text-neutral-600">
           Manage your Invicta subscription, payment method, and invoices in Store billing. Plan changes and credit packs
@@ -1347,6 +1919,7 @@ export function InvictaStudioApp({
           </Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
+

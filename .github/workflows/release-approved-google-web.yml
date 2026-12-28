@@ -73,19 +73,23 @@ jobs:
             exit 1
           fi
           test "$GOOGLE_RELEASE_HOLD" = 'false'
-          # Coalesce superseded release requests: this run may have waited in
-          # the controller concurrency queue while newer commits landed. If
-          # main has moved past the requested revision, do not spend a full
-          # release cycle deploying a stale SHA — complete as a no-op and let
-          # the newest request (dispatched by the CI-completion path for the
-          # current tip) carry the train. Without this, every queued request
-          # releases its own stale SHA serially and the train never catches up.
-          LIVE_MAIN_SHA="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$GITHUB_REPOSITORY/git/ref/heads/main" | jq -er .object.sha)"
-          if [[ "$REQUESTED_SHA" != "$LIVE_MAIN_SHA" ]]; then
-            echo "::notice::RELEASE_COALESCED_SUPERSEDED: requested $REQUESTED_SHA but main is now $LIVE_MAIN_SHA. This queued request completes without claiming the release lock or deploying; the newest request owns the release."
-            echo "superseded=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+          # Release window (owner ruling, Dec 27, 2026): a dispatched
+          # controller run deploys its PINNED revision to completion.
+          # Commits landing on main during the window do NOT supersede
+          # this run — they queue behind it and the next release takes
+          # the new tip. The former coalesce branch
+          # (RELEASE_COALESCED_SUPERSEDED) let a run report success
+          # while deploying nothing whenever main advanced during
+          # admission, which — under continuous commit activity —
+          # abandoned every release. The pinned revision is an ancestor
+          # of main by construction (it was main's tip at dispatch and
+          # main only moves forward), so deploying it is always
+          # deploying main's own history. Integrity is unchanged: the
+          # requested revision must still equal this run's own
+          # GITHUB_SHA (above), the release hold must be cleared, the
+          # claim and the production release lock below still gate the
+          # rollout, and every child still verifies the exact pinned
+          # source. What changed is only WHEN commits join a release.
           echo "superseded=false" >> "$GITHUB_OUTPUT"
       - name: Claim exactly one release controller run for this commit
         id: claim
@@ -95,6 +99,11 @@ jobs:
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
           REQUESTED_SHA: ${{ inputs.requested_sha }}
         run: node scripts/gcp/claim-approved-release.mjs
+      - name: Require this run owns the release claim
+        if: steps.claim.outputs.owner != 'true'
+        run: |
+          echo "::error::RELEASE_NOT_OWNER: another controller run owns the claim for this commit. This run deploys nothing, so it must not report success."
+          exit 1
       - name: Compare previously serving PARIS code before rollout
         id: paris-scope
         if: steps.claim.outputs.owner == 'true'

@@ -1,4 +1,4 @@
-import { INVICTA_PLAY_PATH, isInvictaPlayRequest, isPlayCommerceOrPaidMutation } from '@/lib/invicta/play-distribution';
+import { INVICTA_PLAY_PATH, isInvictaPlayRequest, isPlayCommerceOrPaidMutation, playActionsEnabled } from '@/lib/invicta/play-distribution';
 import { learnerOnboardingReturn } from '@/lib/routing/learner-onboarding-bridge';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/supabase/middleware';
@@ -157,7 +157,7 @@ function handleStoreOnlyRuntime(req: NextRequest, pathname: string): NextRespons
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-  if (isInvictaPlayRequest(req.headers) && isPlayCommerceOrPaidMutation(pathname,req.method)) {
+  if (isInvictaPlayRequest(req.headers) && isPlayCommerceOrPaidMutation(pathname,req.method,{playActionsEnabled:playActionsEnabled(process.env.INVICTA_PLAY_ACTIONS)})) {
     if(pathname.startsWith('/api/')) return NextResponse.json({error:'Purchases and paid jobs are unavailable in the Android app.'},{status:403,headers:{'Cache-Control':'no-store'}});
     return NextResponse.redirect(new URL(INVICTA_PLAY_PATH,'https://www.elevateforhumanity.org'),307);
   }
@@ -174,6 +174,17 @@ export async function middleware(req: NextRequest) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
     response.headers.set('Cache-Control', 'no-store');
     return response;
+  }
+  // Supersonic Fast Cash serves its OWN llms.txt on its own domain; the
+  // platform-wide public/llms.txt describes Elevate. Rewrite before the
+  // static pass-through below. Every other host is untouched.
+  if (pathname === '/llms.txt') {
+    const earlyHost = requestHost(req);
+    if (earlyHost === 'supersonicfastcash.org' || earlyHost === 'www.supersonicfastcash.org') {
+      const url = req.nextUrl.clone();
+      url.pathname = '/supersonic-llms.txt';
+      return NextResponse.rewrite(url);
+    }
   }
   if (isStaticRequest(pathname) && !isProtectedPortal(pathname) && !getPortalKeyFromPath(pathname) && !pathname.startsWith('/admin/') && !pathname.startsWith('/cosmetology-host-shop/')) return NextResponse.next();
 

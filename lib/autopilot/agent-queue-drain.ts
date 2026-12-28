@@ -7,6 +7,7 @@ import {
   drainLaneQueue,
   drainLizzyQueue,
   type LizzyDrainSummary,
+  type LizzyEngineDeps,
 } from '@/lib/ai/lizzy/engine';
 import { drainUnifiedTasks, type UnifiedDrainSummary, type UnifiedEngineDeps } from '@/lib/ai/unified/executors';
 import { recoverStaleAiTasks } from '@/lib/devstudio/os/task-runner';
@@ -125,6 +126,11 @@ export interface AgentQueueDrainResult {
 export async function runAgentQueueDrain(
   db: SupabaseClient,
   deps: UnifiedEngineDeps = {},
+  // Lane-engine deps for the three lane drains below — in particular
+  // the crew-review hosting contract (hostDeadlineAt): hosts of this
+  // runner declare the budget a hosted review must fit inside, and
+  // crew pieces defer to a host that can outlive them (Dec 27, 2026).
+  laneDeps: LizzyEngineDeps = {},
 ): Promise<AgentQueueDrainResult> {
   const result: AgentQueueDrainResult = {
     lizzy: null, ellie: null, zora: null, unified: null, staleRecovered: null, feed: null,
@@ -135,7 +141,7 @@ export async function runAgentQueueDrain(
   try {
     // Limit 25 (was 10): the pre-Dec 14 LIZZY backlog is 13 claimable
     // rows; one sweep must be able to claim all of it.
-    result.lizzy = await drainLizzyQueue(createSupabaseLizzyStore(db), {}, 25);
+    result.lizzy = await drainLizzyQueue(createSupabaseLizzyStore(db), laneDeps, 25);
   } catch (error) {
     result.errors.push({
       stage: 'lizzy',
@@ -144,7 +150,7 @@ export async function runAgentQueueDrain(
   }
 
   try {
-    result.ellie = await drainLaneQueue(createSupabaseLaneStore(db, 'ELLIE'), {}, 10, 'ELLIE');
+    result.ellie = await drainLaneQueue(createSupabaseLaneStore(db, 'ELLIE'), laneDeps, 10, 'ELLIE');
   } catch (error) {
     result.errors.push({
       stage: 'ellie',
@@ -153,7 +159,7 @@ export async function runAgentQueueDrain(
   }
 
   try {
-    result.zora = await drainLaneQueue(createSupabaseLaneStore(db, 'ZORA'), {}, 10, 'ZORA');
+    result.zora = await drainLaneQueue(createSupabaseLaneStore(db, 'ZORA'), laneDeps, 10, 'ZORA');
   } catch (error) {
     result.errors.push({
       stage: 'zora',

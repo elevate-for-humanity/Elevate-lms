@@ -406,6 +406,19 @@ describe('pipeline matching quality (proof-driven fixes)', () => {
     expect(ledger.some((entry) => entry.placement === 'hero')).toBe(true);
   });
 
+it('matches the library on the business trade word alone for a derived brief', async () => {
+    const kit = await paulKit();
+    const config = baseConfig();
+    config.branding.logoText = 'EMERSON & COLE BARBER CO';
+    config.pages = [{
+      id: 'home', slug: '/', title: 'Home',
+      sections: [{ id: 'hero-1', type: 'hero', content: { title: 'Emerson & Cole Barber Co.' } }],
+    }];
+    const { config: resolved, ledger } = await resolveSitePictures(config, fakeDeps({ brandKit: kit, listOwnAssets: async () => [], searchLicensed: async () => [] }));
+    expect(resolved.pages![0].sections[0].content.image).toContain('barber');
+    expect(ledger.find((entry) => entry.placement === 'hero')?.source).toBe('platform-library');
+  });
+
   it('never creates two identical brand-card items in one gallery', async () => {
     const kit = await paulKit();
     const config = baseConfig();

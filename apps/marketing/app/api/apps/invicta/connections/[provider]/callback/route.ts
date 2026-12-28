@@ -7,6 +7,7 @@ import { completeConnection } from '@/lib/connections/service';
 import { isConnectionProvider } from '@/lib/connections/providers';
 import { ConnectionError } from '@/lib/connections/types';
 import { ensureInvictaWorkspace } from '@/lib/invicta/provisioning';
+import { resumeWaitingInvictaJobs } from '@/lib/invicta/direct-job';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -63,6 +64,9 @@ export async function GET(
     try {
       const db = await requireAdminClient();
       await ensureInvictaWorkspace(db, user.id, 'connection');
+      // A completed connection may make the workspace ready: pick up
+      // any jobs that were parked waiting for exactly this connection.
+      await resumeWaitingInvictaJobs(db, user.id).catch(() => undefined);
     } catch {
       // Provisioning is recorded/best-effort; the connection succeeded.
     }

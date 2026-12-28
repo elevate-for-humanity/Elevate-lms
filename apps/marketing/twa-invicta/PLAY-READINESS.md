@@ -7,7 +7,17 @@ account facts are asserted anywhere in this package.** The package name
 below is *proposed*, and the Digital Asset Links fingerprint is a marked
 placeholder — see "Elizabeth's steps."
 
-## Proposed identifiers
+## Identifiers — SUPERSEDED by the actual submission (Dec 25, 2026)
+
+> The proposal below was written Dec 24, before submission. The app was
+> submitted to Google Play on Dec 25, 2026 with package
+> **`com.elevateforhumanity.invicta`** (Bubblewrap TWA) and stands in review;
+> the live `assetlinks.json` names that package with the real upload-key and
+> Play App Signing fingerprints. The `org.` package was never submitted and
+> its Gradle project (`infra/invicta-android/`) is RETIRED. A Play package
+> name can never change after submission — `com.` governs every artifact.
+
+## Proposed identifiers (historical, Dec 24 — do not use)
 
 - Android package name (PROPOSED, not yet registered anywhere):
   `org.elevateforhumanity.invicta`

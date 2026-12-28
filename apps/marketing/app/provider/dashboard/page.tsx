@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Building2, BookOpen, Users, Award, ShieldCheck, Globe, ArrowRight } from 'lucide-react';
+import { Building2, BookOpen, Users, Award, ShieldCheck, Globe, ArrowRight, type LucideIcon } from 'lucide-react';
 import { requireProviderPortal } from '@/lib/auth/provider-access';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
@@ -308,7 +308,7 @@ function Metric({
 }: {
   label: string;
   value: number;
-  icon: React.ElementType;
+  icon: LucideIcon;
 }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

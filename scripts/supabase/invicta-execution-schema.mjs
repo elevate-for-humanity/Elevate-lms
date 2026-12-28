@@ -61,6 +61,17 @@ export const invictaExecutionPrerequisitesQuery = `select ${roles} and ${canonic
   and ${columnsCheck([...common,...billing,...safety])}
   and ${writes(['studio_run_events','user_app_credit_ledger','account_deletion_requests','support_tickets'],['studio_runs','studio_run_steps','user_app_credit_wallets'])}
   and to_regclass('auth.users') is not null as invicta_execution_prerequisites_ready`;
+// The original inspection RPCs remain the required contract until the
+// separately reviewed lease-reclaim migration has an actual history receipt.
+// Reject a mixed or unrecorded successor rather than treating it as installed.
+const inspectionPredecessor = functionCheck([
+ ['public.admit_invicta_workspace_inspection_v1(uuid,uuid,integer)','a1cdaa5bb0a7699356adaf8a4d6ec8dd9c8355c9acf8451587c400ce4f19b4dd'],
+ ['public.claim_invicta_workspace_inspection_v1(uuid)','57ab8f663f0ab224c9734e8b8ae74423ccfe05db858ea069b85c6b8b40050b07'],
+ ['public.finish_invicta_workspace_inspection_v1(uuid,uuid,jsonb,text)','b3013b603e587039904406e47231257e31be379c26e51df11fdc529e440cdfa0'],
+]);
+export const invictaInspectionPredecessorQuery = `select ${inspectionPredecessor}
+  and to_regprocedure('public.heartbeat_invicta_workspace_inspection_v1(uuid,uuid)') is null
+  as invicta_inspection_predecessor_ready`;
 const inspection = functionCheck([
  ['public.admit_invicta_workspace_inspection_v1(uuid,uuid,integer)','a1cdaa5bb0a7699356adaf8a4d6ec8dd9c8355c9acf8451587c400ce4f19b4dd'],
  // Claim/finish bodies replaced by migration 20261225233000 (the
@@ -72,10 +83,13 @@ const inspection = functionCheck([
  ['public.finish_invicta_workspace_inspection_v1(uuid,uuid,jsonb,text)','ab50e78e0bfae574791495654d6c4ce6e07b8f10cbfd493d0cba31ece84512fc'],
  ['public.heartbeat_invicta_workspace_inspection_v1(uuid,uuid)','591b75d235b8e645d3f5002a46d2959800c5aa279bda2dd9d6ccae06790070d9'],
 ]);
-const candidate = functionCheck([
+export const invictaCandidateReceiptUpgrade = Object.freeze({version:'20261226130000',name:'invicta_candidate_model_receipt_contract',sha256:'69417c5670f44c43718493779c73ae4a911785e3c333043ab446ce80c11e8da3'});
+const candidateFunctions = (transitionBody) => functionCheck([
  ['public.admit_invicta_candidate_v1(uuid,uuid,text,text,text,text,text)','0b6103b0e0f547d3717c48acf6da1125560c29b3854a3eb8cba71dcba1313a05'],
- ['public.transition_invicta_candidate_v1(uuid,uuid,text,jsonb)','b2d4357234a209f7c943c5f79a378a0abbf56c5cf12af3e2a3da92ea3b67c40e'],
+ ['public.transition_invicta_candidate_v1(uuid,uuid,text,jsonb)',transitionBody],
 ]);
+const candidatePredecessor = candidateFunctions('b2d4357234a209f7c943c5f79a378a0abbf56c5cf12af3e2a3da92ea3b67c40e');
+const candidate = candidateFunctions('cc423323d541c6ecec004ca6119cba52d60d1a912211f5082052a6fed16c3e27');
 const ledger = `exists(select 1 from pg_class c where c.oid=to_regclass('public.invicta_candidate_jobs')
   and c.relrowsecurity and not exists(select 1 from pg_policy p where p.polrelid=c.oid)
   and not has_table_privilege('anon',c.oid,'select,insert,update,delete,truncate,references,trigger')
@@ -89,6 +103,7 @@ const ledger = `exists(select 1 from pg_class c where c.oid=to_regclass('public.
 const play = functionCheck([
  ['public.submit_invicta_play_request_v1(uuid,text,text,text,uuid,text,text)','ccd0c80432023ecbc490f238f1acf2fcf0db6716713613fdf30e04db8ae6bd1f'],
 ]);
+export const invictaCandidateReceiptPredecessorQuery = `select ${candidatePredecessor} and ${ledger} as invicta_candidate_predecessor_ready`;
 export const invictaExecutionReadbackQueries = Object.freeze([
  `select ${inspection} as invicta_inspection_ready`,
  `select ${candidate} and ${ledger} as invicta_candidate_ready`,

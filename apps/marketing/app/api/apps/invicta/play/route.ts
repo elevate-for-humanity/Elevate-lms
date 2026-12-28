@@ -1,3 +1,4 @@
+import { INVICTA_CUSTOMER_RUN_FILTER } from '@/lib/invicta/customer-run-scope';
 import { NextRequest,NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
@@ -6,6 +7,8 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { getInvictaAccess } from '@/lib/invicta/access';
 import { getInvictaCreditBalance } from '@/lib/invicta/credits';
 import { getInvictaSessionLimit } from '@/lib/invicta/sessions';
+import { PLAY_REVIEW_EVENT, latestPlayReview } from '@/lib/invicta/play-review';
+import { playActionsEnabled } from '@/lib/invicta/play-distribution';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { sendEmail } from '@/lib/email/service';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -28,7 +31,7 @@ export async function GET(){
   const {db,user}=result;
   const [access,credits,runs,messages]=await Promise.all([
     getInvictaAccess(user.id,db).catch(()=>null),getInvictaCreditBalance(db,user.id).catch(()=>null),
-    db.from('studio_runs').select('id,goal,status,created_at,completed_at,result').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50),
+    db.from('studio_runs').select('id,goal,status,created_at,completed_at,result').eq('user_id',user.id).or(INVICTA_CUSTOMER_RUN_FILTER).order('created_at',{ascending:false}).limit(50),
     db.from('invicta_chat_messages').select('id,role,body,created_at').eq('user_id',user.id).eq('role','studio').order('created_at',{ascending:false}).limit(40),
   ]);
   if(runs.error||messages.error)return json({error:'Your Invicta activity could not be verified.'},503);
@@ -36,10 +39,20 @@ export async function GET(){
   const evidence=runIds.length?await db.from('studio_run_events').select('run_id').in('run_id',runIds).eq('event_type','invicta.job.submitted'):{data:[],error:null};
   if(evidence.error)return json({error:'Your Invicta activity could not be verified.'},503);
   const owned=new Set((evidence.data??[]).map(e=>e.run_id));
-  return json({access:access?.allowed===true,creditBalance:credits,
+  // Run action state (Play unblock, Dec 27, 2026): the customer's latest
+  // review per run, read from the append-only review events.
+  const reviews=runIds.length?await db.from('studio_run_events').select('run_id,payload,created_at').in('run_id',runIds).eq('event_type',PLAY_REVIEW_EVENT).order('created_at',{ascending:false}):{data:[],error:null};
+  if(reviews.error)return json({error:'Your Invicta activity could not be verified.'},503);
+  const reviewByRun=new Map<string,ReturnType<typeof latestPlayReview>>();
+  for(const row of reviews.data??[]){
+    if(reviewByRun.has(row.run_id))continue;
+    const review=latestPlayReview([row]);
+    if(review)reviewByRun.set(row.run_id,review);
+  }
+  return json({access:access?.allowed===true,creditBalance:credits,playActionsEnabled:playActionsEnabled(),
     runs:(runs.data??[]).filter(r=>owned.has(r.id)).map(r=>{
       const proof=r.result as {source?:string;commit?:string}|null;
-      return {id:r.id,goal:r.goal,status:r.status,createdAt:r.created_at,completedAt:r.completed_at,
+      return {id:r.id,goal:r.goal,status:r.status,createdAt:r.created_at,completedAt:r.completed_at,review:reviewByRun.get(r.id)??null,
         workspaceCommit:proof?.source==='customer_provider_readback'&&/^[a-f0-9]{40}$/.test(proof.commit??'')?proof.commit:null};
     }),messages:messages.data??[]});
 }
@@ -65,7 +78,7 @@ export async function POST(request:NextRequest){
     const receipt=data as {status?:string;run_id?:string;scope?:{user_id?:string}}|null;
     if(error||!receipt)return json({error:'Workspace verification receipt is unavailable. Retry the same request. No credits were charged.'},503);
     if(receipt.status==='capacity')return json({error:'Your current session limit is reached.'},429);
-    if(receipt.status==='workspace_not_ready')return json({error:'Your workspace has not been connected.'},409);
+    if(receipt.status==='workspace_not_ready')return json({error:'That check needs your workspace: connect your GitHub and Supabase accounts — an optional plug-in under Connectors — and I will run it right away.'},409);
     if(receipt.status!=='accepted'||receipt.scope?.user_id!==user.id||typeof receipt.run_id!=='string')
       return json({error:'Workspace verification receipt could not be verified.'},503);
     return json({ok:true,runId:receipt.run_id,creditCost:0},201);

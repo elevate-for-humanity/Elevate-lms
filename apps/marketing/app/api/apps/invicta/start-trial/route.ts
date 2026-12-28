@@ -25,6 +25,10 @@ export const dynamic = 'force-dynamic';
  * clickwrap ledger BEFORE the trial starts — no acceptance, no trial.
  * When the window ends without a paid subscription, the shared access
  * gate (lib/invicta/access.ts) stops studio work: that is the shutoff.
+ * Before launch day (December 27, 2026) this recorded a HELD trial
+ * instead — status 'held', the place saved, the 14-day window plus its
+ * credit grant beginning on launch day (lib/invicta/trial-hold.ts).
+ * Since launch, trials start live and immediately.
  */
 export async function POST(request: NextRequest) {
   if(isInvictaPlayRequest(request.headers))return NextResponse.json({error:'Purchases and trial activation are unavailable in the Android app.'},{status:403});
@@ -121,6 +125,9 @@ export async function POST(request: NextRequest) {
     trialDays: INVICTA_TRIAL.days,
     trialCredits: INVICTA_TRIAL.credits,
     ...(result.status === 'started' ? { trialEndsAt: result.trialEndsAt } : {}),
+    ...(result.status === 'held'
+      ? { trialStartsAt: result.trialStartsAt, trialEndsAt: result.trialEndsAt }
+      : {}),
     ...invictaAgreementReference(),
     ...invictaAddendumReference(),
     refundPolicyUrl: INVICTA_REFUND_POLICY_URL,

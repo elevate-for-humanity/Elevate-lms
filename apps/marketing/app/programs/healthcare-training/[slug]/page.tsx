@@ -3,15 +3,23 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { getEnchantedHeartsProgram, formatUsd } from '@/lib/partners/enchanted-hearts';
+import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const program = getEnchantedHeartsProgram((await params).slug);
+  const { slug } = await params;
+  const program = getEnchantedHeartsProgram(slug);
   return {
     title: program ? `${program.title} | Elevate for Humanity` : 'Program not found',
     description: program?.summary,
+    // Self-referential at this template's own path. Routes that serve
+    // one of these programs at a different public URL (the QMA and
+    // Home Health Aide wrappers) override this with their own.
+    alternates: program
+      ? { canonical: `${PLATFORM_DEFAULTS.siteUrl}/programs/healthcare-training/${slug}` }
+      : undefined,
   };
 }
 export default async function HealthcareProgramPage({

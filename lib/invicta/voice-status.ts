@@ -1,3 +1,4 @@
+import { INVICTA_CUSTOMER_RUN_FILTER } from './customer-run-scope';
 import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -142,6 +143,7 @@ export async function getInvictaSiteStatus(
       .from('studio_runs')
       .select('id, goal, status, preview_url, created_at')
       .eq('user_id', userId)
+      .or(INVICTA_CUSTOMER_RUN_FILTER)
       .order('created_at', { ascending: false })
       .limit(10),
   ]);

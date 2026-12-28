@@ -21,10 +21,60 @@ export function elevateRequestTimeoutMs(): number {
 }
 const SERVED_MODEL = 'elevate-admin-runtime';
 
+/** Sleep that ends early (rejecting with the abort reason) when the
+ * caller's signal aborts, so a contention wait never outlives its caller. */
+function abortableSleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const cleanup = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    };
+    const onAbort = () => {
+      cleanup();
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      cleanup();
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 function configuredContextTokens(): number {
   const configured = Number.parseInt(process.env.ELEVATE_LLM_CONTEXT_TOKENS ?? '', 10);
   if (!Number.isFinite(configured)) return DEFAULT_CONTEXT_TOKENS;
   return Math.max(2048, configured);
+}
+
+/**
+ * The context capacity of ONE owned serving tier, read from that tier's
+ * own stamp — never a hardcoded raise, and never one tier's number
+ * applied to the other (universal chat, Dec 27, 2026):
+ * - CPU: ELEVATE_LLM_CONTEXT_TOKENS, the app-side budget the activation
+ *   script stamps to match the CPU worker's physical slots
+ *   (--ctx-size 16384 --parallel 2 = 8,192 per slot; default 8,192).
+ * - GPU: ELEVATE_LLM_GPU_CONTEXT_TOKENS, the stamp the GPU deployment
+ *   sets to its vLLM worker's --max-model-len (the worker image's own
+ *   default is also 8,192, so an unstamped GPU deployment budgets
+ *   8,192 — the stamp and the worker flag are one contract, set
+ *   together by the GPU tier's deployment, exactly as the CPU pair).
+ * Raising a stamp without raising the worker it names would desync
+ * the budget from the physical slots and create silent truncation;
+ * elevateCompletionBudget below throws the named too-large error
+ * instead of truncating, on either tier.
+ */
+export function ownedContextTokensForTier(tier: 'gpu' | 'cpu'): number {
+  if (tier === 'gpu') {
+    const configured = Number.parseInt(process.env.ELEVATE_LLM_GPU_CONTEXT_TOKENS ?? '', 10);
+    if (!Number.isFinite(configured)) return DEFAULT_CONTEXT_TOKENS;
+    return Math.max(2048, configured);
+  }
+  return configuredContextTokens();
 }
 
 // Owned-CPU time fit. The CPU worker's calibrated planning rates — the same
@@ -86,10 +136,17 @@ export function elevateCompletionBudget(options: ChatCompletionOptions): number 
   );
   const estimatedPromptTokens =
     Math.ceil(promptCharacters / 3) + options.messages.length * 12;
-  const available = configuredContextTokens() - estimatedPromptTokens - COMPLETION_SAFETY_TOKENS;
+  // The budget follows the tier that will actually serve the call:
+  // resolve the caller's tier preference through the same connection
+  // resolver the dispatch uses, then read THAT tier's capacity stamp.
+  const servingTier = resolveOwnedModelConnection(process.env, {
+    tier: options.inferenceTier,
+  }).tier;
+  const contextTokens = ownedContextTokensForTier(servingTier);
+  const available = contextTokens - estimatedPromptTokens - COMPLETION_SAFETY_TOKENS;
   if (available < 256) {
     throw new Error(
-      `Elevate LLM prompt is too large for the configured ${configuredContextTokens()}-token context window`,
+      `Elevate LLM prompt is too large for the configured ${contextTokens}-token context window`,
     );
   }
 
@@ -118,7 +175,7 @@ export function elevateDispatchBudget(options: ChatCompletionOptions): number {
   const contextBudget = elevateCompletionBudget(options);
   const requested = options.maxTokens ?? 4096;
   if (requested < ELEVATE_GENERATION_CLASS_MIN_TOKENS) return contextBudget;
-  if (resolveOwnedModelConnection().tier !== 'cpu') return contextBudget;
+  if (resolveOwnedModelConnection(process.env, { tier: options.inferenceTier }).tier !== 'cpu') return contextBudget;
   const promptCharacters = options.messages.reduce(
     (total, message) => total + message.content.length,
     0,
@@ -153,12 +210,29 @@ type OpenAIChatResponse = {
   error?: { message?: string };
 };
 
-function endpoint(): string | null {
-  return resolveOwnedModelConnection().base;
+type OwnedConnection = ReturnType<typeof resolveOwnedModelConnection>;
+
+/**
+ * Honest tier degradation (Dec 27, 2026): a waited-on GPU attempt that
+ * failed at the transport level — the endpoint unreachable (network
+ * TypeError), a gateway 502/503/504, or the provider-side request
+ * deadline (TimeoutError) — may retry once on the CPU tier. A caller
+ * abort is never eligible: the caller ended the call, and the error's
+ * name/signal state proves it. Content failures, model-receipt
+ * failures and 4xx responses are never masked by a tier switch.
+ */
+function isTierFallbackEligible(error: unknown, options: ChatCompletionOptions): boolean {
+  if (options.signal?.aborted) return false;
+  if (error instanceof Error && error.name === 'AbortError') return false;
+  if (error instanceof TypeError) return true;
+  if (error instanceof Error && error.name === 'TimeoutError') return true;
+  const message = error instanceof Error ? error.message : String(error);
+  return /HTTP (502|503|504)\b/.test(message);
 }
 
-function secret(): string | null {
-  return resolveOwnedModelConnection().token;
+function cpuFallbackConnection(): OwnedConnection | null {
+  const cpu = resolveOwnedModelConnection(process.env, { tier: 'cpu' });
+  return cpu.configured && cpu.base && cpu.token && cpu.tier === 'cpu' ? cpu : null;
 }
 
 /**
@@ -176,29 +250,86 @@ export class ElevateProvider implements AIProvider {
   readonly name = 'elevate' as const;
 
   isAvailable(): boolean {
-    return Boolean(endpoint() && secret());
+    const connection = resolveOwnedModelConnection();
+    return Boolean(connection.base && connection.token);
   }
 
   async *chatStream(options: ChatCompletionOptions): AsyncGenerator<string> {
-    const base = endpoint();
-    const token = secret();
-    if (!base || !token) throw new Error('Elevate LLM worker not configured (ELEVATE_LLM_URL / ELEVATE_LLM_SECRET)');
-    const response = await fetch(`${base}/v1/chat/completions`, {
-      method: 'POST',
-      redirect: 'error',
-      headers: await ownedModelHeaders(base,token,{signal:options.signal}),
-      body: JSON.stringify({
+    const connection = resolveOwnedModelConnection(process.env, { tier: options.inferenceTier });
+    if (!connection.base || !connection.token) throw new Error('Elevate LLM worker not configured (ELEVATE_LLM_URL / ELEVATE_LLM_SECRET)');
+    let yielded = false;
+    try {
+      for await (const delta of this.streamOnConnection(connection, options)) {
+        yielded = true;
+        yield delta;
+      }
+    } catch (error) {
+      // Streaming fallback is only honest before the first token: once
+      // content has flowed, a mid-stream failure surfaces as-is rather
+      // than splicing a second generation onto the first.
+      if (!yielded && connection.tier === 'gpu' && options.inferenceTier === 'gpu' && isTierFallbackEligible(error, options)) {
+        const cpu = cpuFallbackConnection();
+        if (cpu) {
+          yield* this.streamOnConnection(cpu, options);
+          return;
+        }
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Slot-contention retry (Dec 27, 2026): the owned worker answers
+   * HTTP 429 when all its inference slots are busy. A 429 means the
+   * request was REJECTED before any generation started — no orphan
+   * generation, no double charge — so waiting briefly and retrying is
+   * safe, unlike retrying a long attempt (which this provider
+   * deliberately never does: the worker does not cancel a generation
+   * when its client disconnects). Before this, a 429 failed the call
+   * in under a second, and under crew contention the last lane to call
+   * (ZORA) starved on slot rejections while its siblings held the
+   * slots. Bounded: 3 retries, ~19s of backoff total, always inside
+   * the caller's own signal; each attempt re-arms the full provider
+   * window because the generation it pays for has not begun.
+   */
+  private async fetchChatWithSlotRetry(
+    connection: OwnedConnection,
+    body: string,
+    callerSignal: AbortSignal | undefined,
+  ): Promise<Response> {
+    const base = connection.base as string;
+    const token = connection.token as string;
+    const backoffsMs = [2_000, 5_000, 12_000];
+    for (let attempt = 0; ; attempt += 1) {
+      const signal = callerSignal
+        ? AbortSignal.any([callerSignal, AbortSignal.timeout(elevateRequestTimeoutMs())])
+        : AbortSignal.timeout(elevateRequestTimeoutMs());
+      const response = await fetch(`${base}/v1/chat/completions`, {
+        method: 'POST',
+        redirect: 'error',
+        headers: await ownedModelHeaders(base, token, { signal: callerSignal, tier: connection.tier }),
+        body,
+        signal,
+      });
+      if (response.status !== 429 || attempt >= backoffsMs.length) return response;
+      await response.body?.cancel().catch(() => undefined);
+      await abortableSleep(backoffsMs[attempt], callerSignal);
+    }
+  }
+
+  private async *streamOnConnection(connection: OwnedConnection, options: ChatCompletionOptions): AsyncGenerator<string> {
+    const response = await this.fetchChatWithSlotRetry(
+      connection,
+      JSON.stringify({
         model: SERVED_MODEL,
         messages: options.messages,
         temperature: options.temperature ?? 0.5,
-        max_tokens: elevateDispatchBudget(options),
+        max_tokens: elevateDispatchBudget({...options, inferenceTier: connection.tier}),
         stream: true,
         ...(requestsJson(options) ? { response_format: { type: 'json_object' } } : {}),
       }),
-      signal: options.signal
-        ? AbortSignal.any([options.signal, AbortSignal.timeout(elevateRequestTimeoutMs())])
-        : AbortSignal.timeout(elevateRequestTimeoutMs()),
-    });
+      options.signal,
+    );
     if (!response.ok) {
       await response.body?.cancel();
       throw new Error(`Elevate LLM worker streaming request failed: HTTP ${response.status}`);
@@ -244,25 +375,39 @@ export class ElevateProvider implements AIProvider {
 
   async chat(options: ChatCompletionOptions): Promise<ChatCompletionResult> {
     if(options.strictModelReceipt && options.model!==SERVED_MODEL) throw new Error('Selected Elevate model unavailable');
-    const base = endpoint();
-    const token = secret();
-    if (!base || !token) throw new Error('Elevate LLM worker not configured (ELEVATE_LLM_URL / ELEVATE_LLM_SECRET)');
+    const connection = resolveOwnedModelConnection(process.env, { tier: options.inferenceTier });
+    if (!connection.base || !connection.token) throw new Error('Elevate LLM worker not configured (ELEVATE_LLM_URL / ELEVATE_LLM_SECRET)');
+    try {
+      return await this.chatOnConnection(connection, options);
+    } catch (error) {
+      // Honest degradation: a waited-on call whose GPU attempt failed at
+      // the transport level retries once on the CPU tier and says so on
+      // the result (tierFallback). It never fails toward outage while
+      // the CPU tier can serve, and never masks a caller abort, a
+      // content failure, or a strict model-receipt failure.
+      if (connection.tier === 'gpu' && options.inferenceTier === 'gpu' && isTierFallbackEligible(error, options)) {
+        const cpu = cpuFallbackConnection();
+        if (cpu) {
+          const result = await this.chatOnConnection(cpu, options);
+          return { ...result, inferenceTier: 'cpu', requestedTier: 'gpu', tierFallback: true };
+        }
+      }
+      throw error;
+    }
+  }
 
-    const response = await fetch(`${base}/v1/chat/completions`, {
-      method: 'POST',
-      redirect: 'error',
-      headers: await ownedModelHeaders(base,token,{signal:options.signal}),
-      body: JSON.stringify({
+  private async chatOnConnection(connection: OwnedConnection, options: ChatCompletionOptions): Promise<ChatCompletionResult> {
+    const response = await this.fetchChatWithSlotRetry(
+      connection,
+      JSON.stringify({
         model: SERVED_MODEL,
         messages: options.messages,
         temperature: options.temperature ?? 0.5,
-        max_tokens: elevateDispatchBudget(options),
+        max_tokens: elevateDispatchBudget({...options, inferenceTier: connection.tier}),
         ...(requestsJson(options) ? { response_format: { type: 'json_object' } } : {}),
       }),
-      signal: options.signal
-        ? AbortSignal.any([options.signal, AbortSignal.timeout(elevateRequestTimeoutMs())])
-        : AbortSignal.timeout(elevateRequestTimeoutMs()),
-    });
+      options.signal,
+    );
 
     const payload = (await response.json().catch(() => ({}))) as OpenAIChatResponse;
     if (!response.ok) {
@@ -281,6 +426,9 @@ export class ElevateProvider implements AIProvider {
     return {
       content: normalizeStructuredOutput(String(content), options),
       model: payload.model || SERVED_MODEL,
+      inferenceTier: connection.tier,
+      ...(connection.requestedTier ? { requestedTier: connection.requestedTier } : {}),
+      ...(connection.fellBack ? { tierFallback: true } : {}),
       usage: {
         promptTokens,
         completionTokens,

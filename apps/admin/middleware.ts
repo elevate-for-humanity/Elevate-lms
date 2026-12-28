@@ -9,6 +9,7 @@ import { createMiddlewareSupabaseClient, hasSupabaseAuthCookie } from '@/lib/sup
 import { PRIVILEGED_MFA_ROLES, privilegedMfaEnforcementEnabled } from '@/lib/auth/privileged-mfa';
 import {
   ADMIN_ROLES,
+  API_ADMIN_ROLES,
   INSTRUCTOR_ROLES,
   STAFF_ROLES,
   TESTING_CENTER_ROLES,
@@ -136,6 +137,21 @@ function requiredRoles(pathname: string): readonly UserRole[] {
   // loading platform data. Other Admin pages and APIs are not staff tools.
   if (['/dashboard', '/api/auth/session', '/api/auth/signout'].includes(pathname)) return ADMIN_ROLES;
 
+  // The WorkOne funding queue is a staff work surface by design, and it is
+  // the one exception to the carve-out below: the page gates itself to
+  // admin/staff and scopes every query to the January 2027 access start
+  // (WORKONE_ACCESS_START_ISO), and the queue's confirm action keeps its
+  // own apiRequireAdmin gate. Both gates use API_ADMIN_ROLES. Without this
+  // branch the default return stripped 'staff' from this route too, so the
+  // queue's own role set was redirected to /unauthorized by middleware
+  // while the page admitted it — the page, the RBAC matrix and the
+  // acceptance spec all disagreed with the middleware default.
+  if (
+    pathname === '/workone-queue' ||
+    pathname.startsWith('/workone-queue/') ||
+    /^\/api\/admin\/applications\/[^/]+\/confirm-workone$/.test(pathname)
+  ) return API_ADMIN_ROLES;
+
   return ADMIN_ROLES.filter(role => role !== 'staff');
 }
 
@@ -247,8 +263,18 @@ export async function middleware(req: NextRequest) {
       requestHeaders.delete('x-elevate-mail-app');
       requestHeaders.delete('x-elevate-phone-app');
       requestHeaders.delete('x-elevate-phone-install');
+      requestHeaders.delete('x-elevate-phone-standalone');
       requestHeaders.delete('x-elevate-dev-studio-app');
       if (pathname === '/phone/install') requestHeaders.set('x-elevate-phone-install', '1');
+      // The standalone Elevate Phone app is the only installable phone
+      // identity; the gateway marks its proxied requests with the public
+      // origin so the install page can carry the app manifest there (see
+      // the authenticated-path mark below). The inbound header is
+      // consumed here and never forwarded.
+      if (pathname === '/phone/install' && req.headers.get('x-elevate-public-host') === 'phone.elevateforhumanity.org') {
+        requestHeaders.set('x-elevate-phone-standalone', 'true');
+      }
+      requestHeaders.delete('x-elevate-public-host');
       if (pathname === '/studio/install') {
         requestHeaders.set('x-elevate-dev-studio-app', '1');
       } else {
@@ -289,10 +315,27 @@ export async function middleware(req: NextRequest) {
   requestHeaders.delete('x-elevate-mail-app');
   requestHeaders.delete('x-elevate-phone-app');
   requestHeaders.delete('x-elevate-phone-install');
+  requestHeaders.delete('x-elevate-phone-standalone');
   requestHeaders.delete('x-elevate-dev-studio-app');
   if (pathname === '/phone' || pathname.startsWith('/phone/')) {
     requestHeaders.set('x-elevate-phone-app', '1');
   }
+  // The Elevate Phone app lives on exactly one origin:
+  // phone.elevateforhumanity.org. The PBX gateway proxies that origin's
+  // app surface to this app and marks its requests with the gateway-set
+  // X-Elevate-Public-Host header. Middleware translates that into the
+  // internal x-elevate-phone-standalone mark (any client copy of the
+  // internal mark was deleted above) and deletes the inbound header so
+  // nothing downstream can read a client-supplied copy. This is a
+  // presentation signal only — it gates the installable app identity
+  // (manifest/app name), never authorization. The phone layout reads
+  // the mark to serve that identity ONLY to the standalone origin; the
+  // same /phone pages on the Admin origin are the configuration
+  // surface and carry no second app identity.
+  if (req.headers.get('x-elevate-public-host') === 'phone.elevateforhumanity.org') {
+    requestHeaders.set('x-elevate-phone-standalone', 'true');
+  }
+  requestHeaders.delete('x-elevate-public-host');
   requestHeaders.set('x-pathname', `${pathname}${search}`);
   if (pathname === '/mail' || pathname.startsWith('/mail/')) {
     requestHeaders.set('x-elevate-mail-app', '1');

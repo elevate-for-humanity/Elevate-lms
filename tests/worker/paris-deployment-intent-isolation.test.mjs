@@ -11,7 +11,7 @@ test('PARIS reads historical deployment intents only for the exact target SHA an
    assert.ok(code.includes(`deploymentIntent?.${field}??(targetSha===repair.release_sha?repair.verification?.${legacy}`),
      `unscoped historical ${legacy} must never bleed onto a successor target`);
  }
- assert.match(code,/resolveParisReleaseOwner\(\{sha:targetSha,runs:runs\.workflow_runs,token:workflowToken,gh\}\)/);
+ assert.match(code,/resolveParisReleaseOwner\(\{sha:targetSha,runs:runs\.workflow_runs,token:(?:workflowToken|releaseEvidenceToken),gh\}\)/);
  assert.match(code,/inspectNativeWebJobs\(\{\s*sha:targetSha,parentRunId:controller\.id/);
  assert.doesNotMatch(code,/\bdeploymentIntentBySha\s*:/,'the repair ledger no longer owns new deployment intents');
  const start=code.indexOf('const active={data:await readActiveRepairInventory(db)};');

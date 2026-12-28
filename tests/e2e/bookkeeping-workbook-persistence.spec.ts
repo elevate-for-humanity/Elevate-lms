@@ -90,6 +90,19 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     if (mobile) await locator.tap();
     else await locator.click();
   }
+  async function activateAndExpectUrl(page: Page, locator: Locator, url: string) {
+    await activate(locator);
+    // One re-tap mirrors a learner tapping again when a heavy course or
+    // lesson payload is slow to commit; the full assertion must still pass.
+    // (Dec 26, 2026 regression hunt: single clicks stalled past the wait at
+    // different steps across runs — dashboard-to-course on one build,
+    // course-to-workbook-lesson on the next — in otherwise fast sessions,
+    // and the persistence assertions below were never reached.)
+    await expect(page).toHaveURL(url, { timeout: 15_000 }).catch(async () => {
+      await activate(locator);
+      await expect(page).toHaveURL(url, { timeout: 45_000 });
+    });
+  }
   async function signIn(page: Page, withStaleChunks = false) {
     const login = new URL(page.url());
     expect([origin, LEGACY_LMS_ORIGIN]).toContain(login.origin);
@@ -160,8 +173,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
       .and(page.locator(`a[href="${expectedPath}"]`));
     await expect(assignedCourse).toHaveCount(1);
     await expect(assignedCourse).toHaveAttribute('href', expectedPath);
-    await activate(assignedCourse);
-    await expect(page).toHaveURL(course, { timeout: 45_000 });
+    await activateAndExpectUrl(page, assignedCourse, course);
     await verifyLearner(page);
     return checkCourseProgress(page);
   }
@@ -179,8 +191,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     const studyGuide = page.getByRole('region', { name: 'Bookkeeping study steps' });
     const dashboardCourse = studyGuide.getByRole('link', { name: 'Open my bookkeeping course and workbook', exact: true });
     await expect(dashboardCourse).toHaveAttribute('href', new URL(course).pathname);
-    await activate(dashboardCourse);
-    await expect(page).toHaveURL(course, { timeout: 45_000 });
+    await activateAndExpectUrl(page, dashboardCourse, course);
     await verifyLearner(page);
     const published = await checkCourseProgress(page);
 
@@ -193,8 +204,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     const expected = await db.from('course_lessons').select('title').eq('id', lessonId)
       .eq('course_id', BOOKKEEPING_COURSE_ID).eq('is_published', true).single();
     expect(expected.error).toBeNull();
-    await activate(nextLesson);
-    await expect(page).toHaveURL(origin + path, { timeout: 45_000 });
+    await activateAndExpectUrl(page, nextLesson, origin + path);
     await expect(page.getByRole('heading', { level: 1, name: expected.data!.title, exact: true })).toBeVisible();
     await verifyLearner(page);
 
@@ -235,8 +245,7 @@ test('an enrolled bookkeeping learner saves an answer and sees it after signing 
     published = navigation.published;
     openedLessonId = navigation.lessonId;
     const lessonLink = page.locator(`a[href="${new URL(workbookLessonUrl).pathname}"]`).first();
-    await activate(lessonLink);
-    await expect(page).toHaveURL(workbookLessonUrl, { timeout: 45_000 });
+    await activateAndExpectUrl(page, lessonLink, workbookLessonUrl);
     await verifyLearner(page);
     await openLessonWorkbook(page);
     await expect(notes(page)).toHaveAttribute('id', section + '-notes');

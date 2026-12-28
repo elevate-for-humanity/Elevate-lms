@@ -9,13 +9,10 @@ const endpoint=readFileSync(new URL('../../apps/admin/app/api/cron/paris-code-re
 test('unconfirmed dispatch is recorded without clearing retry attempts',()=>{
  const handler=runtime.slice(runtime.indexOf('export async function reportParisDispatchFailure'),
                             runtime.indexOf('export async function reportParisRepairFailure'));
- assert.match(handler,/status:'blocked'/);
- assert.match(handler,/REPAIR_DISPATCH_FAILED_UNCONFIRMED/);
- assert.match(handler,/\.eq\('status','dispatched'\)/);
- assert.match(handler,/\.is\('workflow_run_id',null\)/);
+ assert.match(handler,/reconcileUnboundParisDispatch\(db,\{id,ledger_revision:revision\},false\)/);
+ assert.match(handler,/recorded:state==='blocked'\|\|state==='requeued'/);
+ assert.match(handler,/retryAuthorized:state==='requeued'/);
  assert.doesNotMatch(handler,/attempt_count\s*:/);
- assert.doesNotMatch(handler,/status:'queued'/);
- assert.match(handler,/retryAuthorized:false/);
 });
 
 test('failure receipt accepts signed workflow authority, not anonymous requests',()=>{

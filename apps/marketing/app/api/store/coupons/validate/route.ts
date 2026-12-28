@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { validateStorePromoCode } from '@/lib/store/promo-codes';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,25 @@ export async function POST(request: NextRequest) {
 
   const admin = await getAdminClient();
   if (!admin) return NextResponse.json({ valid: false, error: 'Coupon validation is temporarily unavailable.' }, { status: 503 });
+
+  // Store-cart previews go through the same validator the cart-checkout
+  // route enforces server-side (including the store scope rule), so what
+  // the cart shows is exactly what checkout will honor.
+  if (body.context === 'store_cart') {
+    const result = await validateStorePromoCode(admin, code, amountCents);
+    if (!result.valid) {
+      return NextResponse.json({ valid: false, error: result.error }, { status: 400 });
+    }
+    return NextResponse.json({
+      valid: true,
+      coupon: {
+        code: result.promo!.code,
+        discount_type: result.promo!.discount_type,
+        discount_value: Number(result.promo!.discount_value),
+        discount_amount_cents: result.discountCents ?? 0,
+      },
+    });
+  }
 
   const { data: coupon } = await admin
     .from('promo_codes')

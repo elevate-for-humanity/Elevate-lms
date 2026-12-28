@@ -3,7 +3,7 @@
   "processingYear": 2027,
   "sourceIndex": "https://www.irs.gov/e-file-providers/tax-year-2026-form-1040-series-and-extensions-modernized-e-file-mef-assurance-testing-system-ats-information",
   "reviewedAt": "2026-10-13",
-  "notes": "Core 1040 scenarios 1–6. Includes attached forms called out in the covers. IRS also publishes other scenarios; required cases depend on the registered software package and supported forms. No scenario is marked accepted without an IRS acknowledgment.",
+  "notes": "Core 1040 scenarios 1–6. Includes attached forms called out in the covers. IRS also publishes other scenarios; required cases depend on the registered software package and supported forms. No scenario is marked accepted without an IRS acknowledgment. Scenarios 7 (Form 4868), 8 and 9 (Form 1040-SS) added 2026-12-23 from the same IRS ATS index; the IRS publishes no SHA-256 digests for 7–9, so their digests below were computed from the official irs.gov downloads on 2026-12-23 and are verified by the fixture fetch on every run from that baseline.",
   "scenarios": [
     {
       "id": "TY2026-1040-1",
@@ -109,6 +109,49 @@
         "W2G",
         "SCHEDULE_1",
         "SCHEDULE_E"
+      ],
+      "atsAccepted": false
+    },
+    {
+      "id": "TY2026-4868-7",
+      "scenario": 7,
+      "formFamily": "4868",
+      "sourceUrl": "https://www.irs.gov/pub/irs-efile/1040-mef-ats-scenario-7.pdf",
+      "sourceSha256": "24ee0f0fc7819a3c215a1a5e943201c60401803acf2a0ef7f5d65bc0160e64eb",
+      "fixture": "scenario-7.pdf",
+      "requiredForms": [
+        "4868"
+      ],
+      "atsAccepted": false
+    },
+    {
+      "id": "TY2026-1040SS-8",
+      "scenario": 8,
+      "formFamily": "1040SS",
+      "sourceUrl": "https://www.irs.gov/pub/irs-efile/1040-ss-mef-ats-scenario-8-09222026.pdf",
+      "sourceSha256": "4b323c169739825e47eccfc5b8813fd0cbf4f161bfa25ea53eb2f02d44596f20",
+      "fixture": "scenario-8.pdf",
+      "requiredForms": [
+        "1040SS",
+        "W2PR",
+        "SCHEDULE_C",
+        "SCHEDULE_SE"
+      ],
+      "atsAccepted": false
+    },
+    {
+      "id": "TY2026-1040SS-9",
+      "scenario": 9,
+      "formFamily": "1040SS",
+      "sourceUrl": "https://www.irs.gov/pub/irs-efile/1040-ss-mef-ats-scenario-9-09022026.pdf",
+      "sourceSha256": "2c0691d0c3718d375bbf53ed57f057b75e1719cc5777ff49b34d111da6d337ef",
+      "fixture": "scenario-9.pdf",
+      "requiredForms": [
+        "1040SS",
+        "W2VI",
+        "SCHEDULE_C",
+        "SCHEDULE_SE",
+        "8959"
       ],
       "atsAccepted": false
     }

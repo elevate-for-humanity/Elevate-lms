@@ -32,6 +32,7 @@ export default function TasksClient({
   conversationId?: string | null;
 }) {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [parisQueue, setParisQueue] = useState<{ queued: number; inProgress: number; inProcessRuns: number; openCrewTasks: number } | null>(null);
   const [view, setView] = useState<'current' | 'closed' | 'all' | 'conversation'>('current');
   const history = view === 'all' || view === 'conversation';
   const [loading, setLoading] = useState(true);
@@ -52,6 +53,7 @@ export default function TasksClient({
       const json = await res.json();
       if (requestId !== latestRequest.current) return;
       setTasks(json.tasks ?? []);
+      if (json.parisQueue) setParisQueue(json.parisQueue);
       setError(null);
     } catch (e: unknown) {
       if (requestId === latestRequest.current) setError(e instanceof Error ? e.message : 'Failed to load tasks');
@@ -149,6 +151,12 @@ export default function TasksClient({
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-500">
             {tasks.length} {history ? 'historical OpenHands' : view === 'closed' ? 'closed' : 'open'} tasks
+            {parisQueue && (
+              <span className="mt-1 block font-medium text-slate-700">
+                PARIS repair queue: {parisQueue.queued} queued · {parisQueue.inProgress} in progress ·{' '}
+                {parisQueue.inProcessRuns} in-process runs · {parisQueue.openCrewTasks} open crew tasks
+              </span>
+            )}
           </p>
           {!history && (
             <button

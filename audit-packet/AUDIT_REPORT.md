@@ -14,7 +14,7 @@ No critical findings. Platform operates within WIOA, DOL, and state credentialin
 ## Systems Reviewed
 
 - Enrollment and eligibility verification
-- Payment processing (Stripe)
+- Payment processing (QuickBooks + PayPal)
 - Certificate issuance
 - ETPL program compliance
 - Data privacy (FERPA-aligned)

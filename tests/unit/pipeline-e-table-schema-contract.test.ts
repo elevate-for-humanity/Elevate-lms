@@ -152,7 +152,15 @@ describe('workforce_referrals — column contract', () => {
   }
 
   it('status CHECK constraint covers all lifecycle values', () => {
-    expect(allMigrationsSql).toMatch(/referred.*intake_started.*enrolled.*active.*completed.*withdrawn.*cancelled/is);
+    // Scope the check to the migration that defines this constraint, rather
+    // than backtracking through the entire, growing migration corpus.
+    const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, '20260626000001_workforce_referrals_full_schema.sql'), 'utf8');
+    const match = sql.match(/ALTER\s+TABLE\s+public\.workforce_referrals\s+ADD\s+CONSTRAINT\s+workforce_referrals_status_check\s+CHECK\s*\(\s*status\s+IN\s*\(([^)]*)\)\s*\)\s*;/i);
+    expect(match).not.toBeNull();
+    expect(match![1].split(',').map(value => value.trim())).toEqual([
+      "'referred'", "'intake_started'", "'enrolled'", "'active'",
+      "'completed'", "'withdrawn'", "'cancelled'",
+    ]);
   });
 
   it('has updated_at trigger', () => {

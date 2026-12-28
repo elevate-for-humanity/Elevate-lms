@@ -8,7 +8,6 @@ import { BOOKKEEPING_COURSE_ID } from '@/lib/lms/bookkeeping-workbook-contract';
 import Image from 'next/image';
 import { getPrestigeCourseCover } from '@/lib/lms/prestige-course-covers';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import {
   BookOpen,
@@ -317,12 +316,12 @@ export default async function CourseLandingPage({
                 alt={heroVisual.alt_text || course.title}
               />
               {firstLesson && heroCtaLabel ? (
-                <Link
+                <a
                   href={`/lms/courses/${course.id}/lessons/${firstLesson.id}`}
                   className="absolute bottom-5 left-5 rounded-xl bg-amber-400 px-5 py-3 text-sm font-black text-slate-950 shadow-lg transition hover:bg-amber-300 focus:outline-none focus:ring-4 focus:ring-amber-200"
                 >
                   {heroCtaLabel}
-                </Link>
+                </a>
               ) : null}
               {heroVisual.caption ? (
                 <figcaption className="sr-only">{heroVisual.caption}</figcaption>
@@ -388,12 +387,12 @@ export default async function CourseLandingPage({
                 className="mt-3 h-3 w-full accent-teal-800"
               />
               {nextLesson ? (
-                <Link
+                <a
                   href={`/lms/courses/${course.id}/lessons/${nextLesson.id}`}
                   className="mt-3 inline-flex min-h-12 items-center font-bold text-teal-950"
                 >
                   {completedIds.size ? 'Continue course' : 'Start course'}: {nextLesson.title} →
-                </Link>
+                </a>
               ) : (
                 <p className="mt-2 text-sm">
                   {publishedLessons.length > 0 && completedIds.size === publishedLessons.length
@@ -636,13 +635,13 @@ export default async function CourseLandingPage({
                     </>
                   );
                   return accessible ? (
-                    <Link
+                    <a
                       key={lesson.id}
                       href={`/lms/courses/${course.id}/lessons/${lesson.id}`}
                       className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50"
                     >
                       {contents}
-                    </Link>
+                    </a>
                   ) : (
                     <div
                       key={lesson.id}

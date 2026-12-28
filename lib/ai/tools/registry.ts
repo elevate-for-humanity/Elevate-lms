@@ -457,7 +457,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'read',
     risk: 'low',
     scope: 'platform',
-    allowedAgents: ['LIZZY', 'ZORA'],
+    allowedAgents: ['ELLIE', 'LIZZY', 'ZORA'],
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     approvalRequired: false,
     idempotent: true,

@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { PublicTenantComposableSite } from '@/components/tenant/PublicTenantComposableSite';
 import { TenantAnalytics } from '@/components/tenant/TenantSiteClientOps';
@@ -23,11 +24,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = page?.seo?.description || config.seo?.description;
   const hero = page?.sections.find((section) => section.type === 'hero');
   const heroImage = typeof hero?.content.image === 'string' ? hero.content.image : config.homepage.heroImage;
+  // Self-referential canonical on the serving host (the site's own
+  // subdomain or custom domain). Tenant pages used to declare no
+  // canonical at all, so the same site served here and at its
+  // /sites/<subdomain> platform path reached Google as duplicate
+  // content with no user-selected canonical (Search Console,
+  // Dec 24, 2026).
+  const host = ((await headers()).get('host') ?? '').split(',')[0].trim();
+  const canonical = `https://${host}${path === '/' ? '' : path}`;
   return {
     title,
     description,
+    alternates: { canonical },
     keywords: page?.seo?.keywords?.length ? page.seo.keywords : config.seo?.keywords,
-    robots: { index: true, follow: true },
+    // Parity with the /sites/<subdomain> renderer: a page the owner
+    // marked noindex in the builder stays out of the index on every
+    // host. This renderer used to force index/follow for every page.
+    robots: page?.seo?.noindex ? { index: false, follow: true } : { index: true, follow: true },
     // Each tenant surface installs as its own app (defect D-9): the
     // tenant-scoped manifest route builds the manifest from this site's
     // own name, colors, and icons instead of the platform's.

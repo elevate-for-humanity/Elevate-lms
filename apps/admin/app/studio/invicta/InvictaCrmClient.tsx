@@ -148,6 +148,14 @@ export default function InvictaCrmClient() {
         </button>
       </div>
 
+      <Link
+        href="/studio/invicta/access"
+        className="flex items-center justify-between gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-900 hover:bg-slate-50"
+      >
+        <span>Access counter — how many people have Invicta: real customers vs test accounts</span>
+        <span aria-hidden="true">&rarr;</span>
+      </Link>
+
       {error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
           {error}

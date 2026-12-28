@@ -11,7 +11,7 @@ function lifecycleDb() {
     data:
       name === 'approve_paid_inference_v1' ||
       name === 'claim_paid_inference_dispatch_v1' ||
-      name === 'finish_paid_inference_v1',
+      name === 'finish_paid_inference_v2',
     error: null,
   }));
   return { db: { rpc }, rpc };
@@ -60,7 +60,7 @@ describe('paid inference gateway', () => {
     expect(dispatch).toHaveBeenCalledWith('request-1');
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(rpc.mock.calls[0]?.[0]).toBe('claim_paid_inference_dispatch_v1');
-    expect(rpc.mock.calls[1]?.[0]).toBe('finish_paid_inference_v1');
+    expect(rpc.mock.calls[1]?.[0]).toBe('finish_paid_inference_v2');
   });
 
   it('fails closed when a provider is called outside an approved request', () => {
@@ -85,7 +85,7 @@ describe('paid inference gateway', () => {
 
   it('marks a timed-out dispatch uncertain so it must be reconciled before repurchase', async () => {
     const rpc = vi.fn(async (name: string, args?: Record<string, unknown>) => ({
-      data: name === 'claim_paid_inference_dispatch_v1' || name === 'finish_paid_inference_v1',
+      data: name === 'claim_paid_inference_dispatch_v1' || name === 'finish_paid_inference_v2',
       error: null,
       args,
     }));

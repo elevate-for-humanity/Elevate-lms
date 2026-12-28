@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bestSlugCorrection,
+  compactSlug,
   dynamicProgramSlug,
+  programCorrectionTarget,
+  slugSimilarity,
+  tenantPageCorrection,
   tenantPageVerdict,
 } from '@/lib/routing/existence-gate';
 import type { PublishedTenantSite } from '@/lib/tenant/site-types';
@@ -29,7 +34,7 @@ describe('existence gate — tenant pages', () => {
     expect(tenantPageVerdict(null, 'tenant-site', '/about')).toBe('missing');
   });
 
-  it('serves published pages and 404s junk slugs under a live site', () => {
+  it('serves published pages and misses junk slugs under a live site', () => {
     const site = fakeSite('legacy83', ['/', '/about', '/contact']);
     expect(tenantPageVerdict(site, 'sites', '')).toBe('exists');
     expect(tenantPageVerdict(site, 'sites', '/about')).toBe('exists');
@@ -61,9 +66,75 @@ describe('existence gate — program pages', () => {
     expect(dynamicProgramSlug('/about')).toBeNull();
   });
 
-  it('never gates coded program segments or the rewrite target', () => {
-    for (const slug of ['cna', 'qma', 'barber-apprenticeship', 'healthcare-training', 'catalog', 'true-404']) {
+  it('never gates coded program segments', () => {
+    for (const slug of ['cna', 'qma', 'barber-apprenticeship', 'healthcare-training', 'catalog']) {
       expect(dynamicProgramSlug(`/programs/${slug}`)).toBeNull();
     }
+    // The retired true-404 rewrite target is gone: the path is now an
+    // ordinary dynamic slug, judged by the loader and corrected like
+    // any other wrong program address.
+    expect(dynamicProgramSlug('/programs/true-404')).toBe('true-404');
+  });
+});
+
+describe('address correction — slug similarity', () => {
+  it('compacts separators away', () => {
+    expect(compactSlug('Legacy-83_Business')).toBe('legacy83business');
+    expect(slugSimilarity('legacy-83', 'legacy83')).toBe(1);
+  });
+
+  it('corrects separator, typo and truncation variants of a real slug', () => {
+    const sites = ['legacy83', 'elizabeth-l-greene', 'meri-gold-round', 'paul'];
+    expect(bestSlugCorrection('legacy-83', sites)).toBe('legacy83');
+    expect(bestSlugCorrection('ellizabeth-l-greene', sites)).toBe('elizabeth-l-greene');
+    expect(bestSlugCorrection('legac83', sites)).toBe('legacy83');
+    // Truncated address: one compact form contains the other.
+    expect(bestSlugCorrection('meri-gold', sites)).toBe('meri-gold-round');
+  });
+
+  it('refuses gibberish and ambiguous near-ties', () => {
+    const sites = ['legacy83', 'elizabeth-l-greene', 'meri-gold-round', 'paul'];
+    expect(bestSlugCorrection('verify-trial-path', sites)).toBeNull();
+    expect(bestSlugCorrection('zzz-junk', sites)).toBeNull();
+    expect(bestSlugCorrection('ab1', ['ab2', 'ab3'])).toBeNull();
+  });
+
+  it('corrects a mistyped custom domain to the registered one', () => {
+    const hosts = ['legacy83business.com', 'supersonicfastcash.org'];
+    expect(bestSlugCorrection('legacy83business.co', hosts)).toBe('legacy83business.com');
+    expect(bestSlugCorrection('totally-random-host.com', hosts)).toBeNull();
+  });
+});
+
+describe('address correction — tenant pages', () => {
+  it('corrects a mistyped page slug to the real page of the same site', () => {
+    const site = fakeSite('legacy83', ['/', '/about', '/contact']);
+    expect(tenantPageCorrection(site, 'sites', '/abut')).toBe('/about');
+    expect(tenantPageCorrection(site, 'tenant-site', '/contac')).toBe('/contact');
+  });
+
+  it('sends a page with no real counterpart to the site home', () => {
+    const site = fakeSite('legacy83', ['/', '/about', '/contact']);
+    expect(tenantPageCorrection(site, 'sites', '/zzz-junk')).toBe('/');
+  });
+
+  it('leaves existing pages untouched and does not correct a missing site', () => {
+    const site = fakeSite('legacy83', ['/', '/about', '/contact']);
+    expect(tenantPageCorrection(site, 'sites', '/about')).toBeNull();
+    expect(tenantPageCorrection(site, 'sites', '/')).toBeNull();
+    expect(tenantPageCorrection(null, 'sites', '/about')).toBeNull();
+  });
+});
+
+describe('address correction — programs', () => {
+  const candidates = ['medical-assistant', 'phlebotomy', 'dental-assistant', 'medical-billing', 'cna'];
+
+  it('corrects a mistyped program slug to the real program', () => {
+    expect(programCorrectionTarget('medical-assitant', candidates)).toBe('medical-assistant');
+    expect(programCorrectionTarget('phlebotmy', candidates)).toBe('phlebotomy');
+  });
+
+  it('returns null for gibberish so the caller lands on the programs index', () => {
+    expect(programCorrectionTarget('zzz-junk', candidates)).toBeNull();
   });
 });

@@ -300,7 +300,7 @@ export function InvictaHubApp({
 
       <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-5 sm:pt-8">
         {view === 'chat' && (
-          <InvictaChat key={chatKey} onOpenStudio={() => setView('studio')} onOpenUsage={() => setView('usage')} />
+          <InvictaChat key={chatKey} onOpenStudio={openJob} onOpenUsage={() => setView('usage')} />
         )}
         {view === 'studio' && <InvictaStudioApp userEmail={userEmail} access={access} subscription={subscription} initialGoal={initialGoal} />}
         {view === 'plugins' && <InvictaPlugins />}

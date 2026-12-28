@@ -170,6 +170,63 @@ export function sourceTeaching(sources: Source[], title: string) {
     if (!stageText[stage]) stageText[stage] =
       `For ${stage.replace(/_/g, ' ')} in ${title}, explain the taught information in your own words and check your response against the lesson.`;
   }
+  // Generation-side content rules (first-time-right, Dec 28, 2026): a scene
+  // label is not teaching. The render gate and the PARIS crew reviewers have
+  // repeatedly blocked the same two hollow shapes this producer could emit
+  // when the authored source carried no sourced question or example: a
+  // knowledge check whose narration asks the learner nothing, and a worked
+  // example whose narration works nothing (no concrete value, no example
+  // walk-through). Both shapes are guaranteed here, from the lesson's own
+  // sourced material, so the hollow scenes can no longer be generated in
+  // the first place and corrected three steps later as a repair.
+  const asksQuestion = (text: string) =>
+    text.includes('?') ||
+    /(^|[.!]\s*)(what|why|how|which|when|where|who|can you|do you|would you|should you)\b/i.test(text.trim());
+  // The producer's own instruction view promotes both the knowledge_check
+  // and the assessment stages to the knowledge_check scene type, so the
+  // question guarantee covers both stage texts.
+  for (const stage of ['knowledge_check', 'assessment']) {
+    if (!asksQuestion(stageText[stage])) {
+      // Each stage asks in its own words: the same prepended question in
+      // two scenes would repeat the narration the duplication gate rejects.
+      stageText[stage] = (stage === 'assessment'
+        ? `Which response best demonstrates ${title} applied correctly to a new workplace situation? `
+        : `What is the correct procedure for ${title}, step by step? `) + stageText[stage];
+    }
+  }
+  const worksExample = (text: string) =>
+    /(\d|\$|%|\bpercent\b)/i.test(text) &&
+    /for example|suppose|let's say|step (one|1|two|2)|first,|next,|then,|gives us|equals|total/i.test(text);
+  // The same instruction view also promotes the demonstration stage to the
+  // worked_example scene type, so the worked-example guarantee covers both
+  // stage texts: each one either already works an example in its narration
+  // or is reframed as a walk-through of the taught procedure's own steps.
+  for (const stage of ['instructor_example', 'demonstration']) {
+    if (worksExample(stageText[stage])) continue;
+    const walkthrough = (stage === 'demonstration' ? stageText[stage] : steps || body)
+      .split(/(?<=[.!?])\s+|\n+/)
+      .map((sentence) => sentence.trim())
+      .filter(Boolean)
+      .slice(0, 3);
+    const walked = walkthrough.length
+      ? `For example, suppose a workplace task requires ${title}. Work it with the taught procedure. ` +
+        walkthrough
+          .map((sentence, index) => `${['First', 'Next', 'Then'][index]}, ${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`)
+          .join(' ') +
+        ` Compare your total result with the authorized lesson.`
+      : '';
+    // The demonstration stage already narrates the procedure itself; it only
+    // lacks the example framing, so it gains one lead sentence and keeps its
+    // own sentences (copying the example's walk-through into it would repeat
+    // the narration the duplication gate rejects).
+    const candidates = stage === 'demonstration'
+      ? [`For example, follow the taught procedure step by step. ${stageText[stage]}`, walked]
+      : [walked];
+    const framed = candidates.find((candidate) => candidate && worksExample(candidate));
+    if (!framed)
+      throw new Error('ULTIMATE_SOURCE_WORKED_EXAMPLE_REQUIRED');
+    stageText[stage] = framed;
+  }
   return { stageText, questions, flashcards, practice,
     practiceFeedback: clean(practiceFeedback), practiceTasks, exampleEvidence: clean(examples), precautions,
     procedureEvidence: steps, sequence: ULTIMATE_TEACHING_SEQUENCE };

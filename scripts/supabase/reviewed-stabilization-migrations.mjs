@@ -603,6 +603,19 @@ const hostShopSubscriptionEradicationMigrations = Object.freeze([
   Object.freeze({version:'20261228070000',name:'host_shop_subscriptions_eradication',sha256:'1d7d56e21c8d962ff811528b2c31c36b10dc3553a2562e4d23d2d4a51eb665c0'}),
 ]);
 
+// Agent queue drain in-house carrier (Dec 28, 2026): the drain route
+// is the only host of drainStudioSteps (every Invicta customer lane),
+// and its only clock was GitHub's */5 cron-scheduler sweep, which is
+// not materializing for this repo — admitted platform jobs sat at
+// 'reserved' with dispatch_id null for hours while no carrier came.
+// Migration 20261228140000 gives the drain the same pg_cron + pg_net
+// heartbeat PARIS got in 20261227070000 (that carrier whitelists only
+// the PARIS routes). It follows host_shop_subscriptions_eradication
+// in the flat list (the ordering contract requires version order).
+const agentQueueDrainInhouseCarrierMigrations = Object.freeze([
+  Object.freeze({version:'20261228140000',name:'agent_queue_drain_inhouse_carrier',sha256:'8888c433e410c6c97d60ed9ec9939f000ba997bd7cfc518b75ebbe8d1a69e94e'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -685,6 +698,7 @@ export const reviewedMigrations = Object.freeze([
   ...invictaPlatformJobsMigrations,
   ...parisRepairEventsMigrations,
   ...hostShopSubscriptionEradicationMigrations,
+  ...agentQueueDrainInhouseCarrierMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

@@ -270,7 +270,7 @@ export function InvictaRunDemo() {
             </a>
           </div>
           <p className="mt-2 text-xs font-semibold text-neutral-600">
-            14-day free trial · 25 credits · no card to start.
+            {INVICTA_TRIAL.days}-day free trial · {INVICTA_TRIAL.credits} build credits + {INVICTA_TRIAL.workCredits} Browser work credits · no card to start.
           </p>
         </div>
       )}

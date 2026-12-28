@@ -1,5 +1,5 @@
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { completeParisInProcessRun, enqueueParisCrewReopen, prepareParisRepair, publishParisRepair, readParisCrewConvergence, recordParisCrewConvergence, validateParisRepairInProcess } from './code-repair';
+import { completeParisInProcessRun, enqueueParisCrewReopen, prepareParisRepair, publishParisRepair, readParisCrewConvergence, recordParisCheckpoint1, recordParisCrewConvergence, validateParisRepairInProcess } from './code-repair';
 import {
   REPAIR_PHASE_LEASE_MS,
   REPAIR_PHASE_MAX_ATTEMPTS,
@@ -486,7 +486,7 @@ export async function driveParisRepairExecution({
       return { status: outcome.status, phase, steps };
     }
     const { data: row } = await client.from('paris_code_repairs')
-      .select('status').eq('id', repairId).maybeSingle();
+      .select('status,verification').eq('id', repairId).maybeSingle();
     // NO ROOT-CAUSE AGREEMENT STEP (owner design ruling, Dec 26,
     // 2026): the division was automatic at claim — the machinery read
     // the job and routed each lane its part (claim_paris_core_dispatch
@@ -497,6 +497,21 @@ export async function driveParisRepairExecution({
     // (Checkpoint 2, inside certification).
     if (phase === 'prepare' && outcome?.status === 'completed') {
       if (row?.status !== 'validating') return { status: 'prepare-completed', rowStatus: row?.status ?? null, steps };
+      // Checkpoint 1 (protocol Step 3): the four pieces met at root
+      // cause before the fix finished drafting; prepare completing is
+      // that moment in the drive. recordParisCheckpoint1 has existed
+      // since the protocol landed but no driver ever called it, so
+      // the receipt was never written — and Checkpoint 2's run-record
+      // audit requires it, which made the crew four-signature close
+      // unreachable no matter how the lanes voted. Record it here,
+      // once, whatever the convergence outcome (the function's own
+      // contract: convergence, wait, or dissent — the record shows
+      // the pieces actually met). The write also renews the repair's
+      // execution lease under the in-process guard leg, so a long
+      // crew wait is a live wait, not a stall.
+      if (!(row as any)?.verification?.checkpoint1) {
+        await recordParisCheckpoint1(repairId, runId);
+      }
       // Convergence checkpoint (owner unification ruling, Dec 26,
       // 2026): the crew's pieces were divided up front and worked
       // concurrently; the verdict path opens only when every piece

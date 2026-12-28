@@ -241,7 +241,7 @@ function gatedCopy(reason: string | null): { title: string; body: string } {
     case 'trial_expired':
       return {
         title: 'Your Invicta free trial has ended',
-        body: 'Your trial window closed without a paid plan, so studio jobs are paused. Subscribe to pick up right where you left off — your jobs and run history stay on your account.',
+        body: 'Your trial window closed, so your account is shut down — nothing runs until you choose a way forward. Add credits to keep going, or upgrade to a full plan. Your jobs and run history stay on your account either way.',
       };
     case 'inactive':
       return {
@@ -1015,20 +1015,37 @@ export function InvictaStudioApp({
         </div>
         <h1 className="mt-6 text-3xl font-bold text-neutral-900">{copy.title}</h1>
         <p className="mt-3 text-base leading-relaxed text-neutral-600">{copy.body}</p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Link
-            href={upgradeUrl}
-            className="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white"
-          >
-            See Invicta plans
-          </Link>
-          <Link
-            href="/apps/invicta"
-            className="inline-flex items-center justify-center rounded-lg border border-neutral-300 px-5 py-3 text-sm font-semibold text-neutral-900"
-          >
-            Start free trial / learn more
-          </Link>
-        </div>
+        {access.reason === 'trial_expired' ? (
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href="/store/apps/invicta#credits"
+              className="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white"
+            >
+              Add credits to keep going
+            </Link>
+            <Link
+              href={upgradeUrl}
+              className="inline-flex items-center justify-center rounded-lg border border-neutral-300 px-5 py-3 text-sm font-semibold text-neutral-900"
+            >
+              Upgrade to a full plan
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href={upgradeUrl}
+              className="inline-flex items-center justify-center rounded-lg bg-neutral-900 px-5 py-3 text-sm font-semibold text-white"
+            >
+              See Invicta plans
+            </Link>
+            <Link
+              href="/apps/invicta"
+              className="inline-flex items-center justify-center rounded-lg border border-neutral-300 px-5 py-3 text-sm font-semibold text-neutral-900"
+            >
+              Start free trial / learn more
+            </Link>
+          </div>
+        )}
         <p className="mt-8 text-sm text-neutral-500">
           Signed in as {userEmail}. Billing is managed under{' '}
           <Link href="/store/account/billing" className="font-medium text-neutral-900 underline">

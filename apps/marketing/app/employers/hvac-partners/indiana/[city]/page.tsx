@@ -9,6 +9,16 @@ import { HVAC_EMPLOYER_REGIONS, getHvacEmployerRegion } from '@/lib/marketing/hv
 const SITE_URL = 'https://www.elevateforhumanity.org';
 type Props = { params: Promise<{ city: string }> };
 
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const region = getHvacEmployerRegion((await params).city);
+  if (!region) return {};
+  return {
+    alternates: {
+      canonical: `${SITE_URL}/employers/hvac-partners/indiana/${region.slug}`,
+    },
+  };
+}
+
 
 export default async function RegionalHvacEmployerPage({ params }: Props) {
   const region = getHvacEmployerRegion((await params).city);

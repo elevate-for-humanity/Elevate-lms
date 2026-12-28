@@ -10,7 +10,7 @@ import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalParts
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection,restoreInspectionHistory,invalidateInspectionPath} from './paris-inspection-budget.mjs';
-import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,plannerWriteOnlyMode,writeOnlyActionConstraint,recordVerifiedReadPath,verifiedApplicationReadCount,PARIS_PLANNER_NO_WRITE_PROGRESS} from './paris-action-loop.mjs';
+import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,plannerWriteOnlyMode,writeOnlyActionConstraint,recordVerifiedReadPath,verifiedApplicationReadCount,PARIS_PLANNER_NO_WRITE_PROGRESS,plannerDeliverableGate,plannerDeliverableMode,deliverableActionConstraint,PARIS_PLANNER_DELIVERABLE_INCOMPLETE} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory,isMissingWorkflowApiError} from './paris-workflow-target.mjs';
 import {normalizeAttemptLedger,recordRefusedAttempt,refusedAttemptDecision,summarizeRefusedAttempts} from './paris-attempt-ledger.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -31,7 +31,7 @@ import { getGitHubAppToken } from '@/lib/devstudio/github-app-token';
 import { logger } from '@/lib/logger';
 import { PARIS_SYSTEM_IDENTITY } from '@/lib/ai/paris-identity';
 import { LONG_JOB_DEADLINE_MS } from '@/lib/ai/deadline-chain';
-import { PARIS_REPAIR_ACTION_POLICY, PARIS_REPAIR_WRITE_ONLY_POLICY } from './paris-repair-action-policy.mjs';
+import { PARIS_REPAIR_ACTION_POLICY, PARIS_REPAIR_WRITE_ONLY_POLICY, PARIS_REPAIR_DELIVERABLE_POLICY } from './paris-repair-action-policy.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -47,6 +47,16 @@ const repairSetting = (name: string, fallback: number) => {
 };
 const MAX_TURNS = repairSetting('PARIS_REPAIR_MAX_TURNS', 40);
 const MAX_WRITES = repairSetting('PARIS_REPAIR_MAX_FILES', 100);
+// Deliverable-completion extension (patch-gate starvation cure, 2026-12-27):
+// a checkpoint that spent the whole turn budget with its source correction
+// committed but its regression test never created (nine production rows at
+// exactly 38 inspections / 1 write / 0 tests) is not restarted and does not
+// re-plan — it resumes for a bounded number of additional turns in
+// deliverable mode, with the missing deliverable as the only reachable
+// work. The extension is spent only by turns actually executed past
+// MAX_TURNS and is persisted in the checkpoint, so it cannot be re-earned
+// by continuations within the same checkpoint lineage.
+const DELIVERABLE_EXTENSION_TURNS = repairSetting('PARIS_REPAIR_DELIVERABLE_EXTENSION_TURNS', 6);
 const MAX_READ_CHARS = 16_000;
 // A transient gateway fault must not discard a repair that already inspected
 // and understood the source. Retry the same turn a few times, and only treat it
@@ -415,6 +425,7 @@ export type ParisRepairCheckpoint = {
   inspectionHistory?: string[]; editHistory?: string[]; strategyStop?: {stops:number}; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
   barredEdits?: {entries:{key:string;path:string;lines:string[];recheckSource?:boolean}[];repeats:number}; goalPartsAddressed?: number[]; lastIncompleteGoal?: string;
   zeroWriteCorrectionUsed?: boolean;
+  forcedDeliverableTurns?: number; deliverableExtensionTurns?: number; deliverableCorrectionUsed?: boolean;
   surfaceDiscoverySha?: string;
   attemptLedger?: {entries:{key:string;kind:string;path:string;reason:string;reasonClass:string;at?:string}[]};
   inferenceStrikes?: number; forcedWriteTurns?: number;
@@ -427,6 +438,11 @@ type RepairContinuation = {
   runId?: number;
   getRebasedBarredEdits?: (baseSha: string) => ParisRepairCheckpoint['barredEdits'];
   sourceEvidence?: Record<string, unknown>;
+  /** Set by the caller when this claim resumes a checkpoint under the
+   * audited deliverable-gate recovery class: the resumed attempt starts
+   * with a fresh forced-deliverable allowance instead of inheriting the
+   * exhausted counter that settled the previous attempt. */
+  deliverableResume?: boolean;
   save: (checkpoint: ParisRepairCheckpoint) => Promise<void>;
 };
 
@@ -497,7 +513,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   }
   if (saved && (saved.version !== 1 || !/^studio\/[a-z0-9-]+$/.test(saved.branch) ||
     !/^[a-f0-9]{40}$/.test(saved.baseSha) || !/^[a-f0-9]{40}$/.test(saved.headSha) ||
-    !Number.isInteger(saved.nextTurn) || saved.nextTurn < 0 || saved.nextTurn > MAX_TURNS)) {
+    !Number.isInteger(saved.nextTurn) || saved.nextTurn < 0 || saved.nextTurn > MAX_TURNS + DELIVERABLE_EXTENSION_TURNS)) {
     throw Error('PARIS_REPAIR_CHECKPOINT_INVALID');
   }
   const { branch, baseSha } = saved ?? await createTaskBranch(taskId);
@@ -601,6 +617,29 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   // larger safety reserve than the attempt that failed (2026-12-11).
   let inferenceStrikes = Number.isSafeInteger(saved?.inferenceStrikes) && saved.inferenceStrikes > 0 ? saved.inferenceStrikes : 0;
   let forcedWriteTurns = Number.isSafeInteger(saved?.forcedWriteTurns) && saved.forcedWriteTurns > 0 ? saved.forcedWriteTurns : 0;
+  // Deliverable-gate state (2026-12-27): forced turns spent under the
+  // deliverable gate, extension turns spent past MAX_TURNS, and the one
+  // corrective turn granted after a completion that still owed the test.
+  // All persist in the checkpoint like forcedWriteTurns. A claim admitted
+  // under the caller's deliverable-gate recovery class starts with a
+  // fresh forced allowance (continuation.deliverableResume) — the
+  // extension counter is NOT reset, so the total budget of a checkpoint
+  // lineage stays MAX_TURNS + DELIVERABLE_EXTENSION_TURNS.
+  let forcedDeliverableTurns = continuation?.deliverableResume === true ? 0 :
+    (Number.isSafeInteger(saved?.forcedDeliverableTurns) && saved.forcedDeliverableTurns > 0 ? saved.forcedDeliverableTurns : 0);
+  let deliverableExtensionTurns = Number.isSafeInteger(saved?.deliverableExtensionTurns) && saved.deliverableExtensionTurns > 0 ? saved.deliverableExtensionTurns : 0;
+  let deliverableCorrectionUsed = saved?.deliverableCorrectionUsed === true;
+  // Deliverable-completion extension: only a resumed checkpoint whose
+  // sole missing deliverable is the regression test qualifies, and only
+  // for the extension turns it has not already spent. A fresh session
+  // plans inside MAX_TURNS — the deliverable gate makes the test the
+  // immediate next deliverable after the correction, so it never needs
+  // the extension to reach the gate honestly.
+  const deliverableExtensionAvailable = Boolean(saved) &&
+    hasApplicationSourceCorrection([...changedFiles]) &&
+    missingRepairDeliverables(changedFiles, newRegressionTests) &&
+    deliverableExtensionTurns < DELIVERABLE_EXTENSION_TURNS;
+  const turnCap = MAX_TURNS + (deliverableExtensionAvailable ? DELIVERABLE_EXTENSION_TURNS - deliverableExtensionTurns : 0);
   let usedProvider=provider;
   const checkpoint = async () => {
     if (!continuation) return;
@@ -609,13 +648,13 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,budgetRunId:continuation?.runId ?? saved?.budgetRunId,branch,baseSha,headSha,nextTurn,surfaceDiscoverySha,
       observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],
-      verifiedReadPaths,newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
+      verifiedReadPaths,newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns,forcedDeliverableTurns,deliverableExtensionTurns,deliverableCorrectionUsed});
   };
 
   try {
     // Save the task branch before inference; never place job credentials in it.
     if (continuation && !saved) await checkpoint();
-    const stopTurn = continuation ? Math.min(MAX_TURNS, nextTurn + 1) : MAX_TURNS;
+    const stopTurn = continuation ? Math.min(turnCap, nextTurn + 1) : turnCap;
     for (let turn = nextTurn; !complete && turn < stopTurn; turn += 1) {
       // Never start an inference turn that could outlive this workflow's budget.
       if (Date.now() - startedMs > REPAIR_PLANNING_BUDGET_MS - REPAIR_TURN_RESERVE_MS) {
@@ -631,6 +670,13 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       // directive as the action constraint instead of offering another
       // read the gate would refuse to execute.
       const writeOnly = plannerWriteOnlyMode({writes, verifiedSourceExcerpts, verifiedReadPaths, forcedWriteTurns});
+      // Deliverable mode (2026-12-27): the correction is committed and
+      // the regression test is the only missing deliverable — present
+      // the deliverable-only policy and constraint so the prompt's
+      // reachable action set matches what the deliverable gate below
+      // will actually execute. Mutually exclusive with write-only mode,
+      // which requires zero writes.
+      const deliverableMode = !writeOnly && plannerDeliverableMode({changedFiles: [...changedFiles], newRegressionTests, forcedDeliverableTurns, extensionActive: turnCap > MAX_TURNS});
       const remainingPartNumbers = outstanding.numbers;
       const needsMoreSource = remainingPartNumbers.length > 0 && !missingRepairDeliverables(changedFiles, newRegressionTests);
       // The tier that will serve this planner's calls: repair inference
@@ -648,7 +694,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
           {
             role: 'system',
             content:
-              PARIS_SYSTEM_IDENTITY + '\n' + (writeOnly ? PARIS_REPAIR_WRITE_ONLY_POLICY : PARIS_REPAIR_ACTION_POLICY),
+              PARIS_SYSTEM_IDENTITY + '\n' + (writeOnly ? PARIS_REPAIR_WRITE_ONLY_POLICY : deliverableMode ? PARIS_REPAIR_DELIVERABLE_POLICY : PARIS_REPAIR_ACTION_POLICY),
           },
           {
             role: 'user',
@@ -659,7 +705,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
               writes,
               maximumWrites: MAX_WRITES,
               observations: repairPlannerObservations(observations,verifiedSourceExcerpts),
-              discoveredFiles: writeOnly ? [] : discoveredFiles,
+              discoveredFiles: (writeOnly || deliverableMode) ? [] : discoveredFiles,
               changedFiles: [...changedFiles],
               inspectionAlreadyPerformed: writeOnly ? [] : [...new Set(inspectionHistory)].slice(-20),
               blockedEditsAlreadyAttempted: [...new Set(editHistory)].slice(-20),
@@ -668,6 +714,8 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
               ...(remainingPartNumbers.length ? {goalPartsOutstanding: remainingPartNumbers} : {}),
               nextActionConstraint: (writeOnly
                 ? writeOnlyActionConstraint(verifiedApplicationReadCount(verifiedSourceExcerpts, verifiedReadPaths))
+                : deliverableMode
+                ? deliverableActionConstraint([...changedFiles])
                 : needsMoreSource
                 ? 'Continue with the outstanding numbered parts of the original task. Use verified source before editing.'
                 : nextRepairActionConstraint(verifiedSourceRead,writes,[...changedFiles],newRegressionTests,verifiedSourceExcerpts)) +
@@ -819,6 +867,28 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       if (progressGate.decision === 'force-write') {
         forcedWriteTurns += 1;
         observations.push(`INSPECTION CLOSED: you have verified ${progressGate.verifiedReads} source files and committed zero writes. Inspection actions will no longer execute. NEXT action must be replace or create using source text already inspected, or complete with an explicit limitation. Do not invent a fix.`);
+        continue;
+      }
+      // Deliverable gate (2026-12-27): the mirror of the write-progress
+      // gate for the second deliverable. Once the source correction is
+      // committed, inspection reopens under the progress gate (it only
+      // governs zero writes) — the Dec 27-28 production checkpoints spent
+      // up to 38 turns inspecting after their correction and exhausted
+      // the budget with the regression test never created. While the
+      // test is the only missing deliverable, inspection actions no
+      // longer execute: a bounded number of forced turns directs the
+      // planner to create it, and spending them still inspecting settles
+      // blocked with the distinct deliverable code instead of burning
+      // the remaining turns (or, in an extension, the extension turns).
+      const deliverableGate = plannerDeliverableGate({changedFiles: [...changedFiles], newRegressionTests, forcedDeliverableTurns, actionType: action.type});
+      if (deliverableGate.decision === 'settle') {
+        observations.push(`DELIVERABLE INCOMPLETE: a source correction is committed but the regression test was never created, after ${forcedDeliverableTurns} forced deliverable turns. Settling blocked instead of inspecting further.`);
+        await checkpoint();
+        return NextResponse.json({error:PARIS_PLANNER_DELIVERABLE_INCOMPLETE,branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
+      }
+      if (deliverableGate.decision === 'force-deliverable') {
+        forcedDeliverableTurns += 1;
+        observations.push('DELIVERABLE REQUIRED: a source correction is committed and the only missing deliverable is the regression test. Inspection actions will no longer execute. NEXT action must be create of a new regression test under tests/, a replace refining the correction, or complete.');
         continue;
       }
       // Repeated empty searches can exhaust the durable planner budget without
@@ -1265,6 +1335,17 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
             observations: observations.slice(-6),
           }, { status: 422 });
         }
+        // One corrective turn for the partial-deliverable completion
+        // (2026-12-27), mirroring the zero-write correction above: when
+        // the correction is committed and only the test is missing, the
+        // planner is told exactly what it still owes and may act on it,
+        // instead of the completion settling the repair at the gate.
+        // Persisted in the checkpoint so a continuation cannot re-earn it.
+        if (hasApplicationSourceCorrection([...changedFiles]) && !deliverableCorrectionUsed) {
+          deliverableCorrectionUsed = true;
+          observations.push('COMPLETE REJECTED: a source correction is committed but the regression test is still missing — there is nothing independent validation can certify yet. NEXT action must be create of the new regression test under tests/, then complete.');
+          continue;
+        }
         observations.push('COMPLETE REJECTED: no source correction and regression test were both committed.');
         complete = true;
         break;
@@ -1273,11 +1354,16 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       complete = true;
       break;
       } finally {
+        // Extension accounting: only turns executed past the base budget
+        // spend the deliverable-completion extension, and the spend is
+        // persisted by the checkpoint below, so the extension cannot be
+        // re-earned inside this checkpoint lineage.
+        if (turn >= MAX_TURNS) deliverableExtensionTurns += 1;
         nextTurn = turn + 1;
         await checkpoint();
       }
     }
-    if (continuation && !complete && nextTurn < MAX_TURNS) {
+    if (continuation && !complete && nextTurn < turnCap) {
       return NextResponse.json({pending:true,turn:nextTurn}, {status:202});
     }
 

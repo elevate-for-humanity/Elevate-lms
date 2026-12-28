@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { INVICTA_CREDIT_COSTS } from '@/lib/invicta/credit-policy';
+import { INVICTA_CREDIT_COSTS, INVICTA_WORK_CREDITS_BUY_CTA } from '@/lib/invicta/credit-policy';
 import { INVICTA_ADDENDUM_VERSION, INVICTA_GRADES } from '@/lib/invicta/addendum';
 import {
   INVICTA_INTENSITIES,
@@ -172,6 +172,23 @@ type AccountResponse = {
     status: string;
     reason: string | null;
     upgradeUrl: string | null;
+  } | null;
+  /** In-product credit alerts (weekly replenish receipts), newest first. */
+  creditAlerts?: Array<{
+    id: string;
+    kind: string;
+    message: string;
+    regularAdded: number;
+    workAdded: number;
+    nextReplenishAt: string;
+    createdAt: string;
+  }>;
+  /** Weekly replenish state for Pro / Business (null on other plans). */
+  replenish?: {
+    eligible: boolean;
+    regularRefillTo: number;
+    workRefillTo: number;
+    nextReplenishAt: string | null;
   } | null;
   grade: GradeState;
   workspace: WorkspaceState;
@@ -726,6 +743,11 @@ export function InvictaStudioApp({
   // never blocks work — only the take-away itself stays gated.
   const [takeAwayAttempt, setTakeAwayAttempt] = useState(false);
   const [takeAwayPromptDismissed, setTakeAwayPromptDismissed] = useState(false);
+  // Zero-work-credit buy prompt + weekly replenish alert (owner
+  // rulings, Dec 28, 2026): dismissals are presentation-only, like
+  // the take-away prompt's — neither ever blocks work.
+  const [workCreditPromptDismissed, setWorkCreditPromptDismissed] = useState(false);
+  const [creditAlertDismissedId, setCreditAlertDismissedId] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -999,6 +1021,14 @@ export function InvictaStudioApp({
         voiceApiRef.current?.speak(errorText);
         if (data?.code === 'CUSTOMER_EXECUTOR_UNAVAILABLE') {
           setSubmitErrorTarget({ href: '#workspace', label: 'Verify my workspace (free)' });
+        } else if (data?.code === 'INSUFFICIENT_CREDITS') {
+          // The zero-work-credit prompt (owner ruling, Dec 28, 2026):
+          // a Browser attempt on an empty work purse answers with the
+          // buy call to action — the pack surface — not a dead end.
+          setSubmitErrorTarget({
+            href: typeof data?.upgradeUrl === 'string' ? data.upgradeUrl : INVICTA_WORK_CREDITS_BUY_CTA.url,
+            label: INVICTA_WORK_CREDITS_BUY_CTA.label,
+          });
         } else {
           setSubmitErrorTarget({ href: '/store/apps/invicta', label: 'View plans and credits' });
         }
@@ -1107,6 +1137,21 @@ export function InvictaStudioApp({
     account?.takeAway != null &&
     !account.takeAway.allowed &&
     (takeAwayAttempt || (access.allowed && completedDeliverables >= 1));
+  // The zero-work-credit buy prompt (owner ruling, Dec 28, 2026):
+  // the work purse is empty for a customer who has used the Browser —
+  // their work credits ran out. Mirrors shouldPromptBuyWorkCredits in
+  // lib/invicta/replenish.ts (server-only; the predicate is inlined
+  // here for the client). It never blocks work: the chatbot and
+  // Studio jobs run on the regular purse either way.
+  const hasUsedBrowser = jobs.some((job) => job.kind === 'browser');
+  const showWorkCreditPrompt =
+    !workCreditPromptDismissed && account?.workCreditBalance === 0 && hasUsedBrowser;
+  // The latest weekly-replenish alert, shown until dismissed.
+  const latestCreditAlert = account?.creditAlerts?.[0] ?? null;
+  const showCreditAlert =
+    latestCreditAlert !== null &&
+    latestCreditAlert.kind === 'weekly_replenish' &&
+    creditAlertDismissedId !== latestCreditAlert.id;
 
   return (
     <div className="flex flex-col">
@@ -1125,9 +1170,12 @@ export function InvictaStudioApp({
         {creditBalance !== null && (
           <p className="text-xs text-neutral-500">
             {creditBalance} credit{creditBalance === 1 ? '' : 's'} left · longer jobs cost more
-            {subscription?.currentPeriodEnd ? ` · resets ${formatDate(subscription.currentPeriodEnd)}` : ''}
+            {subscription?.currentPeriodEnd ? ` · monthly plan credits land ${formatDate(subscription.currentPeriodEnd)}` : ''}
             {account?.workCreditBalance != null
               ? ` · ${account.workCreditBalance} work credit${account.workCreditBalance === 1 ? '' : 's'} for the Browser`
+              : ''}
+            {account?.replenish?.nextReplenishAt
+              ? ` · weekly replenish ${formatDate(account.replenish.nextReplenishAt)}`
               : ''}
           </p>
         )}
@@ -1145,6 +1193,27 @@ export function InvictaStudioApp({
           </a>{' '}
           <button type="button" className="underline" onClick={() => setTakeAwayPromptDismissed(true)}>
             Not now
+          </button>
+        </div>
+      )}
+      {showWorkCreditPrompt && (
+        <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+          <span className="font-semibold">Your Browser work credits are used up.</span>{' '}
+          The Browser runs on its own work credits. Buy more work credits to keep using the Browser — your regular
+          credits and the chatbot are not affected.{' '}
+          <a className="font-semibold underline" href={INVICTA_WORK_CREDITS_BUY_CTA.url}>
+            {INVICTA_WORK_CREDITS_BUY_CTA.label}
+          </a>{' '}
+          <button type="button" className="underline" onClick={() => setWorkCreditPromptDismissed(true)}>
+            Not now
+          </button>
+        </div>
+      )}
+      {showCreditAlert && latestCreditAlert && (
+        <div className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" role="status">
+          {latestCreditAlert.message}{' '}
+          <button type="button" className="underline" onClick={() => setCreditAlertDismissedId(latestCreditAlert.id)}>
+            Dismiss
           </button>
         </div>
       )}

@@ -1,4 +1,5 @@
 import { ROUTES } from '@/lib/navigation/routes';
+import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { PublicEditorialHero } from '@/components/marketing/PublicEditorialHero';
 export const dynamic = 'force-dynamic';
 import { Metadata } from 'next';
@@ -16,6 +17,7 @@ import {
 export const metadata: Metadata = {
   title: 'Resources | Elevate for Humanity',
   description: 'Career resources, funding information, and partner links.',
+  alternates: { canonical: `${PLATFORM_DEFAULTS.siteUrl}/resources` },
 };
 
 const sections = [

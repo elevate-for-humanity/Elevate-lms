@@ -163,6 +163,16 @@ type GradeState = {
 
 type AccountResponse = {
   creditBalance: number | null;
+  /** The work purse (the Browser's credits) — a separate balance, never pooled. */
+  workCreditBalance: number | null;
+  /** Take-away entitlement (Pro / Business only), decided server-side in lib/invicta/take-away.ts. */
+  takeAway: {
+    allowed: boolean;
+    plan: string;
+    status: string;
+    reason: string | null;
+    upgradeUrl: string | null;
+  } | null;
   grade: GradeState;
   workspace: WorkspaceState;
   creditLedger: Array<{
@@ -236,7 +246,7 @@ function gatedCopy(reason: string | null): { title: string; body: string } {
     case 'trial_scheduled':
       return {
         title: 'Your Invicta trial starts today',
-        body: 'You signed up during pre-launch, and Invicta launched on December 27, 2026 — so your 14-day free trial, with its 25 trial credits, begins in full today. Reload in a moment and studio jobs will be open.',
+        body: 'You signed up during pre-launch, and Invicta launched on December 27, 2026 — so your 14-day free trial, with its 20 build credits and 5 Browser work credits, begins in full today. Reload in a moment and studio jobs will be open.',
       };
     case 'trial_expired':
       return {
@@ -710,6 +720,12 @@ export function InvictaStudioApp({
   const [connectingProvider, setConnectingProvider] = useState<string | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
   const [connectionNotice, setConnectionNotice] = useState<string | null>(null);
+  // Take-away upgrade prompt (owner ruling, Dec 28, 2026): shown the
+  // moment a take-away attempt is refused by the gate, and
+  // proactively once the account has a completed deliverable. It
+  // never blocks work — only the take-away itself stays gated.
+  const [takeAwayAttempt, setTakeAwayAttempt] = useState(false);
+  const [takeAwayPromptDismissed, setTakeAwayPromptDismissed] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -719,6 +735,10 @@ export function InvictaStudioApp({
     if (connected) {
       const name = connected === 'github' ? 'GitHub' : connected === 'supabase' ? 'Supabase' : connected;
       setConnectionNotice(`${name} connected.`);
+    } else if (connectionError === 'TAKEAWAY_REQUIRES_PRO_OR_BUSINESS') {
+      // The take-away gate refused the completion — answer with the
+      // upgrade prompt, not a failure message.
+      setTakeAwayAttempt(true);
     } else if (connectionError) {
       setConnectError(`Connection failed (${connectionError}). Please try connecting again.`);
     }
@@ -732,6 +752,12 @@ export function InvictaStudioApp({
       const res = await fetch(`/api/apps/invicta/connections/${provider}/start`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || typeof data?.authorizeUrl !== 'string') {
+        if (data?.error === 'TAKEAWAY_REQUIRES_PRO_OR_BUSINESS') {
+          // A take-away attempt on a plan without take-away: the gate
+          // answers with the upgrade call to action, not a dead end.
+          setTakeAwayAttempt(true);
+          return;
+        }
         setConnectError(
           typeof data?.error === 'string'
             ? `Connection could not be started (${data.error}). Please try again.`
@@ -904,8 +930,8 @@ export function InvictaStudioApp({
     const trimmed = goal.trim();
     if (!trimmed || submitting) return;
     if (jobKind === 'browser' && !targetContext.trim()) {
-      setSubmitError('Name the target site or account this browser task runs against.');
-      voiceApiRef.current?.speak('Name the target site or account this browser task runs against.');
+      setSubmitError('Name the target site or account the Browser runs against.');
+      voiceApiRef.current?.speak('Name the target site or account the Browser runs against.');
       setSubmitErrorTarget({ href: '#workspace', label: 'Review your workspace' });
       return;
     }
@@ -1071,6 +1097,16 @@ export function InvictaStudioApp({
   const gradePlanName = grade ? (INVICTA_GRADES[grade.planSlug]?.planName ?? null) : null;
   const gradeMeterPercent =
     grade && grade.ceiling > 0 ? Math.min(100, Math.round((grade.consumedThisPeriod / grade.ceiling) * 100)) : 0;
+  // The proactive prompt: the account can work but cannot take work
+  // out, and it has a completed deliverable — the build matters now.
+  // Mirrors shouldPromptTakeAwayUpgrade in lib/invicta/take-away.ts
+  // (server-only; the predicate is inlined here for the client).
+  const completedDeliverables = jobs.filter((job) => job.status === 'completed').length;
+  const showTakeAwayPrompt =
+    !takeAwayPromptDismissed &&
+    account?.takeAway != null &&
+    !account.takeAway.allowed &&
+    (takeAwayAttempt || (access.allowed && completedDeliverables >= 1));
 
   return (
     <div className="flex flex-col">
@@ -1090,9 +1126,28 @@ export function InvictaStudioApp({
           <p className="text-xs text-neutral-500">
             {creditBalance} credit{creditBalance === 1 ? '' : 's'} left · longer jobs cost more
             {subscription?.currentPeriodEnd ? ` · resets ${formatDate(subscription.currentPeriodEnd)}` : ''}
+            {account?.workCreditBalance != null
+              ? ` · ${account.workCreditBalance} work credit${account.workCreditBalance === 1 ? '' : 's'} for the Browser`
+              : ''}
           </p>
         )}
       </div>
+      {showTakeAwayPrompt && (
+        <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+          <span className="font-semibold">Want to take your work with you?</span>{' '}
+          On your current plan your work lives in Invicta. Upgrade to Pro or Business to connect your own GitHub and
+          Supabase and take everything you build with you — your work stays right here, ready to go with you.{' '}
+          <a
+            className="font-semibold underline"
+            href={account?.takeAway?.upgradeUrl ?? account?.planUrl ?? '/store/apps/invicta'}
+          >
+            Upgrade to Pro or Business
+          </a>{' '}
+          <button type="button" className="underline" onClick={() => setTakeAwayPromptDismissed(true)}>
+            Not now
+          </button>
+        </div>
+      )}
       {jobs.some((job) => !TERMINAL_JOB_STATUSES.has(job.status) && !job.waiting) && (
         <section className="mt-4 rounded-2xl border border-neutral-200 p-4 sm:p-5" aria-label="Running sessions">
           <h2 className="text-sm font-semibold text-neutral-900">Running sessions</h2>
@@ -1156,12 +1211,12 @@ export function InvictaStudioApp({
                     disabled={typeof BROWSER_JOB_COST !== 'number'}
                     onChange={() => setJobKind('browser')}
                   />
-                  Browser task
+                  The Browser
                 </span>
                 <span className="mt-1 text-xs text-neutral-600">
                   {typeof BROWSER_JOB_COST === 'number'
-                    ? `Invicta carries out a task in a browser session for you — ${BROWSER_JOB_COST} credits on the standard profile; model & intensity below adjust it.`
-                    : 'Browser tasks are being enabled — available here shortly.'}
+                    ? `The Browser goes outside the app and works for you — ${BROWSER_JOB_COST} work credits on the standard profile; model & intensity below adjust it. Work credits are the Browser's own purse.`
+                    : 'The Browser is being enabled — available here shortly.'}
                 </span>
               </label>
             </div>
@@ -1303,13 +1358,13 @@ export function InvictaStudioApp({
                 className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none disabled:bg-neutral-100"
               />
               <p className="mt-1 text-xs text-neutral-500">
-                The browser task&apos;s progress and results land in the run ledger below, like any other job.
+                The Browser&apos;s progress and results land in the run ledger below, like any other job.
               </p>
             </div>
           )}
           {jobKind === 'browser' && (
             <fieldset className="mt-3">
-              <legend className="text-sm font-medium text-neutral-900">What may the browser do?</legend>
+              <legend className="text-sm font-medium text-neutral-900">What may the Browser do?</legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 <label className={`flex cursor-pointer flex-col rounded-lg border px-3 py-2 ${browserTier === 'browse' ? 'border-neutral-900 bg-neutral-50' : 'border-neutral-300'}`}>
                   <span className="flex items-center gap-2 text-sm font-semibold text-neutral-900">

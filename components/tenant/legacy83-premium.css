@@ -269,3 +269,11 @@
 .legacy83-premium[data-page="/"] .tenant-introduction-band .tenant-introduction{margin-top:6px}
 .legacy83-premium[data-page="/"] .tenant-introduction-band .tenant-introduction button{color:#19372b;border-color:#19372b}
 @media(max-width:1023px){.legacy83-premium[data-page="/"] .tenant-hero[data-variant="sandbox-parity"]>div{display:flex;flex-direction:column;align-items:stretch;gap:30px;padding:42px 24px}.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-hero-media{width:100%;max-width:520px;padding:0}.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] h1{font-size:clamp(2.7rem,8vw,4.7rem)}}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"]>div>div:first-child{display:flex;flex-direction:column;align-items:flex-start}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"]>div>div:first-child>p:first-child{order:1}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-veteran-note{order:2}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-veteran-note svg{display:none}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"]>div>div:first-child>h1,.legacy83-premium .tenant-hero[data-variant="sandbox-parity"]>div>div:first-child>h2{order:3}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"]>div>div:first-child>p:not(:first-child):not(.tenant-veteran-note){order:4}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-hero-actions{order:5}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-hero-highlights{order:6}

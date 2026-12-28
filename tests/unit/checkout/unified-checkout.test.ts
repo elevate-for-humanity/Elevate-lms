@@ -26,10 +26,6 @@ describe('unified checkout routing', () => {
     [{ flow: 'store_cart', checkoutAttemptId: attempt }, '/api/store/cart-checkout'],
     [{ flow: 'platform_subscription', planId: 'growth' }, '/api/store/platform-checkout'],
     [{ flow: 'implementation_package', packageId: 'standalone-launch', checkoutAttemptId: attempt, ...buyer }, '/api/store/implementation-checkout'],
-    [
-      { flow: 'host_shop_subscription', tier: 'silver' },
-      '/api/host-shop/subscription/checkout',
-    ],
     [{ flow: 'donation', amount: 25 }, '/api/donate/create-checkout'],
   ] as const)('routes %o without changing its specialized workflow', (raw, endpoint) => {
     expect(resolveCheckoutTarget(CheckoutFlowSchema.parse(raw)).endpoint).toBe(endpoint);
@@ -43,6 +39,10 @@ describe('unified checkout routing', () => {
       'https://checkout.example.com/b',
     );
     expect(checkoutResponseUrl({})).toBeNull();
+  });
+
+  it('rejects the eradicated host_shop_subscription flow at validation', () => {
+    expect(CheckoutFlowSchema.safeParse({ flow: 'host_shop_subscription', tier: 'silver' }).success).toBe(false);
   });
 
   it('removes unrecognized client-controlled store prices', () => {
@@ -61,7 +61,6 @@ describe('checkout gateway forwarding', () => {
     { flow: 'store_cart', endpoint: '/api/store/cart-checkout', payload: { checkoutAttemptId: attempt, items: [{ slug: 'workbook', quantity: 1 }], shippingAddress: address } },
     { flow: 'store_cart', endpoint: '/api/store/cart-checkout', payload: { checkoutAttemptId: attempt } },
     { flow: 'implementation_package', endpoint: '/api/store/implementation-checkout', payload: { checkoutAttemptId: attempt, packageId: 'standalone-launch', paymentChoice: 'deposit', ...buyer } },
-    { flow: 'host_shop_subscription', endpoint: '/api/host-shop/subscription/checkout', payload: { tier: 'silver', partnerId: attempt } },
     { flow: 'platform_subscription', endpoint: '/api/store/platform-checkout', payload: { planId: 'business', interval: 'annual', addonSlugs: ['course-builder'] } },
   ];
 
@@ -91,6 +90,17 @@ describe('checkout gateway forwarding', () => {
     const forward = vi.fn();
     vi.stubGlobal('fetch', forward);
     const response = await POST(new NextRequest('https://www.example.test/api/checkout', { method: 'POST', body: JSON.stringify(body) }));
+    expect(response.status).toBe(400);
+    expect(forward).not.toHaveBeenCalled();
+  });
+
+  it('rejects the eradicated host_shop_subscription flow before contacting the provider', async () => {
+    const forward = vi.fn();
+    vi.stubGlobal('fetch', forward);
+    const response = await POST(new NextRequest('https://www.example.test/api/checkout', {
+      method: 'POST',
+      body: JSON.stringify({ flow: 'host_shop_subscription', tier: 'silver', partnerId: attempt }),
+    }));
     expect(response.status).toBe(400);
     expect(forward).not.toHaveBeenCalled();
   });

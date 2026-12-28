@@ -3,6 +3,7 @@ import {
   bestSlugCorrection,
   compactSlug,
   dynamicProgramSlug,
+  isExactPublishedSlug,
   programCorrectionTarget,
   slugSimilarity,
   tenantPageCorrection,
@@ -123,6 +124,31 @@ describe('address correction — tenant pages', () => {
     expect(tenantPageCorrection(site, 'sites', '/about')).toBeNull();
     expect(tenantPageCorrection(site, 'sites', '/')).toBeNull();
     expect(tenantPageCorrection(null, 'sites', '/about')).toBeNull();
+  });
+});
+
+describe('existence gate — published address is never corrected away', () => {
+  // Regression: paul.elevateforhumanity.org, Dec 28, 2026. Paul's site
+  // was published (a website_publications row for 'paul'), but the
+  // published-site loader refused it because the site owner's
+  // website-builder entitlement sat on a different one of his
+  // accounts. resolveTenantCorrection then "corrected" his live
+  // address to the platform home. The guard: an exact published slug
+  // fails open — no correction — when the loader refuses it.
+  const published = ['legacy83', 'paul', 'meri-gold-round', 'joininvicta'];
+
+  it('recognizes an exact published slug, case- and whitespace-insensitively', () => {
+    expect(isExactPublishedSlug('paul', published)).toBe(true);
+    expect(isExactPublishedSlug('PAUL', published)).toBe(true);
+    expect(isExactPublishedSlug(' paul ', published)).toBe(true);
+    expect(isExactPublishedSlug('legacy83', published)).toBe(true);
+  });
+
+  it('does not treat a typo, truncation or unknown slug as published', () => {
+    expect(isExactPublishedSlug('paull', published)).toBe(false);
+    expect(isExactPublishedSlug('pau', published)).toBe(false);
+    expect(isExactPublishedSlug('zzz-nonexistent', published)).toBe(false);
+    expect(isExactPublishedSlug('', published)).toBe(false);
   });
 });
 

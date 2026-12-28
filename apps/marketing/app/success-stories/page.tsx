@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     description: 'Approved graduate stories from Elevate for Humanity workforce programs.',
     url: 'https://www.elevateforhumanity.org/success-stories',
     siteName: 'Elevate for Humanity',
-    images: [{ url: '/og-default.webp', width: 1200, height: 630, alt: 'Elevate success stories' }],
+    images: [{ url: '/images/Elevate_for_Humanity_logo_81bf0fab.jpg', width: 720, height: 1080, alt: 'Elevate success stories' }],
     type: 'website',
   },
 };

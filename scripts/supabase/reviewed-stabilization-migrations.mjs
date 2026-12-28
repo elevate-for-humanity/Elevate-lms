@@ -1214,13 +1214,44 @@ export function validateReviewedIdentity(env, head) {
   if (env.MIGRATION_CONFIRM === 'REPAIR_MISSING_581') throw Error('REVIEWED_MIGRATION_HISTORY_REPAIR_FORBIDDEN');
   if (env.GITHUB_REPOSITORY !== repository || env.GITHUB_REF !== 'refs/heads/main' ||
     env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || !/^[a-f0-9]{40}$/.test(env.GITHUB_SHA || '') ||
-    env.EXPECTED_MIGRATION_SHA !== env.GITHUB_SHA || head !== env.GITHUB_SHA ||
+    env.EXPECTED_MIGRATION_SHA !== head ||
     env.SUPABASE_PROJECT_REF !== productionProject || !env.GH_TOKEN?.trim() ||
     !env.SUPABASE_ACCESS_TOKEN?.trim() || !env.SUPABASE_DB_PASSWORD?.trim()) {
     throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');
   }
   if (env.APPLY_REVIEWED_MIGRATIONS === 'true' && env.MIGRATION_CONFIRM !== 'APPLY_PRODUCTION') {
     throw Error('REVIEWED_MIGRATION_CONFIRM_REQUIRED');
+  }
+}
+// Release window (owner ruling, Dec 27, 2026 — the same ruling the
+// verify-trusted-source job in supabase-migrations.yml and the QA
+// publication verify already honor): the director pins the newest
+// completed-green build, which is essentially never the branch tip at
+// dispatch, so GITHUB_SHA (the tip when the controller was dispatched)
+// cannot be required to equal the pinned checkout. Until Dec 28 this
+// validator demanded exactly that, so the production apply step threw
+// REVIEWED_MIGRATION_IDENTITY_REQUIRED for every pinned release whose
+// dispatch was followed by any landing (controller 52391413529, after
+// its QA gate passed). The trust property is unchanged — the
+// checked-out source must be immutable main history — and is proven
+// the same way the sibling checks prove it: the pinned head must be
+// an ancestor of (or identical to) the live main tip, read fresh from
+// the API. Anything else fails exactly as before.
+export async function verifyPinnedSourceTrusted({ env, head }) {
+  const headers = { Authorization: 'Bearer ' + env.GH_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  try {
+    const refResponse = await fetch(`https://api.github.com/repos/${repository}/git/ref/heads/main`, { headers, redirect: 'error', signal: AbortSignal.timeout(15000) });
+    if (!refResponse.ok) throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');
+    const liveMainSha = (await refResponse.json())?.object?.sha;
+    if (liveMainSha === head) return;
+    if (!/^[a-f0-9]{40}$/.test(liveMainSha || '')) throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');
+    const cmpResponse = await fetch(`https://api.github.com/repos/${repository}/compare/${head}...${liveMainSha}`, { headers, redirect: 'error', signal: AbortSignal.timeout(15000) });
+    if (!cmpResponse.ok) throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');
+    const status = (await cmpResponse.json())?.status;
+    if (status !== 'ahead' && status !== 'identical') throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');
+  } catch (error) {
+    if (error?.message === 'REVIEWED_MIGRATION_IDENTITY_REQUIRED') throw error;
+    throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');
   }
 }
 export function reviewedPending(history) {
@@ -1313,8 +1344,12 @@ const reviewedStageOf = (error) => {
 export async function runReviewedMigrations({ env = process.env, root = process.cwd(), request = fetch,
   readHead = () => execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
   runCLI = runReviewedCLI,
+  verifySource = null,
 } = {}) {
-  validateReviewedIdentity(env,readHead());
+  const head = readHead();
+  validateReviewedIdentity(env,head);
+  markReviewedStage('verify_source');
+  await (verifySource ?? (() => verifyPinnedSourceTrusted({ env, head })))();
   // Owner order (Elizabeth Greene, Dec 23, 2026): reviewed migrations no
   // longer require exact-commit CI success. The verifyCI seam and its stage
   // marker stay so failure diagnostics keep their shape; identity, source

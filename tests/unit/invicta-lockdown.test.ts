@@ -13,7 +13,23 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 import { getInvictaAccess } from '@/lib/invicta/access';
 import { authorizeInvictaStudioJob } from '@/lib/invicta/job-gate';
-import { grantInvictaCredits, getInvictaCreditBalance } from '@/lib/invicta/credits';
+import {
+  debitInvictaCredits,
+  debitInvictaWorkCredits,
+  getInvictaCreditBalance,
+  getInvictaWorkCreditBalance,
+  grantInvictaCredits,
+  grantInvictaWorkCredits,
+  INVICTA_WORK_CREDIT_APP_SLUG,
+} from '@/lib/invicta/credits';
+import {
+  getInvictaTakeAway,
+  INVICTA_TAKEAWAY_PLANS,
+  shouldPromptTakeAwayUpgrade,
+} from '@/lib/invicta/take-away';
+import { INVICTA_FAILURE_FAULT, invictaFailureFault } from '@/lib/invicta/failure-fault';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { INVICTA_CREDIT_COSTS, INVICTA_TRIAL } from '@/lib/invicta/credit-policy';
 
 /**
@@ -218,14 +234,32 @@ function wallet(balance: number, granted = balance): Row {
   };
 }
 
+function workWallet(balance: number, granted = balance): Row {
+  return {
+    user_id: USER,
+    app_slug: INVICTA_WORK_CREDIT_APP_SLUG,
+    balance,
+    lifetime_granted: granted,
+    lifetime_used: granted - balance,
+  };
+}
+
+const purseBalance = (db: any, slug: string) =>
+  db.store.get('user_app_credit_wallets').find((w: Row) => w.app_slug === slug)?.balance;
+
 const consumeCalls = (db: any) => db.rpcCalls.filter((c: Row) => c.fn === 'consume_app_credits');
 const walletBalance = (db: any) => db.store.get('user_app_credit_wallets')[0].balance;
 
 describe('policy constants — the lockdown numbers under test', () => {
-  it('trial is 14 days / 25 credits and a studio job costs exactly 2 credits', () => {
+  it('trial is 14 days, split 20 regular + 5 work credits (owner ruling, Dec 28, 2026), and a studio job costs exactly 2 credits', () => {
     expect(INVICTA_TRIAL.days).toBe(14);
-    expect(INVICTA_TRIAL.credits).toBe(25);
+    expect(INVICTA_TRIAL.credits).toBe(20);
+    expect(INVICTA_TRIAL.workCredits).toBe(5);
     expect(INVICTA_CREDIT_COSTS.studio_job).toBe(2);
+    // The two purses are two wallets: the work purse lives under its
+    // own slug and can never be the regular wallet.
+    expect(INVICTA_WORK_CREDIT_APP_SLUG).toBe('invicta-work');
+    expect(INVICTA_TAKEAWAY_PLANS).toEqual(['invicta-pro', 'invicta-business']);
   });
 });
 
@@ -253,8 +287,8 @@ describe('1. NO SUBSCRIPTION — locked out at both gates, nothing charged', () 
   });
 });
 
-describe('2. TRIAL ACTIVE, 25 CREDITS — every job debits exactly 2', () => {
-  it('runs jobs and decrements the balance 25 → 23 → 21 → … → 1', async () => {
+describe('2. TRIAL ACTIVE, 20 REGULAR CREDITS — every job debits exactly 2', () => {
+  it('runs jobs and decrements the balance 20 → 18 → 16 → … → 0', async () => {
     const db = makeFakeDb({
       ...customerProfile,
       user_app_subscriptions: [trialSub(future(INVICTA_TRIAL.days))],
@@ -265,7 +299,7 @@ describe('2. TRIAL ACTIVE, 25 CREDITS — every job debits exactly 2', () => {
     expect(access).toMatchObject({ allowed: true, status: 'trial' });
 
     const expectedBalances: number[] = [];
-    for (let b = 23; b >= 1; b -= 2) expectedBalances.push(b);
+    for (let b = INVICTA_TRIAL.credits - 2; b >= 0; b -= 2) expectedBalances.push(b);
 
     const seen: number[] = [];
     for (let i = 0; i < expectedBalances.length; i++) {
@@ -278,8 +312,8 @@ describe('2. TRIAL ACTIVE, 25 CREDITS — every job debits exactly 2', () => {
       }
     }
     expect(seen).toEqual(expectedBalances);
-    expect(walletBalance(db)).toBe(1);
-    expect(await getInvictaCreditBalance(db, USER)).toBe(1);
+    expect(walletBalance(db)).toBe(0);
+    expect(await getInvictaCreditBalance(db, USER)).toBe(0);
 
     // Every debit went through the metering RPC and left a ledger row.
     expect(consumeCalls(db)).toHaveLength(expectedBalances.length);
@@ -510,85 +544,86 @@ describe('8. BROWSER JOB POLICY — browser jobs cost exactly 5 credits', () => 
   });
 });
 
-describe('9. BROWSER JOB — TRIAL ACTIVE, 25 CREDITS — every job debits exactly 5', () => {
-  it('runs browser jobs and decrements the balance 25 → 20 → 15 → 10 → 5 → 0, then the 6th is denied', async () => {
+describe('9. BROWSER JOB — TRIAL ACTIVE — the Browser debits the WORK purse only, 5 → 0', () => {
+  it('one Browser job spends the whole 5-credit work purse; the regular purse is never touched; the next job is denied', async () => {
     const db = makeFakeDb({
       ...customerProfile,
       user_app_subscriptions: [trialSub(future(INVICTA_TRIAL.days))],
-      user_app_credit_wallets: [wallet(INVICTA_TRIAL.credits)],
+      user_app_credit_wallets: [wallet(INVICTA_TRIAL.credits), workWallet(INVICTA_TRIAL.workCredits)],
     });
 
-    const expectedBalances = [20, 15, 10, 5, 0];
+    const gate = await authorizeInvictaStudioJob(db, USER, 'browser_job');
+    expect(gate).toMatchObject({ allowed: true, charged: 5, balance: 0, isTrial: true });
+    expect(await getInvictaWorkCreditBalance(db, USER)).toBe(0);
+    // The regular purse still holds the full trial grant — no pooling.
+    expect(await getInvictaCreditBalance(db, USER)).toBe(INVICTA_TRIAL.credits);
+    expect(purseBalance(db, 'invicta')).toBe(INVICTA_TRIAL.credits);
 
-    const seen: number[] = [];
-    for (let i = 0; i < expectedBalances.length; i++) {
-      const gate = await authorizeInvictaStudioJob(db, USER, 'browser_job');
-      expect(gate.allowed).toBe(true);
-      if (gate.allowed) {
-        expect(gate.charged).toBe(5);
-        expect(gate.isTrial).toBe(true);
-        seen.push(gate.balance as number);
-      }
-    }
-    expect(seen).toEqual(expectedBalances);
-    expect(walletBalance(db)).toBe(0);
-    expect(await getInvictaCreditBalance(db, USER)).toBe(0);
-
-    // Every debit went through the metering RPC with the browser_job operation.
-    expect(consumeCalls(db)).toHaveLength(expectedBalances.length);
-    for (const call of consumeCalls(db)) {
-      expect(call.args).toMatchObject({
-        p_user_id: USER,
-        p_app_slug: 'invicta',
-        p_operation: 'browser_job',
-        p_cost: 5,
-      });
-    }
+    // The debit went through the metering RPC against the WORK purse.
+    expect(consumeCalls(db)).toHaveLength(1);
+    expect(consumeCalls(db)[0].args).toMatchObject({
+      p_user_id: USER,
+      p_app_slug: 'invicta-work',
+      p_operation: 'browser_job',
+      p_cost: 5,
+    });
     const ledger = db.store.get('user_app_credit_ledger');
-    expect(ledger).toHaveLength(expectedBalances.length);
-    expect(ledger.map((row: Row) => row.balance_after)).toEqual(expectedBalances);
-    expect(ledger.every((row: Row) => row.credits_delta === -5)).toBe(true);
-    expect(ledger.every((row: Row) => row.operation === 'browser_job')).toBe(true);
+    expect(ledger).toHaveLength(1);
+    expect(ledger[0]).toMatchObject({
+      app_slug: 'invicta-work',
+      operation: 'browser_job',
+      credits_delta: -5,
+      balance_after: 0,
+    });
 
-    // The 6th browser job is denied — insufficient credits, nothing charged.
+    // The work purse is empty: the Browser stops here, charged nothing.
     const blocked = await authorizeInvictaStudioJob(db, USER, 'browser_job');
     expect(blocked.allowed).toBe(false);
     expect(blocked.charged).toBe(0);
     if (!blocked.allowed) {
       expect(blocked.reason).toBe('insufficient_credits');
+      expect(blocked.error).toContain('work credits');
     }
     expect(blocked.balance).toBe(0);
-    expect(walletBalance(db)).toBe(0);
-    // The failed attempt wrote no additional usage ledger row.
-    expect(db.store.get('user_app_credit_ledger')).toHaveLength(expectedBalances.length);
+    expect(await getInvictaCreditBalance(db, USER)).toBe(INVICTA_TRIAL.credits);
+    expect(db.store.get('user_app_credit_ledger')).toHaveLength(1);
+
+    // …and the regular chatbot/Studio side is NOT stopped by the empty
+    // work purse (owner clarification, Dec 28, 2026): a studio job
+    // still runs against the regular purse.
+    const studio = await authorizeInvictaStudioJob(db, USER, 'studio_job');
+    expect(studio).toMatchObject({ allowed: true, charged: 2, balance: INVICTA_TRIAL.credits - 2 });
   });
 });
 
-describe('10. BROWSER JOB — MIXED METERING — studio and browser jobs share one wallet', () => {
-  it('studio (2) then browser (5) draw from the same wallet: 25 → 23 → 18', async () => {
+describe('10. TWO PURSES — studio and Browser jobs never pool (owner ruling, Dec 28, 2026)', () => {
+  it('studio (2, regular) then Browser (5, work): each purse moves alone', async () => {
     const db = makeFakeDb({
       ...customerProfile,
       user_app_subscriptions: [trialSub(future(INVICTA_TRIAL.days))],
-      user_app_credit_wallets: [wallet(INVICTA_TRIAL.credits)],
+      user_app_credit_wallets: [wallet(INVICTA_TRIAL.credits), workWallet(INVICTA_TRIAL.workCredits)],
     });
 
     const studioGate = await authorizeInvictaStudioJob(db, USER, 'studio_job');
-    expect(studioGate).toMatchObject({ allowed: true, charged: 2, balance: 23 });
-    expect(walletBalance(db)).toBe(23);
+    expect(studioGate).toMatchObject({ allowed: true, charged: 2, balance: 18 });
+    expect(purseBalance(db, 'invicta')).toBe(18);
+    expect(purseBalance(db, 'invicta-work')).toBe(5);
 
     const browserGate = await authorizeInvictaStudioJob(db, USER, 'browser_job');
-    expect(browserGate).toMatchObject({ allowed: true, charged: 5, balance: 18 });
-    expect(walletBalance(db)).toBe(18);
+    expect(browserGate).toMatchObject({ allowed: true, charged: 5, balance: 0 });
+    expect(purseBalance(db, 'invicta-work')).toBe(0);
+    expect(purseBalance(db, 'invicta')).toBe(18);
     expect(await getInvictaCreditBalance(db, USER)).toBe(18);
+    expect(await getInvictaWorkCreditBalance(db, USER)).toBe(0);
 
     expect(consumeCalls(db)).toHaveLength(2);
-    expect(consumeCalls(db)[0].args).toMatchObject({ p_operation: 'studio_job', p_cost: 2 });
-    expect(consumeCalls(db)[1].args).toMatchObject({ p_operation: 'browser_job', p_cost: 5 });
+    expect(consumeCalls(db)[0].args).toMatchObject({ p_app_slug: 'invicta', p_operation: 'studio_job', p_cost: 2 });
+    expect(consumeCalls(db)[1].args).toMatchObject({ p_app_slug: 'invicta-work', p_operation: 'browser_job', p_cost: 5 });
 
     const ledger = db.store.get('user_app_credit_ledger');
     expect(ledger).toHaveLength(2);
-    expect(ledger[0]).toMatchObject({ operation: 'studio_job', credits_delta: -2, balance_after: 23 });
-    expect(ledger[1]).toMatchObject({ operation: 'browser_job', credits_delta: -5, balance_after: 18 });
+    expect(ledger[0]).toMatchObject({ app_slug: 'invicta', operation: 'studio_job', credits_delta: -2, balance_after: 18 });
+    expect(ledger[1]).toMatchObject({ app_slug: 'invicta-work', operation: 'browser_job', credits_delta: -5, balance_after: 0 });
   });
 });
 
@@ -631,22 +666,20 @@ describe('12. BROWSER JOB — NO SUBSCRIPTION — locked out, nothing charged', 
   });
 });
 
-describe('13. BROWSER JOB — PURCHASE UNBLOCKS — buying credits reopens the browser gate', () => {
-  it('an exhausted trial user who buys credits can run browser jobs again, charged exactly 5', async () => {
+describe('13. BROWSER JOB — A REGULAR PACK DOES NOT UNBLOCK IT; WORK CREDITS DO (no pooling)', () => {
+  it('buying regular credits leaves an empty work purse empty; granting work credits reopens the Browser at exactly 5', async () => {
     const db = makeFakeDb({
       ...customerProfile,
       user_app_subscriptions: [trialSub(future())],
-      user_app_credit_wallets: [wallet(0, INVICTA_TRIAL.credits)],
+      user_app_credit_wallets: [wallet(0, INVICTA_TRIAL.credits), workWallet(0, INVICTA_TRIAL.workCredits)],
     });
 
     const blocked = await authorizeInvictaStudioJob(db, USER, 'browser_job');
     expect(blocked.allowed).toBe(false);
     expect(blocked.charged).toBe(0);
     if (!blocked.allowed) expect(blocked.reason).toBe('insufficient_credits');
-    expect(walletBalance(db)).toBe(0);
 
-    // The credit-pack path: fulfillment grants through grantInvictaCredits
-    // with source 'purchase' — the ledger write is part of the proof.
+    // A regular credit-pack purchase fills the REGULAR purse only.
     const granted = await grantInvictaCredits(db, {
       userId: USER,
       credits: 100,
@@ -655,18 +688,30 @@ describe('13. BROWSER JOB — PURCHASE UNBLOCKS — buying credits reopens the b
       idempotencyKey: 'order-lockdown-browser-1',
     });
     expect(granted.balance).toBe(100);
-    const ledger = db.store.get('user_app_credit_ledger');
-    expect(ledger).toHaveLength(1);
-    expect(ledger[0]).toMatchObject({
-      operation: 'credit_pack_purchase',
-      credits_delta: 100,
-      balance_after: 100,
-      source: 'purchase',
+    expect(await getInvictaWorkCreditBalance(db, USER)).toBe(0);
+
+    // The Browser is still stopped — regular credits cannot be spent
+    // on Browser work, and the failed attempt charged nothing.
+    const stillBlocked = await authorizeInvictaStudioJob(db, USER, 'browser_job');
+    expect(stillBlocked.allowed).toBe(false);
+    expect(stillBlocked.charged).toBe(0);
+    if (!stillBlocked.allowed) expect(stillBlocked.reason).toBe('insufficient_credits');
+    expect(await getInvictaCreditBalance(db, USER)).toBe(100);
+
+    // Work credits land in the work purse through the same ledger path.
+    const workGranted = await grantInvictaWorkCredits(db, {
+      userId: USER,
+      credits: 25,
+      operation: 'work_credit_grant',
+      source: 'adjustment',
     });
+    expect(workGranted.balance).toBe(25);
+    expect(await getInvictaCreditBalance(db, USER)).toBe(100);
 
     const gate = await authorizeInvictaStudioJob(db, USER, 'browser_job');
-    expect(gate).toMatchObject({ allowed: true, charged: 5, balance: 95, isTrial: true });
-    expect(walletBalance(db)).toBe(95);
+    expect(gate).toMatchObject({ allowed: true, charged: 5, balance: 20, isTrial: true });
+    expect(purseBalance(db, 'invicta-work')).toBe(20);
+    expect(purseBalance(db, 'invicta')).toBe(100);
   });
 });
 
@@ -758,5 +803,226 @@ describe('14. TRIAL WALL — ADD CREDITS is a real way forward (owner ruling, De
     const access = await getInvictaAccess(USER, db);
     expect(access.allowed).toBe(false);
     expect(access.reason).toBe('trial_expired');
+  });
+});
+
+describe('15. TAKE-AWAY — Pro / Business only (owner rulings, Dec 28, 2026)', () => {
+  it('trial: no take-away, reason names the trial', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      user_app_subscriptions: [trialSub(future(INVICTA_TRIAL.days))],
+      user_app_credit_wallets: [wallet(INVICTA_TRIAL.credits), workWallet(INVICTA_TRIAL.workCredits)],
+    });
+    const takeAway = await getInvictaTakeAway(USER, db);
+    expect(takeAway.allowed).toBe(false);
+    expect(takeAway.status).toBe('trial');
+    expect(takeAway.reason).toBe('trial');
+    expect(takeAway.upgradeUrl).toBeTruthy();
+  });
+
+  it('Personal (the regular tier): no take-away — a qualifying plan is required', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      user_app_subscriptions: [activeSub('invicta-personal')],
+      user_app_credit_wallets: [wallet(60)],
+    });
+    const takeAway = await getInvictaTakeAway(USER, db);
+    expect(takeAway.allowed).toBe(false);
+    expect(takeAway.plan).toBe('invicta-personal');
+    expect(takeAway.reason).toBe('plan_required');
+    expect(takeAway.upgradeUrl).toBeTruthy();
+  });
+
+  it('Pro: take-away allowed', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      user_app_subscriptions: [activeSub('invicta-pro')],
+      user_app_credit_wallets: [wallet(250)],
+    });
+    const takeAway = await getInvictaTakeAway(USER, db);
+    expect(takeAway).toMatchObject({ allowed: true, plan: 'invicta-pro', status: 'active' });
+  });
+
+  it('Business: take-away allowed', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      user_app_subscriptions: [activeSub('invicta-business')],
+      user_app_credit_wallets: [wallet(700)],
+    });
+    const takeAway = await getInvictaTakeAway(USER, db);
+    expect(takeAway).toMatchObject({ allowed: true, plan: 'invicta-business', status: 'active' });
+  });
+
+  it('pay-as-you-go credit standing is NOT a subscription: no take-away', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      user_app_subscriptions: [trialSub(past())],
+      user_app_credit_wallets: [wallet(0, 25)],
+    });
+    await grantInvictaCredits(db, {
+      userId: USER,
+      credits: 25,
+      operation: 'credit_pack_purchase',
+      source: 'purchase',
+      idempotencyKey: 'order-takeaway-1',
+    });
+    const access = await getInvictaAccess(USER, db);
+    expect(access).toMatchObject({ allowed: true, status: 'credits' });
+    const takeAway = await getInvictaTakeAway(USER, db);
+    expect(takeAway.allowed).toBe(false);
+    expect(takeAway.reason).toBe('plan_required');
+  });
+
+  it('no subscription at all: no take-away', async () => {
+    const db = makeFakeDb({ ...customerProfile });
+    const takeAway = await getInvictaTakeAway(USER, db);
+    expect(takeAway.allowed).toBe(false);
+  });
+
+  it('platform admin: take-away allowed (operates the platform itself)', async () => {
+    const db = makeFakeDb({ profiles: [{ id: USER, role: 'admin' }] });
+    const takeAway = await getInvictaTakeAway(USER, db);
+    expect(takeAway).toMatchObject({ allowed: true, isAdmin: true });
+  });
+});
+
+describe('16. TWO PURSES — grant/debit independence and the trial wiring', () => {
+  it('granting or spending one purse never moves the other; the work purse stops at zero', async () => {
+    const db = makeFakeDb({ ...customerProfile });
+
+    const regular = await grantInvictaCredits(db, {
+      userId: USER,
+      credits: 50,
+      operation: 'credit_pack_purchase',
+      source: 'purchase',
+    });
+    expect(regular.balance).toBe(50);
+    expect(await getInvictaWorkCreditBalance(db, USER)).toBe(0);
+
+    const work = await grantInvictaWorkCredits(db, {
+      userId: USER,
+      credits: 25,
+      operation: 'work_credit_grant',
+      source: 'adjustment',
+    });
+    expect(work.balance).toBe(25);
+    expect(await getInvictaCreditBalance(db, USER)).toBe(50);
+
+    const workDebit = await debitInvictaWorkCredits(db, { userId: USER, credits: 5, operation: 'browser_job' });
+    expect(workDebit).toMatchObject({ success: true, balance: 20 });
+    expect(await getInvictaCreditBalance(db, USER)).toBe(50);
+
+    const regularDebit = await debitInvictaCredits(db, { userId: USER, credits: 2, operation: 'studio_job' });
+    expect(regularDebit).toMatchObject({ success: true, balance: 48 });
+    expect(await getInvictaWorkCreditBalance(db, USER)).toBe(20);
+
+    // The work purse stops at zero like the regular purse does.
+    const tooMuch = await debitInvictaWorkCredits(db, { userId: USER, credits: 21, operation: 'browser_job' });
+    expect(tooMuch.success).toBe(false);
+    expect(await getInvictaWorkCreditBalance(db, USER)).toBe(20);
+  });
+
+  it('both trial-grant paths grant the work purse from the same constants (20 + 5, exactly once each)', () => {
+    // The trial grant is executed by two code paths (normal start and
+    // held-trial activation); both must grant the work purse through
+    // the split constants, under the work slug, beside the regular
+    // grant — this pins the wiring the SQL wallet RPC then makes
+    // exactly-once per purse.
+    for (const rel of ['lib/trial/start-app-trial.ts', 'lib/invicta/trial-hold.ts']) {
+      const source = readFileSync(join(process.cwd(), rel), 'utf8');
+      expect(source).toContain('INVICTA_WORK_CREDIT_APP_SLUG');
+      expect(source).toContain('INVICTA_TRIAL.workCredits');
+      expect(source).toContain('INVICTA_TRIAL.credits');
+    }
+    expect(INVICTA_TRIAL.credits + INVICTA_TRIAL.workCredits).toBe(25);
+  });
+});
+
+describe('17. FAULT CLASSIFICATION — Invicta-fault failures refund, customer-fault keeps the charge', () => {
+  it('classifies representative codes from every lane', () => {
+    // Invicta's fault — engine / provider / infrastructure.
+    expect(invictaFailureFault('INVICTA_GENERAL_JOB_PROVIDER_REQUEST_FAILED')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_GENERAL_JOB_COMMIT_UNVERIFIED')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_PLATFORM_JOB_READBACK_UNVERIFIED')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_PLATFORM_JOB_INVALID_MODEL_OUTPUT')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_BROWSER_JOB_RUNTIME_UNAVAILABLE')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_BROWSER_JOB_PLANNER_FAILED')).toBe('invicta');
+    // The customer's fault — their repo, inputs, approvals, aborts.
+    expect(invictaFailureFault('INVICTA_GENERAL_JOB_PROTECTED_BRANCH')).toBe('customer');
+    expect(invictaFailureFault('INVICTA_GENERAL_JOB_REPOSITORY_OWNER_MISMATCH')).toBe('customer');
+    expect(invictaFailureFault('INVICTA_PLATFORM_JOB_JOB_IDENTITY_INVALID')).toBe('customer');
+    expect(invictaFailureFault('INVICTA_BROWSER_JOB_TASK_CANCELLED')).toBe('customer');
+    expect(invictaFailureFault('INVICTA_BROWSER_JOB_APPROVAL_REQUIRED')).toBe('customer');
+    // Genuinely ambiguous — named unknown, never guessed into a bucket.
+    expect(invictaFailureFault('INVICTA_BROWSER_JOB_EXECUTION_FAILED')).toBe('unknown');
+    expect(invictaFailureFault('INVICTA_GENERAL_JOB_NO_VALID_CHANGE')).toBe('unknown');
+    expect(invictaFailureFault('INVICTA_BROWSER_JOB_STEP_BUDGET_EXHAUSTED')).toBe('unknown');
+    expect(invictaFailureFault('INVICTA_GENERAL_JOB_UNLISTED_FUTURE_CODE')).toBe('unknown');
+    expect(invictaFailureFault(null)).toBe('unknown');
+    expect(invictaFailureFault('')).toBe('unknown');
+  });
+
+  it('the SQL classifier in the migration carries the same table (no drift between the two)', () => {
+    const migrationsDir = join(process.cwd(), 'supabase', 'migrations');
+    const file = readdirSync(migrationsDir).find((name) => name.includes('invicta_fault_refunds'));
+    expect(file).toBeTruthy();
+    const sql = readFileSync(join(migrationsDir, file as string), 'utf8');
+    expect(sql).toContain('invicta_failure_fault');
+    for (const reason of Object.keys(INVICTA_FAILURE_FAULT)) {
+      expect(sql).toContain(`'${reason}'`);
+    }
+  });
+});
+
+describe('18. UPGRADE PROMPT — fires for trial + Personal with a deliverable; never gates work', () => {
+  it('the predicate matrix', () => {
+    // Fires: can work, cannot take away, has a completed deliverable.
+    expect(shouldPromptTakeAwayUpgrade({ accessAllowed: true, takeAwayAllowed: false, completedDeliverables: 1 })).toBe(true);
+    expect(shouldPromptTakeAwayUpgrade({ accessAllowed: true, takeAwayAllowed: false, completedDeliverables: 5 })).toBe(true);
+    // Not before the first completed deliverable.
+    expect(shouldPromptTakeAwayUpgrade({ accessAllowed: true, takeAwayAllowed: false, completedDeliverables: 0 })).toBe(false);
+    // Never for Pro / Business (take-away already theirs).
+    expect(shouldPromptTakeAwayUpgrade({ accessAllowed: true, takeAwayAllowed: true, completedDeliverables: 3 })).toBe(false);
+    // Never for a shut-down account (the wall owns that moment).
+    expect(shouldPromptTakeAwayUpgrade({ accessAllowed: false, takeAwayAllowed: false, completedDeliverables: 3 })).toBe(false);
+  });
+
+  it('a trial account that qualifies for the prompt still runs studio jobs — the prompt never blocks work', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      user_app_subscriptions: [trialSub(future(INVICTA_TRIAL.days))],
+      user_app_credit_wallets: [wallet(INVICTA_TRIAL.credits), workWallet(INVICTA_TRIAL.workCredits)],
+    });
+    const access = await getInvictaAccess(USER, db);
+    const takeAway = await getInvictaTakeAway(USER, db);
+    expect(
+      shouldPromptTakeAwayUpgrade({
+        accessAllowed: access.allowed,
+        takeAwayAllowed: takeAway.allowed,
+        completedDeliverables: 1,
+      }),
+    ).toBe(true);
+    const gate = await authorizeInvictaStudioJob(db, USER, 'studio_job');
+    expect(gate).toMatchObject({ allowed: true, charged: 2 });
+  });
+
+  it('a Personal account that qualifies for the prompt still runs studio jobs', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      user_app_subscriptions: [activeSub('invicta-personal')],
+      user_app_credit_wallets: [wallet(60)],
+    });
+    const access = await getInvictaAccess(USER, db);
+    const takeAway = await getInvictaTakeAway(USER, db);
+    expect(takeAway.allowed).toBe(false);
+    expect(
+      shouldPromptTakeAwayUpgrade({
+        accessAllowed: access.allowed,
+        takeAwayAllowed: takeAway.allowed,
+        completedDeliverables: 2,
+      }),
+    ).toBe(true);
+    const gate = await authorizeInvictaStudioJob(db, USER, 'studio_job');
+    expect(gate).toMatchObject({ allowed: true, charged: 2 });
   });
 });

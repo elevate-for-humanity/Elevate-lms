@@ -321,7 +321,7 @@ export class UltimatePlatformInstructionalGenerator implements UltimateInstructi
         id: `scene:${s.id}`,
         scriptSegmentId: s.id,
         dialogue,
-        teachingPoint: dialogue,
+        teachingPoint: uniqueSourceQuote(dialogue),
         recapText: (s as any).recapText,
         title: s.stage.replace(/_/g, ' '),
         stage: s.stage,

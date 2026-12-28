@@ -13,7 +13,7 @@ interface SEOParams {
 export function generateMetadata(params: SEOParams): Metadata {
   const baseUrl = PLATFORM_DEFAULTS.siteUrl;
   const url = `${baseUrl}${params.path}`;
-  const image = params.image || '/images/Elevate_for_Humanity_logo_81bf0fab.jpg';
+  const image = params.image || '/images/og-default.jpg';
   const fullTitle = params.title.includes('|')
     ? params.title
     : `${params.title} | ${PLATFORM_DEFAULTS.orgName}`;

@@ -58,7 +58,6 @@ on:
           - generate-billing-invoices
           - webhook-health-check
           - trial-lifecycle
-          - invicta-weekly-replenish
           - autopilot-tick
           - career-course-emails
           - job-feed-import
@@ -471,7 +470,6 @@ jobs:
          || github.event.inputs.job == 'payout-deadline-alert'
          || github.event.inputs.job == 'webhook-health-check'
          || github.event.inputs.job == 'trial-lifecycle'
-         || github.event.inputs.job == 'invicta-weekly-replenish'
          || github.event.inputs.job == 'autopilot-tick'
          || github.event.inputs.job == 'career-course-emails'
          || github.event.inputs.job == 'job-feed-import'
@@ -628,12 +626,6 @@ jobs:
           curl -sf -X GET "$SITE_URL/api/cron/revalidate-public" \
             -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
             || echo "::warning::revalidate-public failed"
-
-      - name: Invicta weekly credit replenish
-        run: |
-          curl -sf -X GET "$ADMIN_URL/api/cron/invicta-weekly-replenish" \
-            -H "Authorization: Bearer $CRON_SECRET" --max-time 300 \
-            || echo "::warning::invicta-weekly-replenish failed"
 
       - name: Trial lifecycle
         run: |

@@ -26,16 +26,8 @@ export function executionAllocationCount(execution) {
 // revisions and nonterminal execution specs describe the resources still used.
 // This is a conservative allocation bound, not a utilization measurement.
 export function requiredRegionalAllocation(services, task, revisions, executions = [], taskCount = 1) {
-  // The count is the size of the requested allocation itself: a job's task
-  // batch or a service envelope's maxInstances (the CPU model preflight
-  // budgets its full maxInstances envelope through this parameter). It has
-  // no intrinsic small ceiling — the fail-closed bound is the approved-quota
-  // comparison in inspectRegionalCapacity, which rejects any envelope the
-  // region cannot hold. The former hard cap of four dated from the
-  // render-job era and rejected the ruled six-instance CPU service
-  // envelope before quota was ever consulted.
-  if (!Number.isInteger(taskCount) || taskCount < 1)
-    throw new Error('Requested task allocation must be a positive integer');
+  if (!Number.isInteger(taskCount) || taskCount < 1 || taskCount > 4)
+    throw new Error('Requested task allocation must be between one and four');
   const required = { cpu: 0, memory: 0 };
   const add = (containers, count) => {
     if (!Array.isArray(containers) || !containers.length || !Number.isInteger(count) || count < 1)

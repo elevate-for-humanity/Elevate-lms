@@ -175,7 +175,7 @@ export const PLATFORM_LIBRARY: PlatformImage[] = [
  * the cure is this card (the platform's own brand, presenting no one
  * and claiming nothing about the business), never a block and never a
  * borrowed picture. Verified live at this path. */
-export const PLATFORM_BRAND_CARD = '/images/Elevate_for_Humanity_logo_81bf0fab.jpg';
+export const PLATFORM_BRAND_CARD = '/images/og-default.jpg';
 
 /** Directories that are never library material for a tenant build, kept
  * as data so the gate and the sweep can name the pattern. */

@@ -8,15 +8,9 @@ on:
     branches: [main]
 
 concurrency:
-  # Owner ruling (Dec 28, 2026): push runs share one group per ref with
-  # cancel-in-progress: false — a run that has STARTED is never
-  # cancelled, but a QUEUED run for a superseded main commit is replaced
-  # by the newest push. Before this, every main commit got its own slot
-  # and a 17-commit landing queued 17 full Compliance Gates (two
-  # build-heavy jobs each) ahead of the live tip. workflow_dispatch
-  # keeps a per-run group; PR updates may still cancel superseded
-  # checks.
-  group: compliance-${{ github.event_name == 'pull_request' && github.ref || github.event_name == 'push' && format('push-{0}', github.ref) || github.run_id }}
+  group: compliance-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # Give each main run its own slot: pending runs must not be replaced either.
+  # PR updates may still cancel superseded checks.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

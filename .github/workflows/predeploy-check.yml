@@ -8,15 +8,9 @@ on:
     branches: [main]
 
 concurrency:
-  # Owner ruling (Dec 28, 2026): this is a CHECK workflow (Platform
-  # Doctor diagnostics; it deploys nothing), so push runs share one
-  # group per ref with cancel-in-progress: false — a started run is
-  # never cancelled, but a QUEUED run for a superseded main commit is
-  # replaced by the newest push instead of holding a runner slot for a
-  # stale SHA. workflow_dispatch keeps a per-run group; PR updates may
-  # still cancel superseded checks. Deployment-coordination
-  # serialization (google-unified-deploy.yml) is untouched.
-  group: predeploy-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'push' && format('push-{0}', github.ref) || github.run_id }}
+  group: predeploy-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  # Give each main run its own slot: pending runs must not be replaced either.
+  # PR updates may still cancel superseded checks.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

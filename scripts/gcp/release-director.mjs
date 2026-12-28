@@ -1,6 +1,5 @@
 import { pathToFileURL } from 'node:url';
 import { selectNewestGreenCandidate, isAncestorOrEqual } from './release-candidate.mjs';
-import { inspectExactMainCI } from './require-exact-lms-ci.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
 const releaseWorkflow = 'release-approved-google-web.yml';
@@ -20,13 +19,6 @@ const SETTLE_WINDOW_MS = 30 * 60 * 1000;
 // tail). A controller that has not updated in twice that is not busy, it is
 // wedged; the director names it as a defect instead of deferring forever.
 const STALL_WINDOW_MS = 2 * 60 * 60 * 1000;
-// A controller GitHub has not promoted out of `pending` has materialized
-// zero jobs: the workflow-level concurrency slot (queue: single) is held
-// by the previous controller. Promotion is normally a seconds-long step
-// once the slot frees, so a pending run older than this bound with no
-// jobs is not "waiting its turn" — it is parked behind a predecessor
-// that will not finish, and the heal below applies.
-const PENDING_CONTROLLER_BOUND_MS = 20 * 60 * 1000;
 
 // The automatic release director (owner regime, Dec 24-26, 2026).
 //
@@ -85,34 +77,6 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
   const liveApps = Object.entries(live);
   if (liveApps.every(([, sha]) => sha === tip)) {
     return { status: 'current', commit: tip, live, deploymentVerified: true };
-  }
-  // The dispatch list is read before candidate selection: the pending-
-  // controller heal below is train mechanics, not candidate admission —
-  // the pending run was lawfully admitted when it was dispatched, and
-  // unblocking it must not wait for a fresh green candidate to exist
-  // (during a landing burst the admitted pin can fall outside the
-  // candidate walk window while its controller is still parked).
-  // Filtered server-side: this workflow's run list is mostly
-  // CI-completion callback runs, and an unfiltered page could crowd
-  // the one active dispatch out of the window exactly during the
-  // landing bursts the director exists for.
-  const controllerRuns = await api(`actions/workflows/${releaseWorkflow}/runs?event=workflow_dispatch&per_page=30`);
-  const dispatches = (controllerRuns.workflow_runs ?? []).filter(r => r.event === 'workflow_dispatch');
-  const pendingRun = dispatches.find(r => r.status === 'pending');
-  if (pendingRun) {
-    const heal = await healPendingController(pendingRun);
-    if (heal?.action === 'cancelled_predecessor') {
-      return { status: 'controller_unblocked', commit: pendingRun.head_sha, tip, live, controllerRunId: heal.pendingRunId,
-        cancelledRunId: heal.cancelledRunId, cancelledSha: heal.cancelledSha, deploymentVerified: false };
-    }
-  }
-  // The cancelled-CI heal is likewise mechanics, not admission: it runs
-  // before candidate selection because a stranded tip CI is exactly the
-  // state in which no candidate can ever come into existence.
-  const ciHeal = await healCancelledTipCi();
-  if (ciHeal) {
-    return { status: 'cancelled_ci_refired', commit: tip, tip, live, cancelledCiRunId: ciHeal.cancelledRunId,
-      deploymentVerified: false };
   }
   // This controller's run-level updated_at freezes while its jobs execute
   // (the jobs endpoint is the ground truth for this workflow), so a stall
@@ -176,100 +140,10 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
         app, liveSha: sha, deploymentVerified: false };
     }
   }
-  // Cancelled-CI heal (owner ruling, Dec 27, 2026, restated Dec 28:
-  // anything that is cancelled is automatically rerun — a cancellation
-  // is never a terminal state). Candidate selection can only admit a
-  // commit whose CI completed fully green, and the superseded-CI
-  // pruner retires every unstarted push CI the moment a newer commit
-  // lands, so under a landing burst EVERY recent commit's CI can end
-  // cancelled: no green candidate exists, the CI-completion handoff
-  // never fires, and the train strands behind the last green build
-  // with nothing in the machinery whose job it is to notice (Dec 28,
-  // 2026: the Invicta replenish tips' CI runs were cancelled in queue
-  // at 13:51Z, 14:04Z and 14:27Z and sat un-rerun for over an hour
-  // while production stayed on the late-morning build). The heal
-  // inspects the tip's own CI through the same judge the release legs
-  // use (inspectExactMainCI): a cancelled-only state — no success, no
-  // newer failure, nothing in flight — is the absence of a verdict,
-  // so the newest cancelled run is re-fired in place; a re-run
-  // preserves the exact SHA, a fresh dispatch would not. One re-fire
-  // per pass: once the new attempt starts, the state reads in-flight
-  // and the pruner preserves started runs, so the heal cannot
-  // hot-loop; if the pruner retires the new attempt unstarted again,
-  // the next pass re-fires it again. A failed CI is a verdict and is
-  // never re-fired here; a tip with no CI at all belongs to the
-  // push-less-merge reconciler, not to this heal. A refused re-run
-  // returns null and the pass continues exactly as before.
-  async function healCancelledTipCi() {
-    let state;
-    try {
-      state = await inspectExactMainCI({ sha: tip, token: env.GH_TOKEN, request });
-    } catch { return null; }
-    if (state?.reason !== 'LMS_RELEASE_CI_CANCELLED' || !state.cancelledRunId) return null;
-    try {
-      const rerunResponse = await request(`https://api.github.com/repos/${repository}/actions/runs/${state.cancelledRunId}/rerun`, {
-        method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(15000),
-      });
-      if (!rerunResponse.ok) return null;
-    } catch { return null; }
-    return { cancelledRunId: state.cancelledRunId };
-  }
-  // Pending-controller heal. A `pending` controller has zero jobs: the
-  // single-slot controller concurrency group is held by the previous
-  // controller, and GitHub promotes the pending run only when that
-  // predecessor completes. When the predecessor's release is already
-  // fully live on every service and nothing in it is still executing,
-  // what remains inside it is an acceptance tail queued behind the
-  // account's runner backlog — a finished release holding the whole
-  // train hostage (controller 52298676142 sat pending behind
-  // 52283167284's one queued acceptance job for over ninety minutes on
-  // Dec 28, 2026, invisible to the activity-based stall test because
-  // the predecessor had been genuinely active earlier). The heal
-  // cancels exactly that predecessor; GitHub promotes the pending
-  // controller, whose own acceptance legs re-run against its own pin,
-  // so no proof is lost for the build that matters. A pending run with
-  // no predecessor is orphaned (its promotion was lost): the caller
-  // re-dispatches, and the single-slot queue supersedes the orphan.
-  // Anything else returns null and the stall test below decides.
-  async function healPendingController(activeRun) {
-    if (activeRun.status !== 'pending') return null;
-    if (now - new Date(activeRun.created_at).getTime() < PENDING_CONTROLLER_BOUND_MS) return null;
-    let pendingJobs;
-    try {
-      pendingJobs = await api(`actions/runs/${activeRun.id}/jobs?per_page=100`);
-    } catch { return null; }
-    if ((pendingJobs.total_count ?? (pendingJobs.jobs ?? []).length) !== 0) return null;
-    const predecessor = dispatches
-      .filter(r => r.id !== activeRun.id && activeStates.includes(r.status) &&
-        new Date(r.created_at).getTime() < new Date(activeRun.created_at).getTime())
-      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
-    if (!predecessor) return { action: 'orphaned', pendingRunId: activeRun.id };
-    if (!liveApps.every(([, sha]) => sha === predecessor.head_sha)) return null;
-    let predecessorJobs;
-    try {
-      predecessorJobs = await api(`actions/runs/${predecessor.id}/jobs?per_page=100`);
-    } catch { return null; }
-    const predList = predecessorJobs.jobs ?? [];
-    if (predList.some(j => j.status === 'in_progress')) return null;
-    if (!predList.some(j => ['queued', 'waiting', 'pending', 'requested'].includes(j.status))) return null;
-    try {
-      const cancelResponse = await request(`https://api.github.com/repos/${repository}/actions/runs/${predecessor.id}/cancel`, {
-        method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(15000),
-      });
-      if (!cancelResponse.ok) return null;
-    } catch { return null; }
-    return { action: 'cancelled_predecessor', pendingRunId: activeRun.id,
-      cancelledRunId: predecessor.id, cancelledSha: predecessor.head_sha };
-  }
   const claim = await readClaimOwner(pin);
   if (claim) {
     const owner = await api(`actions/runs/${claim.runId}`);
     if (owner && activeStates.includes(owner.status)) {
-      const heal = await healPendingController(owner);
-      if (heal?.action === 'cancelled_predecessor') {
-        return { status: 'controller_unblocked', commit: pin, tip, live, controllerRunId: heal.pendingRunId,
-          cancelledRunId: heal.cancelledRunId, cancelledSha: heal.cancelledSha, deploymentVerified: false };
-      }
       if (now - await lastActivity(owner) >= STALL_WINDOW_MS) {
         return { status: 'controller_stalled', commit: pin, tip, live, controllerRunId: owner.id,
           deploymentVerified: false };
@@ -296,31 +170,26 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
         lastConclusion: owner.conclusion, deploymentVerified: false };
     }
   }
+  // Filter to dispatch runs server-side: this workflow's run list is mostly
+  // CI-completion callback runs, and an unfiltered page could crowd the one
+  // active dispatch out of the window exactly during the landing bursts
+  // the director exists for.
+  const controllerRuns = await api(`actions/workflows/${releaseWorkflow}/runs?event=workflow_dispatch&per_page=30`);
+  const dispatches = (controllerRuns.workflow_runs ?? []).filter(r => r.event === 'workflow_dispatch');
   const activeAny = dispatches.find(r => activeStates.includes(r.status));
   if (activeAny) {
-    const heal = await healPendingController(activeAny);
-    if (heal?.action === 'cancelled_predecessor') {
-      return { status: 'controller_unblocked', commit: pin, tip, live, controllerRunId: heal.pendingRunId,
-        cancelledRunId: heal.cancelledRunId, cancelledSha: heal.cancelledSha, deploymentVerified: false };
-    }
-    // An orphaned pending controller (no predecessor holds its slot and
-    // no claim names it) is re-materialized by the dispatch below: the
-    // fresh dispatch supersedes it in the single-slot queue, and
-    // schema-admission's claim still guarantees exactly one owner.
-    if (heal?.action !== 'orphaned') {
-      // A controller for another candidate owns the serialized train. The
-      // completion of that run re-invokes this director (workflow_run), which
-      // then dispatches for the candidate; dispatching now would only churn
-      // the single-slot controller queue. But a controller that has stopped
-      // updating is wedged, not busy — name it as a defect (the run fails)
-      // rather than deferring to it forever.
-      if (now - await lastActivity(activeAny) >= STALL_WINDOW_MS) {
-        return { status: 'controller_stalled', commit: pin, tip, live, controllerRunId: activeAny.id,
-          controllerSha: activeAny.head_sha, deploymentVerified: false };
-      }
-      return { status: 'controller_busy', commit: pin, tip, live, controllerRunId: activeAny.id,
+    // A controller for another candidate owns the serialized train. The
+    // completion of that run re-invokes this director (workflow_run), which
+    // then dispatches for the candidate; dispatching now would only churn
+    // the single-slot controller queue. But a controller that has stopped
+    // updating is wedged, not busy — name it as a defect (the run fails)
+    // rather than deferring to it forever.
+    if (now - await lastActivity(activeAny) >= STALL_WINDOW_MS) {
+      return { status: 'controller_stalled', commit: pin, tip, live, controllerRunId: activeAny.id,
         controllerSha: activeAny.head_sha, deploymentVerified: false };
     }
+    return { status: 'controller_busy', commit: pin, tip, live, controllerRunId: activeAny.id,
+      controllerSha: activeAny.head_sha, deploymentVerified: false };
   }
   // No claim exists for the candidate and no controller is active. A
   // controller that completed (failed or cancelled) moments ago — for any

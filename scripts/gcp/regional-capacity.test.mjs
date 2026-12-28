@@ -13,35 +13,8 @@ const revision = (name = 'serving') => ({ metadata: { name, labels: { 'serving.k
 
 test('new execution memory covers the complete requested task batch', () => {
   assert.deepEqual(requiredRegionalAllocation([], task, [], [], 2), {cpu:16000,memory:64*2**30});
-  // The count is an allocation size, not a capped batch: the ruled
-  // six-instance CPU service envelope budgets in full through the same
-  // parameter the preflight passes maxInstances into.
-  assert.deepEqual(requiredRegionalAllocation([], task, [], [], 6), {cpu:48000,memory:192*2**30});
-  for(const count of [0,-1,1.5,NaN])
-    assert.throws(()=>requiredRegionalAllocation([],task,[],[],count),/positive integer/);
-});
-
-test('an envelope beyond approved quota fails the capacity fit instead of a count cap', async () => {
-  const run = args => {
-    const command = args.slice(0, 3).join(' ');
-    if (command === 'run services list') return JSON.stringify([service]);
-    if (command === 'run revisions describe' && args[3] === 'serving') return JSON.stringify(revision());
-    if (command === 'run jobs list') return '[]';
-    if (args[0] === 'auth') return 'fixture-token';
-    throw Error('Unexpected mutation or read');
-  };
-  const requestWithQuota = (cpu, memory) => async url => ({ ok: true, json: async () => ({ dimensionsInfos: [
-    { dimensions: { region: 'us-east1' }, details: { value: String(url.endsWith('CpuAllocPerProjectRegion') ? cpu : memory) } },
-  ] }) });
-  // Six requested instances of the 8 CPU / 32 GiB task plus the serving
-  // revision's own bound: 52 CPU / 200 GiB required.
-  const fits = await inspectRegionalCapacity({ region: 'us-east1', task, taskCount: 6, run, request: requestWithQuota(200000, 400 * 2 ** 30) });
-  assert.equal(fits.required.cpu, 52000);
-  assert.equal(fits.required.memory, 200 * 2 ** 30);
-  assert.equal(fits.fits, true);
-  const exceeds = await inspectRegionalCapacity({ region: 'us-east1', task, taskCount: 6, run, request: requestWithQuota(200000, 64 * 2 ** 30) });
-  assert.equal(exceeds.required.memory, 200 * 2 ** 30);
-  assert.equal(exceeds.fits, false);
+  for(const count of [0,-1,1.5,5,NaN])
+    assert.throws(()=>requiredRegionalAllocation([],task,[],[],count),/between one and four/);
 });
 
 test('uses the serving immutable revision instead of an unapplied smaller template', () => {

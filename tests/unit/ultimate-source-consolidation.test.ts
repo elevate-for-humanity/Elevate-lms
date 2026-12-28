@@ -53,20 +53,3 @@ describe('authored source consolidation', () => {
     });
   });
 });
-
-describe('worked examples from qualitative sources', () => {
-  it('uses the authored client context and preserves every safety-critical step', () => {
-    const {stageText} = sourceTeaching([{id:'trade', text:'Authorized content: Overview Check each tool before a service. Client Assessment The client reports irritation. Procedure Inspect the guard. Check the cord. Test the switch. Remove damaged tools from service.'}], 'Tool inspection');
-    expect(stageText.instructor_example).toContain('The client reports irritation.');
-    expect(stageText.instructor_example).toContain('Inspect the guard');
-    expect(stageText.demonstration).toContain('Step 4: Remove damaged tools from service.');
-    expect(repeatedTeachingSegments(Object.values(stageText).join('\n'))).toBe(0);
-  });
-
-  it('preserves existing numerical examples verbatim', () => {
-    const example = 'For example, 3 appointments at $20 each gives us $60.';
-    const {stageText} = sourceTeaching([{id:'cost', text:'Authorized content: Overview Calculate the daily revenue. Client Assessment '+example+' Procedure First, multiply 3 by 20.'}], 'Revenue');
-    expect(stageText.instructor_example).toBe(example);
-    expect(stageText.demonstration).toBe('First, multiply 3 by 20.');
-  });
-});

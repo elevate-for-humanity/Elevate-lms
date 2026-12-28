@@ -60,7 +60,7 @@ const TRIAL_DAYS = 14;
 const LEDGER_TITLES: Record<string, string> = {
   trial_grant: 'Trial grant',
   studio_job: 'Studio job',
-  browser_job: 'The Browser',
+  browser_job: 'Browser task',
   credit_purchase: 'Credit purchase',
   plan_grant: 'Plan credits',
   monthly_grant: 'Monthly plan credits',

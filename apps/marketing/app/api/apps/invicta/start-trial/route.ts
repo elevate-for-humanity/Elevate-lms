@@ -124,7 +124,6 @@ export async function POST(request: NextRequest) {
     status: result.status,
     trialDays: INVICTA_TRIAL.days,
     trialCredits: INVICTA_TRIAL.credits,
-    trialWorkCredits: INVICTA_TRIAL.workCredits,
     ...(result.status === 'started' ? { trialEndsAt: result.trialEndsAt } : {}),
     ...(result.status === 'held'
       ? { trialStartsAt: result.trialStartsAt, trialEndsAt: result.trialEndsAt }

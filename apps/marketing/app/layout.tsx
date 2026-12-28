@@ -42,7 +42,7 @@ import {
 } from '@/lib/seo/marketing-organization-schema';
 
 const siteUrl = MARKETING_SITE_URL;
-const shareImageUrl = `${siteUrl}/images/Elevate_for_Humanity_logo_81bf0fab.jpg`;
+const shareImageUrl = `${siteUrl}/images/og-default.jpg`;
 
 export const metadata: Metadata = {
   title: {

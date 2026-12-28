@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Download, Pause, Play, RotateCcw } from 'lucide-react';
-import { INVICTA_TRIAL } from '@/lib/invicta/credit-policy';
 import { InvictaLiveView } from './InvictaLiveView';
 import {
   DEMO_DURATION_SECONDS,
@@ -271,7 +270,7 @@ export function InvictaRunDemo() {
             </a>
           </div>
           <p className="mt-2 text-xs font-semibold text-neutral-600">
-            {INVICTA_TRIAL.days}-day free trial · {INVICTA_TRIAL.credits} build credits + {INVICTA_TRIAL.workCredits} Browser work credits · no card to start.
+            14-day free trial · 25 credits · no card to start.
           </p>
         </div>
       )}

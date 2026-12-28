@@ -167,24 +167,12 @@ function setup({invictaPrereqs=true,invictaReadback=[true,true,true],invictaPred
   }
   return '';
  };
- return {commands,phases,dryBatches,applyBatches,request,runCLI,temporary:()=>temporary,run:(patch={})=>runReviewedMigrations({env:{...env,...patch},root,request,runCLI,readHead:()=>sha,verifySource:async()=>{}})};
+ return {commands,phases,dryBatches,applyBatches,request,runCLI,temporary:()=>temporary,run:(patch={})=>runReviewedMigrations({env:{...env,...patch},root,request,runCLI,readHead:()=>sha})};
 }
 test('identity requires exact current trusted main, reviewed confirmation and exact Elevate project',()=>{
  validateReviewedIdentity(env,sha);
  for(const patch of [{GITHUB_REF:'refs/heads/repair'},{GITHUB_EVENT_NAME:'pull_request'},{EXPECTED_MIGRATION_SHA:'b'.repeat(40)},{SUPABASE_PROJECT_REF:'other-project'},{MIGRATION_CONFIRM:''},{GH_TOKEN:''}])assert.throws(()=>validateReviewedIdentity({...env,...patch},sha),/REQUIRED/);
  assert.throws(()=>validateReviewedIdentity(env,'b'.repeat(40)),/IDENTITY/);
-});
-test('identity admits a pinned release behind the tip (release window, Dec 27 ruling); the ancestry proof gates the run',async()=>{
- // GITHUB_SHA is the dispatch-time tip: it differs from the pinned
- // checkout whenever anything landed after dispatch. The pure
- // identity check no longer demands tip equality; the run-level
- // ancestry proof (verifySource) is what gates admission.
- assert.doesNotThrow(()=>validateReviewedIdentity({...env,GITHUB_SHA:'c'.repeat(40)},sha));
- const s=setup();
- await assert.rejects(runReviewedMigrations({env,root,request:s.request,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');}}),/IDENTITY_REQUIRED/);
- assert.equal(s.commands.length,0);
- const ok=setup();const result=await runReviewedMigrations({env:{...env,GITHUB_SHA:'c'.repeat(40)},root,request:ok.request,runCLI:ok.runCLI,readHead:()=>sha,verifySource:async()=>{}});
- assert.ok(result);
 });
 test('reviewed history and pending subsets follow the database version order across product groups',()=>{
  const versions=canonical.map(item=>item.version);
@@ -304,7 +292,7 @@ test('official fetch retains history including legacy long versions and applies 
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,43);
  assert.deepEqual(s.applyBatches.slice(-40),[
-  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261226001729','20261226021000','20261226073000','20261226151000','20261226170000','20261226190000','20261226193000','20261227230000','20261228030000','20261228040000','20261228043000','20261228050000','20261228060000','20261228070000','20261228120000','20261228140000','20261228143500','20261228144500','20261228150000','20261228160000','20261228160500','20261228170000','20261228180000','20261228190000','20261228200000','20261228210000'],
+  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261226001729','20261226021000','20261226073000','20261226151000','20261226170000','20261226190000','20261226193000','20261227230000','20261228060000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
   ['20261207070359'],
   ['20261207100023'],
@@ -403,7 +391,7 @@ test('a transient Management API failure is retried instead of failing the relea
   if(!failed&&url.includes('/database/query')){failed=true;return new Response('unavailable',{status:503});}
   return s.request(url,options);
  };
- const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{}});
+ const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha});
  assert.equal(failed,true);
  assert.equal(result.baselineVerified,true);
 });
@@ -414,10 +402,10 @@ test('a non-retryable Management API failure surfaces without retrying',async()=
   if(url.includes('/database/query')){calls++;return new Response('bad request',{status:400});}
   return s.request(url,options);
  };
- await assert.rejects(runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{}}),/REVIEWED_MIGRATION_METADATA_HTTP_400/);
+ await assert.rejects(runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha}),/REVIEWED_MIGRATION_METADATA_HTTP_400/);
  assert.equal(calls,1);
  let caught;
- try { await runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{}}); } catch (error) { caught = error; }
+ try { await runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha}); } catch (error) { caught = error; }
  assert.equal(caught.message,'REVIEWED_MIGRATION_METADATA_HTTP_400');
  assert.match(caught.reviewedStage,/^remote_history__/);
 });
@@ -435,7 +423,7 @@ test('a Management API response with an unparseable body is retried',async()=>{
   if(!failed&&url.includes('/database/query')){failed=true;return new Response('<html>proxy</html>',{status:200,headers:{'Content-Type':'text/html'}});}
   return s.request(url,options);
  };
- const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{}});
+ const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha});
  assert.equal(failed,true);
  assert.equal(result.baselineVerified,true);
 });
@@ -497,7 +485,7 @@ test('failed exact-main CI no longer blocks the reviewed release (owner order, D
  assert.deepEqual(s.applyBatches,[['20261208130000']]);
 });
 test('source allowlist hashes are exact, immutable reviewed SQL inputs',async()=>{
- const s=setup();await assert.rejects(runReviewedMigrations({env,root:'/missing-source',request:s.request,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{}}),/ENOENT/);
+ const s=setup();await assert.rejects(runReviewedMigrations({env,root:'/missing-source',request:s.request,runCLI:s.runCLI,readHead:()=>sha}),/ENOENT/);
  assert.equal(s.commands.length,0);
 });
 test('a one-byte change to reviewed SQL prevents every CLI operation',async()=>{
@@ -505,7 +493,7 @@ test('a one-byte change to reviewed SQL prevents every CLI operation',async()=>{
  try{
   await mkdir(join(temporary,'supabase','migrations'),{recursive:true});
   await writeFile(join(temporary,'supabase','migrations',filename(reviewedMigrations[0])),readFileSync(join(root,'supabase','migrations',filename(reviewedMigrations[0]))).toString()+' ');
-  const s=setup();await assert.rejects(runReviewedMigrations({env,root:temporary,request:s.request,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{}}),/SOURCE_HASH_MISMATCH/);
+  const s=setup();await assert.rejects(runReviewedMigrations({env,root:temporary,request:s.request,runCLI:s.runCLI,readHead:()=>sha}),/SOURCE_HASH_MISMATCH/);
   assert.equal(s.commands.length,0);
  }finally{await rm(temporary,{recursive:true,force:true});}
 });

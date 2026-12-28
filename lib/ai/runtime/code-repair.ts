@@ -1312,23 +1312,6 @@ async function requeueTimedOutRepair(db:any,repair:any){
    if(leaseAlive)return false;
    await completeParisInProcessRun(repair.workflow_run_id,'failed');
   }
-  if(run.status==='failed'){
-   // A `failed` run label is a locator, never authority (the crew
-   // binding's own rule). The queue detector's earlier reconciliation
-   // flipped live runs to `failed` during the crew-convergence wait
-   // (Dec 28, 2026, run 9000000000253), stranding a repair whose crew
-   // had already signed. Settling a repair on that label alone would
-   // be a false settlement: when the run's phase reality shows no
-   // failed/dead-letter phase job and no failed in-process validation
-   // receipt, the run did not die — its label drifted. Defer: the
-   // detector's inverse reconciliation resumes the run and the drive
-   // folds the verdicts.
-   const {data:phaseJobs,error:phaseError}=await db.from('paris_repair_phase_jobs')
-    .select('status').eq('run_id',repair.workflow_run_id);
-   if(phaseError)return 'deferred';
-   const phaseFailed=(phaseJobs??[]).some((job:any)=>['failed','dead_letter'].includes(job.status));
-   if(!phaseFailed&&repair.verification?.inProcessValidation?.status!=='failed')return 'deferred';
-  }
   const {data,error:writeError}=await db.from('paris_code_repairs').update({
    transition_guard:executionGuard(repair),status:'blocked',error_code:'REPAIR_INPROCESS_RUN_FAILED',updated_at:new Date().toISOString(),
   }).eq('id',repair.id).eq('status',repair.status).eq('ledger_revision',repair.ledger_revision)

@@ -20,7 +20,7 @@ async function check({patch={},main=sha,status=200,compareStatus='ahead',compare
   require:name=>{assert.equal(name,'node:fs');return {appendFileSync:(file,value)=>writes.push([file,value])};},
   fetch:async(url,options)=>{calls.push(url);assert.equal(options.headers.Authorization,'Bearer scoped-test-token');assert.equal(options.redirect,'error');
    if(url==='https://api.github.com/repos/elevate-for-humanity/Elevate-lms/git/ref/heads/main')return {ok:status===200,status,json:async()=>({object:{sha:main}})};
-   if(url.startsWith('https://api.github.com/repos/elevate-for-humanity/Elevate-lms/compare/'))return {ok:compareHttp===200,status:compareHttp,json:async()=>({status:compareStatus})};
+   if(url==='https://api.github.com/repos/elevate-for-humanity/Elevate-lms/compare/'+sha+'...'+main)return {ok:compareHttp===200,status:compareHttp,json:async()=>({status:compareStatus})};
    throw new Error('unexpected fetch: '+url);},
  });
  return {writes,calls,errors,exitCode:process.exitCode};
@@ -45,7 +45,7 @@ test('release window: main advancing past the pinned dispatch SHA still admits i
  assert.equal(result.exitCode,0);assert.deepEqual(result.writes,[['test-output','sha='+sha+'\n']]);assert.equal(result.calls.length,2);
 });
 test('an arbitrary checkout SHA, PR/fork dispatch or missing authority fails before any network or source output',async()=>{
- for(const patch of [{EXPECTED_MIGRATION_SHA:'main'},{GITHUB_REF:'refs/heads/attacker'},{GITHUB_REPOSITORY:'attacker/fork'},{GITHUB_EVENT_NAME:'pull_request'},{GH_TOKEN:''}]){
+ for(const patch of [{EXPECTED_MIGRATION_SHA:'b'.repeat(40)},{EXPECTED_MIGRATION_SHA:'main'},{GITHUB_REF:'refs/heads/attacker'},{GITHUB_REPOSITORY:'attacker/fork'},{GITHUB_EVENT_NAME:'pull_request'},{GH_TOKEN:''}]){
   const result=await check({patch});
   assert.equal(result.exitCode,1);assert.equal(result.calls.length,0);assert.equal(result.writes.length,0);
  }
@@ -56,10 +56,6 @@ test('a pinned SHA that is not an ancestor of main, and denied policy reads, nev
  // after both reads.
  const diverged=await check({main:'b'.repeat(40),compareStatus:'diverged'});
  assert.equal(diverged.exitCode,1);assert.equal(diverged.calls.length,2);assert.equal(diverged.writes.length,0);
- // A well-formed SHA that was never main history: the release window
- // cannot apply, so the same two reads reject it with no output.
- const foreign=await check({patch:{EXPECTED_MIGRATION_SHA:'b'.repeat(40)},compareStatus:'diverged'});
- assert.equal(foreign.exitCode,1);assert.equal(foreign.calls.length,2);assert.equal(foreign.writes.length,0);
  const behind=await check({main:'b'.repeat(40),compareStatus:'behind'});
  assert.equal(behind.exitCode,1);assert.equal(behind.writes.length,0);
  // Denied/unavailable policy read: fails on the first read, no compare call.

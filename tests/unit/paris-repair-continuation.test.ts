@@ -137,20 +137,9 @@ it('does not acknowledge an unsaved initial checkpoint or infer after persistenc
 it('requires a new regression even when a continued planner declares completion',async()=>{
   h.actions=[patch[0],patch[2]];
   let checkpoint: import('@/lib/devstudio/paris-code-engineer').ParisRepairCheckpoint | undefined;
-  const save=async(state: import('@/lib/devstudio/paris-code-engineer').ParisRepairCheckpoint)=>{checkpoint=structuredClone(state);};
+  const save=async(state: import('@/lib/devstudio/paris-code-engineer').ParisRepairCheckpoint)=>{checkpoint=state;};
   expect((await stageParisCodeRepair('Fix retry','repair','owner',{checkpoint,save})).status).toBe(202);
-  // Patch-gate design (Dec 27, 2026): with the correction committed and
-  // only the regression test missing, the first completion earns one
-  // corrective turn instead of settling at the gate.
-  const corrective=await stageParisCodeRepair('Fix retry','repair','owner',{checkpoint,save});
-  expect(corrective.status).toBe(202);
-  expect(await corrective.json()).toMatchObject({pending:true,turn:2});
-  expect(checkpoint).toMatchObject({deliverableCorrectionUsed:true,complete:false});
-  // A further completion with the test still missing settles at the
-  // final deliverables gate.
-  const settled=await stageParisCodeRepair('Fix retry','repair','owner',{checkpoint,save});
-  expect(settled.status).toBe(422);
-  expect((await settled.json()).error).toContain('Repair requires an application correction and a regression test');
+  expect((await stageParisCodeRepair('Fix retry','repair','owner',{checkpoint,save})).status).toBe(422);
 });
 
 it('grants one corrective turn after a zero-write completion, then accepts the repair the planner commits', async () => {

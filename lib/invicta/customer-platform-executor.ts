@@ -11,8 +11,6 @@ import type {
   InferenceReceipt,
 } from './customer-coding-candidate';
 import { assertGeneralPath, GENERAL_JOB_CAPS } from './customer-general-executor';
-import { assessStagedPage, unresolvedLocalReferences } from './rendered-content';
-import { PAGE_DESIGN_CONTRACT } from './page-design-contract';
 
 /**
  * Invicta's platform-workspace job executor — the sibling of the
@@ -50,13 +48,6 @@ export type PlatformJob = {
   modelId: InvictaModelId; intensity: InvictaIntensity;
   creditReceiptId: string; creditCost: number; state: PlatformJobState;
   result?: PlatformResult | null;
-  /** The inference dispatch the ledger recorded for this job, when
-   * one has begun. A reconciling worker refunds against this exact
-   * dispatch — never a guessed one. */
-  dispatchId?: string | null;
-  /** When the ledger row last changed state (ISO timestamp). The
-   * 'planning' liveness window is measured from it. */
-  stateChangedAt?: string | null;
 };
 export type PlatformPlanFile = {
   path: string; action: 'create';
@@ -168,9 +159,8 @@ async function platformAdapter(deps: PlatformDeps, job: PlatformJob) {
 function planPrompt(job: PlatformJob, budget: { promptBytes: number }): string {
   const prompt = JSON.stringify({
     instruction: 'Produce JSON only: {"files":[{"path":"workspace-relative path","content":"complete new file content"}]}. ' +
-      'Plan the complete set of files (at most ' + GENERAL_JOB_CAPS.maxFiles + ') that fully achieves the goal in a brand-new, empty workspace. ' +
+      'Plan the smallest set of files (at most ' + GENERAL_JOB_CAPS.maxFiles + ') that fully achieves the goal in a brand-new, empty workspace. ' +
       'If the goal asks for a page or a website, include an entry file named index.html (with any css/js it needs as separate files). ' +
-      PAGE_DESIGN_CONTRACT +
       'Only text files with extensions ts, tsx, js, jsx, css, scss, html, md, json or txt. Never write credentials, env files, auth, config, secret, token or middleware paths, .github content, or node_modules. ' +
       'This builds the files in the customer\u2019s Invicta-provided workspace for review; it does not merge or deploy anywhere.',
     goal: job.goal,
@@ -182,21 +172,6 @@ function planPrompt(job: PlatformJob, budget: { promptBytes: number }): string {
   return prompt;
 }
 
-/**
- * How long a job may sit in 'planning' before its inference
- * dispatch is provably orphaned. The model invoke itself times
- * out at 240s (customer-model-adapter); the remaining margin
- * covers the plan write and settle that follow it. Inside the
- * window the dispatch may still be live in another worker and
- * the job is IN FLIGHT, not wedged — touching it would fail a
- * job that is legitimately building (the Dec 28, 2026 failure
- * pattern: overlapping drain passes meeting a minutes-long
- * owned-model generation). Past the window the worker that
- * began the dispatch is gone, and the job reconciles against
- * the dispatch the ledger itself recorded.
- */
-export const PLATFORM_INFERENCE_LIVENESS_MS = 600_000;
-
 /** Plan the job, write its files into the workspace bucket, and
  * durably checkpoint the planned digests. Any ambiguous provider
  * dispatch must be reconciled, not replayed. */
@@ -207,20 +182,6 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
     if (!checkpoint) fail('PLAN_MISSING');
     assertCheckpoint(job, checkpoint);
     return checkpoint;
-  }
-  if (job.state === 'planning') {
-    // Another worker began this job's one inference dispatch.
-    // Inside the liveness window that dispatch may still be live:
-    // the job is in flight, not wedged, and this pass must not
-    // settle it — the store surfaces INFERENCE_IN_FLIGHT and the
-    // drain records the run still running. Past the window the
-    // dispatch is provably orphaned; reconcile it (the store's
-    // settle refunds against the dispatch recorded on the job).
-    const beganAt = job.stateChangedAt ? Date.parse(job.stateChangedAt) : NaN;
-    if (Number.isFinite(beganAt) && Date.now() - beganAt < PLATFORM_INFERENCE_LIVENESS_MS) {
-      fail('INFERENCE_IN_FLIGHT');
-    }
-    fail('INFERENCE_RECONCILIATION_REQUIRED');
   }
   if (job.state !== 'reserved') fail('INFERENCE_RECONCILIATION_REQUIRED');
   const { route, budget, adapter } = await platformAdapter(deps, job);
@@ -249,18 +210,6 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
     contents.set(entry.path, bytes);
   }
   if (!planned.length) fail('NO_VALID_CHANGE');
-  // Phantom-asset fence (Dec 28, 2026): the model's page referenced
-  // hero.jpg, a file the delivery did not contain, and the customer
-  // opened her finished page to a broken image. Output whose own
-  // references do not resolve is invalid model output — rejected
-  // here, before any file is written or the plan recorded, so the
-  // job refunds as the pre-plan Invicta fault it is. The publish
-  // gate re-checks the readback as a backstop.
-  const deliverables = planned.map((f) => ({
-    path: f.path,
-    content: (contents.get(f.path) as Buffer).toString('utf8'),
-  }));
-  if (unresolvedLocalReferences(deliverables).length) fail('INVALID_MODEL_OUTPUT');
   // Write before the plan is recorded: a file that cannot be written
   // is a pre-plan failure (refundable); once the plan is durable the
   // job may only settle staged or truthfully failed.
@@ -309,45 +258,14 @@ export async function publishCustomerPlatformJob(deps: PlatformDeps, runId: stri
   const c = await deps.store.loadCheckpoint(runId, ownerId);
   if (!c) fail('PLAN_MISSING');
   assertCheckpoint(job, c);
-  const readbacks = new Map<string, Buffer>();
   for (const f of c.files) {
     const readback = await deps.files.get(ownerId, runId, f.path);
     if (!readback || digest(readback) !== f.contentDigest || readback.length !== f.bytes) fail('READBACK_UNVERIFIED');
-    readbacks.set(f.path, readback);
   }
   const paths = c.files.map((f) => f.path);
   const previewFile = paths.includes('index.html') ? 'index.html'
     : paths.includes('src/index.html') ? 'src/index.html'
     : paths.find((p) => p.toLowerCase().endsWith('.html')) ?? paths[0];
-  // Rendered-content gate (owner defect, Dec 28, 2026 — a customer
-  // was told "this is the finished product" over a BLANK page):
-  // digest readback proves the bytes are the bytes the model wrote;
-  // it does not prove the page shows anything. When the deliverable
-  // is a page, the rendered output must verifiably contain real
-  // content before the job may stage and present itself as finished.
-  // A blank delivery fails here — truthfully failed, Invicta-fault
-  // (INVICTA_PLATFORM_BLANK_DELIVERY), so the credit settle refunds
-  // it — never staged, never presented as a finished product.
-  if (/\.html?$/i.test(previewFile)) {
-    const entry = readbacks.get(previewFile)?.toString('utf8') ?? '';
-    const css = c.files
-      .filter((f) => f.path.toLowerCase().endsWith('.css'))
-      .map((f) => readbacks.get(f.path)?.toString('utf8') ?? '');
-    if (!assessStagedPage(entry, css).ok) fail('BLANK_DELIVERY');
-    // Phantom-asset gate (Dec 28, 2026): the same readback must not
-    // reference what the delivery does not contain — a hero image
-    // that was never built renders as a broken-image icon on the
-    // customer's finished page. Prepare rejects such output before
-    // the plan exists; this is the backstop for any checkpoint that
-    // reached 'planned' by another path. Invicta-fault
-    // (INVICTA_PLATFORM_PHANTOM_ASSET_DELIVERY): the settle refunds
-    // it like every other engine-side delivery failure.
-    const deliveredFiles = c.files.map((f) => ({
-      path: f.path,
-      content: readbacks.get(f.path)?.toString('utf8') ?? '',
-    }));
-    if (unresolvedLocalReferences(deliveredFiles).length) fail('PHANTOM_ASSET_DELIVERY');
-  }
   const route = exactInvictaModelRoute(job.modelId);
   if (!route) fail('SELECTED_MODEL_UNAVAILABLE');
   const receipt: PlatformResult = {

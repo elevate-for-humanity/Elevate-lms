@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@/lib/logger';
-import { grantInvictaCredits, grantInvictaWorkCredits } from './credits';
+import { grantInvictaCredits } from './credits';
 import { ensureInvictaWorkspace } from './provisioning';
 import { getInvictaPlan, INVICTA_APP_SLUG } from './plans';
 import { productMetadata } from './checkout-gate';
@@ -176,29 +176,14 @@ export async function fulfillInvictaStoreOrderItems(
           failures.push(`${item.slug}: credit pack carries no credit amount`);
           continue;
         }
-        if (metadata.purse === 'work') {
-          // Work-credit packs fill the Browser's purse ONLY (owner
-          // rulings, Dec 28, 2026): the grant goes through the work
-          // wallet under its own operation, so a work-pack purchase
-          // can never land in — or be spent from — the regular purse.
-          await grantInvictaWorkCredits(db, {
-            userId: input.userId,
-            credits,
-            operation: 'work_credit_pack_purchase',
-            source: 'purchase',
-            idempotencyKey: key,
-            metadata: { order_id: input.orderId, product_slug: item.slug, purse: 'work' },
-          });
-        } else {
-          await grantInvictaCredits(db, {
-            userId: input.userId,
-            credits,
-            operation: 'credit_pack_purchase',
-            source: 'purchase',
-            idempotencyKey: key,
-            metadata: { order_id: input.orderId, product_slug: item.slug },
-          });
-        }
+        await grantInvictaCredits(db, {
+          userId: input.userId,
+          credits,
+          operation: 'credit_pack_purchase',
+          source: 'purchase',
+          idempotencyKey: key,
+          metadata: { order_id: input.orderId, product_slug: item.slug },
+        });
       } else if (metadata.kind === 'subscription' && metadata.plan_slug) {
         await activateInvictaSubscription(db, {
           userId: input.userId,

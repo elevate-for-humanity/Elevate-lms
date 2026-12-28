@@ -722,6 +722,25 @@ export async function fulfillPaidBillingInvoice(
     return;
   }
 
+  if (job.fulfillment_type === 'host_shop_subscription') {
+    const now = new Date().toISOString();
+    const result = await db
+      .from('host_shop_partnerships')
+      .update({
+        partner_tier: payload.tier,
+        subscription_status: 'active',
+        status: 'active',
+        portal_access_enabled: true,
+        billing_provider: payload.billing_provider || 'quickbooks',
+        provider_subscription_id: payload.provider_subscription_id ??
+          (payload.billing_provider === 'paypal' ? null : `schedule:partner:${payload.partner_id}:host-shop-subscription`),
+        updated_at: now,
+      })
+      .eq('id', payload.partnership_id);
+    if (result.error) throw new Error(result.error.message);
+    return;
+  }
+
   if (job.fulfillment_type === 'implementation_package' || job.fulfillment_type === 'implementation_installment') {
     if (
       job.fulfillment_type !== 'implementation_package' ||

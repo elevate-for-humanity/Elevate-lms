@@ -15,7 +15,7 @@ import { InvictaPurchasePanel } from '@/apps/marketing/components/invicta/Invict
 
 export const metadata: Metadata = {
   title: 'Start Your Invicta Free Trial | Elevate for Humanity',
-  description: `Start the ${INVICTA_TRIAL.days}-day Invicta free trial with ${INVICTA_TRIAL.credits} build credits and ${INVICTA_TRIAL.workCredits} Browser work credits. Accept the Invicta User Agreement to begin — your acceptance is recorded before the trial starts.`,
+  description: `Start the ${INVICTA_TRIAL.days}-day Invicta free trial with ${INVICTA_TRIAL.credits} trial credits. Accept the Invicta User Agreement to begin — your acceptance is recorded before the trial starts.`,
   robots: {
     index: false,
     follow: false,
@@ -114,8 +114,8 @@ export default async function InvictaStartTrialPage() {
           Start your {INVICTA_TRIAL.days}-day free trial
         </h1>
         <p className="mx-auto mt-5 max-w-2xl leading-7 text-slate-700">
-          The trial includes {INVICTA_TRIAL.credits} build credits and {INVICTA_TRIAL.workCredits} Browser work credits, granted to your credit
-          wallets and recorded in your credit ledger. The two purses never mix: build credits run Studio jobs, work credits run the Browser. No charge is made for starting or ending
+          The trial includes {INVICTA_TRIAL.credits} trial credits, granted to your credit
+          wallet and recorded in your credit ledger. No charge is made for starting or ending
           a trial. When the trial ends, access to studio work stops unless you hold a paid
           subscription, and trial credits do not carry into a paid plan.
         </p>

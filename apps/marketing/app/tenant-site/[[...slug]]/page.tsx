@@ -33,10 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const host = ((await headers()).get('host') ?? '').split(',')[0].trim();
   const canonical = `https://${host}${path === '/' ? '' : path}`;
   return {
-    // Legacy 83's published titles are the client's own, exactly as her
-    // review site carries them — the platform root layout's title template
-    // must not append the platform name to them.
-    title: site.subdomain === 'legacy83' ? { absolute: title } : title,
+    title,
     description,
     alternates: { canonical },
     keywords: page?.seo?.keywords?.length ? page.seo.keywords : config.seo?.keywords,

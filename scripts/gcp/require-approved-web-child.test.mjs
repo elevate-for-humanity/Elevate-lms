@@ -30,20 +30,10 @@ test('separate same-SHA process has no submit authority',async()=>{
  const f=setup();
  const base={...env,RELEASE_COMPONENT:'admin'};
  for(const patch of [{GITHUB_RUN_ID:'124'},{GITHUB_WORKFLOW_REF:repo+'/.github/workflows/deploy-admin.yml@refs/heads/main'},
-  {GITHUB_REF:'refs/heads/other'},{RELEASE_PINNED_SHA:'b'.repeat(40)},{GOOGLE_RELEASE_HOLD:'true'}]){
+  {GITHUB_REF:'refs/heads/other'},{REQUESTED_SHA:'b'.repeat(40)},{GOOGLE_RELEASE_HOLD:'true'}]){
   await assert.rejects(requireApprovedWebChild({...base,...patch},f.deps),/IDENTITY_REQUIRED/);
  }
  assert.deepEqual(f.gates,[]);
-});
-test('a requested SHA the reviewed schema release does not carry has no submit authority',async()=>{
- // The pinned-SHA checker (Dec 27, 2026) verifies the requested SHA
- // against the reviewed schema release, not GITHUB_SHA: a foreign
- // requested SHA passes the identity shape, then dies at the schema
- // gate after read-only claim and schema verification. It is never
- // admitted.
- const f=setup();
- await assert.rejects(requireApprovedWebChild({...env,RELEASE_COMPONENT:'admin',REQUESTED_SHA:'b'.repeat(40)},f.deps),/SCHEMA_REQUIRED/);
- assert.deepEqual(f.gates,['claim','ci','schema']);
 });
 test('bad owner or missing schema never admits a resumed job',async()=>{
  const base={...env,RELEASE_COMPONENT:'admin'};

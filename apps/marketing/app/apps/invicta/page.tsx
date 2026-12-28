@@ -71,7 +71,7 @@ export const metadata: Metadata = {
 const onboarding = [
   {
     title: 'Sign up now — subscribe or start the free trial today',
-    desc: `Sign up now and start the ${INVICTA_TRIAL.days}-day free trial today (includes ${INVICTA_TRIAL.credits} build credits and ${INVICTA_TRIAL.workCredits} Browser work credits) or pick a plan below. Accepting the Invicta User Agreement is part of starting — your acceptance is recorded.`,
+    desc: `Sign up now and start the ${INVICTA_TRIAL.days}-day free trial today (includes ${INVICTA_TRIAL.credits} trial credits) or pick a plan below. Accepting the Invicta User Agreement is part of starting — your acceptance is recorded.`,
   },
   {
     title: 'Connect your GitHub and Supabase',
@@ -206,7 +206,7 @@ const INVICTA_FAQ_ITEMS = [
   {
     question: 'Is there a free trial?',
     answer:
-      'Yes. Invicta is live — sign up now and your free trial — 14 days, 20 build credits and 5 Browser work credits, no card required to look around — starts today. When the trial ends, studio access stops unless you hold a paid subscription.',
+      'Yes. Invicta is live — sign up now and your free trial — 14 days and 25 trial credits, no card required to look around — starts today. When the trial ends, studio access stops unless you hold a paid subscription.',
   },
 ] as const;
 
@@ -408,7 +408,7 @@ export default async function InvictaPage() {
             style={{ animationDelay: '740ms' }}
           >
             Sign-ups open now · your {INVICTA_TRIAL.days}-day free trial and
-            {INVICTA_TRIAL.credits} build credits and {INVICTA_TRIAL.workCredits} Browser work credits start today · no card required
+            {INVICTA_TRIAL.credits} trial credits start today · no card required
           </p>
         </div>
       </section>
@@ -726,7 +726,7 @@ export default async function InvictaPage() {
         <InvictaReveal>
         <h2 className="text-3xl font-black text-white">Sign up now — your {INVICTA_TRIAL.days} free days start today</h2>
         <p className="mx-auto mt-3 max-w-2xl leading-7 text-slate-300">
-          Invicta is live — launched December 27, 2026. Sign up now, and your free trial — including {INVICTA_TRIAL.credits} build credits and {INVICTA_TRIAL.workCredits} Browser work credits — starts
+          Invicta is live — launched December 27, 2026. Sign up now, and your free trial — including {INVICTA_TRIAL.credits} trial credits — starts
           today. When the trial ends, studio access stops unless you hold a paid subscription. All Invicta purchases are
           non-refundable under the{' '}
           <Link href={INVICTA_REFUND_POLICY_URL} className="font-semibold text-amber-400 underline">

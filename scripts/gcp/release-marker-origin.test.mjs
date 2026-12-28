@@ -13,19 +13,6 @@ test('accepts only the exact current-original creation witness, including same-o
  assert.equal(result.provenance.providerDigest,'sha256:'+f.witness.digest);
 });
 
-test('a witness created from a later main tip verifies by ancestry (release window, Dec 27 ruling)',async()=>{
- // The creating controller was dispatched when the tip had already
- // advanced past the pin: run, job and artifact all carry the tip
- // head, and the compare API proves the tip contains the pin.
- const tip='c'.repeat(40);
- const f=markerWitnessFixture({sha,tagObjectSha,headSha:tip,overrides:{compareStatus:'ahead'}});
- const result=await verifyReleaseMarkerWitness({...f.subject,token,request:async url=>f.request(url)});
- assert.equal(result.artifactId,741);
- // A head that does not contain the pin still fails as a mismatch.
- const diverged=markerWitnessFixture({sha,tagObjectSha,headSha:tip,overrides:{compareStatus:'diverged'}});
- await assert.rejects(verifyReleaseMarkerWitness({...diverged.subject,token,request:async url=>diverged.request(url)}),/RUN_MISMATCH/);
-});
-
 test('a tag-only writer cannot borrow a genuine run or promote root to a different scope',async()=>{
  const actual=markerWitnessFixture({sha,tagObjectSha});
  const otherObject='c'.repeat(40);

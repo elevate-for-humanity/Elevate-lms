@@ -6,55 +6,16 @@ name: GCP cost tripwire (daily)
 # scripts/gcp/cost-tripwire.mjs (T1 warmth, T2 surge, T3 registry cap,
 # T4 newly billing service, T5 stray standing instance) and the warmth
 # allowlist lives in scripts/gcp/warmth-policy.mjs.
-#
-# Auth routing (fixed 2026-12-28): the production Workload Identity
-# provider's attribute condition (scripts/gcp/authorize-github.sh)
-# accepts schedule events only for three named workflows; this workflow
-# is not one of them, so every scheduled run died at the auth step with
-# "The given credential is rejected by the attribute condition" before
-# any cost rule was evaluated (first seen on the 2026-12-26 and
-# 2026-12-27 scheduled runs; workflow_dispatch runs authenticated and
-# evaluated normally). Following the established pattern in
-# dispatch-google-course-job.yml, the schedule event only requests an
-# explicit workflow_dispatch — whose OIDC event the provider accepts —
-# and the tripwire job itself runs only on workflow_dispatch.
 on:
   schedule:
     - cron: '0 13 * * *'
   workflow_dispatch:
 permissions:
   contents: read
-  actions: write
   id-token: write
 jobs:
-  request-dispatch:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Request a dispatch the Google provider accepts
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # The API returns 204 with no body. Avoid CLI JSON decoding of an
-          # intentionally empty workflow-dispatch response.
-          node --input-type=module <<'NODE'
-          const repo = process.env.GITHUB_REPOSITORY;
-          const token = process.env.GH_TOKEN;
-          if (repo !== 'elevate-for-humanity/Elevate-lms' || !token) throw Error('TRIPWIRE_DISPATCH_AUTHORITY_REQUIRED');
-          const response = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/gcp-cost-tripwire.yml/dispatches`, {
-            method: 'POST', headers: {
-              Authorization: `Bearer ${token}`,
-              Accept: 'application/vnd.github+json',
-              'Content-Type': 'application/json',
-              'X-GitHub-Api-Version': '2022-11-28',
-            },
-            body: JSON.stringify({ref: 'main'}), signal: AbortSignal.timeout(15000),
-          });
-          if (response.status !== 204) throw Error('TRIPWIRE_DISPATCH_NOT_ACCEPTED_HTTP_' + response.status);
-          console.log('Tripwire dispatch accepted (HTTP 204); the dispatched run evaluates the cost rules.');
-          NODE
   tripwire:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 20

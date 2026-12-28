@@ -481,9 +481,9 @@ class FeedQuery {
   or(filter: string) {
     // The same-owner PARIS and other non-Invicta rows remain visible in the
     // fake database; simulate the exact PostgREST scope predicate.
-    expect(filter).toBe('context->>invicta_execution_kind.in.(workspace_inspection,candidate_patch,browser_job,general_job,platform_job),context->invicta_waiting->>reason.eq.workspace_connection');
+    expect(filter).toBe('context->>invicta_execution_kind.in.(workspace_inspection,candidate_patch,browser_job,general_job),context->invicta_waiting->>reason.eq.workspace_connection');
     this.filters.push((row) =>
-      ['workspace_inspection','candidate_patch','browser_job','general_job','platform_job'].includes(row.context?.invicta_execution_kind) ||
+      ['workspace_inspection','candidate_patch','browser_job','general_job'].includes(row.context?.invicta_execution_kind) ||
       row.context?.invicta_waiting?.reason === 'workspace_connection');
     return this;
   }

@@ -67,7 +67,7 @@ export const siteConfig = {
     defaultTitle: 'Elevate for Humanity | Workforce Development & Career Training',
     defaultDescription:
       'Career training, registered apprenticeship pathways, testing, employer services, and workforce funding navigation in Indianapolis, Indiana.',
-    defaultImage: '/images/Elevate_for_Humanity_logo_81bf0fab.jpg',
+    defaultImage: '/og-default.webp',
   },
 
   // Feature flags

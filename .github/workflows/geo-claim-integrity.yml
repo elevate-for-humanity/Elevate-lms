@@ -12,15 +12,6 @@ on:
       - '.github/workflows/geo-claim-integrity.yml'
   workflow_dispatch:
 
-# Owner ruling (Dec 28, 2026): check runs for a superseded commit must
-# not clog the line. Push runs share one group per ref with
-# cancel-in-progress: false — a started run is never cancelled, but a
-# QUEUED run for an older commit is superseded by the newest push.
-# workflow_dispatch keeps a per-run group.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && format('-{0}', github.run_id) || '' }}
-  cancel-in-progress: false
-
 permissions:
   contents: read
 

@@ -111,7 +111,7 @@ export async function processBillingFulfillmentJobs(
         // every other app.
         await grantInvictaCreditsForPaidInvoice(db, job.billing_invoice_id);
       }
-      if (invoice.data.provider === 'quickbooks' && ['platform_subscription', 'individual_app_subscription', 'course_builder_subscription'].includes(job.fulfillment_type)) {
+      if (invoice.data.provider === 'quickbooks' && ['platform_subscription', 'individual_app_subscription', 'course_builder_subscription', 'host_shop_subscription'].includes(job.fulfillment_type)) {
         // One combined schedule per buyer+plan; add-ons ride the same
         // renewal invoice (separate add-on schedules would double-bill).
         const schedule = await db.rpc('schedule_paid_store_subscription', { p_invoice_id: job.billing_invoice_id });

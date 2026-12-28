@@ -2,25 +2,15 @@
  * Invicta credit policy — the metering rules for studio work.
  *
  * Grounding (Invicta implementation plan, Dec 23, 2026): a credit has a
- * $1 face value and a standard autonomous job costs 2 credits. The
- * Invicta free trial mirrors the platform's proven 14-day app-trial
- * window and grants its credits through the ledger-writing trial
- * wallet RPC — never as a bare balance.
- *
- * TWO PURSES (owner ruling, Dec 28, 2026): credits live in two
- * separate purses that never pool — REGULAR credits (Studio jobs
- * and everything else) and WORK credits, the Browser's own purse,
- * spent only when the Browser goes outside the app and works for
- * the customer. The trial grant splits across them: 20 regular +
- * 5 work (the old single 25-credit grant, divided by her ruling).
+ * $1 face value and a standard autonomous job costs 2 credits. The free
+ * tier anchor is 25 credits; the Invicta free trial mirrors the platform's
+ * proven 14-day app-trial window and grants those 25 credits through the
+ * ledger-writing trial wallet RPC — never as a bare balance.
  */
 
 export const INVICTA_TRIAL = {
   days: 14,
-  /** Regular-purse trial grant (Studio jobs and everything else). */
-  credits: 20,
-  /** Work-purse trial grant — the Browser's own free trial. */
-  workCredits: 5,
+  credits: 25,
 } as const;
 
 export const INVICTA_CREDIT_COSTS = {
@@ -47,43 +37,15 @@ export const INVICTA_CREDIT_COSTS = {
    */
   media_image: 1,
   /**
-   * One Browser session (the Browser is the customer name for the
-   * transacting browser tier, owner naming Dec 28, 2026) — longer-
-   * running than a studio job (sustained browser session + guidance
-   * loop ≈ 2–3× a studio job's serving cost); rate CONFIRMED by
-   * Elizabeth Dec 26, 2026 (proposed Dec 24 at this figure; she sets
-   * prices — the DB catalog remains the price source, and this file
-   * holds credit costs as it already does for studio_job). Charged
-   * to the WORK purse only (owner ruling, Dec 28, 2026): the trial
-   * grants 5 work credits for the Browser, and when they run out
-   * the Browser stops — regular credits are never spent here, and
-   * chat and Studio work are never stopped by an empty work purse.
+   * One browser session (agent-mode task) — longer-running than a studio
+   * job (sustained browser session + guidance loop ≈ 2–3× a studio job's
+   * serving cost); rate CONFIRMED by Elizabeth Dec 26, 2026 (proposed
+   * Dec 24 at this figure; she sets prices — the DB catalog remains the
+   * price source, and this file holds credit costs as it already does
+   * for studio_job). Browser work is covered by trial credits during
+   * the free trial and charged at this rate after it.
    */
   browser_job: 5,
-} as const;
-
-/**
- * The zero-work-credit buy prompt (owner ruling, Dec 28, 2026): when
- * the work purse runs out, the customer is prompted to buy more work
- * credits — a plain call to action, never a dead end. The Browser
- * stops; the regular purse and the chatbot are never touched by an
- * empty work purse. The destination is the pack surface — the Invicta
- * store page where credit packs are sold (the same URL shape as
- * appSubscriptionUpgradeUrl(INVICTA_APP_SLUG, 'work-credits')). The
- * work-credit packs themselves landed the same day (owner rulings,
- * Dec 28, 2026, 10:07–10:09 ET): three store products at her premium
- * prices with the autopay deal, fulfilled to the work purse —
- * lib/invicta/work-packs.ts.
- */
-export const INVICTA_WORK_CREDITS_BUY_CTA = {
-  /** Machine code the surfaces key the buy prompt's action on. */
-  code: 'WORK_CREDITS_USED_UP',
-  /** The button's words — a plain call to action, nothing cute. */
-  label: 'Buy work credits',
-  /** The pack surface: the Invicta store page, where credit packs are sold. */
-  url: '/store/apps/invicta?reason=work-credits',
-  message:
-    'Your Browser work credits are used up. Buy more work credits to keep using the Browser — your regular credits and the chatbot are not affected.',
 } as const;
 
 export type InvictaCreditOperation = keyof typeof INVICTA_CREDIT_COSTS;

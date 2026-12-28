@@ -32,13 +32,6 @@ function formatDateTime(value: string | null): string {
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
 }
 
-function nextBriefFirstRun(): string {
-  const next = new Date();
-  next.setHours(7, 0, 0, 0);
-  if (next.getTime() <= Date.now()) next.setDate(next.getDate() + 1);
-  return next.toISOString();
-}
-
 function defaultFirstRun(): string {
   const next = new Date(Date.now() + 60 * 60 * 1000);
   next.setMinutes(0, 0, 0);
@@ -50,7 +43,7 @@ export function InvictaSchedules() {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [goals, setGoals] = useState<GoalOption[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [kind, setKind] = useState<ScheduleKind>('job');
+  const [kind, setKind] = useState<ScheduleKind>('digest');
   const [title, setTitle] = useState('');
   const [goalId, setGoalId] = useState('');
   const [prompt, setPrompt] = useState('');
@@ -122,41 +115,6 @@ export function InvictaSchedules() {
     }
   }
 
-  const hasDigest = schedules.some((schedule) => schedule.kind === 'digest');
-
-  async function turnOnBrief() {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const res = await fetch('/api/apps/invicta/schedules', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          kind: 'digest',
-          title: 'Daily brief',
-          goalId: null,
-          prompt: null,
-          jobKind: 'studio',
-          cadence: 'daily',
-          firstRunAt: nextBriefFirstRun(),
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(typeof data?.error === 'string' ? data.error : 'Your daily brief could not be turned on.');
-        return;
-      }
-      setNotice('Your daily brief is on. It posts to your feed at 7:00 a.m. each day — jobs run, goals moving, credits left.');
-      await load();
-    } catch {
-      setError('Your daily brief could not be turned on. Check your connection and try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function setEnabled(schedule: Schedule, enabled: boolean) {
     setBusy(true);
     setError(null);
@@ -195,10 +153,8 @@ export function InvictaSchedules() {
     <section className="mt-10" aria-label="Schedules">
       <h3 className="text-lg font-semibold text-neutral-900">Standing orders</h3>
       <p className="mt-1 text-sm text-neutral-600">
-        Work Invicta does for you on a rhythm. Set a recurring job in your own words — say what you want done, and
-        Invicta runs it daily or weekly and reports back in your feed. You can also keep a goal moving, or take a
-        digest of everything Invicta did for you. Nothing fires on credit or access it does not still have when the
-        time comes.
+        Work Invicta does for you on a rhythm — keep a goal moving, run a recurring job, or post your digest to your
+        feed. Nothing fires on credit or access it does not still have when the time comes.
       </p>
 
       {error && (
@@ -208,31 +164,13 @@ export function InvictaSchedules() {
         <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>
       )}
 
-      {loaded && !hasDigest && (
-        <div className="mt-4 rounded-2xl border border-neutral-200 p-4 sm:p-5">
-          <p className="text-sm font-semibold text-neutral-900">Your daily brief</p>
-          <p className="mt-1 text-sm text-neutral-600">
-            A short summary of your Invicta work — jobs run, goals moving, credits left — posted to your feed at
-            7:00 a.m. each day.
-          </p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void turnOnBrief()}
-            className="mt-3 rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            {busy ? 'Turning on…' : 'Turn on my daily brief'}
-          </button>
-        </div>
-      )}
-
       <form onSubmit={submit} className="mt-4 rounded-2xl border border-neutral-200 p-4 sm:p-5">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="invicta-schedule-kind" className="text-sm font-medium text-neutral-900">Kind</label>
             <select id="invicta-schedule-kind" value={kind} onChange={(event) => setKind(event.target.value as ScheduleKind)} className={inputClass}>
-              <option value="job">Recurring job</option>
               <option value="digest">Digest to my feed</option>
+              <option value="job">Recurring job</option>
               <option value="goal">Keep a goal moving</option>
             </select>
           </div>
@@ -263,9 +201,9 @@ export function InvictaSchedules() {
           <>
             <div className="mt-3">
               <label htmlFor="invicta-schedule-prompt" className="text-sm font-medium text-neutral-900">
-                {kind === 'goal' ? 'Direction for each run (optional — the goal itself is used when blank)' : 'Your job, in your own words'}
+                {kind === 'goal' ? 'Direction for each run (optional — the goal itself is used when blank)' : 'Job to run each time'}
               </label>
-              <textarea id="invicta-schedule-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} className={inputClass} rows={3} maxLength={4000} required={kind === 'job'} placeholder={kind === 'job' ? 'Say it the way you would say it to a person — for example: Check my website for anything broken, fix what you find, and tell me what changed.' : undefined} />
+              <textarea id="invicta-schedule-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} className={inputClass} rows={3} maxLength={4000} required={kind === 'job'} />
             </div>
             <div className="mt-3">
               <label htmlFor="invicta-schedule-job-kind" className="text-sm font-medium text-neutral-900">Job type</label>

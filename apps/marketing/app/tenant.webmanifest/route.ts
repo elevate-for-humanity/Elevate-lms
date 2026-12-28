@@ -36,21 +36,9 @@ async function resolveTenantSlug(): Promise<string | null> {
     .ilike('hostname', host)
     .eq('status', 'active')
     .maybeSingle();
-  if (domain?.website_id) {
-    const snapshot = await loadPublishedWebsiteSnapshot(db, { websiteId: domain.website_id });
-    if (snapshot?.subdomain) return snapshot.subdomain;
-  }
-
-  // Tenant subdomains (<slug>.elevateforhumanity.org) are not rows in
-  // website_domains — that table holds custom domains only — so manifest
-  // requests on a tenant's own subdomain fell through to the bare "Site"
-  // manifest even though the tenant's pages resolve fine. Parse the slug
-  // from the host itself; platform hosts are not tenants. The caller's
-  // published-site load still verifies the slug is a real published site.
-  const PLATFORM_HOSTS = new Set(['www', 'app', 'admin', 'lms', 'store', 'phone', 'studio', 'api']);
-  const sub = host.match(/^([a-z0-9-]+)\.elevateforhumanity\.org$/);
-  if (sub && !PLATFORM_HOSTS.has(sub[1])) return sub[1];
-  return null;
+  if (!domain?.website_id) return null;
+  const snapshot = await loadPublishedWebsiteSnapshot(db, { websiteId: domain.website_id });
+  return snapshot?.subdomain || null;
 }
 
 export async function GET() {

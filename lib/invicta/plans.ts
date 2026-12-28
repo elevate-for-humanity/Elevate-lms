@@ -20,17 +20,6 @@ export interface InvictaPlan {
   priceCents: number;
   /** Monthly credit allowance granted on verified subscription payment. */
   creditsMonthly: number;
-  /**
-   * Weekly replenish figure for the REGULAR purse (owner rulings,
-   * Dec 28, 2026): once a week the balance is refilled up to this
-   * figure — difference only, never stacking past it, never cutting
-   * a balance down. Carried on the plan record (limits.weekly_
-   * refill_to) so the figure is a catalog setting, not a code edit.
-   * 0 = the plan carries no weekly replenish (Personal, trial).
-   */
-  weeklyRefillTo: number;
-  /** Weekly replenish figure for the WORK purse — same rule, its own setting (limits.work_weekly_refill_to). */
-  workWeeklyRefillTo: number;
   parallelSessions: number | null;
   codebaseRepos: number | null;
   replayRetentionDays: number | null;
@@ -57,8 +46,6 @@ function toInvictaPlan(row: PlanRow): InvictaPlan {
     priceMonthly,
     priceCents: Math.round(priceMonthly * 100),
     creditsMonthly: num(limits.credits_monthly) ?? 0,
-    weeklyRefillTo: num(limits.weekly_refill_to) ?? 0,
-    workWeeklyRefillTo: num(limits.work_weekly_refill_to) ?? 0,
     parallelSessions: num(limits.parallel_sessions),
     codebaseRepos: num(limits.codebase_repos),
     replayRetentionDays: num(limits.replay_retention_days),

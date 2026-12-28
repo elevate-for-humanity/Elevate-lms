@@ -12,9 +12,7 @@ import { getProducts, type Product } from '@/lib/store/db';
 import {
   InvictaPurchasePanel,
   InvictaCreditPacksSection,
-  InvictaWorkCreditPacksSection,
   type InvictaCreditPack,
-  type InvictaWorkCreditPack,
 } from '@/apps/marketing/components/invicta/InvictaPurchasePanel';
 
 export const dynamic = 'force-dynamic';
@@ -123,46 +121,13 @@ async function loadCreditPacks(): Promise<InvictaCreditPack[]> {
   }
 }
 
-async function loadWorkCreditPacks(): Promise<InvictaWorkCreditPack[]> {
-  try {
-    const products = await getProducts({ category: 'invicta-work-credits' });
-    return products
-      .filter((product: Product) => product.is_active)
-      .map((product: Product) => {
-        const metadata = (product as unknown as {
-          metadata?: { credits?: number; autopay_price_cents?: number };
-        }).metadata;
-        return {
-          slug: product.slug,
-          name: product.name,
-          description: product.description ?? null,
-          priceCents:
-            typeof product.price_cents === 'number'
-              ? product.price_cents
-              : Math.round((product.price ?? 0) * 100),
-          autopayPriceCents:
-            typeof metadata?.autopay_price_cents === 'number'
-              ? metadata.autopay_price_cents
-              : null,
-          credits: typeof metadata?.credits === 'number' ? metadata.credits : null,
-        };
-      });
-  } catch {
-    return [];
-  }
-}
-
 export default async function InvictaStorePage({
   searchParams,
 }: {
   searchParams: Promise<{ reason?: string; payment?: string }>;
 }) {
   const { reason, payment } = await searchParams;
-  const [plans, packs, workPacks] = await Promise.all([
-    loadPlans(),
-    loadCreditPacks(),
-    loadWorkCreditPacks(),
-  ]);
+  const [plans, packs] = await Promise.all([loadPlans(), loadCreditPacks()]);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -321,8 +286,6 @@ export default async function InvictaStorePage({
       </div>
 
       <InvictaCreditPacksSection packs={packs} />
-
-      <InvictaWorkCreditPacksSection packs={workPacks} />
 
       <section className="px-4 py-14">
         <div className="mx-auto max-w-5xl">

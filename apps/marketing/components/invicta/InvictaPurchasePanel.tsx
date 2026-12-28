@@ -19,17 +19,6 @@ export interface InvictaCreditPack {
   credits: number | null;
 }
 
-export interface InvictaWorkCreditPack {
-  slug: string;
-  name: string;
-  description: string | null;
-  /** Standard (premium) price in cents — the products table is the source. */
-  priceCents: number;
-  /** Autopay-deal price in cents (exactly half), carried on the product row. */
-  autopayPriceCents: number | null;
-  credits: number | null;
-}
-
 interface InvictaPurchasePanelProps {
   /** Plans from the DB catalog (getInvictaPlans), passed in by the server page. */
   plans: InvictaPlan[];
@@ -324,7 +313,7 @@ export function InvictaPurchasePanel({
 export function InvictaCreditPacksSection({ packs }: { packs: InvictaCreditPack[] }) {
   if (packs.length === 0) return null;
   return (
-    <section id="credits" className="border-y border-slate-200 bg-slate-50 px-4 py-14">
+    <section className="border-y border-slate-200 bg-slate-50 px-4 py-14">
       <div className="mx-auto max-w-6xl">
         <h2 className="text-3xl font-black text-slate-950">Need more credits?</h2>
         <p className="mt-3 max-w-3xl leading-7 text-slate-700">
@@ -344,69 +333,6 @@ export function InvictaCreditPacksSection({ packs }: { packs: InvictaCreditPack[
                   ${(pack.priceCents / 100).toFixed(2)}
                 </span>
                 <span className="text-slate-600"> one-time</span>
-              </div>
-              <Link
-                href={`/store/checkout/${pack.slug}`}
-                className="block w-full rounded-lg bg-slate-950 py-3 text-center font-bold text-white hover:bg-slate-800"
-              >
-                Add to cart
-              </Link>
-            </article>
-          ))}
-        </div>
-        <p className="mt-6 text-xs leading-5 text-slate-500">{INVICTA_PURCHASE_DISCLOSURE}</p>
-      </div>
-    </section>
-  );
-}
-
-/**
- * Work-credit packs section (owner rulings, Dec 28, 2026). Work
- * credits are the Browser's own purse — a separate shelf from the
- * build-credit packs above, because the purses never pool. Both
- * prices are stated openly on every card: the standard price, and
- * the autopay price (exactly half) for customers with automatic
- * drafts on — an active Invicta subscription or automatic billing.
- * The deal needs no code: it is applied automatically at checkout
- * when the customer's billing records show automatic drafts
- * (lib/invicta/work-packs.ts). This is also the landing surface for
- * the zero-work-credit buy prompt (?reason=work-credits).
- */
-export function InvictaWorkCreditPacksSection({ packs }: { packs: InvictaWorkCreditPack[] }) {
-  if (packs.length === 0) return null;
-  return (
-    <section id="work-credits" className="border-b border-slate-200 bg-white px-4 py-14">
-      <div className="mx-auto max-w-6xl">
-        <h2 className="text-3xl font-black text-slate-950">Work credits — for the Browser</h2>
-        <p className="mt-3 max-w-3xl leading-7 text-slate-700">
-          Work credits are the Browser&apos;s own purse. When the Browser goes outside the app
-          and works for you, it spends 5 work credits per job — never your build credits, and
-          your build credits never pay for the Browser. Work credits do not expire while your
-          account remains open, and every credit movement is written to your credit ledger.
-        </p>
-        <p className="mt-3 max-w-3xl leading-7 text-slate-700">
-          <strong className="text-slate-950">The automatic-drafts deal:</strong> if you have
-          automatic drafts on — an active Invicta subscription or automatic billing — every
-          work-credit pack is half price. Both prices are on every pack below, and the lower
-          price is applied automatically at checkout. No code, no coupon, nothing to ask for.
-        </p>
-        <div className="mt-8 grid gap-6 md:grid-cols-3">
-          {packs.map((pack) => (
-            <article key={pack.slug} className="flex flex-col rounded-2xl border border-slate-300 bg-white p-6 shadow-sm">
-              <h3 className="text-xl font-black text-slate-950">{pack.name}</h3>
-              {pack.description && (
-                <p className="mt-2 flex-1 text-sm font-medium leading-6 text-slate-700">{pack.description}</p>
-              )}
-              <div className="mb-5 mt-4">
-                <span className="text-3xl font-bold text-slate-950">
-                  ${(pack.priceCents / 100).toFixed(2)}
-                </span>
-                <span className="text-slate-600"> one-time</span>
-                {pack.autopayPriceCents != null && (
-                  <p className="mt-1 text-sm font-bold text-amber-700">
-                    With automatic drafts: ${(pack.autopayPriceCents / 100).toFixed(2)}
-                  </p>
-                )}
               </div>
               <Link
                 href={`/store/checkout/${pack.slug}`}

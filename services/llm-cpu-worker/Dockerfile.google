@@ -27,11 +27,8 @@ RUN python3 -m venv /venv \
     && /venv/bin/pip install --no-cache-dir torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu \
     && /venv/bin/pip install --no-cache-dir -r requirements/requirements-convert_hf_to_gguf.txt huggingface_hub==0.34.4 \
     && /venv/bin/pip install --no-cache-dir ./gguf-py
-# Bake this worker's own approved checkpoint (Qwen2.5-7B-Instruct) with its
-# four-shard SHA checks. The GPU worker's bake script serves the GPU tier's
-# AWQ checkpoint instead and is not interchangeable with this one: an AWQ
-# checkpoint cannot pass through convert_hf_to_gguf.py.
-COPY services/llm-cpu-worker/bake_model.py /tmp/bake_model.py
+# Reuse the existing approved checkpoint downloader and its four-shard SHA checks.
+COPY services/llm-gpu-worker/bake_model.py /tmp/bake_model.py
 COPY services/llm-cpu-worker/finalize_model.py /tmp/finalize_model.py
 RUN /venv/bin/python /tmp/bake_model.py \
     && mkdir -p /output/elevate \

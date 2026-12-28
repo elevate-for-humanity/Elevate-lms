@@ -558,26 +558,6 @@ const parisInProcessRunsMigrations = Object.freeze([
 const crewWakeDrainTimeoutMigrations = Object.freeze([
   Object.freeze({version:'20261227230000',name:'crew_wake_drain_timeout',sha256:'2e4fca611b6e2c5bfd2ee38196268f1f06b9914cfee27d32ffdc48d7888e652b'}),
 ]);
-// Enrolled Dec 28, 2026 by the migration-enrollment sweep: three
-// migrations landed and were applied to production on Dec 28, 2026
-// (schema_migrations ledger rows present; for 20261228030000 the
-// ledger's stored statement is byte-identical to this file) but were
-// never enrolled here, so the reviewed set was incomplete — the same
-// invisibility defect the crew_wake_drain_timeout note above records.
-// 20261228030000 installs the hour-entries recompute trigger;
-// 20261228040000 and 20261228043000 scope partners/public-read RLS
-// policies that subquery privileged tables to the authenticated role.
-// They sit between crew_wake_drain_timeout and invicta_platform_jobs
-// in the flat list (the ordering contract requires version order).
-const hoursRecomputeOnApprovalMigrations = Object.freeze([
-  Object.freeze({version:'20261228030000',name:'hours_recompute_on_approval',sha256:'c06ef3d6e2891d82532e5003c631e78447cdb59e6e22c60075224d34985f2843'}),
-]);
-const partnersPublicReadPolicyRolesMigrations = Object.freeze([
-  Object.freeze({version:'20261228040000',name:'partners_public_read_policy_roles',sha256:'b5cad25617e85086d5813457aa99cc3fdf89fe00b8b695a007a4547f03b53bff'}),
-]);
-const publicReadPolicyRolesSweepMigrations = Object.freeze([
-  Object.freeze({version:'20261228043000',name:'public_read_policy_roles_sweep',sha256:'6efc085b9508371b0ccc01a7be64303becd5475d31272ec0bde7faff7ba9b66f'}),
-]);
 // Registered Dec 27, 2026 for the governed PARIS team workflow (owner
 // ruling: one intake queue, one repair ID, one coordinator, shared
 // status and logs, a test gate, and one deployment authority per
@@ -590,187 +570,6 @@ const publicReadPolicyRolesSweepMigrations = Object.freeze([
 // order).
 const parisRepairEventsMigrations = Object.freeze([
   Object.freeze({version:'20261228060000',name:'paris_repair_events',sha256:'b0797f0fe4b881c179a4138546c37c9aeb85e0b5486dad2117478897748b31b6'}),
-]);
-// Registered Dec 28, 2026 for the Invicta platform-workspace lane
-// (Dec 27, 2026 ruling: a general Studio job whose workspace is not
-// connected runs in an Invicta-provided workspace — a connected
-// workspace is a plugin option, never a wall). The SQL landed as a
-// file (2fe02ad0) but was never enrolled here, so the release schema
-// jobs silently skipped it — the same invisibility defect the
-// crew_wake_drain_timeout note above records. Applied to production
-// Dec 28, 2026 via the Management API with its schema_migrations
-// ledger row inserted in the same pass (the invicta_platform_jobs
-// table, both admission/transition RPCs, and the invicta-workspaces
-// storage bucket read back); enrolling it here makes the reviewed
-// set complete. It sits between crew_wake_drain_timeout and
-// paris_repair_events in the flat list (the ordering contract
-// requires version order).
-const invictaPlatformJobsMigrations = Object.freeze([
-  Object.freeze({version:'20261228050000',name:'invicta_platform_jobs',sha256:'e235ee05d611c03eec565894b18260f10d84bca2b0f81660afe504da5310b4ac'}),
-]);
-
-// Host-shop subscription eradication (Elizabeth's ruling, Dec 28, 2026:
-// host shops are free; the charging machine's table goes). Migration
-// 20261228070000 drops public.host_shop_subscriptions behind a zero-row
-// guard (the table never held a row; no foreign keys, views, functions
-// or triggers reference it). Applied to production Dec 28, 2026 via the
-// Management API with its schema_migrations ledger row inserted in the
-// same pass (drop verified by read-back: to_regclass returns null);
-// enrolling it here makes the reviewed set complete. It follows
-// paris_repair_events in the flat list (the ordering contract requires
-// version order).
-const hostShopSubscriptionEradicationMigrations = Object.freeze([
-  Object.freeze({version:'20261228070000',name:'host_shop_subscriptions_eradication',sha256:'1d7d56e21c8d962ff811528b2c31c36b10dc3553a2562e4d23d2d4a51eb665c0'}),
-]);
-// Invicta fault-based refunds + two credit purses (owner rulings,
-// Dec 28, 2026): creates public.invicta_failure_fault and re-points
-// the browser admission functions at the invicta-work wallet. The
-// file landed with the refund/take-away build but was never enrolled
-// here, so the release schema path silently skipped it — the same
-// invisibility defect. Applied to production Dec 28, 2026 by the
-// migration-enrollment sweep via the Management API with its
-// schema_migrations ledger row inserted in the same pass (all six
-// functions read back; the classifier verified live against invicta /
-// customer / unknown codes). It sits between
-// host_shop_subscriptions_eradication and
-// agent_queue_drain_inhouse_carrier in the flat list (the ordering
-// contract requires version order).
-const invictaFaultRefundsWorkPurseMigrations = Object.freeze([
-  Object.freeze({version:'20261228120000',name:'invicta_fault_refunds_work_purse',sha256:'7be9d7d9de20c0ef6836504b75edf343ededa6467374804f375c4f04badf5f2b'}),
-]);
-
-// Agent queue drain in-house carrier (Dec 28, 2026): the drain route
-// is the only host of drainStudioSteps (every Invicta customer lane),
-// and its only clock was GitHub's */5 cron-scheduler sweep, which is
-// not materializing for this repo — admitted platform jobs sat at
-// 'reserved' with dispatch_id null for hours while no carrier came.
-// Migration 20261228140000 gives the drain the same pg_cron + pg_net
-// heartbeat PARIS got in 20261227070000 (that carrier whitelists only
-// the PARIS routes). It follows host_shop_subscriptions_eradication
-// in the flat list (the ordering contract requires version order).
-const agentQueueDrainInhouseCarrierMigrations = Object.freeze([
-  Object.freeze({version:'20261228140000',name:'agent_queue_drain_inhouse_carrier',sha256:'8888c433e410c6c97d60ed9ec9939f000ba997bd7cfc518b75ebbe8d1a69e94e'}),
-]);
-
-// HVAC workbook course-version continuity (Dec 28, 2026): scopes the
-// two HVAC workbook slugs (hvac-epa608-guided-practice,
-// hvac-technician-workbook-v2) to their assigned course versions in
-// the workbook_assigned_read policy and can_edit_digital_workbook,
-// and reactivates the guided-practice workbook where published
-// assignments exist — the program-wide policy form is insufficient
-// when two versions of a program coexist. The correction arrived as
-// PR #3514's migration; under the no-PR regime the file lands on main
-// directly and the PR is drift. Applied to production Dec 28, 2026
-// via the Management API with its schema_migrations ledger row
-// inserted in the same pass (policy and function read back against
-// the production forms they replace). It follows
-// agent_queue_drain_inhouse_carrier in the flat list (the ordering
-// contract requires version order).
-const hvacWorkbookCourseVersionContinuityMigrations = Object.freeze([
-  Object.freeze({version:'20261228143500',name:'hvac_workbook_course_version_continuity',sha256:'43d8df435bc9ccaef1dd03be44ca61abb5073191d991e4c7c00b3426d665fddd'}),
-]);
-
-// Invicta weekly replenish + credit alerts (owner rulings, Dec 28,
-// 2026): creates public.invicta_credit_alerts and lands the
-// weekly_refill_to / work_weekly_refill_to catalog figures on the
-// Pro and Business plan records. The migration file landed with the
-// replenish build but was never enrolled here, so the release schema
-// path silently skipped it and the alerts table was missing in
-// production (schema-validation finding, Dec 28, 2026) — the same
-// invisibility defect the invicta_platform_jobs note above records.
-// Applied to production Dec 28, 2026 via the Management API with its
-// schema_migrations ledger row inserted in the same pass (table and
-// plan limits read back); enrolling it here makes the reviewed set
-// complete. It follows hvac_workbook_course_version_continuity in
-// the flat list (the ordering contract requires version order).
-const invictaWeeklyReplenishMigrations = Object.freeze([
-  Object.freeze({version:'20261228144500',name:'invicta_weekly_replenish',sha256:'c0e00a377471d5692666f33e1b0c832c1c2af59b496f76e9214fecb46d1a2bd1'}),
-]);
-// Enrolled Dec 28, 2026 by the migration-enrollment sweep. Four more
-// Dec 28 migrations landed unenrolled and unapplied; each was
-// verified against production before applying and was applied via
-// the Management API with its schema_migrations ledger row inserted
-// in the same pass, then read back:
-// - 20261228150000 recreates invicta_failure_fault with the 17
-//   'unknown'-class codes named explicitly (no behavior change;
-//   classifier output verified identical after application).
-// - 20261228160000 (invicta_work_credit_packs) seeds the three
-//   work-purse pack products at the owner's prices (5000/20000/50000
-//   cents, metadata purse 'work', autopay 2500/10000/25000); the
-//   regular packs read back untouched.
-// - 20261228180000 records the production definitions of the store
-//   tables (products, user_entitlements, store_orders): pre-apply
-//   fidelity verified — 46/15/22 columns, 8 constraints, 15 indexes
-//   and all 21 policies match production exactly, and the file
-//   executed cleanly inside a rolled-back transaction.
-// - 20261228190000 records rpc_private.can_access_lesson: body,
-//   security-definer flag, search_path, arguments and result verified
-//   identical to production before applying (a pure restatement).
-// They follow invicta_weekly_replenish in the flat list (the ordering
-// contract requires version order).
-// Repaired and enrolled Dec 28, 2026 (owner order: fix them, do
-// not leave them): the two record migrations the sweep named
-// defective are fixed at the root and enrolled below.
-// - 20261228160000 record_course_lessons_production_definition
-//   reused the work-packs version (the packs file landed first,
-//   commit e83511d0; the record file landed 16 minutes later,
-//   commit b601e268) — the ledger's version key and this set's
-//   per-version source map cannot hold both. The record re-landed
-//   under the free version 20261228160500 (entry below) and the
-//   collided file is removed; its content was also re-extracted
-//   from live production, because the first attempt's index,
-//   policy, and trigger sections did not match the live table.
-// - 20261228170000 record_lesson_progress_production_definition
-//   was defective as landed (its lesson_progress_partner_read
-//   statement was syntactically unbalanced and recorded a
-//   superseded definition; its index census was short and one
-//   permissive flag was wrong). The file was rewritten in place
-//   under the same version (never applied or enrolled, so the
-//   version was still free) from a fresh live-production
-//   extraction. Both repaired files were executed against
-//   production inside rolled-back transactions and the
-//   in-transaction definitions diffed against production's --
-//   zero differences -- then applied via the Management API with
-//   their schema_migrations ledger rows inserted in the same
-//   pass, and production read back unchanged. Repair report:
-//   ~/workspace/gate-train/migration-repair-20261228.md.
-const invictaFailureFaultParityMigrations = Object.freeze([
-  Object.freeze({version:'20261228150000',name:'invicta_failure_fault_parity',sha256:'9247e5f55bb12545a94739d9c6fd7016b44472f7f1a110b557fb3afbd84aa090'}),
-]);
-const invictaWorkCreditPacksMigrations = Object.freeze([
-  Object.freeze({version:'20261228160000',name:'invicta_work_credit_packs',sha256:'5d9659e4ff7aa1e37751ac83317642ed9f974c395fa0399d0b4428b828b58f58'}),
-]);
-const recordCourseLessonsProductionDefinitionMigrations = Object.freeze([
-  Object.freeze({version:'20261228160500',name:'record_course_lessons_production_definition',sha256:'3cf46541468be7904296882d8fc7c0e9b3e36daf3543d6845397fe77c173cad2'}),
-]);
-const recordLessonProgressProductionDefinitionMigrations = Object.freeze([
-  Object.freeze({version:'20261228170000',name:'record_lesson_progress_production_definition',sha256:'5a0c1cb8941dae57120e1dcd922cf4d664be63db35b880f1d8481cc4e0a9e09c'}),
-]);
-const recordStoreTablesProductionDefinitionMigrations = Object.freeze([
-  Object.freeze({version:'20261228180000',name:'record_store_tables_production_definition',sha256:'8e074ed85c96c4d6baeb0890737c25fdb2595ad4702e37a8e5d8925c4b615517'}),
-]);
-const recordCanAccessLessonFunctionMigrations = Object.freeze([
-  Object.freeze({version:'20261228190000',name:'record_can_access_lesson_function',sha256:'6c5531a3b695bee942166688403ad2f706303a35ce4aa1deae3787133819ff31'}),
-]);
-// - 20261228200000 (invicta_platform_blank_delivery_fault) recreates
-//   invicta_failure_fault with INVICTA_PLATFORM_BLANK_DELIVERY added
-//   to the 'invicta' branch: the rendered-content gate fails a
-//   platform job whose staged page would render blank, and the
-//   failure is Invicta-fault so the credit settle refunds it. Landed
-//   with the Studio replay-view build (Dec 28, 2026); production
-//   application rides the enrollment machinery like the Dec 28 set.
-const invictaPlatformBlankDeliveryFaultMigrations = Object.freeze([
-  Object.freeze({version:'20261228200000',name:'invicta_platform_blank_delivery_fault',sha256:'4c72bcea444b31a9dbcdb9cd024efd2d8e9194ad48c1d15b22e92a60a257e434'}),
-]);
-// - 20261228210000 (invicta_platform_phantom_asset_fault) recreates
-//   invicta_failure_fault with INVICTA_PLATFORM_PHANTOM_ASSET_DELIVERY
-//   added to the 'invicta' branch: the phantom-asset gate fails a
-//   platform job whose staged page references a file the delivery
-//   does not contain (the hero.jpg defect), and the failure is
-//   Invicta-fault so the credit settle refunds it. Landed with the
-//   Studio design-output fix (Dec 28, 2026).
-const invictaPlatformPhantomAssetFaultMigrations = Object.freeze([
-  Object.freeze({version:'20261228210000',name:'invicta_platform_phantom_asset_fault',sha256:'04fb9a18cef8599cb587e236cd3abdf507c2198a941811cd08b2a1e80f5662e8'}),
 ]);
 
 export const reviewedMigrations = Object.freeze([
@@ -852,24 +651,7 @@ export const reviewedMigrations = Object.freeze([
   Object.freeze({version:'20261226190000',name:'paris_no_attempt_ceiling',sha256:'e91ead02bd4261cab7b633c5f004e38c575f5896d2763490fd63ca864cda8d51'}),
   Object.freeze({version:'20261226193000',name:'paris_queue_detector',sha256:'f3f32c1358f3d5fff7d935edfbb76ce66863e33653d80692314c1d6ff67d70da'}),
   ...crewWakeDrainTimeoutMigrations,
-  ...hoursRecomputeOnApprovalMigrations,
-  ...partnersPublicReadPolicyRolesMigrations,
-  ...publicReadPolicyRolesSweepMigrations,
-  ...invictaPlatformJobsMigrations,
   ...parisRepairEventsMigrations,
-  ...hostShopSubscriptionEradicationMigrations,
-  ...invictaFaultRefundsWorkPurseMigrations,
-  ...agentQueueDrainInhouseCarrierMigrations,
-  ...hvacWorkbookCourseVersionContinuityMigrations,
-  ...invictaWeeklyReplenishMigrations,
-  ...invictaFailureFaultParityMigrations,
-  ...invictaWorkCreditPacksMigrations,
-  ...recordCourseLessonsProductionDefinitionMigrations,
-  ...recordLessonProgressProductionDefinitionMigrations,
-  ...recordStoreTablesProductionDefinitionMigrations,
-  ...recordCanAccessLessonFunctionMigrations,
-  ...invictaPlatformBlankDeliveryFaultMigrations,
-  ...invictaPlatformPhantomAssetFaultMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -1214,44 +996,13 @@ export function validateReviewedIdentity(env, head) {
   if (env.MIGRATION_CONFIRM === 'REPAIR_MISSING_581') throw Error('REVIEWED_MIGRATION_HISTORY_REPAIR_FORBIDDEN');
   if (env.GITHUB_REPOSITORY !== repository || env.GITHUB_REF !== 'refs/heads/main' ||
     env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || !/^[a-f0-9]{40}$/.test(env.GITHUB_SHA || '') ||
-    env.EXPECTED_MIGRATION_SHA !== head ||
+    env.EXPECTED_MIGRATION_SHA !== env.GITHUB_SHA || head !== env.GITHUB_SHA ||
     env.SUPABASE_PROJECT_REF !== productionProject || !env.GH_TOKEN?.trim() ||
     !env.SUPABASE_ACCESS_TOKEN?.trim() || !env.SUPABASE_DB_PASSWORD?.trim()) {
     throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');
   }
   if (env.APPLY_REVIEWED_MIGRATIONS === 'true' && env.MIGRATION_CONFIRM !== 'APPLY_PRODUCTION') {
     throw Error('REVIEWED_MIGRATION_CONFIRM_REQUIRED');
-  }
-}
-// Release window (owner ruling, Dec 27, 2026 — the same ruling the
-// verify-trusted-source job in supabase-migrations.yml and the QA
-// publication verify already honor): the director pins the newest
-// completed-green build, which is essentially never the branch tip at
-// dispatch, so GITHUB_SHA (the tip when the controller was dispatched)
-// cannot be required to equal the pinned checkout. Until Dec 28 this
-// validator demanded exactly that, so the production apply step threw
-// REVIEWED_MIGRATION_IDENTITY_REQUIRED for every pinned release whose
-// dispatch was followed by any landing (controller 52391413529, after
-// its QA gate passed). The trust property is unchanged — the
-// checked-out source must be immutable main history — and is proven
-// the same way the sibling checks prove it: the pinned head must be
-// an ancestor of (or identical to) the live main tip, read fresh from
-// the API. Anything else fails exactly as before.
-export async function verifyPinnedSourceTrusted({ env, head }) {
-  const headers = { Authorization: 'Bearer ' + env.GH_TOKEN, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
-  try {
-    const refResponse = await fetch(`https://api.github.com/repos/${repository}/git/ref/heads/main`, { headers, redirect: 'error', signal: AbortSignal.timeout(15000) });
-    if (!refResponse.ok) throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');
-    const liveMainSha = (await refResponse.json())?.object?.sha;
-    if (liveMainSha === head) return;
-    if (!/^[a-f0-9]{40}$/.test(liveMainSha || '')) throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');
-    const cmpResponse = await fetch(`https://api.github.com/repos/${repository}/compare/${head}...${liveMainSha}`, { headers, redirect: 'error', signal: AbortSignal.timeout(15000) });
-    if (!cmpResponse.ok) throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');
-    const status = (await cmpResponse.json())?.status;
-    if (status !== 'ahead' && status !== 'identical') throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');
-  } catch (error) {
-    if (error?.message === 'REVIEWED_MIGRATION_IDENTITY_REQUIRED') throw error;
-    throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');
   }
 }
 export function reviewedPending(history) {
@@ -1344,12 +1095,8 @@ const reviewedStageOf = (error) => {
 export async function runReviewedMigrations({ env = process.env, root = process.cwd(), request = fetch,
   readHead = () => execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
   runCLI = runReviewedCLI,
-  verifySource = null,
 } = {}) {
-  const head = readHead();
-  validateReviewedIdentity(env,head);
-  markReviewedStage('verify_source');
-  await (verifySource ?? (() => verifyPinnedSourceTrusted({ env, head })))();
+  validateReviewedIdentity(env,readHead());
   // Owner order (Elizabeth Greene, Dec 23, 2026): reviewed migrations no
   // longer require exact-commit CI success. The verifyCI seam and its stage
   // marker stay so failure diagnostics keep their shape; identity, source

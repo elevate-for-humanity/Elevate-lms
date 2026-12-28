@@ -12,21 +12,12 @@ on:
     branches: [main, work, 'fix/unified-paris-acceptance-20261023']
 
 concurrency:
-  # Owner ruling (Dec 28, 2026): check runs for a SUPERSEDED commit must
-  # not clog the line. Push runs now share one group per ref with
-  # cancel-in-progress: false — a CI run that has STARTED is never
-  # cancelled, but a QUEUED push run for an older commit is superseded
-  # by the newest push, so under continuous merge flow the runners
-  # produce a verdict for the newest commit instead of burning hours on
-  # stale ones (2026-12-28: 40 runs queued, the live tip's CI starved
-  # behind per-commit runs for superseded SHAs). No release evidence is
-  # lost: the release chain dispatches exact-SHA CI itself
-  # (workflow_dispatch, still keyed per run below so it can never be
-  # superseded), and its waiter re-runs a cancelled exact-SHA run in
-  # place (require-exact-lms-ci). Pull-request runs keep their per-ref
-  # group, where cancelling obsolete checks is legitimate. Deployment
-  # workflows are a different class and keep their own serialization.
-  group: ${{ github.event_name == 'pull_request' && format('ci-{0}-{1}', github.workflow, github.ref) || github.event_name == 'push' && format('ci-{0}-push-{1}', github.workflow, github.ref) || format('ci-{0}-{1}', github.workflow, github.run_id) }}
+  # The main gate must reach a verdict on every main commit. Push and
+  # workflow_dispatch runs each get their own group (keyed by run id), so a
+  # newer commit can never supersede or cancel an older commit's CI run.
+  # Only pull_request runs share a per-ref group, where cancelling obsolete
+  # checks when a PR is updated is legitimate.
+  group: ${{ github.event_name == 'pull_request' && format('ci-{0}-{1}', github.workflow, github.ref) || format('ci-{0}-{1}', github.workflow, github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

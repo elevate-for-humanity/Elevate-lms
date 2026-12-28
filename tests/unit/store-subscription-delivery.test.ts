@@ -99,12 +99,20 @@ describe('Store subscriptions preserve delivery on every renewal invoice', () =>
       expect(state.invoices[0].fulfillment.payload).toMatchObject({ user_id: 'buyer', app_slug: app.slug, plan_id: plan.id });
     });
   }
-  // Host-shop subscription checkout is intentionally absent: the paid
-  // host-shop tier apparatus was eradicated under the owner's no-fee
-  // ruling (full-platform audit, Dec 27, 2026; route deleted in
-  // f490d566). The payment contract asserts the route's absence; host
-  // shops are never charged, so there is no host renewal delivery to
-  // preserve here.
+  it('restricts host billing to active partner administrators', async () => {
+    state.hostRole = 'supervisor';
+    const { POST } = await import('@/apps/marketing/app/api/host-shop/subscription/checkout/route');
+    expect((await POST(request({ tier: 'bronze' }))).status).toBe(409);
+    expect(state.invoices).toHaveLength(0);
+  });
+  for (const tier of ['bronze', 'silver', 'gold', 'platinum']) {
+    it(`${tier} host-shop renewal retains the authorized partnership`, async () => {
+      const { POST } = await import('@/apps/marketing/app/api/host-shop/subscription/checkout/route');
+      expect((await POST(request({ tier }))).status).toBe(200);
+      assertRenewalDelivery();
+      expect(state.invoices[0].fulfillment.payload).toMatchObject({ partnership_id: 'partnership', partner_id: 'partner', shop_id: 'shop', tier });
+    });
+  }
 });
 
 describe('checkout invoice configuration identity', () => {

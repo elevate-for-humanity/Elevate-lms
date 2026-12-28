@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import PublicPathwayLinks from '@/components/marketing/PublicPathwayLinks';
-import VisitorCommercial from '@/components/marketing/VisitorCommercial';
 import { RouteTransition } from '@/components/site/RouteTransition';
 import { TENANT_HOST_CLASS, isTenantSiteHost } from '@/lib/tenant/tenant-host';
 import '@/styles/marketing-mobile-density.css';
@@ -76,7 +75,6 @@ export function MarketingChromeBoundary({
   return (
     <>
       <div className="platform-chrome" style={{ display: 'contents' }}>{header}</div>
-      {!storeOnly && <VisitorCommercial key={pathname} path={pathname} />}
       <div id="main-content" tabIndex={-1} className="site-main focus:outline-none">
         <RouteTransition>
           {children}

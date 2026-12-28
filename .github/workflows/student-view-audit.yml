@@ -3,7 +3,7 @@ name: Student-view audit (isolated QA)
 # Full-catalog student-view audit — CI-only, isolated QA target only.
 #
 # Design (Elizabeth Greene, December 27, 2026):
-# - QA secrets are bound to the GitHub environment
+# - QA secrets are bound to the protected GitHub environment
 #   `student-view-audit-qa` and passed ONLY to the audit job below.
 # - The production SUPABASE_SERVICE_ROLE_KEY secret is never referenced
 #   by this workflow and must never be added to it.
@@ -13,9 +13,6 @@ name: Student-view audit (isolated QA)
 #   isdgjcdabhxxozarmxta) BEFORE any learner is created.
 # - Manual dispatch only. No push/schedule triggers: an audit run is a
 #   deliberate act, and its evidence is reviewed before repairs are filed.
-# - Owner ruling (December 27, 2026, 11:55 p.m. ET): the environment's
-#   required-reviewer gate is removed, so a manual dispatch proceeds
-#   without an approval wait. The manual-dispatch trigger remains.
 
 on:
   workflow_dispatch:
@@ -41,10 +38,9 @@ jobs:
   audit:
     name: Student-view audit — ${{ inputs.program }} (isolated QA)
     runs-on: ubuntu-24.04
-    # Environment: holds ONLY the isolated QA secrets
+    # Protected environment: holds ONLY the isolated QA secrets
     # (QA_SUPABASE_URL, QA_SUPABASE_SERVICE_ROLE_KEY). Required-reviewer
-    # protection was removed by the owner's December 27, 2026 ruling, so
-    # dispatches proceed without an approval wait.
+    # protection is configured on the environment in GitHub settings.
     environment: student-view-audit-qa
     timeout-minutes: 60
     env:
@@ -72,4 +68,3 @@ jobs:
         run: |
           echo "Student-view audit for program: $AUDIT_PROGRAM"
           echo "Result: NOT RUN — pre-flight only until the isolated QA target serves the audit build."
-

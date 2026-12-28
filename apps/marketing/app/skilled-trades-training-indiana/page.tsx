@@ -16,14 +16,14 @@ export const metadata: Metadata = {
     description: 'Explore skilled trades pathways with program-specific funding and credential disclosures.',
     url: CANONICAL,
     siteName: 'Elevate for Humanity',
-    images: [{ url: '/images/Elevate_for_Humanity_logo_81bf0fab.jpg', width: 720, height: 1080, alt: 'Skilled Trades Training Indiana' }],
+    images: [{ url: '/og-default.webp', width: 1200, height: 630, alt: 'Skilled Trades Training Indiana' }],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Skilled Trades Training Indiana | Elevate for Humanity',
     description: 'Skilled trades pathways with documented program, funding, credential, and apprenticeship records.',
-    images: ['/images/Elevate_for_Humanity_logo_81bf0fab.jpg'],
+    images: ['/og-default.webp'],
   },
 };
 

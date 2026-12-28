@@ -29,7 +29,7 @@ test('the protected controller deploys exact workers; the existing dispatcher al
  assert.match(deploy,/Verify all five deployed worker image digests and runtime identities/);
  assert.match(deploy,/run: node scripts\/gcp\/require-approved-course-release\.mjs/);
  assert.match(release,/needs: \[schema, release\]/);
- assert.match(release,/needs\.release\.outputs\.course_approved_sha == inputs\.requested_sha/);
+ assert.match(release,/needs\.release\.outputs\.course_approved_sha == github\.sha/);
  assert.match(release,/uses: \.\/\.github\/workflows\/deploy-google-course-worker\.yml/);
  assert.match(release,/requested_sha: \$\{\{ needs\.release\.outputs\.course_approved_sha \}\}/);
  assert.match(request,/actions\/workflows\/dispatch-google-course-job\.yml\/dispatches/);

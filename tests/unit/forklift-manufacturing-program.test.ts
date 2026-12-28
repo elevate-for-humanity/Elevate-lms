@@ -3,7 +3,7 @@ import { FORKLIFT_MANUFACTURING as plan } from '@/lib/programs/forklift-manufact
 import { FORKLIFT_MANUFACTURING_PROGRAM as program } from '@/data/programs/forklift';
 import { normalizePublicProgram } from '@/data/programs';
 import { getTotalHoursFromBreakdown } from '@/lib/programs/program-schema';
-import { getProgramBySlug } from '@/lib/programs/static-registry';
+import { PROGRAMS, LOC_PROGRAM_SPECS } from '@/lib/programs-data';
 import { FORKLIFT_DATA } from '@/lib/trades-program-data';
 
 describe('combined forklift and manufacturing public program contract', () => {
@@ -22,12 +22,14 @@ describe('combined forklift and manufacturing public program contract', () => {
   });
 
   it('keeps the catalog and legacy trade summaries on the same combined schedule', () => {
-    const catalog = getProgramBySlug(plan.slug)!;
-    expect(catalog.title).toBe(plan.title);
-    expect(catalog.durationDisplay).toBe(plan.duration);
+    const catalog = PROGRAMS.find((entry) => entry.slug === plan.slug)!;
+    expect(catalog.name).toBe(plan.title);
+    expect(catalog.duration).toBe(plan.duration);
     expect(FORKLIFT_DATA.duration).toBe(plan.duration);
     expect(FORKLIFT_DATA.totalHours).toContain('48');
+    expect(LOC_PROGRAM_SPECS.forklift.totalHours).toContain('48');
     expect(FORKLIFT_DATA.ojtHours).toContain('2–4');
+    expect(LOC_PROGRAM_SPECS.forklift.ojtHours).toContain('2–4');
   });
 
   it('makes no ETPL, WIOA, WRG, free-tuition or OSHA-issued credential claim', () => {
@@ -44,9 +46,11 @@ describe('combined forklift and manufacturing public program contract', () => {
         publicProgram.credentials.every((credential) => !/OSHA/i.test(credential.issuer)),
       ).toBe(true);
     }
-    expect(getProgramBySlug(plan.slug)?.funding?.etpl_approved).toBe(false);
+    expect(PROGRAMS.find((entry) => entry.slug === plan.slug)?.etplApproved).toBe(false);
     expect(FORKLIFT_DATA.nextLevelJobsEligible).toBe(false);
+    expect(LOC_PROGRAM_SPECS.forklift.nextLevelJobsEligible).toBe(false);
     expect(FORKLIFT_DATA.credentials).toEqual([]);
+    expect(LOC_PROGRAM_SPECS.forklift.credentials).toEqual([]);
     expect(program.selfPayCost).toMatch(/confirm/i);
     expect(plan.practicalDisclosure).toContain('do not replace');
     expect(plan.credentialDisclosure).toContain('no external credential is awarded');

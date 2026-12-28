@@ -10,7 +10,6 @@ import {
   listRecentChatMessages,
   recordChatMessage,
 } from '@/lib/invicta/hub';
-import { getInvictaAccess } from '@/lib/invicta/access';
 import { directInvictaJob, resumeWaitingInvictaJobs } from '@/lib/invicta/direct-job';
 import type { DirectInvictaJobResult } from '@/lib/invicta/direct-job';
 import {
@@ -156,25 +155,6 @@ export async function POST(request: NextRequest) {
   }
 
   const db = await requireAdminClient();
-
-  // Access gate (parity seam, closed Dec 28, 2026): the Studio page
-  // walls a shut-down account, and this route now applies the same
-  // canonical gate itself instead of relying on the UI. Accounts
-  // WITH access — trial, active plan, or purchased-credit standing
-  // — chat freely: plain chat is never charged, and an empty work
-  // purse never blocks it (work credits gate the Browser only).
-  const access = await getInvictaAccess(user.id, db).catch(() => null);
-  if (!access?.allowed) {
-    return NextResponse.json(
-      {
-        error: 'INVICTA_ACCESS_REQUIRED',
-        message:
-          'Your Invicta account is not active right now. Add credits or upgrade to a plan to keep going.',
-        upgradeUrl: access?.upgradeUrl ?? null,
-      },
-      { status: 403 },
-    );
-  }
 
   // If the customer's workspace has become ready since a job was
   // parked, pick the waiting jobs up first (best-effort; the resume

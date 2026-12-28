@@ -4,10 +4,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { getInvictaAccess } from './access';
 import { evaluateInvictaGradeUpgrade } from './grade-upgrade';
 import { INVICTA_APP_SLUG } from './plans';
-import { INVICTA_WORK_CREDIT_APP_SLUG } from './credits';
 import {
   INVICTA_CREDIT_COSTS,
-  INVICTA_WORK_CREDITS_BUY_CTA,
   type InvictaCreditOperation,
 } from './credit-policy';
 
@@ -25,7 +23,6 @@ export type InvictaJobGateResult =
       reason?: undefined;
       error?: undefined;
       upgradeUrl?: string;
-      buyUrl?: undefined;
     }
   | {
       allowed: false;
@@ -42,14 +39,6 @@ export type InvictaJobGateResult =
         | 'credit_service_unavailable';
       error: string;
       upgradeUrl?: string;
-      /**
-       * The buy-more-credits call to action, set when a Browser job is
-       * refused because the WORK purse cannot cover it (owner ruling,
-       * Dec 28, 2026): the refusal answers with the pack surface, not
-       * a dead end. Regular-purse refusals never carry it — buying
-       * regular credits is the pack flow the error copy already names.
-       */
-      buyUrl?: string;
     };
 
 /**
@@ -113,17 +102,9 @@ export async function authorizeInvictaStudioJob(
     creditCostOverride > 0
       ? creditCostOverride
       : INVICTA_CREDIT_COSTS[operation];
-  // Two purses (owner ruling, Dec 28, 2026): a browser_job is the
-  // Browser working outside the app, so it debits the WORK purse;
-  // every other operation debits the regular purse. The purses never
-  // pool — an empty work purse denies the Browser job even when the
-  // regular wallet is full, and the regular chatbot and Studio work
-  // are never stopped by an empty work purse (they never read it).
-  const purseSlug =
-    operation === 'browser_job' ? INVICTA_WORK_CREDIT_APP_SLUG : INVICTA_APP_SLUG;
   const { data: consumed, error: consumeError } = await db.rpc('consume_app_credits', {
     p_user_id: userId,
-    p_app_slug: purseSlug,
+    p_app_slug: INVICTA_APP_SLUG,
     p_operation: operation,
     p_cost: cost,
   });
@@ -152,13 +133,10 @@ export async function authorizeInvictaStudioJob(
       isTrial: access.status === 'trial',
       reason: 'insufficient_credits',
       error:
-        operation === 'browser_job'
-          ? 'Your Browser work credits are used up. The Browser runs on its own work credits — your regular credits and the chatbot are unaffected.'
-          : access.status === 'trial'
-            ? 'Your Invicta trial credits are used up. Subscribe or buy a credit pack to keep building.'
-            : 'Your Invicta credit balance is too low for this job. Buy a credit pack to keep building.',
+        access.status === 'trial'
+          ? 'Your Invicta trial credits are used up. Subscribe or buy a credit pack to keep building.'
+          : 'Your Invicta credit balance is too low for this job. Buy a credit pack to keep building.',
       upgradeUrl: access.upgradeUrl,
-      buyUrl: operation === 'browser_job' ? INVICTA_WORK_CREDITS_BUY_CTA.url : undefined,
     };
   }
 

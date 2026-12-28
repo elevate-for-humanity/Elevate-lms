@@ -455,23 +455,13 @@ export async function drainStudioSteps(
       .limit(1);
     if (!open?.length) continue;
     examined += 1;
-    // The lane runs in its own try: a customer worker settles its
-    // ledger and then RETHROWS (runCustomerPlatformJob and its
-    // siblings), so any hook placed downstream of the lane call in
-    // the same try never runs for a failed job. On Dec 28, 2026
-    // that is exactly what happened — six refunded platform jobs
-    // posted no outcome message and their threads read "is running"
-    // forever. The terminal-word hooks below therefore run after
-    // the lane settles, whichever way it settled.
-    let outcome: StudioStepDrainOutcome;
-    let blockedCustomerRoute = false;
     try {
       if (runRow.context?.invicta_execution_kind === 'workspace_inspection') {
-        outcome = await runInvictaWorkspaceInspection(db, runRow.id);
+        outcomes.push(await runInvictaWorkspaceInspection(db, runRow.id));
       } else if (runRow.context?.invicta_execution_kind==='candidate_patch' && customerCandidateEnabled(runRow.user_id)) {
         const {runCustomerCodingCandidate}=await import('@/lib/invicta/customer-candidate-store');
         await runCustomerCodingCandidate(db,runRow.id,runRow.user_id);
-        outcome = {runId:runRow.id,outcome:'observed'};
+        outcomes.push({runId:runRow.id,outcome:'observed'});
       } else if (runRow.context?.invicta_execution_kind==='general_job') {
         // The general customer lane (Dec 26, 2026): admission is the
         // gate (access + credits + ready workspace, all atomic in the
@@ -482,7 +472,7 @@ export async function drainStudioSteps(
         // recorded failure after it).
         const {runCustomerGeneralJob}=await import('@/lib/invicta/customer-general-store');
         await runCustomerGeneralJob(db,runRow.id,runRow.user_id);
-        outcome = {runId:runRow.id,outcome:'observed'};
+        outcomes.push({runId:runRow.id,outcome:'observed'});
       } else if (runRow.context?.invicta_execution_kind==='platform_job') {
         // The platform-workspace customer lane (Dec 27, 2026):
         // admission is the gate (access + credits, atomic in the
@@ -495,7 +485,7 @@ export async function drainStudioSteps(
         // exists, recorded failure after it).
         const {runCustomerPlatformJob}=await import('@/lib/invicta/customer-platform-store');
         await runCustomerPlatformJob(db,runRow.id,runRow.user_id);
-        outcome = {runId:runRow.id,outcome:'observed'};
+        outcomes.push({runId:runRow.id,outcome:'observed'});
       } else if (runRow.context?.invicta_execution_kind==='browser_job') {
         // The browser customer lane (Dec 26, 2026): admission is the
         // gate (access + credits + a ready browser runtime, all atomic
@@ -510,93 +500,50 @@ export async function drainStudioSteps(
         // checkpoint.
         const {runCustomerBrowserJob}=await import('@/lib/invicta/customer-browser-store');
         await runCustomerBrowserJob(db,runRow.id,runRow.user_id);
-        outcome = {runId:runRow.id,outcome:'observed'};
+        outcomes.push({runId:runRow.id,outcome:'observed'});
       } else {
         // Standalone Invicta receipts must never fall through to the platform
         // engineering tools/shared checkout, including historical submissions.
         const { data: invictaEvents, error: eventError } = await db.from('studio_run_events')
           .select('id').eq('run_id', runRow.id).eq('event_type', 'invicta.job.submitted').limit(1);
         if (eventError || invictaEvents?.length || runRow.context?.invicta_execution_kind) {
-          outcome = { runId: runRow.id, outcome: 'error', detail: 'CUSTOMER_EXECUTOR_UNAVAILABLE' };
-          blockedCustomerRoute = true;
-        } else {
-          outcome = await resumeStudioRun(db, runRow);
+          outcomes.push({ runId: runRow.id, outcome: 'error', detail: 'CUSTOMER_EXECUTOR_UNAVAILABLE' });
+          examined -= 1; // a blocked customer route must not starve platform jobs
+          continue;
         }
+        outcomes.push(await resumeStudioRun(db, runRow));
+      }
+      // Play job-finished notification (Play unblock, Dec 27, 2026):
+      // after a customer lane runs, a run that just reached a terminal
+      // state gets its push attempt. The notifier is idempotent via the
+      // run's event ledger, bounded, and best-effort: it can never fail
+      // or delay the drain's own verdict for the run.
+      if (runRow.context?.invicta_execution_kind) {
+        try {
+          const { notifyInvictaPlayJobFinished } = await import('@/lib/invicta/play-notifications');
+          await notifyInvictaPlayJobFinished(db, runRow.id);
+        } catch { /* notification is supplementary; the run record is the truth */ }
+        // The terminal word in the customer's own chat thread
+        // (Dec 27, 2026): a settled customer job posts its outcome —
+        // done, or failed with the reason and the credit settlement —
+        // back into the conversation that directed it, once, fenced
+        // by the run's own event ledger. Until this hook existed the
+        // thread heard nothing after the submission receipt, so a
+        // failed build sat in the customer's history unexplained.
+        // Best-effort exactly like the notifier above.
+        try {
+          const { recordInvictaJobOutcomeMessage } = await import('@/lib/invicta/job-outcome');
+          await recordInvictaJobOutcomeMessage(db, runRow.id, runRow.user_id);
+        } catch { /* the outcome message is supplementary; the run record is the truth */ }
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      outcome = {
+      outcomes.push({
         runId: runRow.id,
-        outcome: message === 'STUDIO_CHECKPOINT_STALE' ? 'checkpoint_stale'
-          : message.includes('INFERENCE_IN_FLIGHT') ? 'still_running'
-          : 'error',
+        outcome: message === 'STUDIO_CHECKPOINT_STALE' ? 'checkpoint_stale' : 'error',
         detail: message.slice(0, 300),
-      };
-    }
-    outcomes.push(outcome);
-    if (blockedCustomerRoute) {
-      examined -= 1; // a blocked customer route must not starve platform jobs
-      continue;
-    }
-    // Play job-finished notification (Play unblock, Dec 27, 2026):
-    // after a customer lane runs, a run that just reached a terminal
-    // state gets its push attempt. The notifier is idempotent via the
-    // run's event ledger, bounded, and best-effort: it can never fail
-    // or delay the drain's own verdict for the run.
-    if (runRow.context?.invicta_execution_kind) {
-      try {
-        const { notifyInvictaPlayJobFinished } = await import('@/lib/invicta/play-notifications');
-        await notifyInvictaPlayJobFinished(db, runRow.id);
-      } catch { /* notification is supplementary; the run record is the truth */ }
-      // The terminal word in the customer's own chat thread
-      // (Dec 27, 2026): a settled customer job posts its outcome —
-      // done, or failed with the reason and the credit settlement —
-      // back into the conversation that directed it, once, fenced
-      // by the run's own event ledger. Until this hook existed the
-      // thread heard nothing after the submission receipt, so a
-      // failed build sat in the customer's history unexplained.
-      // Best-effort exactly like the notifier above — and, since the
-      // Dec 28, 2026 silent-failure fix, OUTSIDE the lane's try, so
-      // a worker that settles and rethrows still gets its word in.
-      try {
-        const { recordInvictaJobOutcomeMessage } = await import('@/lib/invicta/job-outcome');
-        await recordInvictaJobOutcomeMessage(db, runRow.id, runRow.user_id);
-      } catch { /* the outcome message is supplementary; the run record is the truth */ }
+      });
     }
   }
-  // Terminal-word backstop (Dec 28, 2026): a customer run that
-  // reached a terminal state without its outcome message — its
-  // worker settled in a pass whose hook never ran, or it settled
-  // before the hook existed — gets the word from a later pass
-  // instead of silence forever. The hook is fenced by the run's
-  // event ledger, so a run that already heard its word is never
-  // posted twice; the sweep is bounded and best-effort, and plain
-  // column filters only (the jsonb-expression filters this drain
-  // retired on Dec 25, 2026 stay retired).
-  try {
-    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    const { data: heard } = await db.from('studio_run_events')
-      .select('run_id')
-      .eq('event_type', 'invicta.job.outcome_recorded')
-      .gte('created_at', since)
-      .limit(200);
-    const heardIds = new Set((heard ?? []).map((e: { run_id: string }) => e.run_id));
-    const { data: terminalRuns } = await db.from('studio_runs')
-      .select('id, user_id, context')
-      .in('status', ['completed', 'failed'])
-      .gte('updated_at', since)
-      .order('updated_at', { ascending: false })
-      .limit(25);
-    const { recordInvictaJobOutcomeMessage } = await import('@/lib/invicta/job-outcome');
-    let swept = 0;
-    for (const row of (terminalRuns ?? []) as Array<{
-      id: string; user_id: string; context: Record<string, unknown> | null;
-    }>) {
-      if (swept >= 5) break;
-      if (!row.context?.invicta_execution_kind || heardIds.has(row.id)) continue;
-      swept += 1;
-      await recordInvictaJobOutcomeMessage(db, row.id, row.user_id).catch(() => undefined);
-    }
-  } catch { /* the backstop is best-effort; the drain's own verdicts stand */ }
   return { runsExamined: examined, outcomes };
 }

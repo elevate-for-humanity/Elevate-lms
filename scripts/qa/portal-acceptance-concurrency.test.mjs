@@ -130,7 +130,7 @@ test('Admin release requests both full and isolated employer acceptance only aft
   assert.match(acceptance, /needs: deploy-admin/);
   assert.match(acceptance,/uses: \.\/\.github\/workflows\/registered-apprenticeship-e2e\.yml/);
   assert.match(acceptance,/employer_only: true/);
-  assert.match(acceptance,/deployed_sha: \$\{\{ inputs\.requested_sha \}\}/);
+  assert.match(acceptance,/deployed_sha: .*github\.sha/);
   assert.match(acceptance,/deployment_run_id: .*github\.run_id/);
   assert.doesNotMatch(acceptance,/createWorkflowDispatch|production-acceptance\.mjs dispatch/);
 });
@@ -155,7 +155,7 @@ test('Admin release is the unique employer regression dispatcher after verified 
   assert.match(acceptance, /needs: deploy-admin/);
   assert.match(acceptance,/uses: \.\/\.github\/workflows\/registered-apprenticeship-e2e\.yml/);
   assert.match(acceptance,/employer_only: true/);
-  assert.match(acceptance,/deployed_sha: \$\{\{ inputs\.requested_sha \}\}/);
+  assert.match(acceptance,/deployed_sha: .*github\.sha/);
   assert.match(acceptance,/deployment_run_id: .*github\.run_id/);
   assert.doesNotMatch(acceptance,/createWorkflowDispatch|production-acceptance\.mjs dispatch/);
   assert.equal([...acceptance.matchAll(/employer_only: true/g)].length,1);

@@ -3,11 +3,6 @@ import { createClient } from '@/lib/supabase/server';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { safeInternalError } from '@/lib/api/safe-error';
 import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
-import { requireAdminClient } from '@/lib/supabase/admin';
-import {
-  getInvictaTakeAway,
-  INVICTA_TAKEAWAY_UPGRADE_CTA,
-} from '@/lib/invicta/take-away';
 import { startConnection } from '@/lib/connections/service';
 import { isConnectionProvider } from '@/lib/connections/providers';
 import { ConnectionError } from '@/lib/connections/types';
@@ -47,27 +42,6 @@ export async function POST(
   const user = verifiedSession.user;
   if (!user?.id) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
-  }
-
-  // Take-away gate (owner rulings, Dec 28, 2026): connecting a
-  // workspace out is taking work out of Invicta, and take-away is a
-  // Pro / Business privilege — trial accounts, Personal (the
-  // regular tier) and pay-as-you-go credit standing hold none of
-  // it. The refusal answers with the upgrade call to action, never
-  // a dead end. Fails closed on any access-read error.
-  const adminDb = await requireAdminClient().catch(() => null);
-  const takeAway = adminDb
-    ? await getInvictaTakeAway(user.id, adminDb as never).catch(() => null)
-    : null;
-  if (!takeAway?.allowed) {
-    return NextResponse.json(
-      {
-        error: INVICTA_TAKEAWAY_UPGRADE_CTA.error,
-        message: INVICTA_TAKEAWAY_UPGRADE_CTA.message,
-        upgradeUrl: takeAway?.upgradeUrl ?? null,
-      },
-      { status: 403 },
-    );
   }
 
   const { provider } = await params;

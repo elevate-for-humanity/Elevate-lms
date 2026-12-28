@@ -239,6 +239,7 @@ async function resolvePaidCheckoutRetry(db: Database, input: ManualInvoiceInput,
   let product: string;
   switch (input.fulfillment?.type) {
     case 'platform_subscription': product = 'platform-subscription'; break;
+    case 'host_shop_subscription': product = 'host-shop-subscription'; break;
     case 'course_builder_subscription': product = 'individual-app-course-builder'; break;
     case 'individual_app_subscription': product = 'individual-app-' + input.fulfillment.payload.app_slug; break;
     default: return null;

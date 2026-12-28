@@ -2,7 +2,11 @@ import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { waitForHydratedForm } from './helpers/form-hydration';
 import { appOrigin } from './helpers/app-origins';
 
-// This suite deliberately targets the serving production LMS, not a local mocked route.
+// This suite runs against the QA-served LMS: the app is served locally from
+// the attested release source, backed by the isolated QA project
+// (elevate-lms-qa), where the disposable fixtures live. It never targets or
+// writes to production; the workflow's production legs are read-only
+// /api/ready attestations of the serving release, kept outside this spec.
 const BASE = appOrigin('lms');
 const fields = [
   'phone','apprentice_phone','apprentice_notes','shop_notes','admin_notes',
@@ -67,7 +71,13 @@ function assertMinimal(record:any,expectedId:string,studentEmail:string) {
 test('separate approved Host Shop identities cannot read or mutate the other shop',async({
   browser, viewport, userAgent, deviceScaleFactor, hasTouch, isMobile,
 })=>{
-  expect(BASE).toBe('https://lms.elevateforhumanity.org');
+  // Fail loud on any non-QA binding, mirroring the fixture guard: this
+  // suite must never aim authenticated fixture traffic at production.
+  expect(process.env.QA_CROSS_SHOP_ACCEPTANCE, 'Cross-shop suite requires its isolated QA lifecycle').toBe('1');
+  expect(BASE, 'Cross-shop suite must never target the production LMS origin').not.toBe('https://lms.elevateforhumanity.org');
+  expect(BASE).toMatch(/^http:\/\/(localhost|127\.0\.0\.1):3002$/);
+  expect(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://missing-supabase-url.invalid').hostname,
+    'Cross-shop fixtures must bind the isolated QA project').toBe('isdgjcdabhxxozarmxta.supabase.co');
   const shops=configured();
   // Keep two independent cookie jars for both directions. No third or
   // fourth login is needed to re-read the targeted row after each denial.

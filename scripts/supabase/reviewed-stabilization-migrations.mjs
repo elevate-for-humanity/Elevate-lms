@@ -558,6 +558,26 @@ const parisInProcessRunsMigrations = Object.freeze([
 const crewWakeDrainTimeoutMigrations = Object.freeze([
   Object.freeze({version:'20261227230000',name:'crew_wake_drain_timeout',sha256:'2e4fca611b6e2c5bfd2ee38196268f1f06b9914cfee27d32ffdc48d7888e652b'}),
 ]);
+// Enrolled Dec 28, 2026 by the migration-enrollment sweep: three
+// migrations landed and were applied to production on Dec 28, 2026
+// (schema_migrations ledger rows present; for 20261228030000 the
+// ledger's stored statement is byte-identical to this file) but were
+// never enrolled here, so the reviewed set was incomplete — the same
+// invisibility defect the crew_wake_drain_timeout note above records.
+// 20261228030000 installs the hour-entries recompute trigger;
+// 20261228040000 and 20261228043000 scope partners/public-read RLS
+// policies that subquery privileged tables to the authenticated role.
+// They sit between crew_wake_drain_timeout and invicta_platform_jobs
+// in the flat list (the ordering contract requires version order).
+const hoursRecomputeOnApprovalMigrations = Object.freeze([
+  Object.freeze({version:'20261228030000',name:'hours_recompute_on_approval',sha256:'c06ef3d6e2891d82532e5003c631e78447cdb59e6e22c60075224d34985f2843'}),
+]);
+const partnersPublicReadPolicyRolesMigrations = Object.freeze([
+  Object.freeze({version:'20261228040000',name:'partners_public_read_policy_roles',sha256:'b5cad25617e85086d5813457aa99cc3fdf89fe00b8b695a007a4547f03b53bff'}),
+]);
+const publicReadPolicyRolesSweepMigrations = Object.freeze([
+  Object.freeze({version:'20261228043000',name:'public_read_policy_roles_sweep',sha256:'6efc085b9508371b0ccc01a7be64303becd5475d31272ec0bde7faff7ba9b66f'}),
+]);
 // Registered Dec 27, 2026 for the governed PARIS team workflow (owner
 // ruling: one intake queue, one repair ID, one coordinator, shared
 // status and logs, a test gate, and one deployment authority per
@@ -601,6 +621,22 @@ const invictaPlatformJobsMigrations = Object.freeze([
 // version order).
 const hostShopSubscriptionEradicationMigrations = Object.freeze([
   Object.freeze({version:'20261228070000',name:'host_shop_subscriptions_eradication',sha256:'1d7d56e21c8d962ff811528b2c31c36b10dc3553a2562e4d23d2d4a51eb665c0'}),
+]);
+// Invicta fault-based refunds + two credit purses (owner rulings,
+// Dec 28, 2026): creates public.invicta_failure_fault and re-points
+// the browser admission functions at the invicta-work wallet. The
+// file landed with the refund/take-away build but was never enrolled
+// here, so the release schema path silently skipped it — the same
+// invisibility defect. Applied to production Dec 28, 2026 by the
+// migration-enrollment sweep via the Management API with its
+// schema_migrations ledger row inserted in the same pass (all six
+// functions read back; the classifier verified live against invicta /
+// customer / unknown codes). It sits between
+// host_shop_subscriptions_eradication and
+// agent_queue_drain_inhouse_carrier in the flat list (the ordering
+// contract requires version order).
+const invictaFaultRefundsWorkPurseMigrations = Object.freeze([
+  Object.freeze({version:'20261228120000',name:'invicta_fault_refunds_work_purse',sha256:'7be9d7d9de20c0ef6836504b75edf343ededa6467374804f375c4f04badf5f2b'}),
 ]);
 
 // Agent queue drain in-house carrier (Dec 28, 2026): the drain route
@@ -649,6 +685,52 @@ const hvacWorkbookCourseVersionContinuityMigrations = Object.freeze([
 // the flat list (the ordering contract requires version order).
 const invictaWeeklyReplenishMigrations = Object.freeze([
   Object.freeze({version:'20261228144500',name:'invicta_weekly_replenish',sha256:'c0e00a377471d5692666f33e1b0c832c1c2af59b496f76e9214fecb46d1a2bd1'}),
+]);
+// Enrolled Dec 28, 2026 by the migration-enrollment sweep. Four more
+// Dec 28 migrations landed unenrolled and unapplied; each was
+// verified against production before applying and was applied via
+// the Management API with its schema_migrations ledger row inserted
+// in the same pass, then read back:
+// - 20261228150000 recreates invicta_failure_fault with the 17
+//   'unknown'-class codes named explicitly (no behavior change;
+//   classifier output verified identical after application).
+// - 20261228160000 (invicta_work_credit_packs) seeds the three
+//   work-purse pack products at the owner's prices (5000/20000/50000
+//   cents, metadata purse 'work', autopay 2500/10000/25000); the
+//   regular packs read back untouched.
+// - 20261228180000 records the production definitions of the store
+//   tables (products, user_entitlements, store_orders): pre-apply
+//   fidelity verified — 46/15/22 columns, 8 constraints, 15 indexes
+//   and all 21 policies match production exactly, and the file
+//   executed cleanly inside a rolled-back transaction.
+// - 20261228190000 records rpc_private.can_access_lesson: body,
+//   security-definer flag, search_path, arguments and result verified
+//   identical to production before applying (a pure restatement).
+// They follow invicta_weekly_replenish in the flat list (the ordering
+// contract requires version order).
+// NOT enrolled, deliberately: 20261228160000
+// record_course_lessons_production_definition reuses the work-packs
+// version (the packs file landed first, commit e83511d0; the record
+// file landed 16 minutes later, commit b601e268) — the ledger's
+// version key and this set's per-version source map cannot hold both,
+// so it must be re-landed under a free version by its owning lane;
+// and 20261228170000 record_lesson_progress_production_definition is
+// defective as landed (its lesson_progress_partner_read statement is
+// syntactically unbalanced and records a superseded definition, and
+// its policy census omits paced_progress_insert /
+// paced_progress_update). Both are named in the sweep report
+// (~/workspace/gate-train/migration-enrollment-sweep-20261228.md).
+const invictaFailureFaultParityMigrations = Object.freeze([
+  Object.freeze({version:'20261228150000',name:'invicta_failure_fault_parity',sha256:'9247e5f55bb12545a94739d9c6fd7016b44472f7f1a110b557fb3afbd84aa090'}),
+]);
+const invictaWorkCreditPacksMigrations = Object.freeze([
+  Object.freeze({version:'20261228160000',name:'invicta_work_credit_packs',sha256:'5d9659e4ff7aa1e37751ac83317642ed9f974c395fa0399d0b4428b828b58f58'}),
+]);
+const recordStoreTablesProductionDefinitionMigrations = Object.freeze([
+  Object.freeze({version:'20261228180000',name:'record_store_tables_production_definition',sha256:'8e074ed85c96c4d6baeb0890737c25fdb2595ad4702e37a8e5d8925c4b615517'}),
+]);
+const recordCanAccessLessonFunctionMigrations = Object.freeze([
+  Object.freeze({version:'20261228190000',name:'record_can_access_lesson_function',sha256:'6c5531a3b695bee942166688403ad2f706303a35ce4aa1deae3787133819ff31'}),
 ]);
 
 export const reviewedMigrations = Object.freeze([
@@ -730,12 +812,20 @@ export const reviewedMigrations = Object.freeze([
   Object.freeze({version:'20261226190000',name:'paris_no_attempt_ceiling',sha256:'e91ead02bd4261cab7b633c5f004e38c575f5896d2763490fd63ca864cda8d51'}),
   Object.freeze({version:'20261226193000',name:'paris_queue_detector',sha256:'f3f32c1358f3d5fff7d935edfbb76ce66863e33653d80692314c1d6ff67d70da'}),
   ...crewWakeDrainTimeoutMigrations,
+  ...hoursRecomputeOnApprovalMigrations,
+  ...partnersPublicReadPolicyRolesMigrations,
+  ...publicReadPolicyRolesSweepMigrations,
   ...invictaPlatformJobsMigrations,
   ...parisRepairEventsMigrations,
   ...hostShopSubscriptionEradicationMigrations,
+  ...invictaFaultRefundsWorkPurseMigrations,
   ...agentQueueDrainInhouseCarrierMigrations,
   ...hvacWorkbookCourseVersionContinuityMigrations,
   ...invictaWeeklyReplenishMigrations,
+  ...invictaFailureFaultParityMigrations,
+  ...invictaWorkCreditPacksMigrations,
+  ...recordStoreTablesProductionDefinitionMigrations,
+  ...recordCanAccessLessonFunctionMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

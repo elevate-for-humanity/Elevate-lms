@@ -752,6 +752,16 @@ const recordStoreTablesProductionDefinitionMigrations = Object.freeze([
 const recordCanAccessLessonFunctionMigrations = Object.freeze([
   Object.freeze({version:'20261228190000',name:'record_can_access_lesson_function',sha256:'6c5531a3b695bee942166688403ad2f706303a35ce4aa1deae3787133819ff31'}),
 ]);
+// - 20261228200000 (invicta_platform_blank_delivery_fault) recreates
+//   invicta_failure_fault with INVICTA_PLATFORM_BLANK_DELIVERY added
+//   to the 'invicta' branch: the rendered-content gate fails a
+//   platform job whose staged page would render blank, and the
+//   failure is Invicta-fault so the credit settle refunds it. Landed
+//   with the Studio replay-view build (Dec 28, 2026); production
+//   application rides the enrollment machinery like the Dec 28 set.
+const invictaPlatformBlankDeliveryFaultMigrations = Object.freeze([
+  Object.freeze({version:'20261228200000',name:'invicta_platform_blank_delivery_fault',sha256:'4c72bcea444b31a9dbcdb9cd024efd2d8e9194ad48c1d15b22e92a60a257e434'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -848,6 +858,7 @@ export const reviewedMigrations = Object.freeze([
   ...recordLessonProgressProductionDefinitionMigrations,
   ...recordStoreTablesProductionDefinitionMigrations,
   ...recordCanAccessLessonFunctionMigrations,
+  ...invictaPlatformBlankDeliveryFaultMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

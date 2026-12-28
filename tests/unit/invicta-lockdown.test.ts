@@ -28,6 +28,10 @@ import {
   shouldPromptTakeAwayUpgrade,
 } from '@/lib/invicta/take-away';
 import { INVICTA_FAILURE_FAULT, invictaFailureFault } from '@/lib/invicta/failure-fault';
+import {
+  INVICTA_CUSTOMER_EXECUTION_KINDS,
+  INVICTA_CUSTOMER_RUN_FILTER,
+} from '@/lib/invicta/customer-run-scope';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { INVICTA_CREDIT_COSTS, INVICTA_TRIAL, INVICTA_WORK_CREDITS_BUY_CTA } from '@/lib/invicta/credit-policy';
@@ -1672,5 +1676,65 @@ describe('22. WORK-CREDIT PACKS — her premium prices, the autopay deal, the re
     expect(fulfillment).toContain("metadata.purse === 'work'");
     expect(fulfillment).toContain('grantInvictaWorkCredits');
     expect(fulfillment).toContain("'work_credit_pack_purchase'");
+  });
+});
+
+describe('23. REPLAY VIEW — the two-pane demonstration, the closed customer path, the blank-page gate (owner orders, Dec 28, 2026)', () => {
+  const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
+
+  it('the platform lane is inside the customer execution scope (the root fix)', () => {
+    expect(INVICTA_CUSTOMER_EXECUTION_KINDS).toContain('platform_job');
+    expect(INVICTA_CUSTOMER_RUN_FILTER).toContain('platform_job');
+    // The executor-side drain already knew all five kinds; the
+    // customer scope now names the same lane the drain settles.
+    const drain = read('lib/devstudio/studio-step-drain.ts');
+    expect(drain).toContain("'platform_job'");
+  });
+
+  it('the replay feed is owner-scoped and reads the lane ledger + the job bucket folder', () => {
+    const feed = read('lib/invicta/replay-feed.ts');
+    expect(feed).toContain('getInvictaLiveFeed');
+    expect(feed).toContain("from('invicta_platform_jobs')");
+    expect(feed).toContain("eq('owner_id', userId)");
+    expect(feed).toContain('INVICTA_PLATFORM_BUCKET');
+    expect(feed).toContain('platformFilePath(userId, runId');
+    const route = read('apps/marketing/app/api/apps/invicta/jobs/[runId]/replay/route.ts');
+    expect(route).toContain('getInvictaReplayFeed');
+    expect(route).toContain('getVerifiedUser');
+  });
+
+  it('the replay view is reachable from the chat thread and from the Studio job detail', () => {
+    const chat = read('apps/marketing/components/invicta/InvictaChat.tsx');
+    expect(chat).toContain('InvictaReplayView');
+    expect(chat).toContain('Watch it build');
+    const studio = read('apps/marketing/app/apps/invicta/studio/InvictaStudioApp.tsx');
+    expect(studio).toContain('InvictaReplayView');
+    const view = read('apps/marketing/components/invicta/InvictaReplayView.tsx');
+    // Two panes, plain words, the demonstration pacing controls, and
+    // the hands-on moment are all part of the surface.
+    expect(view).toContain('The coding — written as you watch');
+    expect(view).toContain('Your page — building on the right');
+    expect(view).toContain('Skip to the finished page');
+    expect(view).toContain('Your turn — try a change yourself');
+    expect(view).toContain('assemblePreviewDocument');
+  });
+
+  it('the Library expands a staged platform job into per-file deliverables', () => {
+    const hub = read('lib/invicta/hub.ts');
+    expect(hub).toContain("from('invicta_platform_jobs')");
+    expect(hub).toContain("artifactType: 'built_file'");
+    expect(hub).toContain("eq('state', 'staged')");
+  });
+
+  it('the blank-page gate sits at the platform publish seam and fails Invicta-fault', () => {
+    const executor = read('lib/invicta/customer-platform-executor.ts');
+    expect(executor).toContain('assessStagedPage');
+    expect(executor).toContain("fail('BLANK_DELIVERY')");
+    // The gate runs BEFORE the staged receipt is recorded.
+    expect(executor.indexOf('assessStagedPage')).toBeLessThan(executor.indexOf('recordStaged(job, receipt)'));
+    expect(invictaFailureFault('INVICTA_PLATFORM_BLANK_DELIVERY')).toBe('invicta');
+    const gate = read('lib/invicta/rendered-content.ts');
+    expect(gate).toContain('visibleBodyText');
+    expect(gate).toContain('stylesheetHidesPage');
   });
 });

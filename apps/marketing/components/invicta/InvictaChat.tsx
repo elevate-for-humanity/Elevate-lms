@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { INVICTA_CREDIT_COSTS } from '@/lib/invicta/credit-policy';
+import { InvictaReplayView } from './InvictaReplayView';
 import {
   INVICTA_INTENSITIES,
   INVICTA_MODELS,
@@ -135,6 +136,14 @@ export function InvictaChat({
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [dictating, setDictating] = useState(false);
   const [tappedIds, setTappedIds] = useState<Set<string>>(new Set());
+  const [replayIds, setReplayIds] = useState<Set<string>>(new Set());
+  const toggleReplay = (runId: string) =>
+    setReplayIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(runId)) next.delete(runId);
+      else next.add(runId);
+      return next;
+    });
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
   const [pendingAttachments, setPendingAttachments] = useState<
@@ -599,6 +608,15 @@ export function InvictaChat({
                     >
                       Open in Studio
                     </button>
+                    {job.kind === 'studio' && (
+                      <button
+                        type="button"
+                        onClick={() => toggleReplay(job.id)}
+                        className="font-semibold text-neutral-900 underline decoration-amber-500 decoration-2 underline-offset-2"
+                      >
+                        {replayIds.has(job.id) ? 'Hide the build' : 'Watch it build'}
+                      </button>
+                    )}
                     {job.preview_url && (
                       <a
                         href={job.preview_url}
@@ -609,6 +627,11 @@ export function InvictaChat({
                         Open your page
                       </a>
                     )}
+                  </div>
+                )}
+                {job && job.kind === 'studio' && replayIds.has(job.id) && (
+                  <div className="mt-3">
+                    <InvictaReplayView runId={job.id} />
                   </div>
                 )}
               </div>

@@ -313,7 +313,7 @@ export function InvictaPurchasePanel({
 export function InvictaCreditPacksSection({ packs }: { packs: InvictaCreditPack[] }) {
   if (packs.length === 0) return null;
   return (
-    <section className="border-y border-slate-200 bg-slate-50 px-4 py-14">
+    <section id="credits" className="border-y border-slate-200 bg-slate-50 px-4 py-14">
       <div className="mx-auto max-w-6xl">
         <h2 className="text-3xl font-black text-slate-950">Need more credits?</h2>
         <p className="mt-3 max-w-3xl leading-7 text-slate-700">

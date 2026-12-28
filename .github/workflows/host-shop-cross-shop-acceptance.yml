@@ -1,6 +1,10 @@
 name: Host Shop authenticated isolation acceptance
 
-# Dedicated production security suite. Do not blend its result with Admin Studio E2E.
+# Dedicated cross-shop security suite. Do not blend its result with Admin Studio E2E.
+# Fixtures live and die in the isolated QA project (elevate-lms-qa): the suite
+# serves the LMS locally from the attested release source, backed by the QA
+# database, and never writes to production. The only production-facing legs
+# are the read-only /api/ready attestations of the serving LMS release.
 # Production service-role credentials must never execute source from PR heads.
 # Certify only reviewed main after the LMS release workflow completes.
 on:
@@ -59,20 +63,31 @@ jobs:
       - run: node --test scripts/gcp/production-acceptance.test.mjs scripts/qa/qa-host-shop-alert-cleanup.test.mjs scripts/qa/native-web-acceptance-workflows.test.mjs
   authenticated-cross-shop:
     if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'workflow_dispatch') }}
-    name: Authenticated cross-shop isolation (production)
+    name: Authenticated cross-shop isolation (QA stack)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      PLAYWRIGHT_LMS_URL: https://lms.elevateforhumanity.org
+      # Isolated QA only: fixtures are provisioned and removed against the
+      # QA project with its own service role. Never the production database
+      # or its key. PLAYWRIGHT_LMS_URL is deliberately unset so Playwright
+      # serves the LMS locally from the attested source on port 3002.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_MARKETING_URL: http://localhost:3000
+      NEXT_PUBLIC_ADMIN_URL: http://localhost:3001
+      NEXT_PUBLIC_LMS_URL: http://localhost:3002
+      NEXT_PUBLIC_APP_URL: http://localhost:3002
       PLAYWRIGHT_APPS: lms
       TEST_MODE: 'true'
       QA_CROSS_SHOP_ACCEPTANCE: '1'
       QA_CROSS_SHOP_PREFIX: .qa-host-shop-cross
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Serve and test the attested release source, not the moving tip.
+          ref: ${{ inputs.deployed_sha || github.event.workflow_run.head_sha || github.sha }}
       - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
@@ -81,7 +96,7 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      - name: Validate production-only, approved QA configuration
+      - name: Validate QA-only, approved fixture configuration
         shell: bash
         run: |
           set -euo pipefail
@@ -89,10 +104,11 @@ jobs:
           test -n "${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}"
           test -n "${SUPABASE_SERVICE_ROLE_KEY:-}"
           case "${NEXT_PUBLIC_SUPABASE_URL}" in
-            https://cuxzzpsyufcewtmicszk.supabase.co) ;;
+            https://isdgjcdabhxxozarmxta.supabase.co) ;;
+            https://cuxzzpsyufcewtmicszk.supabase.co) echo "::error::Refusing to provision against the production database"; exit 1 ;;
             *) echo "::error::Refusing to provision against an unexpected database"; exit 1 ;;
           esac
-          test "${PLAYWRIGHT_LMS_URL}" = "https://lms.elevateforhumanity.org"
+          test -z "${PLAYWRIGHT_LMS_URL:-}"
       - name: Verify exact source deployment before security acceptance
         if: ${{ github.event_name == 'workflow_dispatch' }}
         shell: bash
@@ -140,14 +156,13 @@ jobs:
           pnpm exec playwright install chromium webkit --with-deps
       - name: Provision two disposable approved Host Shop identities and match requests
         id: provision
-        # This job is restricted to trusted main and the attested production LMS.
-        # NOTE (2026-12-27): the shared apprenticeship fixture is now bound
-        # to the isolated QA project by owner order — it refuses production
-        # unconditionally, so this provisioning step fails at its guard
-        # until this suite is redesigned onto the QA-served stack or the
-        # owner re-approves a production exception. The retired opt-in flag
-        # (QA_E2E_ALLOW_PRODUCTION_DISPOSABLES) is no longer set here: the
-        # fixture does not read it.
+        # This job is restricted to trusted main and the attested release.
+        # REDESIGNED (2026-12-27, owner ruling: rebuild, no production
+        # exception): provisioning runs against the isolated QA project —
+        # the job env binds the QA secrets and the shared fixture's own
+        # guard verifies the QA host before any write. The retired
+        # production opt-in (QA_E2E_ALLOW_PRODUCTION_DISPOSABLES) stays
+        # retired: nothing in this workflow may set it.
         run: node scripts/qa/host-shop-cross-shop-acceptance.mjs provision
       - name: Certify authenticated roster and cross-shop API isolation
         id: browser

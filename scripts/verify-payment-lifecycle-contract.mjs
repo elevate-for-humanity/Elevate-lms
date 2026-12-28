@@ -171,8 +171,20 @@ const subscriptionCheckouts = [
   [platformCheckout, 'platform_subscription'],
   ['apps/marketing/app/api/apps/upgrade/route.ts', 'individual_app_subscription'],
   ['apps/marketing/app/api/apps/course-builder/checkout/route.ts', 'course_builder_subscription'],
-  ['apps/marketing/app/api/host-shop/subscription/checkout/route.ts', 'host_shop_subscription'],
 ];
+// Host shops are FREE by the owner's ruling (Dec 27, 2026): no subscription,
+// tier, or checkout may exist for them. The host-shop subscription checkout
+// and its tier module were removed deliberately, so this contract asserts
+// their ABSENCE — the apparatus must not return — instead of requiring the
+// checkout to exist.
+for (const absentPath of [
+  'apps/marketing/app/api/host-shop/subscription/checkout/route.ts',
+  'lib/billing/host-shop-tiers.ts',
+]) {
+  if (existsSync(join(root, absentPath))) {
+    failures.push(`Host-shop billing apparatus must not exist (host shops are free): ${absentPath}`);
+  }
+}
 const workerPath = 'lib/billing/handlers/process-billing-fulfillment.ts';
 const renewalMigration = 'supabase/migrations/20261206212100_preserve_paid_store_renewal_coverage.sql';
 for (const [path, type] of subscriptionCheckouts) {

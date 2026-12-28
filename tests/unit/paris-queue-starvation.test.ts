@@ -217,9 +217,11 @@ it('does not spend an attempt when the house fills between inventory and claim',
   expect(h.writes).toEqual([]);
 });
 it('admits alongside a concurrent owner while capacity remains', async () => {
-  // The same mid-tick arrival under the default cap is no obstacle:
-  // one active owner plus this claim is two concurrent repairs, which
-  // is the redesign working as directed.
+  // The serialize ruling (Dec 27, 2026) changed the default cap to one.
+  // This test exercises the machinery's bounded-parallelism path, so it
+  // pins the cap explicitly: one active owner plus this claim is two
+  // concurrent repairs under a cap of three.
+  vi.stubEnv('PARIS_MAX_CONCURRENT_REPAIRS', '3');
   h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: null }];
   h.concurrentOwner = true;
   await expectQueuedClaim('eligible');
@@ -230,6 +232,9 @@ it('cannot dispatch after losing the compare-and-set claim', async () => {
   claim.expectNoClaim();
 });
 it('preserves an active repair and refuses a background call without workflow authority', async () => {
+  // Pin capacity above the single active repair so the scan, rather
+  // than the serialize ruling's default cap of one, decides this case.
+  vi.stubEnv('PARIS_MAX_CONCURRENT_REPAIRS', '3');
   h.active = [{ id: '33333333-3333-4333-8333-333333333333', status: 'dispatched', updated_at: new Date().toISOString() }];
   // Bounded parallelism (Dec 24, 2026): one active repair no longer
   // stands the tick down by itself — the tick scans, finds no queued
@@ -330,6 +335,9 @@ it('leaves a budget-spent blocked repair gated in the remainder pass — its att
   expect(h.transitions.get('spent-blocked')).toMatchObject({ status: 'blocked' });
 });
 it('runs two repairs concurrently: a queued repair is claimed while another is already active (bounded parallelism)', async () => {
+  // The default cap is one under the serialize ruling; this machinery
+  // test pins a cap that leaves room for the second concurrent repair.
+  vi.stubEnv('PARIS_MAX_CONCURRENT_REPAIRS', '3');
   h.active = [{ id: '33333333-3333-4333-8333-333333333333', status: 'dispatched', workflow_run_id: null, updated_at: new Date().toISOString() }];
   h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: null }];
   await expectQueuedClaim('eligible');
@@ -348,6 +356,9 @@ it('holds the queue at capacity as a named waiting state, not an error (bounded 
   expect(h.writes).toEqual([]);
 });
 it('never runs two repairs on the same target: a queued generation of an active source waits untouched', async () => {
+  // Pin capacity above the active repair so target occupancy, not the
+  // serialize ruling's default cap of one, is what holds the queued row.
+  vi.stubEnv('PARIS_MAX_CONCURRENT_REPAIRS', '3');
   const now = new Date().toISOString();
   h.active = [{ id: '44444444-4444-4444-8444-444444444444', status: 'deploying', workflow_run_id: null, release_sha: null, source_job_id: 'shared-source', updated_at: now }];
   h.queue = [{ id: 'next-generation', attempt_count: 0, source_job_id: 'shared-source' }];

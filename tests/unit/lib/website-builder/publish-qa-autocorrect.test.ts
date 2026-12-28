@@ -168,8 +168,8 @@ describe('PROOF — the cure’s fallbacks', () => {
     const result = await runPublishQa(bareConfig(), CTX, { probeDimensions: false });
     const fill = result.corrections.find((entry) => entry.code === 'premium_missing_hero_image');
     expect(fill?.action).toBe('filled');
-    expect(fill?.to).toBe('/images/og-default.jpg');
-    expect(result.config.homepage?.heroImage).toBe('/images/og-default.jpg');
+    expect(fill?.to).toBe('/images/Elevate_for_Humanity_logo_81bf0fab.jpg');
+    expect(result.config.homepage?.heroImage).toBe('/images/Elevate_for_Humanity_logo_81bf0fab.jpg');
     // No picture issue survives as a blocking error.
     expect(result.errors.map((issue) => issue.code)).not.toContain('premium_missing_hero_image');
     expect(result.errors.map((issue) => issue.code)).not.toContain('premium_pages_without_images');

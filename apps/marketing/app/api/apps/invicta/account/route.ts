@@ -8,7 +8,8 @@ import {
   INVICTA_TRIAL_HELD_STATUS,
   activateInvictaTrialIfDue,
 } from '@/lib/invicta/trial-hold';
-import { getInvictaCreditBalance } from '@/lib/invicta/credits';
+import { getInvictaCreditBalance, getInvictaWorkCreditBalance } from '@/lib/invicta/credits';
+import { getInvictaTakeAway } from '@/lib/invicta/take-away';
 import { INVICTA_APP_SLUG, getInvictaPlans } from '@/lib/invicta/plans';
 import { INVICTA_GRADES, invictaGradeForPlan } from '@/lib/invicta/addendum';
 import { syncIndividualAppSubscription } from '@/lib/apps/sync-subscription';
@@ -53,10 +54,12 @@ export async function GET() {
   // the subscription and credit balance below reflect the activation.
   await activateInvictaTrialIfDue(user.id, supabase).catch(() => null);
 
-  const [access, subscription, creditBalance, ledgerResult, connections, workspace, preferences] = await Promise.all([
+  const [access, subscription, creditBalance, workCreditBalance, takeAway, ledgerResult, connections, workspace, preferences] = await Promise.all([
     getInvictaAccess(user.id, supabase),
     syncIndividualAppSubscription(user.id, INVICTA_APP_SLUG, supabase),
     getInvictaCreditBalance(db, user.id).catch(() => null),
+    getInvictaWorkCreditBalance(db, user.id).catch(() => null),
+    getInvictaTakeAway(user.id, supabase).catch(() => null),
     db
       .from('user_app_credit_ledger')
       .select('id, operation, credits_delta, balance_after, source, metadata, created_at')
@@ -168,6 +171,16 @@ export async function GET() {
         }
       : null,
     creditBalance,
+    workCreditBalance,
+    takeAway: takeAway
+      ? {
+          allowed: takeAway.allowed,
+          plan: takeAway.plan,
+          status: takeAway.status,
+          reason: takeAway.reason ?? null,
+          upgradeUrl: takeAway.upgradeUrl ?? null,
+        }
+      : null,
     creditLedger: ledgerResult.data ?? [],
     connections: connections
       ? connections.map((provider) => ({

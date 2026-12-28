@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
-import { downPaymentCents, programInstallmentTerms, publicInstallmentInput } from '@/lib/programs/installment-terms';
+import { downPaymentCents, programInstallmentNotes, programInstallmentTerms, publicInstallmentInput } from '@/lib/programs/installment-terms';
 
 describe('canonical public installment selection', () => {
   const beauty = [
@@ -26,6 +26,22 @@ describe('canonical public installment selection', () => {
       expect(() => programInstallmentTerms(slug, tuition, downPaymentCents(low))).toThrow();
     });
   }
+  it('cna bills the owner-ruled $550 deposit and three monthly payments of $550', () => {
+    // Owner ruling, Dec 27, 2026: $550 + 3 × $550 = the $2,200 tuition.
+    for (const slug of ['cna', 'cna-certification']) {
+      expect(getInitialProgramInvoiceCents(slug, 220000)).toBe(55000);
+      expect(publicInstallmentInput(slug, 220000, null)).toBe('550');
+      const terms = programInstallmentTerms(slug, 220000);
+      expect(terms.downPaymentCents).toBe(55000);
+      expect(terms.cadence).toBe('monthly');
+      expect(terms.installmentCount).toBe(3);
+      expect(terms.installmentCents).toBe(55000);
+      expect(terms.finalInstallmentCents).toBe(55000);
+      expect(terms.downPaymentCents + terms.installmentCents * terms.installmentCount).toBe(220000);
+      expect(programInstallmentNotes(slug, 220000)).toContain('$550 deposit');
+      expect(programInstallmentNotes(slug, 220000)).toContain('3 monthly invoices of $550');
+    }
+  });
   it('retains the 25 percent standard and caps small apprenticeship tuition', () => {
     expect(publicInstallmentInput('bookkeeping', 492501, null)).toBe('1231.26');
     expect(publicInstallmentInput('nail-technician-apprenticeship', 45000, null)).toBe('450');

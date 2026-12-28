@@ -30,8 +30,20 @@ export function getMinimumDepositCents({
   return Math.min(safeTuition, Math.max(10000, Math.round(safeTuition * 0.1)));
 }
 
+/**
+ * Owner ruling, Dec 27, 2026: CNA self-pay is a $550 deposit on the $2,200
+ * tuition, followed by three monthly payments of $550 (the installment
+ * shape lives in lib/programs/installment-terms.ts). The deposit is ruled
+ * explicitly here so a future change to the generic quarter rule below
+ * can never silently move CNA's terms.
+ */
+export const CNA_DEPOSIT_CENTS = 55000;
+export const CNA_PROGRAM_SLUGS: ReadonlySet<string> = new Set(['cna', 'cna-certification']);
+
 /** Standard apprenticeship deposit is $600; only a validated deposit coupon can reduce it. */
 export function getInitialProgramInvoiceCents(slug: string, tuitionCents: number): number {
+  if (CNA_PROGRAM_SLUGS.has(slug))
+    return Math.min(Math.max(0, tuitionCents), CNA_DEPOSIT_CENTS);
   return /apprentice/i.test(slug)
     ? Math.min(Math.max(0, tuitionCents), 60000)
     : Math.ceil(tuitionCents / 4);

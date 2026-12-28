@@ -31,6 +31,13 @@ export interface ProgramPricing {
    * students are never asked for a deposit (standing rule).
    */
   weeklyAmount?: number | null;
+  /**
+   * Owner-ruled self-pay monthly installment (dollars), where one applies.
+   * Set only from an owner ruling — Dec 27, 2026: CNA carries a $550
+   * deposit + 3 monthly payments of $550 on its $2,200 tuition.
+   * Workforce-funded students are never asked for a deposit (standing rule).
+   */
+  monthlyAmount?: number | null;
   /** Duration in weeks */
   durationWeeks: number;
   /** Number of credentials earned */
@@ -77,21 +84,22 @@ export const PROGRAM_PRICING: Record<string, ProgramPricing> = {
   },
   // Owner ruling, Dec 24, 2026: CNA = $2,200 — the one set price. Every
   // other CNA figure (the older full-price, TPP-overview, and "regular"
-  // price figures) is
-  // superseded. Declared self-pay structure in this table: $600 deposit
-  // + $100/week. (An earlier version of this comment cited
-  // lib/billing/tuition-config.ts as the structure source; that module's
-  // dead plan tables were removed in the Dec 27, 2026 contract audit.
-  // The installment cadence a CNA enrollment actually bills on is
-  // governed by lib/programs/installment-terms.ts.) Workforce-funded
+  // price figures) is superseded.
+  // Owner ruling, Dec 27, 2026 (settling the contract audit's A5
+  // conflict): CNA self-pay = $550 deposit + 3 monthly payments of $550
+  // ($550 + 3 × $550 = $2,200 exactly). The $600 + $100/week shape this
+  // table previously declared was never what the billing flow charged and
+  // is superseded. The deposit is ruled in lib/programs/deposit-policy.ts
+  // and the installment shape in lib/programs/installment-terms.ts; the
+  // figures declared here mirror that one source. Workforce-funded
   // students are never asked for a deposit (standing rule).
   'cna-certification': {
     slug: 'cna-certification',
     name: 'CNA (Certified Nursing Assistant)',
     fullPrice: 2200,
     fundingEligible: true,
-    depositAmount: 600,
-    weeklyAmount: 100,
+    depositAmount: 550,
+    monthlyAmount: 550,
     durationWeeks: 6,
     credentialCount: 1,
     fundingSources: ['FSSA IMPACT', 'WIOA'],
@@ -102,8 +110,8 @@ export const PROGRAM_PRICING: Record<string, ProgramPricing> = {
     name: 'CNA (Certified Nursing Assistant)',
     fullPrice: 2200,
     fundingEligible: true,
-    depositAmount: 600,
-    weeklyAmount: 100,
+    depositAmount: 550,
+    monthlyAmount: 550,
     durationWeeks: 6,
     credentialCount: 1,
     fundingSources: ['FSSA IMPACT', 'WIOA'],

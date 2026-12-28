@@ -47,7 +47,11 @@ function buildStaticPricing(slug: string) {
   }
 
   const invoiceDeposit = getInitialProgramInvoiceCents(program.slug, tuitionCents);
-  const paymentWeeks = Math.max(4, Math.min(52, program.durationWeeks || 12));
+  // Every slug's fallback schedule derives from the one installment-terms
+  // source. (This branch previously quoted non-apprenticeship programs as
+  // "weekly" over the course duration — a second, divergent schedule that
+  // misquoted ruled shapes such as CNA's $550 + 3 monthly payments.)
+  const schedule = installmentSchedule(slug, tuitionCents - invoiceDeposit);
 
   return {
     program_slug: program.slug,
@@ -55,12 +59,11 @@ function buildStaticPricing(slug: string) {
     tuition_cents: tuitionCents,
     deposit_min_cents: invoiceDeposit,
     deposit_default_cents: invoiceDeposit,
-    payment_frequency: slug.includes('apprenticeship') ? installmentSchedule(slug, tuitionCents - getInitialProgramInvoiceCents(slug, tuitionCents)).cadence : 'weekly' as const,
-    payment_weeks: slug.includes('apprenticeship') ? installmentSchedule(slug, tuitionCents - getInitialProgramInvoiceCents(slug, tuitionCents)).installmentCount : paymentWeeks,
+    payment_frequency: schedule.cadence,
+    payment_weeks: schedule.installmentCount,
     stripe_deposit_url: null,
     stripe_full_url: null,
-    notes:
-      slug.includes('apprenticeship') ? programInstallmentNotes(slug, tuitionCents) : 'Estimated self-pay schedule generated from the published program price. Final installment/BNPL terms are shown by the payment provider at checkout.',
+    notes: programInstallmentNotes(slug, tuitionCents),
     source: 'static-program' as const,
   };
 }

@@ -1,4 +1,4 @@
-import { getInitialProgramInvoiceCents } from './deposit-policy';
+import { CNA_PROGRAM_SLUGS, getInitialProgramInvoiceCents } from './deposit-policy';
 import { BARBER_PRICING } from './pricing';
 
 export function downPaymentCents(value: string): number {
@@ -38,6 +38,11 @@ export function programInstallmentTerms(
  * - Barber Apprenticeship: $600 down, then weekly invoices over BARBER_PRICING.paymentTermWeeks.
  * - The $6,000 beauty apprenticeships (nail technician, esthetician, cosmetology):
  *   $600 deposit + $100/week. No other shape may be quoted or billed for these programs.
+ * - CNA (owner ruling, Dec 27, 2026): $550 deposit + three monthly payments
+ *   of $550 on the $2,200 tuition ($550 + 3 × $550 = $2,200 exactly). The
+ *   deposit is ruled in lib/programs/deposit-policy.ts; the monthly ×3
+ *   shape is pinned by the explicit CNA branch below so a change to the
+ *   generic split can never move CNA's terms.
  * Every other program keeps the generic 3-monthly split until the owner rules otherwise.
  * This module is the single source: the calculator, the public pricing API,
  * checkout and the manual-invoice schedule all derive from it.
@@ -73,6 +78,22 @@ export function installmentSchedule(slug: string, balance: number) {
       cadence: 'weekly' as const,
     };
   }
+  if (CNA_PROGRAM_SLUGS.has(slug)) {
+    // Owner ruling, Dec 27, 2026: the CNA balance is billed as exactly
+    // three monthly payments (on the ruled $2,200 tuition with the $550
+    // deposit that is 3 × $550). Pinned explicitly — not the generic
+    // split below — so CNA's shape survives any generic-rule change.
+    const term = 3;
+    const installment = Math.ceil(balance / term);
+    const count = installment ? Math.ceil(balance / installment) : 0;
+    return {
+      balanceCents: balance,
+      installmentCents: installment,
+      installmentCount: balance ? count : 0,
+      finalInstallmentCents: balance ? balance - installment * (count - 1) : 0,
+      cadence: 'monthly' as const,
+    };
+  }
   const term = 3;
   const installment = Math.ceil(balance / term);
   const count = installment ? Math.ceil(balance / installment) : 0;
@@ -93,6 +114,15 @@ export function programInstallmentNotes(slug: string, tuitionCents: number): str
   }
   if (WEEKLY_100_PROGRAM_SLUGS.has(slug)) {
     return 'Pay in full or a $600 deposit and $100 weekly invoices. Provider-approved BNPL is separate.';
+  }
+  if (CNA_PROGRAM_SLUGS.has(slug)) {
+    // Amounts are derived from the ruled deposit and schedule above, so
+    // this note can never quote a second, divergent CNA schedule.
+    const dollars = (cents: number) =>
+      cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
+    const deposit = getInitialProgramInvoiceCents(slug, tuitionCents);
+    const schedule = installmentSchedule(slug, tuitionCents - deposit);
+    return `Pay in full or a $${dollars(deposit)} deposit and ${schedule.installmentCount} monthly invoices of $${dollars(schedule.installmentCents)}. Provider-approved BNPL is separate.`;
   }
   if (slug.includes('apprenticeship')) {
     return 'Pay in full or a $600 deposit and three monthly invoices. Provider-approved BNPL is separate.';

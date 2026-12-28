@@ -67,6 +67,7 @@ export async function POST(request:NextRequest){
    return NextResponse.json({error:'This PARIS phase belonged to the retired workflow handoff and no longer executes repairs.',errorCode:'PARIS_OLD_HANDOFF_RETIRED'},{status:410});
   }
   if(body.phase==='tick'){
+   const tickStartedAt=Date.now();
    const token=request.headers.get('x-paris-github-token');
    const runTick=async()=>tickParisCodeRepairs(platformScheduler?{platformOwned:true}:{workflowOwnedDispatch:true});
    const result=token?await withWorkflowGitHubToken(token,runTick):await runTick();
@@ -92,11 +93,27 @@ export async function POST(request:NextRequest){
     const actives=(result as any)?.inProcess
      ? [{repairId:(result as any).repairId,runId:(result as any).runId}]
      : await findActiveParisInProcessRepairs(3);
+    // The workflow caller allows 120s end to end for a tick
+    // (PARIS_TICK_TIMEOUT_SECONDS). The claim pass and the phase job
+    // above run first, so the drives share ONE deadline set inside
+    // that window instead of each taking a fresh 120s budget: three
+    // sequential 120s drives overran the caller's window on every
+    // tick, the caller timed out and reported the monitor as failed
+    // while the service was still mid-drive, and the abandoned
+    // drives left runs unsettled. A repair whose slice does not fit
+    // is deferred by name and resumes from its durable checkpoint on
+    // the next tick, which is how the drive is designed to continue.
+    const DRIVE_DEADLINE_MS=100000;
+    const MIN_DRIVE_SLICE_MS=20000;
     const drives=[];
+    const deferred=[];
     for(const active of actives){
-     drives.push({repairId:active.repairId,runId:active.runId,result:await driveParisRepairExecution({repairId:active.repairId,runId:active.runId,budgetMs:120000})});
+     const remainingMs=DRIVE_DEADLINE_MS-(Date.now()-tickStartedAt);
+     if(remainingMs<MIN_DRIVE_SLICE_MS){deferred.push({repairId:active.repairId,runId:active.runId});continue;}
+     drives.push({repairId:active.repairId,runId:active.runId,result:await driveParisRepairExecution({repairId:active.repairId,runId:active.runId,budgetMs:remainingMs})});
     }
-    inProcess=drives.length===1?drives[0].result:{drives};
+    const driven=drives.length===1?drives[0].result:{drives};
+    inProcess=deferred.length?{...(driven as any),deferred}:driven;
    }catch(error){
     inProcess={status:'drive-error',errorCode:String((error as Error)?.message??'DRIVE_FAILED').slice(0,160)};
    }

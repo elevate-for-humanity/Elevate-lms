@@ -251,6 +251,9 @@ export function validateStepOutput(step: UltimateBuildStep, a: Artifact): string
         nonempty(a.render.captionsUrl) &&
         nonempty(a.render.transcriptUrl), 'RENDER_DELIVERY_ASSETS_REQUIRED');
       break;
+    case 'autopilot_source_revision':
+      require(a.autopilotSourceRevision !== undefined, 'ULTIMATE_AUTOPILOT_SOURCE_REVISION_REQUIRED');
+      break;
     case 'finished_media_qa':
       require(a.mediaQA?.pass === true &&
         nonempty(a.mediaQA?.inspection?.mediaSha256) &&

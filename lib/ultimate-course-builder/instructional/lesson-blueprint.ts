@@ -145,8 +145,9 @@ export function validateLessonBlueprint(b: LessonBlueprint, c: UltimateCompetenc
     b.assessment.reassessment.some((q: any) =>
       b.assessment.questions.some((first) => first.prompt.trim() === q.prompt.trim()),
     )
-  )
+  ) {
     throw new Error('BLUEPRINT_REASSESSMENT_MUST_USE_NEW_QUESTIONS');
+  }
   for (const id of ids) {
     if (
       !b.segments.some((s) => s.objectiveIds.includes(id)) ||

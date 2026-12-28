@@ -62,4 +62,27 @@ export const INVICTA_CREDIT_COSTS = {
   browser_job: 5,
 } as const;
 
+/**
+ * The zero-work-credit buy prompt (owner ruling, Dec 28, 2026): when
+ * the work purse runs out, the customer is prompted to buy more work
+ * credits — a plain call to action, never a dead end. The Browser
+ * stops; the regular purse and the chatbot are never touched by an
+ * empty work purse. The destination is the pack surface — the Invicta
+ * store page where credit packs are sold (the same URL shape as
+ * appSubscriptionUpgradeUrl(INVICTA_APP_SLUG, 'work-credits')). Work-
+ * credit packs are added to that surface as their own products when
+ * their pricing is set (the owner's open decision); the prompt points
+ * there now so it completes the moment they land.
+ */
+export const INVICTA_WORK_CREDITS_BUY_CTA = {
+  /** Machine code the surfaces key the buy prompt's action on. */
+  code: 'WORK_CREDITS_USED_UP',
+  /** The button's words — a plain call to action, nothing cute. */
+  label: 'Buy work credits',
+  /** The pack surface: the Invicta store page, where credit packs are sold. */
+  url: '/store/apps/invicta?reason=work-credits',
+  message:
+    'Your Browser work credits are used up. Buy more work credits to keep using the Browser — your regular credits and the chatbot are not affected.',
+} as const;
+
 export type InvictaCreditOperation = keyof typeof INVICTA_CREDIT_COSTS;

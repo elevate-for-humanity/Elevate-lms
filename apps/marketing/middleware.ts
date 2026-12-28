@@ -12,6 +12,12 @@ import {
 } from '@/lib/tenant/middleware-tenant-routing';
 import { ADMIN_HOST, LMS_HOST, MARKETING_HOST, getPortalKeyFromPath, PORTAL_MAP } from '@/lib/routing/portal-map';
 import { getPublicRuntimeService } from '@/lib/health/public-runtime-service';
+import {
+  checkProgramPage,
+  checkTenantPage,
+  dynamicProgramSlug,
+  resolveTenantSlugForCustomHost,
+} from '@/lib/routing/existence-gate';
 import { isWithdrawnProgramRequest } from '@/lib/programs/withdrawn-programs.mjs';
 import { resolvePublicEntryAlias, resolvePublicPageRedirect } from '@/lib/routing/public-entry-aliases.mjs';
 
@@ -153,6 +159,30 @@ function handleStoreOnlyRuntime(req: NextRequest, pathname: string): NextRespons
   const appCheckoutEndpoints = ['/api/apps/upgrade', '/api/apps/course-builder/checkout'];
   if (commerceCallbacks.includes(pathname) || storeExperienceEndpoints.includes(pathname) || appCheckoutEndpoints.includes(pathname) || isStoreRuntimeAllowed(pathname)) return NextResponse.next();
   return NextResponse.redirect(new URL(`https://www.elevateforhumanity.org${pathname}${req.nextUrl.search}`), 307);
+}
+
+/**
+ * Existence-gate rewrite (lib/routing/existence-gate): the tenant and
+ * program renderers learn of a miss only after an async load, inside
+ * streamed layouts, so their notFound() answered a soft-404 (HTTP 200).
+ * A confirmed miss is rewritten here — before rendering starts — to a
+ * route that throws notFound() synchronously, which the server answers
+ * with a true 404 and the app's own not-found page. The original URL
+ * stays in the address bar (rewrite, not redirect).
+ */
+function rewriteToTrueNotFound(
+  req: NextRequest,
+  requestHeaders: Headers,
+  family: 'root' | 'programs' = 'root',
+) {
+  const url = req.nextUrl.clone();
+  url.pathname = family === 'programs' ? '/programs/true-404' : '/true-404';
+  url.search = '';
+  return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+}
+
+function isReadRequest(req: NextRequest) {
+  return req.method === 'GET' || req.method === 'HEAD';
 }
 
 export async function middleware(req: NextRequest) {
@@ -319,8 +349,62 @@ export async function middleware(req: NextRequest) {
   const tenantSlug = tenantSlugFromAppHost(host);
   const aliasPath = tenantSlug ? hostPageAliasPath(tenantSlug) : null;
   if (tenantSlug && aliasPath) return rewriteHostPageAliasRequest(req, aliasPath, requestHeaders);
-  if (tenantSlug) return rewriteTenantAppHostRequest(req, tenantSlug, pathname, requestHeaders);
-  if (isCustomTenantHost(host)) return rewriteCustomDomainRequest(req, host, pathname, requestHeaders);
+  if (tenantSlug) {
+    // Existence gate, tenant-site family: a dead tenant subdomain or a
+    // junk page under a live one is a true 404. Tenant /admin paths are
+    // operational and keep their own handling in the rewrite below.
+    if (isReadRequest(req) && pathname !== '/admin' && !pathname.startsWith('/admin/')) {
+      const verdict = await checkTenantPage('tenant-site', tenantSlug, pathname);
+      if (verdict === 'missing') {
+        const notFoundHeaders = new Headers(requestHeaders);
+        notFoundHeaders.set('x-tenant-slug', tenantSlug);
+        notFoundHeaders.set('x-pathname', pathname);
+        return rewriteToTrueNotFound(req, notFoundHeaders);
+      }
+    }
+    return rewriteTenantAppHostRequest(req, tenantSlug, pathname, requestHeaders);
+  }
+  if (isCustomTenantHost(host)) {
+    // Existence gate, custom-domain family: an unmapped host, a dead
+    // tenant site, or a junk page under a live one is a true 404. API
+    // paths are not renderer pages and keep their existing handling.
+    if (isReadRequest(req) && !pathname.startsWith('/api/')) {
+      const slug = await resolveTenantSlugForCustomHost(host);
+      if (slug === null) {
+        const notFoundHeaders = new Headers(requestHeaders);
+        notFoundHeaders.set('x-tenant-host', host);
+        notFoundHeaders.set('x-pathname', pathname);
+        return rewriteToTrueNotFound(req, notFoundHeaders);
+      }
+      if (slug !== 'unknown') {
+        const verdict = await checkTenantPage('tenant-site', slug, pathname);
+        if (verdict === 'missing') {
+          const notFoundHeaders = new Headers(requestHeaders);
+          notFoundHeaders.set('x-tenant-host', host);
+          notFoundHeaders.set('x-pathname', pathname);
+          return rewriteToTrueNotFound(req, notFoundHeaders);
+        }
+      }
+    }
+    return rewriteCustomDomainRequest(req, host, pathname, requestHeaders);
+  }
+
+  // Existence gate, platform-host families: /sites/<subdomain>/... is
+  // the tenant renderer on the platform host, and /programs/<slug> is
+  // the dynamic program page. Confirmed misses become true 404s.
+  if (isReadRequest(req)) {
+    const sitesMatch = pathname.match(/^\/sites\/([^/]+)(\/.*)?$/);
+    if (sitesMatch) {
+      const verdict = await checkTenantPage('sites', sitesMatch[1], sitesMatch[2] ?? '');
+      if (verdict === 'missing') return rewriteToTrueNotFound(req, requestHeaders);
+    } else {
+      const programSlug = dynamicProgramSlug(pathname);
+      if (programSlug) {
+        const verdict = await checkProgramPage(programSlug);
+        if (verdict === 'missing') return rewriteToTrueNotFound(req, requestHeaders, 'programs');
+      }
+    }
+  }
 
   // Preserve the pathname header for all requests so the root layout can
   // reliably distinguish operational software from public marketing chrome.

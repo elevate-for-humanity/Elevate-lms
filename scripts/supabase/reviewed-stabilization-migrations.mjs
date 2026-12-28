@@ -571,6 +571,23 @@ const crewWakeDrainTimeoutMigrations = Object.freeze([
 const parisRepairEventsMigrations = Object.freeze([
   Object.freeze({version:'20261228060000',name:'paris_repair_events',sha256:'b0797f0fe4b881c179a4138546c37c9aeb85e0b5486dad2117478897748b31b6'}),
 ]);
+// Registered Dec 28, 2026 for the Invicta platform-workspace lane
+// (Dec 27, 2026 ruling: a general Studio job whose workspace is not
+// connected runs in an Invicta-provided workspace — a connected
+// workspace is a plugin option, never a wall). The SQL landed as a
+// file (2fe02ad0) but was never enrolled here, so the release schema
+// jobs silently skipped it — the same invisibility defect the
+// crew_wake_drain_timeout note above records. Applied to production
+// Dec 28, 2026 via the Management API with its schema_migrations
+// ledger row inserted in the same pass (the invicta_platform_jobs
+// table, both admission/transition RPCs, and the invicta-workspaces
+// storage bucket read back); enrolling it here makes the reviewed
+// set complete. It sits between crew_wake_drain_timeout and
+// paris_repair_events in the flat list (the ordering contract
+// requires version order).
+const invictaPlatformJobsMigrations = Object.freeze([
+  Object.freeze({version:'20261228050000',name:'invicta_platform_jobs',sha256:'e235ee05d611c03eec565894b18260f10d84bca2b0f81660afe504da5310b4ac'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -651,6 +668,7 @@ export const reviewedMigrations = Object.freeze([
   Object.freeze({version:'20261226190000',name:'paris_no_attempt_ceiling',sha256:'e91ead02bd4261cab7b633c5f004e38c575f5896d2763490fd63ca864cda8d51'}),
   Object.freeze({version:'20261226193000',name:'paris_queue_detector',sha256:'f3f32c1358f3d5fff7d935edfbb76ce66863e33653d80692314c1d6ff67d70da'}),
   ...crewWakeDrainTimeoutMigrations,
+  ...invictaPlatformJobsMigrations,
   ...parisRepairEventsMigrations,
 ]);
 export const hvacWrittenQuery = `select (

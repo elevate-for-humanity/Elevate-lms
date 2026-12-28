@@ -4,6 +4,7 @@
 import { Component, Fragment, type CSSProperties, type ErrorInfo, type MouseEvent, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import './legacy83-premium.css';
+import { applyLegacy83SandboxParity, LEGACY83_WEBSITE_ID } from '@/lib/tenant/legacy83-sandbox-parity';
 import './website-designs.css';
 import './website-premium.css';
 import './tenant-introduction-band.css';
@@ -370,7 +371,7 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   const previewHeaders = useTenantRequestHeaders();
   const paulPublic = site.subdomain === 'paul' && !readOnly && !previewHeaders['X-Website-Preview-ID'] && !onNavigate;
   const scrollNarration = paulPublic;
-  const savedConfig = ensureComposableSiteConfig(site.config);
+  const savedConfig = applyLegacy83SandboxParity(site.id, site.subdomain, ensureComposableSiteConfig(site.config));
   const config = paulPublic ? applyPaulMarketingRequirements(savedConfig) : savedConfig;
   const path = normalizePageSlug(pathname);
   const page = config.pages?.find((candidate) => candidate.slug === path);
@@ -385,6 +386,7 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   const design = config.meta?.designPreferences ? readWebsiteDesign(config.meta.designPreferences) : null;
   const heroScheme = (config.meta?.designPreferences as Record<string, unknown> | undefined)?.heroScheme === 'light' ? 'light' : undefined;
   const isLegacy83 = config.template.id === 'legacy83-premium';
+  const legacy83Schedule = site.id === LEGACY83_WEBSITE_ID && site.subdomain === 'legacy83' && config.pages?.some(item => item.slug === '/schedule-a-call');
   function navigateDraft(event: MouseEvent<HTMLDivElement>) {
     if (!onNavigate || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const anchor = (event.target as Element).closest('a');
@@ -423,8 +425,8 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
       <header className="sticky top-0 z-20 border-b border-black/10 bg-white/95 shadow-sm backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-4 py-4 sm:px-6">
           <a href={hrefFor('/', basePath)} className="flex min-w-0 items-center gap-3 transition-opacity hover:opacity-80">{config.branding.logoImage ? <img src={config.branding.logoImage} alt={`${config.branding.logoText} logo`} className="h-12 w-auto max-w-44 shrink-0 object-contain" /> : null}<span className="truncate text-lg font-black" style={{ color: primary }}>{config.branding.logoText || site.siteName}</span></a>
-          <nav aria-label="Main navigation" className="order-last flex w-full flex-wrap items-center gap-5 text-sm font-bold md:order-none md:w-auto">{flatNavigation.filter((item) => item.slug !== '/contact').map((item) => <a key={item.id} href={hrefFor(item.slug, basePath)} className={item.slug === page.slug ? 'font-black' : 'text-slate-600 hover:text-slate-950'} style={item.slug === page.slug ? { color: primary } : undefined}>{item.navLabel || item.title}</a>)}<TenantGroupedLinks config={config} basePath={basePath} pathname={page.slug} /></nav>
-          <TenantBagButton />{navigation.some((item) => item.slug === '/contact') ? <a href={paulPublic ? ELEVATE_TRAINING_APPLY : hrefFor('/contact', basePath)} className="rounded-full px-5 py-2.5 text-sm font-black text-white shadow-sm transition-transform hover:-translate-y-0.5" style={{ backgroundColor: primary }}>{paulPublic ? 'Apply for Training' : text(config.meta?.headerCtaText) || 'Contact'}</a> : null}
+          <nav aria-label="Main navigation" className="order-last flex w-full flex-wrap items-center gap-5 text-sm font-bold md:order-none md:w-auto">{flatNavigation.filter((item) => (item.slug !== '/contact' || legacy83Schedule) && !(legacy83Schedule && item.slug === '/schedule-a-call')).map((item) => <a key={item.id} href={hrefFor(item.slug, basePath)} className={item.slug === page.slug ? 'font-black' : 'text-slate-600 hover:text-slate-950'} style={item.slug === page.slug ? { color: primary } : undefined}>{item.navLabel || item.title}</a>)}<TenantGroupedLinks config={config} basePath={basePath} pathname={page.slug} /></nav>
+          <TenantBagButton />{navigation.some((item) => item.slug === '/contact') ? <a href={paulPublic ? ELEVATE_TRAINING_APPLY : hrefFor(legacy83Schedule ? '/schedule-a-call' : '/contact', basePath)} className="rounded-full px-5 py-2.5 text-sm font-black text-white shadow-sm transition-transform hover:-translate-y-0.5" style={{ backgroundColor: primary }}>{paulPublic ? 'Apply for Training' : legacy83Schedule ? 'Schedule a Call' : text(config.meta?.headerCtaText) || 'Contact'}</a> : null}
         </div>
       </header>
       {paulPublic ? <PaulSponsorBanner /> : null}

@@ -4,6 +4,7 @@ import { ensureComposableSiteConfig } from '@/lib/tenant/site-composition';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 import { loadPublishedOfferings } from '@/lib/tenant/published-offerings';
 import { loadPublishedWebsiteSnapshot } from '@/lib/tenant/published-website-snapshot';
+import { applyLegacy83SandboxParity } from '@/lib/tenant/legacy83-sandbox-parity';
 
 async function publicParisEnabled(db: Awaited<ReturnType<typeof requireAdminClient>>, websiteId: string) {
   const { data, error } = await db.from('website_paris_workspaces').select('enabled').eq('website_id', websiteId).maybeSingle();
@@ -44,7 +45,7 @@ export async function loadPublishedSiteBySubdomain(subdomain: string): Promise<P
     subdomain: snapshot.subdomain,
     siteName: snapshot.site_name,
     organizationId: site.organization_id,
-    config: await loadPublishedOfferings(ensureComposableSiteConfig(snapshot.site_config)),
+    config: await loadPublishedOfferings(applyLegacy83SandboxParity(site.id, snapshot.subdomain, ensureComposableSiteConfig(snapshot.site_config))),
     parisEnabled: await publicParisEnabled(db, site.id),
   };
 }

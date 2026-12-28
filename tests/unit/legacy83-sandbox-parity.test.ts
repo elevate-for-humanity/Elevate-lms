@@ -1,0 +1,57 @@
+import { test } from 'vitest';
+import assert from 'node:assert/strict';
+import { applyLegacy83SandboxParity, LEGACY83_WEBSITE_ID } from '../../lib/tenant/legacy83-sandbox-parity';
+import type { TenantSiteConfig } from '../../lib/tenant/site-types';
+
+const old = '/images/legacy83/icy-williams-full-portrait.webp';
+const portrait = '/images/legacy83/icy-williams-full-portrait-dec.webp';
+const fixture = () => ({
+  template: { id: 'legacy83-premium', name: 'Legacy 83 Premium' },
+  branding: { primaryColor: '#123327', secondaryColor: '#d7b46a', accentColor: '#d7b46a', logoText: 'Legacy 83' },
+  homepage: { heroTitle: 'Build Today', heroSubtitle: 'Legacy', heroCtaText: 'Contact', heroImage: old, features: [] },
+  programs: [], navigation: [{ href: '/', label: 'Home' }, { href: '/contact', label: 'Contact' }],
+  footer: { description: 'Legacy 83' }, meta: { unchanged: 'yes' },
+  pages: [
+    { id: 'home', slug: '/', title: 'Home', sections: [{ id: 'hero', type: 'hero', content: { image: old, title: 'Build Today', narration: 'existing narration', buttonHref: '/contact' }, settings: { variant: 'portrait' } }] },
+    { id: 'contact', slug: '/contact', title: 'Contact', sections: [{ id: 'form', type: 'contact_form', content: { title: 'Contact' } }, { id: 'booking', type: 'booking', content: { url: 'tel:+15133351978' } }] },
+    { id: 'academy', slug: '/academy', title: 'Academy', sections: [] },
+  ],
+} as TenantSiteConfig);
+const apply = (config: TenantSiteConfig) => applyLegacy83SandboxParity(LEGACY83_WEBSITE_ID,'legacy83',config);
+test('matches approved portrait and style without changing existing learner, contact, or metadata', () => {
+  const original=fixture(), result=apply(original);
+  assert.equal(result.pages![0].sections[0].content.image,portrait);
+  assert.equal(result.homepage.heroImage,portrait);
+  assert.equal(result.pages![0].sections[0].settings!.variant,'sandbox-parity');
+  assert.equal(result.pages![0].sections[0].content.narration,'existing narration');
+  assert.deepEqual(result.pages![1],original.pages![1]);
+  assert.deepEqual(result.pages![2],original.pages![2]);
+  assert.deepEqual(result.meta,original.meta);
+  assert.equal(original.pages![0].sections[0].content.image,old);
+  assert.equal(original.pages!.length,3);
+});
+test('schedule uses same phone or verified contact fallback and never claims automatic booking', () => {
+  const original=fixture(), out=apply(original), page=out.pages!.find(p=>p.slug==='/schedule-a-call')!;
+  assert.equal(page.sections[1].content.url,'tel:+15133351978');
+  assert.match(String(page.sections[1].content.text),/not verified/);
+  assert.equal(out.navigation.filter(n=>n.href===page.slug).length,1);
+  original.pages![1].sections[1].content.url='https://unverified.example.com/';
+  assert.equal(apply(original).pages!.find(x=>x.slug===page.slug)!.sections[1].content.url,'/contact');
+});
+test('runs only for the exact website and template and is idempotent', () => {
+  const original=fixture(), out=apply(original);
+  assert.equal(applyLegacy83SandboxParity('wrong','legacy83',original),original);
+  assert.equal(applyLegacy83SandboxParity(LEGACY83_WEBSITE_ID,'other',original),original);
+  assert.equal(apply({...original,template:{id:'other',name:'Other'}}).pages!.length,3);
+  assert.deepEqual(apply(out),out);
+});
+test('an owner-selected portrait and existing scheduling page are preserved', () => {
+  const original=fixture();
+  original.pages![0].sections[0].content.image='/images/owner-selected.webp';
+  original.pages!.push({id:'owner',slug:'/schedule-a-call',title:'Owner schedule',sections:[]});
+  assert.equal(apply(original),original);
+});
+test('no scheduling page if no published contact page', () => {
+  const original=fixture();original.pages=original.pages!.filter(x=>x.slug!=='/contact');
+  assert.equal(apply(original).pages!.some(x=>x.slug==='/schedule-a-call'),false);
+});

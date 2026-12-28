@@ -249,3 +249,23 @@
 .legacy83-premium .tenant-cards[data-variant=photographic-background] .tenant-card-body{position:relative;display:flex;align-items:flex-end;min-height:360px;height:100%;padding:30px}
 .legacy83-premium .tenant-cards[data-variant=photographic-background] article h3,.legacy83-premium .tenant-cards[data-variant=photographic-background] article p{color:white!important}
 .legacy83-premium .tenant-cards[data-variant=photographic-background] .tenant-card-body a{background:#d7b46a!important;color:#123327!important}
+
+/* Legacy 83 approved December sandbox hero. Only the compatibility variant
+   opts in; unrelated templates and future owner-selected hero styles are intact. */
+.legacy83-premium[data-page="/"] .tenant-hero[data-variant="sandbox-parity"]{background:#123327;color:#fffdf8}
+.legacy83-premium[data-page="/"] .tenant-hero[data-variant="sandbox-parity"]:before{display:none}
+.legacy83-premium[data-page="/"] .tenant-hero[data-variant="sandbox-parity"]>div{max-width:82rem;gap:56px;padding:76px 32px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] h1{font-size:clamp(3rem,5.5vw,5rem);line-height:1.02}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-title-line:last-child{color:#fffdf8}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-title-line em{font-style:normal;color:#d7b46a}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] p:not(:first-child){font-size:18px;letter-spacing:.08em;line-height:1.8}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-hero-image-frame{aspect-ratio:1205/1305;border-radius:25% 0 25% 0;overflow:hidden;box-shadow:none;background:#fffde9}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-hero-image-frame:after{display:none}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-hero-image-frame img{border-radius:inherit;object-fit:cover;object-position:center top;min-height:0}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] figcaption{margin-top:12px}
+.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-hero-actions a{border-radius:9999px}
+.legacy83-premium[data-page="/"] .tenant-introduction-band{padding:16px 32px;background:#f3eee4}
+.legacy83-premium[data-page="/"] .tenant-introduction-band>div{max-width:76rem;margin:auto}
+.legacy83-premium[data-page="/"] .tenant-introduction-band .tenant-introduction{margin-top:6px}
+.legacy83-premium[data-page="/"] .tenant-introduction-band .tenant-introduction button{color:#19372b;border-color:#19372b}
+@media(max-width:1023px){.legacy83-premium[data-page="/"] .tenant-hero[data-variant="sandbox-parity"]>div{display:flex;flex-direction:column;align-items:stretch;gap:30px;padding:42px 24px}.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-hero-media{width:100%;max-width:520px;padding:0}.legacy83-premium .tenant-hero[data-variant="sandbox-parity"] h1{font-size:clamp(2.7rem,8vw,4.7rem)}}

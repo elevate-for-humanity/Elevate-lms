@@ -98,13 +98,15 @@ jobs:
         run: echo "path=$(node scripts/container-build-policy.mjs lms)" >> "$GITHUB_OUTPUT"
       - name: Verify automatic container memory policy
         run: node scripts/check-build-memory-policy.mjs --source-only
+      - name: Configure Docker for Google Artifact Registry
+        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
       - name: Build the QA LMS image
         env:
           QA_PUBLIC_KEY: ${{ secrets.CI_SUPABASE_PROJECTION_KEY || secrets.E2E_SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
           test -n "$QA_PUBLIC_KEY" || { echo "No QA public key available (CI_SUPABASE_PROJECTION_KEY)." >&2; exit 1; }
-          IMAGE="us-central1-docker.pkg.dev/${GCP_PROJECT}/elevate/lms-sva-qa:${GITHUB_SHA}"
+          IMAGE="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT}/elevate/lms-sva-qa:${GITHUB_SHA}"
           docker build \
             --file "${{ steps.dockerfile.outputs.path }}" \
             --build-arg APPLICATION_SERVICE=lms \
@@ -114,8 +116,9 @@ jobs:
             --build-arg "NEXT_PUBLIC_SUPABASE_ANON_KEY=${QA_PUBLIC_KEY}" \
             --tag "$IMAGE" \
             .
-          docker push "$IMAGE"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+      - name: Push the QA LMS image to Artifact Registry
+        run: docker push "$IMAGE"
       - name: Seed the QA runtime key into Secret Manager
         env:
           QA_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.QA_SUPABASE_SERVICE_ROLE_KEY }}

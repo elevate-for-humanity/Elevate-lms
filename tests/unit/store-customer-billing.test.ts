@@ -58,7 +58,9 @@ describe('Store billing ownership and QuickBooks delivery', () => {
     expect(member.filters).toContainEqual(['in', 'role', ['owner', 'partner_admin', 'admin']]);
     await loadStoreBilling(f.db, user);
     for (const call of f.calls.filter(c => ['billing_invoices', 'billing_schedules'].includes(c.table))) {
-      expect(call.filters).toContainEqual(['in', 'fulfillment_type', expect.arrayContaining(['host_shop_subscription'])]);
+      const typeFilter = call.filters.find(f => f[0] === 'in' && f[1] === 'fulfillment_type');
+      expect(typeFilter?.[2]).toContain('platform_subscription');
+      expect(typeFilter?.[2]).not.toContain('host_shop_subscription');
     }
   });
   it('fails closed if membership lookup fails', async () => {

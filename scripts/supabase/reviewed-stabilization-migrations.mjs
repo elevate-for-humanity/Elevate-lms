@@ -708,23 +708,43 @@ const invictaWeeklyReplenishMigrations = Object.freeze([
 //   identical to production before applying (a pure restatement).
 // They follow invicta_weekly_replenish in the flat list (the ordering
 // contract requires version order).
-// NOT enrolled, deliberately: 20261228160000
-// record_course_lessons_production_definition reuses the work-packs
-// version (the packs file landed first, commit e83511d0; the record
-// file landed 16 minutes later, commit b601e268) — the ledger's
-// version key and this set's per-version source map cannot hold both,
-// so it must be re-landed under a free version by its owning lane;
-// and 20261228170000 record_lesson_progress_production_definition is
-// defective as landed (its lesson_progress_partner_read statement is
-// syntactically unbalanced and records a superseded definition, and
-// its policy census omits paced_progress_insert /
-// paced_progress_update). Both are named in the sweep report
-// (~/workspace/gate-train/migration-enrollment-sweep-20261228.md).
+// Repaired and enrolled Dec 28, 2026 (owner order: fix them, do
+// not leave them): the two record migrations the sweep named
+// defective are fixed at the root and enrolled below.
+// - 20261228160000 record_course_lessons_production_definition
+//   reused the work-packs version (the packs file landed first,
+//   commit e83511d0; the record file landed 16 minutes later,
+//   commit b601e268) — the ledger's version key and this set's
+//   per-version source map cannot hold both. The record re-landed
+//   under the free version 20261228160500 (entry below) and the
+//   collided file is removed; its content was also re-extracted
+//   from live production, because the first attempt's index,
+//   policy, and trigger sections did not match the live table.
+// - 20261228170000 record_lesson_progress_production_definition
+//   was defective as landed (its lesson_progress_partner_read
+//   statement was syntactically unbalanced and recorded a
+//   superseded definition; its index census was short and one
+//   permissive flag was wrong). The file was rewritten in place
+//   under the same version (never applied or enrolled, so the
+//   version was still free) from a fresh live-production
+//   extraction. Both repaired files were executed against
+//   production inside rolled-back transactions and the
+//   in-transaction definitions diffed against production's --
+//   zero differences -- then applied via the Management API with
+//   their schema_migrations ledger rows inserted in the same
+//   pass, and production read back unchanged. Repair report:
+//   ~/workspace/gate-train/migration-repair-20261228.md.
 const invictaFailureFaultParityMigrations = Object.freeze([
   Object.freeze({version:'20261228150000',name:'invicta_failure_fault_parity',sha256:'9247e5f55bb12545a94739d9c6fd7016b44472f7f1a110b557fb3afbd84aa090'}),
 ]);
 const invictaWorkCreditPacksMigrations = Object.freeze([
   Object.freeze({version:'20261228160000',name:'invicta_work_credit_packs',sha256:'5d9659e4ff7aa1e37751ac83317642ed9f974c395fa0399d0b4428b828b58f58'}),
+]);
+const recordCourseLessonsProductionDefinitionMigrations = Object.freeze([
+  Object.freeze({version:'20261228160500',name:'record_course_lessons_production_definition',sha256:'3cf46541468be7904296882d8fc7c0e9b3e36daf3543d6845397fe77c173cad2'}),
+]);
+const recordLessonProgressProductionDefinitionMigrations = Object.freeze([
+  Object.freeze({version:'20261228170000',name:'record_lesson_progress_production_definition',sha256:'5a0c1cb8941dae57120e1dcd922cf4d664be63db35b880f1d8481cc4e0a9e09c'}),
 ]);
 const recordStoreTablesProductionDefinitionMigrations = Object.freeze([
   Object.freeze({version:'20261228180000',name:'record_store_tables_production_definition',sha256:'8e074ed85c96c4d6baeb0890737c25fdb2595ad4702e37a8e5d8925c4b615517'}),
@@ -824,6 +844,8 @@ export const reviewedMigrations = Object.freeze([
   ...invictaWeeklyReplenishMigrations,
   ...invictaFailureFaultParityMigrations,
   ...invictaWorkCreditPacksMigrations,
+  ...recordCourseLessonsProductionDefinitionMigrations,
+  ...recordLessonProgressProductionDefinitionMigrations,
   ...recordStoreTablesProductionDefinitionMigrations,
   ...recordCanAccessLessonFunctionMigrations,
 ]);

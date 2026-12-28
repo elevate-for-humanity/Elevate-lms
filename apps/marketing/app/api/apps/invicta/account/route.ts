@@ -10,7 +10,8 @@ import {
 } from '@/lib/invicta/trial-hold';
 import { getInvictaCreditBalance, getInvictaWorkCreditBalance } from '@/lib/invicta/credits';
 import { getInvictaTakeAway } from '@/lib/invicta/take-away';
-import { INVICTA_APP_SLUG, getInvictaPlans } from '@/lib/invicta/plans';
+import { INVICTA_APP_SLUG, getInvictaPlan, getInvictaPlans } from '@/lib/invicta/plans';
+import { INVICTA_REPLENISH_PLANS, invictaReplenishCycle } from '@/lib/invicta/replenish';
 import { INVICTA_GRADES, invictaGradeForPlan } from '@/lib/invicta/addendum';
 import { syncIndividualAppSubscription } from '@/lib/apps/sync-subscription';
 import { listConnectionSurface } from '@/lib/connections/service';
@@ -152,9 +153,67 @@ export async function GET() {
     }
   }
 
+  // Weekly replenish state (owner rulings, Dec 28, 2026;
+  // lib/invicta/replenish.ts): Pro and Business only. The figures and
+  // the next replenish date are part of the account surface at all
+  // times, and the customer's credit alerts ride along — an alert is
+  // the receipt that lands in-product when a replenish adds credits.
+  // Best-effort like the other reads here: before the alerts table's
+  // migration applies, the read simply comes back empty.
+  let replenish: {
+    eligible: boolean;
+    regularRefillTo: number;
+    workRefillTo: number;
+    nextReplenishAt: string | null;
+  } | null = null;
+  if (
+    subscription &&
+    subscription.status === 'active' &&
+    INVICTA_REPLENISH_PLANS.includes(String(subscription.plan || ''))
+  ) {
+    try {
+      const plan = await getInvictaPlan(db, String(subscription.plan));
+      const cycle = invictaReplenishCycle(subscription.current_period_start ?? null, new Date());
+      if (plan && cycle) {
+        replenish = {
+          eligible: true,
+          regularRefillTo: plan.weeklyRefillTo,
+          workRefillTo: plan.workWeeklyRefillTo,
+          nextReplenishAt: cycle.nextReplenishAt.toISOString(),
+        };
+      }
+    } catch {
+      replenish = null;
+    }
+  }
+  let creditAlerts: Array<Record<string, unknown>> = [];
+  try {
+    const { data: alertRows } = await db
+      .from('invicta_credit_alerts')
+      .select('id, kind, message, regular_added, work_added, regular_balance_after, work_balance_after, next_replenish_at, created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(5);
+    creditAlerts = (alertRows ?? []).map((row: any) => ({
+      id: row.id,
+      kind: row.kind,
+      message: row.message,
+      regularAdded: row.regular_added,
+      workAdded: row.work_added,
+      regularBalanceAfter: row.regular_balance_after,
+      workBalanceAfter: row.work_balance_after,
+      nextReplenishAt: row.next_replenish_at,
+      createdAt: row.created_at,
+    }));
+  } catch {
+    creditAlerts = [];
+  }
+
   return NextResponse.json({
     access,
     grade,
+    replenish,
+    creditAlerts,
     subscription: subscription
       ? {
           status: subscription.status ?? null,

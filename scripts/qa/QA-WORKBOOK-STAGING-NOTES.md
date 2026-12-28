@@ -392,7 +392,32 @@ Expected policy names: `qa_course_lessons_service`,
 
 ## 7. Status
 
-Derivation only. The package has NOT been applied to any database, and
-workbook persistence remains UNPROVEN until the CI walk runs against the
-staged QA project and the readbacks above are produced twice with
-identical results.
+Applied to the isolated QA project (elevate-lms-qa /
+isdgjcdabhxxozarmxta) on December 28, 2026, via the Supabase
+Management API, after one transcription fix: the package's copy of
+M6's self-check range pattern carried a spurious backslash
+(`\+` followed by `\010000` in place of the source's `\+010000`),
+which PostgreSQL rejects (42601) and which aborted the first apply
+attempt inside the package transaction, leaving QA untouched. The
+line now matches `20261210040500` byte for byte; no other line
+differed from its source. The M7 post-commit validation step was
+run separately, as ordered. The §6 readback set was then run twice
+with identical output (md5 51bc8b352788fe9b398120071e36aac2 of the
+concatenated ordered set): all five functions present with the
+expected identity arguments, RLS enabled on all five tables, the
+production workbook policy set present, and the expected
+constraints (including the validated answers CHECK and the
+composite responses primary key) in place. Against the pre-apply
+readback, the application added three functions
+(`workbook_program_access`, `workbook_admin_read`,
+`guard_bookkeeping_workbook_self_check`), five policies, and three
+constraints; table shapes were unchanged.
+
+Still open, unchanged from §3: the production-parity deltas D1–D5
+remain prerequisite-blocked exactly as registered there (store,
+instructor-licensing, and program-holder object sets not staged in
+QA; D4/D5 additionally depend on founding DDL that exists only in
+the production database, §4). Workbook persistence for the student
+flow the package stages is proven at the schema layer by the
+readbacks above; the CI walk against the staged QA project is the
+remaining end-to-end proof.

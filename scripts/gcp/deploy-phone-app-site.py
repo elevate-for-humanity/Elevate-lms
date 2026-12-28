@@ -50,7 +50,7 @@ CONTAINER_LANDING_DIR = f'{CONTAINER_CONFIG}/{LANDING_NAME}'
 CONTAINER_LANDING_FILE = f'{CONTAINER_LANDING_DIR}/index.html'
 # sha256 of infra/pbx/phone-app/index.html in this repository. The workflow
 # stages that exact file; a different page is never installed.
-LANDING_SHA256 = '1feab3d420d34e6fcd80181d9cf62e723026c109fce0d5fed014c783fc0ae4e5'
+LANDING_SHA256 = '25dbf47d683dc20caf7db1278005944e77adac35d34a538552a8c18e44756533'
 ASSETLINKS_FILE = LANDING_DIR / 'assetlinks.json'
 CONTAINER_ASSETLINKS_FILE = f'{CONTAINER_LANDING_DIR}/assetlinks.json'
 # sha256 of infra/pbx/phone-app/assetlinks.json in this repository (the

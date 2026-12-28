@@ -7,6 +7,7 @@ import { INVICTA_APP_SLUG } from './plans';
 import { INVICTA_WORK_CREDIT_APP_SLUG } from './credits';
 import {
   INVICTA_CREDIT_COSTS,
+  INVICTA_WORK_CREDITS_BUY_CTA,
   type InvictaCreditOperation,
 } from './credit-policy';
 
@@ -24,6 +25,7 @@ export type InvictaJobGateResult =
       reason?: undefined;
       error?: undefined;
       upgradeUrl?: string;
+      buyUrl?: undefined;
     }
   | {
       allowed: false;
@@ -40,6 +42,14 @@ export type InvictaJobGateResult =
         | 'credit_service_unavailable';
       error: string;
       upgradeUrl?: string;
+      /**
+       * The buy-more-credits call to action, set when a Browser job is
+       * refused because the WORK purse cannot cover it (owner ruling,
+       * Dec 28, 2026): the refusal answers with the pack surface, not
+       * a dead end. Regular-purse refusals never carry it — buying
+       * regular credits is the pack flow the error copy already names.
+       */
+      buyUrl?: string;
     };
 
 /**
@@ -148,6 +158,7 @@ export async function authorizeInvictaStudioJob(
             ? 'Your Invicta trial credits are used up. Subscribe or buy a credit pack to keep building.'
             : 'Your Invicta credit balance is too low for this job. Buy a credit pack to keep building.',
       upgradeUrl: access.upgradeUrl,
+      buyUrl: operation === 'browser_job' ? INVICTA_WORK_CREDITS_BUY_CTA.url : undefined,
     };
   }
 

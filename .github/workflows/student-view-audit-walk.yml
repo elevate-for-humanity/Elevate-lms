@@ -96,6 +96,8 @@ jobs:
       - name: Resolve the LMS Dockerfile
         id: dockerfile
         run: echo "path=$(node scripts/container-build-policy.mjs lms)" >> "$GITHUB_OUTPUT"
+      - name: Verify automatic container memory policy
+        run: node scripts/check-build-memory-policy.mjs --source-only
       - name: Build the QA LMS image
         env:
           QA_PUBLIC_KEY: ${{ secrets.CI_SUPABASE_PROJECTION_KEY || secrets.E2E_SUPABASE_ANON_KEY }}

@@ -17,6 +17,7 @@ import {
   type InvictaEnvironmentId,
 } from '@/lib/invicta/environments';
 import { InvictaLiveView } from '@/apps/marketing/components/invicta/InvictaLiveView';
+import { InvictaReplayView } from '@/apps/marketing/components/invicta/InvictaReplayView';
 import {
   InvictaVoiceControls,
   type InvictaVoiceApi,
@@ -1646,6 +1647,7 @@ export function InvictaStudioApp({
                     {detailLoading && <p className="text-sm text-neutral-500">Loading run ledger…</p>}
                     {!detailLoading && detail && detail.run.id === job.id && (
                       <div className="space-y-4">
+                        {(detail.kind ?? job.kind) === 'studio' && <InvictaReplayView runId={job.id} />}
                         <InvictaLiveView
                           runId={job.id}
                           kind={detail.kind ?? job.kind}

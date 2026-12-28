@@ -11,6 +11,7 @@ import type {
   InferenceReceipt,
 } from './customer-coding-candidate';
 import { assertGeneralPath, GENERAL_JOB_CAPS } from './customer-general-executor';
+import { assessStagedPage } from './rendered-content';
 
 /**
  * Invicta's platform-workspace job executor — the sibling of the
@@ -258,14 +259,32 @@ export async function publishCustomerPlatformJob(deps: PlatformDeps, runId: stri
   const c = await deps.store.loadCheckpoint(runId, ownerId);
   if (!c) fail('PLAN_MISSING');
   assertCheckpoint(job, c);
+  const readbacks = new Map<string, Buffer>();
   for (const f of c.files) {
     const readback = await deps.files.get(ownerId, runId, f.path);
     if (!readback || digest(readback) !== f.contentDigest || readback.length !== f.bytes) fail('READBACK_UNVERIFIED');
+    readbacks.set(f.path, readback);
   }
   const paths = c.files.map((f) => f.path);
   const previewFile = paths.includes('index.html') ? 'index.html'
     : paths.includes('src/index.html') ? 'src/index.html'
     : paths.find((p) => p.toLowerCase().endsWith('.html')) ?? paths[0];
+  // Rendered-content gate (owner defect, Dec 28, 2026 — a customer
+  // was told "this is the finished product" over a BLANK page):
+  // digest readback proves the bytes are the bytes the model wrote;
+  // it does not prove the page shows anything. When the deliverable
+  // is a page, the rendered output must verifiably contain real
+  // content before the job may stage and present itself as finished.
+  // A blank delivery fails here — truthfully failed, Invicta-fault
+  // (INVICTA_PLATFORM_BLANK_DELIVERY), so the credit settle refunds
+  // it — never staged, never presented as a finished product.
+  if (/\.html?$/i.test(previewFile)) {
+    const entry = readbacks.get(previewFile)?.toString('utf8') ?? '';
+    const css = c.files
+      .filter((f) => f.path.toLowerCase().endsWith('.css'))
+      .map((f) => readbacks.get(f.path)?.toString('utf8') ?? '');
+    if (!assessStagedPage(entry, css).ok) fail('BLANK_DELIVERY');
+  }
   const route = exactInvictaModelRoute(job.modelId);
   if (!route) fail('SELECTED_MODEL_UNAVAILABLE');
   const receipt: PlatformResult = {

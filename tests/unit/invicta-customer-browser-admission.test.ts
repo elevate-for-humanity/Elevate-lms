@@ -13,7 +13,10 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), prior: vi.fn() }));
 
 vi.mock('@/lib/secrets', () => ({ hydrateProcessEnv: async () => undefined }));
-vi.mock('@/lib/invicta/credits', () => ({ getInvictaCreditBalance: async () => 25 }));
+vi.mock('@/lib/invicta/credits', () => ({
+  getInvictaCreditBalance: async () => 25,
+  getInvictaWorkCreditBalance: async () => 25,
+}));
 
 import { admitCustomerBrowserJob } from '@/lib/invicta/customer-browser-admission';
 import type { DirectInvictaJobResult } from '@/lib/invicta/direct-job';

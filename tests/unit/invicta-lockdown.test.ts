@@ -28,6 +28,10 @@ import {
   shouldPromptTakeAwayUpgrade,
 } from '@/lib/invicta/take-away';
 import { INVICTA_FAILURE_FAULT, invictaFailureFault } from '@/lib/invicta/failure-fault';
+import {
+  INVICTA_CUSTOMER_EXECUTION_KINDS,
+  INVICTA_CUSTOMER_RUN_FILTER,
+} from '@/lib/invicta/customer-run-scope';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { INVICTA_CREDIT_COSTS, INVICTA_TRIAL, INVICTA_WORK_CREDITS_BUY_CTA } from '@/lib/invicta/credit-policy';
@@ -38,6 +42,14 @@ import {
   runInvictaWeeklyReplenish,
   shouldPromptBuyWorkCredits,
 } from '@/lib/invicta/replenish';
+import {
+  getInvictaAutopayDeal,
+  INVICTA_WORK_PACK_PURCHASE_OPERATION,
+  INVICTA_WORK_PACKS,
+  isWorkCreditPackProduct,
+  sumWorkPackAutopayDiscountCents,
+  workPackAutopayUnitPriceCents,
+} from '@/lib/invicta/work-packs';
 
 /**
  * Invicta LOCKDOWN — end-to-end proof (Elizabeth Greene, Dec 24, 2026).
@@ -1431,5 +1443,298 @@ describe('21. WEEKLY REPLENISH — schema and wiring pins', () => {
     expect(route).toContain('cronHandler');
     const workflow = readFileSync(join(process.cwd(), '.github/workflows/cron-scheduler.yml'), 'utf8');
     expect(workflow).toContain('/api/cron/invicta-weekly-replenish');
+  });
+});
+
+describe('22. WORK-CREDIT PACKS — her premium prices, the autopay deal, the replenish boundary (owner rulings, Dec 28, 2026)', () => {
+  it('the pack catalog carries her premium prices: $2 per work credit, the deal exactly half', () => {
+    expect(INVICTA_WORK_PACKS.map((p) => [p.slug, p.credits, p.priceCents, p.autopayPriceCents])).toEqual([
+      ['invicta-work-credits-25', 25, 5000, 2500],
+      ['invicta-work-credits-100', 100, 20000, 10000],
+      ['invicta-work-credits-250', 250, 50000, 25000],
+    ]);
+    for (const pack of INVICTA_WORK_PACKS) {
+      // $2 per work credit at the standard price — one Browser job
+      // (5 work credits) costs the customer $10.
+      expect(pack.priceCents / pack.credits).toBe(200);
+      expect(pack.priceCents / pack.credits / 100).toBe(2);
+      // The autopay deal is exactly half — never a rounded-down cousin.
+      expect(pack.autopayPriceCents * 2).toBe(pack.priceCents);
+    }
+    expect(INVICTA_WORK_PACK_PURCHASE_OPERATION).toBe('work_credit_pack_purchase');
+  });
+
+  it('the migration seeds exactly those products — work purse, both prices on the row, regular packs untouched', () => {
+    const migrationsDir = join(process.cwd(), 'supabase', 'migrations');
+    const file = readdirSync(migrationsDir).find((name) => name.includes('invicta_work_credit_packs'));
+    expect(file).toBeTruthy();
+    const sql = readFileSync(join(migrationsDir, file as string), 'utf8');
+    for (const pack of INVICTA_WORK_PACKS) {
+      expect(sql).toContain(`'${pack.slug}'`);
+      expect(sql).toContain(`"credits": ${pack.credits}`);
+      expect(sql).toContain(`"autopay_price_cents": ${pack.autopayPriceCents}`);
+      expect(sql).toContain(`, ${pack.priceCents},`);
+    }
+    expect(sql).toContain('"purse": "work"');
+    expect(sql).toContain("'invicta-work-credits'");
+    // The regular packs are a different shelf: this migration never
+    // names them, so their $1 face value stands exactly as ruled.
+    expect(sql).not.toContain("'invicta-credits-");
+  });
+
+  it('classifies packs by fulfillment metadata and reads the deal price off the product row', () => {
+    const work = {
+      metadata: { app_slug: 'invicta', kind: 'credit_pack', purse: 'work', credits: 100, autopay_price_cents: 10000 },
+    };
+    const regular = { metadata: { app_slug: 'invicta', kind: 'credit_pack', credits: 100 } };
+    const noDealPrice = {
+      metadata: { app_slug: 'invicta', kind: 'credit_pack', purse: 'work', credits: 25 },
+    };
+    expect(isWorkCreditPackProduct(work)).toBe(true);
+    expect(isWorkCreditPackProduct(regular)).toBe(false);
+    expect(isWorkCreditPackProduct({ metadata: {} })).toBe(false);
+    expect(workPackAutopayUnitPriceCents(work)).toBe(10000);
+    expect(workPackAutopayUnitPriceCents(regular)).toBe(null);
+    // A work-pack row without a usable deal price simply stands at
+    // its standard price — the deal never invents a number.
+    expect(workPackAutopayUnitPriceCents(noDealPrice)).toBe(null);
+  });
+
+  it('the deal belongs to automatic drafts only: an active paid subscription, or a live automatic schedule', async () => {
+    // Active paid subscription — any of her three plans qualifies.
+    for (const plan of ['invicta-personal', 'invicta-pro', 'invicta-business']) {
+      const db = makeFakeDb({ user_app_subscriptions: [activeSub(plan)] });
+      expect(await getInvictaAutopayDeal(db, USER)).toEqual({ active: true, via: 'subscription' });
+    }
+    // A trial is not a billing relationship — no deal.
+    const trialDb = makeFakeDb({ user_app_subscriptions: [trialSub(future())] });
+    expect(await getInvictaAutopayDeal(trialDb, USER)).toEqual({ active: false, via: null });
+    // An inactive subscription — no deal.
+    const inactiveDb = makeFakeDb({
+      user_app_subscriptions: [{ ...activeSub('invicta-pro'), status: 'inactive' }],
+    });
+    expect(await getInvictaAutopayDeal(inactiveDb, USER)).toEqual({ active: false, via: null });
+    // An "active" row whose paid period has already ended — no deal.
+    const lapsedDb = makeFakeDb({
+      user_app_subscriptions: [{ ...activeSub('invicta-pro'), current_period_end: past() }],
+    });
+    expect(await getInvictaAutopayDeal(lapsedDb, USER)).toEqual({ active: false, via: null });
+    // No subscription at all — no deal.
+    const noneDb = makeFakeDb({});
+    expect(await getInvictaAutopayDeal(noneDb, USER)).toEqual({ active: false, via: null });
+
+    const schedule = (overrides: Row = {}): Row => ({
+      id: 'sched-1',
+      customer_external_key: `user:${USER}`,
+      canonical_product_key: 'individual-app-invicta',
+      fulfillment_type: 'individual_app_subscription',
+      status: 'active',
+      collection_mode: 'automatic',
+      provider_status: 'active',
+      ...overrides,
+    });
+    // A live automatic-collection schedule qualifies on its own.
+    const autoDb = makeFakeDb({ billing_schedules: [schedule()] });
+    expect(await getInvictaAutopayDeal(autoDb, USER)).toEqual({ active: true, via: 'automatic_schedule' });
+    // A manual-invoice schedule is the opposite of automatic drafts.
+    const manualDb = makeFakeDb({
+      billing_schedules: [schedule({ collection_mode: 'manual_invoice', provider_status: 'not_configured' })],
+    });
+    expect(await getInvictaAutopayDeal(manualDb, USER)).toEqual({ active: false, via: null });
+    // An automatic schedule still awaiting the customer's approval is not drafting yet.
+    const pendingDb = makeFakeDb({
+      billing_schedules: [schedule({ provider_status: 'approval_pending' })],
+    });
+    expect(await getInvictaAutopayDeal(pendingDb, USER)).toEqual({ active: false, via: null });
+    // Another customer's schedule never qualifies this customer.
+    const otherDb = makeFakeDb({
+      billing_schedules: [schedule({ customer_external_key: 'user:someone-else' })],
+    });
+    expect(await getInvictaAutopayDeal(otherDb, USER)).toEqual({ active: false, via: null });
+
+    // Fails closed: a billing-store error reads as no deal (the
+    // openly-stated standard price), never as a broken checkout.
+    const brokenDb: any = {
+      from() {
+        throw new Error('billing store unavailable');
+      },
+    };
+    expect(await getInvictaAutopayDeal(brokenDb, USER)).toEqual({ active: false, via: null });
+  });
+
+  it('the checkout discount halves work-pack lines only, per unit, and only when the deal is active', () => {
+    const lines = [
+      { unitPriceCents: 5000, autopayUnitPriceCents: 2500, quantity: 2 },
+      { unitPriceCents: 10000, autopayUnitPriceCents: null, quantity: 1 },
+      { unitPriceCents: 20000, autopayUnitPriceCents: 10000, quantity: 1 },
+    ];
+    // 2 × (5000−2500) + 0 (a regular pack carries no deal price) + 1 × (20000−10000).
+    expect(sumWorkPackAutopayDiscountCents(lines, true)).toBe(15000);
+    expect(sumWorkPackAutopayDiscountCents(lines, false)).toBe(0);
+    expect(sumWorkPackAutopayDiscountCents([], true)).toBe(0);
+    // A deal price at or above the standard price discounts nothing —
+    // the discount can never go negative.
+    expect(
+      sumWorkPackAutopayDiscountCents(
+        [{ unitPriceCents: 2500, autopayUnitPriceCents: 2500, quantity: 3 }],
+        true,
+      ),
+    ).toBe(0);
+    expect(
+      sumWorkPackAutopayDiscountCents(
+        [{ unitPriceCents: 2500, autopayUnitPriceCents: 5000, quantity: 3 }],
+        true,
+      ),
+    ).toBe(0);
+  });
+
+  it('a work-pack purchase and the weekly refill never stack: the refill reads the pack balance and tops up to 25, once', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      ...bothPlans,
+      user_app_subscriptions: [replenishSub('invicta-pro')],
+      user_app_credit_wallets: [wallet(25), workWallet(0)],
+    });
+
+    // The customer buys the 250 pack mid-week (the exact grant call
+    // fulfillment makes for a work pack — §22's commerce sibling pins
+    // fulfillment itself): work purse 0 → 250 under its own operation.
+    await grantInvictaWorkCredits(db, {
+      userId: USER,
+      credits: 250,
+      operation: INVICTA_WORK_PACK_PURCHASE_OPERATION,
+      source: 'purchase',
+      idempotencyKey: 'invicta-order:order-22:prod-work-250',
+      metadata: { order_id: 'order-22', product_slug: 'invicta-work-credits-250', purse: 'work' },
+    });
+    expect(purseBalance(db, 'invicta-work')).toBe(250);
+    expect(purseBalance(db, 'invicta')).toBe(25);
+
+    // The week's replenish: the work purse is far above the 25 figure,
+    // so it adds nothing and cuts nothing — pack credits are safe from
+    // the refill, and the refill does not pretend the pack was its own.
+    const summary = await runInvictaWeeklyReplenish(db, new Date());
+    expect(summary.errors).toBe(0);
+    expect(purseBalance(db, 'invicta-work')).toBe(250);
+    expect(replenishLedger(db).filter((r: Row) => r.app_slug === 'invicta-work')).toHaveLength(0);
+
+    // The pack grant is on the ledger under its own operation and its
+    // own key — never under a replenish week key.
+    const packRows = (db.store.get('user_app_credit_ledger') ?? []).filter(
+      (r: Row) => r.operation === INVICTA_WORK_PACK_PURCHASE_OPERATION,
+    );
+    expect(packRows).toHaveLength(1);
+    expect(packRows[0]).toMatchObject({ app_slug: 'invicta-work', credits_delta: 250, source: 'purchase' });
+    expect(packRows[0].metadata.idempotency_key).not.toContain('invicta-weekly-replenish');
+  });
+
+  it('the reverse order also holds: a small pack purchase does not consume the week\u2019s refill — the refill tops the combined balance up to 25', async () => {
+    const db = makeFakeDb({
+      ...customerProfile,
+      ...bothPlans,
+      user_app_subscriptions: [replenishSub('invicta-pro')],
+      user_app_credit_wallets: [wallet(25), workWallet(0)],
+    });
+
+    // Buy 10 work credits' worth of pack first (balance 0 → 10).
+    await grantInvictaWorkCredits(db, {
+      userId: USER,
+      credits: 10,
+      operation: INVICTA_WORK_PACK_PURCHASE_OPERATION,
+      source: 'purchase',
+      idempotencyKey: 'invicta-order:order-23:prod-work-25',
+      metadata: { order_id: 'order-23', product_slug: 'invicta-work-credits-25', purse: 'work' },
+    });
+    expect(purseBalance(db, 'invicta-work')).toBe(10);
+
+    // The refill still pays this week — the difference to 25 (15), not
+    // a second full 25 stacked on top of the purchase.
+    await runInvictaWeeklyReplenish(db, new Date());
+    expect(purseBalance(db, 'invicta-work')).toBe(25);
+    const workRefills = replenishLedger(db).filter((r: Row) => r.app_slug === 'invicta-work');
+    expect(workRefills).toHaveLength(1);
+    expect(workRefills[0].credits_delta).toBe(15);
+
+    // And the week is now paid: spending down and re-running pays nothing.
+    db.store.get('user_app_credit_wallets').find((w: Row) => w.app_slug === 'invicta-work').balance = 4;
+    await runInvictaWeeklyReplenish(db, new Date());
+    expect(purseBalance(db, 'invicta-work')).toBe(4);
+    expect(replenishLedger(db).filter((r: Row) => r.app_slug === 'invicta-work')).toHaveLength(1);
+  });
+
+  it('the checkout route applies the deal server-side and records it on the order', () => {
+    const route = readFileSync(
+      join(process.cwd(), 'apps/marketing/app/api/store/cart-checkout/route.ts'),
+      'utf8',
+    );
+    expect(route).toContain('getInvictaAutopayDeal');
+    expect(route).toContain('sumWorkPackAutopayDiscountCents');
+    expect(route).toContain('autopay_unit_price_cents');
+    expect(route).toContain('autopayDealApplied');
+    // The fulfillment branch routes work packs to the work purse only.
+    const fulfillment = readFileSync(join(process.cwd(), 'lib/invicta/fulfillment.ts'), 'utf8');
+    expect(fulfillment).toContain("metadata.purse === 'work'");
+    expect(fulfillment).toContain('grantInvictaWorkCredits');
+    expect(fulfillment).toContain("'work_credit_pack_purchase'");
+  });
+});
+
+describe('23. REPLAY VIEW — the two-pane demonstration, the closed customer path, the blank-page gate (owner orders, Dec 28, 2026)', () => {
+  const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
+
+  it('the platform lane is inside the customer execution scope (the root fix)', () => {
+    expect(INVICTA_CUSTOMER_EXECUTION_KINDS).toContain('platform_job');
+    expect(INVICTA_CUSTOMER_RUN_FILTER).toContain('platform_job');
+    // The executor-side drain already knew all five kinds; the
+    // customer scope now names the same lane the drain settles.
+    const drain = read('lib/devstudio/studio-step-drain.ts');
+    expect(drain).toContain("'platform_job'");
+  });
+
+  it('the replay feed is owner-scoped and reads the lane ledger + the job bucket folder', () => {
+    const feed = read('lib/invicta/replay-feed.ts');
+    expect(feed).toContain('getInvictaLiveFeed');
+    expect(feed).toContain("from('invicta_platform_jobs')");
+    expect(feed).toContain("eq('owner_id', userId)");
+    expect(feed).toContain('INVICTA_PLATFORM_BUCKET');
+    expect(feed).toContain('platformFilePath(userId, runId');
+    const route = read('apps/marketing/app/api/apps/invicta/jobs/[runId]/replay/route.ts');
+    expect(route).toContain('getInvictaReplayFeed');
+    expect(route).toContain('getVerifiedUser');
+  });
+
+  it('the replay view is reachable from the chat thread and from the Studio job detail', () => {
+    const chat = read('apps/marketing/components/invicta/InvictaChat.tsx');
+    expect(chat).toContain('InvictaReplayView');
+    expect(chat).toContain('Watch it build');
+    const studio = read('apps/marketing/app/apps/invicta/studio/InvictaStudioApp.tsx');
+    expect(studio).toContain('InvictaReplayView');
+    const view = read('apps/marketing/components/invicta/InvictaReplayView.tsx');
+    // Two panes, plain words, the demonstration pacing controls, and
+    // the hands-on moment are all part of the surface.
+    expect(view).toContain('The coding — written as you watch');
+    expect(view).toContain('Your page — building on the right');
+    expect(view).toContain('Skip to the finished page');
+    expect(view).toContain('Your turn — try a change yourself');
+    expect(view).toContain('assemblePreviewDocument');
+  });
+
+  it('the Library expands a staged platform job into per-file deliverables', () => {
+    const hub = read('lib/invicta/hub.ts');
+    expect(hub).toContain("from('invicta_platform_jobs')");
+    expect(hub).toContain("artifactType: 'built_file'");
+    expect(hub).toContain("eq('state', 'staged')");
+  });
+
+  it('the blank-page gate sits at the platform publish seam and fails Invicta-fault', () => {
+    const executor = read('lib/invicta/customer-platform-executor.ts');
+    expect(executor).toContain('assessStagedPage');
+    expect(executor).toContain("fail('BLANK_DELIVERY')");
+    // The gate runs BEFORE the staged receipt is recorded.
+    expect(executor.indexOf('assessStagedPage')).toBeLessThan(executor.indexOf('recordStaged(job, receipt)'));
+    expect(invictaFailureFault('INVICTA_PLATFORM_BLANK_DELIVERY')).toBe('invicta');
+    const gate = read('lib/invicta/rendered-content.ts');
+    expect(gate).toContain('visibleBodyText');
+    expect(gate).toContain('stylesheetHidesPage');
   });
 });

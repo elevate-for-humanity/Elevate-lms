@@ -1,16 +1,16 @@
 import {releaseMarkerWitness} from './release-marker-origin.mjs';
 
 export function markerWitnessFixture({sha,tagObjectSha,runId=123,creationAttempt=1,currentAttempt=creationAttempt,
- now=Date.now(),overrides={},runReadLimit=1}) {
+ now=Date.now(),overrides={},runReadLimit=1,headSha=null}) {
  const repository={full_name:'elevate-for-humanity/Elevate-lms',id:1096408995};
  const subject={sha,scope:'root',tagObjectSha,runId,creationAttempt};
  const witness=releaseMarkerWitness(subject);
  const t=offset=>new Date(now+offset).toISOString();
  const step=(name,number,started,completed)=>({name,number,status:'completed',conclusion:'success',
   started_at:t(started),completed_at:t(completed)});
- const run={id:runId,run_attempt:currentAttempt,head_sha:sha,repository,head_repository:repository,
+ const run={id:runId,run_attempt:currentAttempt,head_sha:headSha??sha,repository,head_repository:repository,
   path:'.github/workflows/release-approved-google-web.yml',head_branch:'main',event:'workflow_dispatch',status:'in_progress'};
- const job={id:401,name:'schema-admission',run_id:runId,run_attempt:creationAttempt,head_sha:sha,
+ const job={id:401,name:'schema-admission',run_id:runId,run_attempt:creationAttempt,head_sha:headSha??sha,
   status:'completed',conclusion:'success',steps:[
    step('Claim exactly one release controller run for this commit',4,-20000,-18000),
    step('Publish exact release marker witness',5,-17000,-12000),
@@ -18,7 +18,7 @@ export function markerWitnessFixture({sha,tagObjectSha,runId=123,creationAttempt
   ]};
  const artifact={id:741,name:witness.name,size_in_bytes:witness.bytes,digest:'sha256:'+witness.digest,
   expired:false,created_at:t(-15000),expires_at:t(3600000),workflow_run:
-   {id:runId,repository_id:repository.id,head_repository_id:repository.id,head_branch:'main',head_sha:sha}};
+   {id:runId,repository_id:repository.id,head_repository_id:repository.id,head_branch:'main',head_sha:headSha??sha}};
  const claimTag='efh-approved-release-claim-'+sha;
  let providerReads=0;
  return {subject,witness,run,job,artifact,claimTag,request(url){
@@ -33,6 +33,7 @@ export function markerWitnessFixture({sha,tagObjectSha,runId=123,creationAttempt
    return Response.json({total_count:artifacts.length,artifacts});
   }
   if(path.endsWith('/actions/artifacts/'+artifact.id))return Response.json({...artifact,...overrides.detail});
+  if(path.includes('/compare/'))return Response.json({status:overrides.compareStatus??'diverged'});
   return null;
  }};
 }

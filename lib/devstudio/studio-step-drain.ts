@@ -419,7 +419,7 @@ export async function drainStudioSteps(
   // candidate_patch is always among the drained kinds; each lane's own
   // admission and execution checks (entitlement, credits, workspace
   // ownership) remain the gates.
-  const kinds = ['workspace_inspection', 'candidate_patch', 'general_job', 'browser_job'];
+  const kinds = ['workspace_inspection', 'candidate_patch', 'general_job', 'browser_job', 'platform_job'];
   const { data: queued, error } = await db.rpc('select_studio_drain_runs_v1', {
     p_kinds: kinds,
     p_candidate_limit: 50,
@@ -473,6 +473,19 @@ export async function drainStudioSteps(
         const {runCustomerGeneralJob}=await import('@/lib/invicta/customer-general-store');
         await runCustomerGeneralJob(db,runRow.id,runRow.user_id);
         outcomes.push({runId:runRow.id,outcome:'observed'});
+      } else if (runRow.context?.invicta_execution_kind==='platform_job') {
+        // The platform-workspace customer lane (Dec 27, 2026):
+        // admission is the gate (access + credits, atomic in the
+        // admit RPC) and NO workspace connection stands here — the
+        // job runs in the Invicta-provided workspace for customers
+        // who have not connected their own accounts. The worker
+        // plans, writes the files into the job's own workspace
+        // folder and verifies them by readback; its own store
+        // settles failures truthfully (refund before the plan
+        // exists, recorded failure after it).
+        const {runCustomerPlatformJob}=await import('@/lib/invicta/customer-platform-store');
+        await runCustomerPlatformJob(db,runRow.id,runRow.user_id);
+        outcomes.push({runId:runRow.id,outcome:'observed'});
       } else if (runRow.context?.invicta_execution_kind==='browser_job') {
         // The browser customer lane (Dec 26, 2026): admission is the
         // gate (access + credits + a ready browser runtime, all atomic
@@ -510,6 +523,18 @@ export async function drainStudioSteps(
           const { notifyInvictaPlayJobFinished } = await import('@/lib/invicta/play-notifications');
           await notifyInvictaPlayJobFinished(db, runRow.id);
         } catch { /* notification is supplementary; the run record is the truth */ }
+        // The terminal word in the customer's own chat thread
+        // (Dec 27, 2026): a settled customer job posts its outcome —
+        // done, or failed with the reason and the credit settlement —
+        // back into the conversation that directed it, once, fenced
+        // by the run's own event ledger. Until this hook existed the
+        // thread heard nothing after the submission receipt, so a
+        // failed build sat in the customer's history unexplained.
+        // Best-effort exactly like the notifier above.
+        try {
+          const { recordInvictaJobOutcomeMessage } = await import('@/lib/invicta/job-outcome');
+          await recordInvictaJobOutcomeMessage(db, runRow.id, runRow.user_id);
+        } catch { /* the outcome message is supplementary; the run record is the truth */ }
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

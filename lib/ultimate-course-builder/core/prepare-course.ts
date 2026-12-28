@@ -85,6 +85,7 @@ export async function prepareCanonicalCourse(
       course_id: course.id,
       profile: {
         ...generatedProfile,
+        inclusiveTeachingPolicy: 'integrated-v1',
         canonicalLessonIds,
         ownerPaused: true,
         publicationPolicy: 'automatic-quality-verified',

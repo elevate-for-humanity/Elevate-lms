@@ -10,6 +10,7 @@ import { produceTeachingVisual } from '../instructional/teaching-visual';
 import { addFreshTeachingRecaps } from '../instructional/teaching-recaps';
 import { repeatedTeachingSegments } from '@/lib/video/instructional-quality-gate';
 import { sourceTeaching, narrationChunks } from '../instructional/source-teaching';
+import { assertUniversalTeachingBlueprint, requireSourceTeachingTasks } from '../instructional/universal-teaching-policy.mjs';
 import { authorGoogleLesson, generateVertexLessonJson, validateGoogleAuthoringEvidence, GOOGLE_LESSON_AUTHOR_VERSION } from '../instructional/google-lesson-author';
 
 type Evidence = {
@@ -86,6 +87,7 @@ export class UltimatePlatformInstructionalGenerator implements UltimateInstructi
     const approved = e.profile.lessonBlueprints?.[e.competency.id];
     if (approved && !e.repairDirective) {
       validateLessonBlueprint(approved, e.competency);
+      if (e.profile.inclusiveTeachingPolicy === 'integrated-v1') assertUniversalTeachingBlueprint(approved);
       if (e.profile.instructionalAuthoring?.provider === 'google') validateGoogleAuthoringEvidence(approved, lessonSources);
       return approved;
     }
@@ -166,6 +168,14 @@ export class UltimatePlatformInstructionalGenerator implements UltimateInstructi
     const competencyText = e.competency.description?.trim() || e.competency.title;
     const teaching = sourceTeaching(sources, e.competency.title);
     const stageText = teaching.stageText;
+    // Source drafts can remain incomplete while authors work. A new production
+    // blueprint cannot substitute the same guided exercise for independent work.
+    const integratedTasks = !sourceOnly && e.profile.inclusiveTeachingPolicy === 'integrated-v1'
+      ? requireSourceTeachingTasks(teaching) : null;
+    if (integratedTasks) {
+      stageText.guided_practice = 'Work through this task with your instructor. ' + integratedTasks.guided.prompt;
+      stageText.independent_practice = 'Now try this different task on your own. ' + integratedTasks.independent.prompt;
+    }
     const stages = ULTIMATE_TEACHING_SEQUENCE.map((stage) => ({
       stage,
       instruction:
@@ -205,7 +215,9 @@ export class UltimatePlatformInstructionalGenerator implements UltimateInstructi
         ? teaching.questions[type === 'reassessment' ? 1 : 0]?.question ||
           stageText[type === 'reassessment' ? 'assessment' : type]
         : stageText[type],
-      feedback: ['guided_practice', 'independent_practice'].includes(type) && teaching.practiceFeedback
+      feedback: integratedTasks && type === 'guided_practice' ? integratedTasks.guided.feedback
+        : integratedTasks && type === 'independent_practice' ? integratedTasks.independent.feedback
+        : ['guided_practice', 'independent_practice'].includes(type) && teaching.practiceFeedback
         ? teaching.practiceFeedback
         : teaching.questions[type === 'reassessment' ? 1 : 0]?.explanation ||
           `Compare the response with the authorized lesson content, correct any mismatch, and repeat until the objective is demonstrated.`,

@@ -35,6 +35,7 @@ export function sourceTeaching(sources: Source[], title: string) {
   const questions: Question[] = [];
   const flashcards: Array<{front: string; back: string}> = [];
   const practiceFeedback: string[] = [];
+  const practiceTasks: Array<{prompt:string; feedback:string}> = [];
   const cardKeys = new Set<string>();
   const addCard = (front: unknown, back: unknown) => {
     const card = {front: spokenText(front), back: spokenText(back)};
@@ -86,6 +87,9 @@ export function sourceTeaching(sources: Source[], title: string) {
         if (text) exercises.push(text);
         const expected = spokenText(exercise.expectedArtifact);
         if (expected) practiceFeedback.push(expected);
+        // Keep the expected artifact out of the learner task prompt. It is feedback, not a practice instruction.
+        const prompt = spokenText([exercise.title, ...(exercise.instructions ?? [])].filter(Boolean).join('. '));
+        if (prompt && expected) practiceTasks.push({ prompt, feedback: expected });
       }
       const practical = experience.practicalTask;
       if (typeof practical === 'string') procedure.push(spokenText(practical));
@@ -167,7 +171,7 @@ export function sourceTeaching(sources: Source[], title: string) {
       `For ${stage.replace(/_/g, ' ')} in ${title}, explain the taught information in your own words and check your response against the lesson.`;
   }
   return { stageText, questions, flashcards, practice,
-    practiceFeedback: clean(practiceFeedback), precautions,
+    practiceFeedback: clean(practiceFeedback), practiceTasks, exampleEvidence: clean(examples), precautions,
     procedureEvidence: steps, sequence: ULTIMATE_TEACHING_SEQUENCE };
 }
 // Keep source sentences intact while bounding individual narration/ASR work.

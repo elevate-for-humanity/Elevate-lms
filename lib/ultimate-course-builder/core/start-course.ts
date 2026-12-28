@@ -107,6 +107,7 @@ export async function startCanonicalCourse(db: SupabaseClient, body: StartCourse
       if (body.syllabusPlan) generatedProfile = applySyllabusPlan(generatedProfile, body.syllabusPlan);
       const profile = {
         ...generatedProfile,
+        inclusiveTeachingPolicy: 'integrated-v1',
         // Worker claims require an explicit unpause. This authenticated start
         // action is that authorization, so record it or the build never claims.
         ownerPaused: false,

@@ -24,6 +24,8 @@ export type UltimateBuildStep = (typeof ULTIMATE_BUILD_STEPS)[number];
 export type UltimateStepState = 'pending' | 'running' | 'passed' | 'failed' | 'blocked';
 export interface UltimateCredentialProfile {
   productionPolicyVersion?: string;
+  /** New canonical builds lock the integrated teaching requirement at creation. */
+  inclusiveTeachingPolicy?: 'integrated-v1';
   presentationContract?: {
     version: string;
     approvedReferenceVideo: { assetId: string; storagePath: string; sha256: string; approvedAt: string; permittedUses: string[] };

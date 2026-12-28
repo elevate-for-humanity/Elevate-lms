@@ -49,7 +49,7 @@ test('inherited dispatch gates retain exact receipt and distinguish public and a
 
 test('Host Shop native calls stay LMS-only and keep production QA protected', () => {
   const job = hostShop.split(/^  authenticated-cross-shop:$/m)[1];
-  assert.match(job, /name: Authenticated cross-shop isolation \(production\)/);
+  assert.match(job, /name: Authenticated cross-shop isolation \(QA stack\)/);
   assert.match(job, /github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/);
   assert.match(job, /test "\$ACCEPTANCE_COMPONENT" = lms/);
   const verify = job.indexOf('node scripts/gcp/production-acceptance.mjs verify');

@@ -826,6 +826,25 @@ const invictaUsageTierAndInternalUsageMigrations = Object.freeze([
   Object.freeze({version:'20261229030000',name:'invicta_usage_ledger_inference_tier_and_internal_usage',sha256:'4aad29db0e0e35aa4bbc8a5d6ea1d9c9315daa25e4693933822fea911698360d'}),
 ]);
 
+// Registered Dec 29, 2026 for the verdict-fold completion (owner
+// ruling Dec 28, 2026: the dissent law). Migration 20261229040000
+// re-creates guard_paris_execution identical to production except
+// two changes: 'crewDissent' joins the checkpoint-append leg's
+// movable verification keys, and one new leg admits the dissent
+// re-engagement (validating -> patching with the planner checkpoint
+// continuing the judged candidate's exact branch, head, and base,
+// the dissent record riding the write). Proven against production
+// with rolled-back probes before landing: the handler's three
+// writes were rejected (PARIS_IMMUTABLE_OWNER /
+// PARIS_INVALID_TRANSITION) under the old guard and are admitted
+// under the new one, while a checkpoint continuing a different head
+// is still refused. It carries the highest version in the reviewed
+// set, so the flat list appends it last (the ordering contract
+// requires version order).
+const parisDissentReengagementGuardMigrations = Object.freeze([
+  Object.freeze({version:'20261229040000',name:'paris_dissent_reengagement_guard',sha256:'57e72d0bfe17fe4f886d49565bd836cca0b5e95d6c580e79e2b0e5a73d3d189c'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -927,6 +946,7 @@ export const reviewedMigrations = Object.freeze([
   ...invictaPlatformSplitReceiptPhasesMigrations,
   ...parisRepairDuplicateLinkMigrations,
   ...invictaUsageTierAndInternalUsageMigrations,
+  ...parisDissentReengagementGuardMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

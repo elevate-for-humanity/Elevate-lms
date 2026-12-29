@@ -409,9 +409,14 @@ export async function handleParisCrewDissent(id:string,runId:number,convergence:
  delete verification.crewConvergence;
  delete verification.inProcessPullRequest;
  delete verification.inProcessValidation;
+ // No worker_lease_until in this write: the execution guard treats
+ // that column as immutable on update (PARIS_IMMUTABLE_OWNER, proven
+ // against production Dec 29, 2026) and its dissent re-engagement
+ // leg (migration 20261229040000) renews the lease itself. The
+ // caller-supplied value here is what killed every dissent-bearing
+ // arc after Checkpoint 1 before that leg existed.
  await updateOwnedRepair(id,runId,fresh.ledger_revision,'validating',{
-  status:'patching',candidate:{kind:'planner-checkpoint',checkpoint},verification,
-  worker_lease_until:new Date(Date.now()+60*60000).toISOString()});
+  status:'patching',candidate:{kind:'planner-checkpoint',checkpoint},verification});
  return {...decision,state:next,headBefore:candidateSha};
 }
 /** Fresh crew judgment for a corrected candidate: after a corrective

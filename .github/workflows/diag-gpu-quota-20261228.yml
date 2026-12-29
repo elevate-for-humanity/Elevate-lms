@@ -1,0 +1,78 @@
+name: diag-gpu-quota-20261228 (temporary — quota increase request)
+# One-shot diagnostic/apply workflow (owner order Dec 28, 2026, 11:41 PM ET):
+# file the Cloud Run GPU (NVIDIA L4) quota increase request for project
+# elegant-racer-299721 via the Cloud Quotas API, authenticating as the
+# platform's own deploy SA through WIF (the reaper's proven auth shape).
+# Deleted in the same pass that reads its results.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  gpu-quota-request:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - uses: google-github-actions/auth@v3
+        id: auth
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+          token_format: access_token
+      - name: Discover the Cloud Run GPU quota and file the increase request
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -u
+          BASE="https://cloudquotas.googleapis.com/v1/projects/elegant-racer-299721/locations/global/services/cloudrun.googleapis.com"
+          echo "== STEP 1: list quotaInfos for cloudrun.googleapis.com =="
+          curl -sS -H "Authorization: Bearer $TOKEN" "$BASE/quotaInfos?pageSize=200" -o /tmp/q1.json -w "list HTTP %{http_code}\n"
+          NEXT=$(jq -r '.nextPageToken // empty' /tmp/q1.json)
+          if [ -n "$NEXT" ]; then
+            curl -sS -H "Authorization: Bearer $TOKEN" "$BASE/quotaInfos?pageSize=200&pageToken=$NEXT" -o /tmp/q2.json -w "list page2 HTTP %{http_code}\n"
+            jq -s '{quotaInfos: (.[0].quotaInfos + .[1].quotaInfos)}' /tmp/q1.json /tmp/q2.json > /tmp/quotas.json
+          else
+            cp /tmp/q1.json /tmp/quotas.json
+          fi
+          echo "-- all quotaIds --"
+          jq -r '.quotaInfos[]? | .quotaId' /tmp/quotas.json
+          QID=$(jq -r '[.quotaInfos[]? | select(((.quotaId // "") + " " + (.metric // "") + " " + (.displayName // "")) | test("l4|gpu"; "i")) | .quotaId][0] // empty' /tmp/quotas.json)
+          echo "SELECTED_QUOTA_ID=$QID"
+          if [ -z "$QID" ]; then echo "RESULT=NO_GPU_QUOTA_FOUND"; exit 0; fi
+          echo "== STEP 2: quota detail (dimensions + current value) =="
+          curl -sS -H "Authorization: Bearer $TOKEN" "$BASE/quotaInfos/$QID" -o /tmp/qdetail.json -w "detail HTTP %{http_code}\n"
+          cat /tmp/qdetail.json | jq .
+          DIMJSON=$(jq -c '[.dimensionsInfos[]? | select(.dimensions | to_entries | map(.value) | index("us-central1")) | .dimensions][0] // empty' /tmp/qdetail.json)
+          CURRENT=$(jq -r '[.dimensionsInfos[]? | select(.dimensions | to_entries | map(.value) | index("us-central1")) | .details.value][0] // empty' /tmp/qdetail.json)
+          echo "DIMENSIONS_JSON=$DIMJSON"
+          echo "CURRENT_VALUE_US_CENTRAL1=$CURRENT"
+          if [ -z "$DIMJSON" ]; then echo "RESULT=NO_US_CENTRAL1_DIMENSION"; exit 0; fi
+          echo "== STEP 3: attempt 1 — create QuotaPreference (preferredValue 4) =="
+          jq -n --arg q "$QID" --argjson dims "$DIMJSON" '{quotaId: $q, dimensions: $dims, quotaConfig: {preferredValue: "4"}}' > /tmp/pref1.json
+          cat /tmp/pref1.json
+          S1=$(curl -sS -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -X POST "$BASE/quotaPreferences?quotaPreferenceId=l4gpu-uscentral1-to4-20261228" -d @/tmp/pref1.json -o /tmp/pref1.out -w "%{http_code}")
+          echo "attempt1 HTTP $S1"; cat /tmp/pref1.out | jq . 2>/dev/null || cat /tmp/pref1.out
+          if [ "$S1" != "200" ] && [ "$S1" != "201" ]; then
+            echo "== STEP 4: attempt 2 — QuotaPreference with contactEmail =="
+            jq -n --arg q "$QID" --argjson dims "$DIMJSON" '{quotaId: $q, dimensions: $dims, quotaConfig: {preferredValue: "4"}, contactEmail: "elevateforhumanity@gmail.com"}' > /tmp/pref2.json
+            S2=$(curl -sS -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -X POST "$BASE/quotaPreferences?quotaPreferenceId=l4gpu-uscentral1-to4-b-20261228" -d @/tmp/pref2.json -o /tmp/pref2.out -w "%{http_code}")
+            echo "attempt2 HTTP $S2"; cat /tmp/pref2.out | jq . 2>/dev/null || cat /tmp/pref2.out
+          fi
+          if [ "$S1" != "200" ] && [ "$S1" != "201" ] && [ "${S2:-}" != "200" ] && [ "${S2:-}" != "201" ]; then
+            echo "== STEP 5: attempt 3 — v1beta QuotaIncreaseRequest =="
+            jq -n --arg q "$QID" --argjson dims "$DIMJSON" '{quotaId: $q, dimensions: $dims, value: "4"}' > /tmp/inc1.json
+            S3=$(curl -sS -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -X POST "https://cloudquotas.googleapis.com/v1beta/projects/elegant-racer-299721/locations/global/services/cloudrun.googleapis.com/quotaIncreaseRequests" -d @/tmp/inc1.json -o /tmp/inc1.out -w "%{http_code}")
+            echo "attempt3 HTTP $S3"; cat /tmp/inc1.out | jq . 2>/dev/null || cat /tmp/inc1.out
+            echo "ATTEMPT3_STATUS=$S3"
+          fi
+          echo "== STEP 6: read back quotaPreferences for cloudrun.googleapis.com =="
+          curl -sS -H "Authorization: Bearer $TOKEN" "$BASE/quotaPreferences?pageSize=100" -o /tmp/prefs.json -w "prefs HTTP %{http_code}\n"
+          cat /tmp/prefs.json | jq .
+          echo "== STEP 7: read back quotaIncreaseRequests (v1beta list) =="
+          curl -sS -H "Authorization: Bearer $TOKEN" "https://cloudquotas.googleapis.com/v1beta/projects/elegant-racer-299721/locations/global/services/cloudrun.googleapis.com/quotaIncreaseRequests?pageSize=100" -o /tmp/incs.json -w "incs HTTP %{http_code}\n"
+          cat /tmp/incs.json | jq . 2>/dev/null || cat /tmp/incs.json
+          echo "WORKFLOW_DONE"

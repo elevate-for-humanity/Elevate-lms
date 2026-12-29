@@ -107,11 +107,21 @@ jobs:
           set -euo pipefail
           test -n "$QA_PUBLIC_KEY" || { echo "No QA public key available (CI_SUPABASE_PROJECTION_KEY)." >&2; exit 1; }
           IMAGE="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT}/elevate/lms-sva-qa:${GITHUB_SHA}"
+          # The QA service's own origin must be baked into the client bundle
+          # as NEXT_PUBLIC_LMS_URL: without it the bundle derives the
+          # canonical production LMS host and the login page sends the
+          # learner to production after sign-in. The service URL is stable
+          # across deploys; on a first-ever run it does not exist yet and
+          # the runtime pin in the deploy step still applies.
+          QA_URL="$(gcloud run services describe "$GCP_SERVICE" --project "$GCP_PROJECT" --region "$GCP_REGION" --format='value(status.url)' 2>/dev/null || true)"
+          LMS_URL_ARG=()
+          if [ -n "$QA_URL" ]; then LMS_URL_ARG=(--build-arg "NEXT_PUBLIC_LMS_URL=${QA_URL}"); fi
           docker build \
             --file "${{ steps.dockerfile.outputs.path }}" \
             --build-arg APPLICATION_SERVICE=lms \
             --build-arg "GIT_SHA=${GITHUB_SHA}" \
             --build-arg "BUILD_TIMESTAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            "${LMS_URL_ARG[@]}" \
             --build-arg "NEXT_PUBLIC_SUPABASE_URL=${QA_SUPABASE_URL}" \
             --build-arg "NEXT_PUBLIC_SUPABASE_ANON_KEY=${QA_PUBLIC_KEY}" \
             --tag "$IMAGE" \

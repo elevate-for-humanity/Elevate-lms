@@ -77,6 +77,30 @@ const TOKEN_RATES: Record<string, ModelRate> = {
     inputMicrosPerMillionTokens: 300_000,
     outputMicrosPerMillionTokens: 2_500_000,
   },
+  // Anthropic published pricing for Claude Sonnet 4 / 4.5 ($3 input /
+  // $15 output per million tokens). Added Dec 29, 2026 (LLM inventory):
+  // council advisors and document intelligence serve these models, and
+  // without a card entry their metered rows could never carry a cost.
+  'anthropic:claude-sonnet-4-5': {
+    inputMicrosPerMillionTokens: 3_000_000,
+    outputMicrosPerMillionTokens: 15_000_000,
+  },
+  'anthropic:claude-sonnet-4-20250514': {
+    inputMicrosPerMillionTokens: 3_000_000,
+    outputMicrosPerMillionTokens: 15_000_000,
+  },
+  // Groq published pricing for Llama 3.3 70B Versatile ($0.59 input /
+  // $0.79 output per million tokens).
+  'groq:llama-3.3-70b-versatile': {
+    inputMicrosPerMillionTokens: 590_000,
+    outputMicrosPerMillionTokens: 790_000,
+  },
+  // OpenAI published pricing for text-embedding-3-small ($0.02 per
+  // million input tokens; embeddings have no output tokens).
+  'openai:text-embedding-3-small': {
+    inputMicrosPerMillionTokens: 20_000,
+    outputMicrosPerMillionTokens: 0,
+  },
 };
 
 /** Owned Cloud Run CPU instance cost basis: 8 vCPU / 16 GiB at published

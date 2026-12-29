@@ -13,7 +13,7 @@ import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectory
 import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,plannerWriteOnlyMode,writeOnlyActionConstraint,recordVerifiedReadPath,verifiedApplicationReadCount,PARIS_PLANNER_NO_WRITE_PROGRESS,plannerDeliverableGate,plannerDeliverableMode,deliverableActionConstraint,PARIS_PLANNER_DELIVERABLE_INCOMPLETE,plannerProgressMarkers,turnMadeProgress,nextNoProgressStreak,plannerNoProgressGate,PARIS_PLANNER_NO_PROGRESS} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory,isMissingWorkflowApiError} from './paris-workflow-target.mjs';
 import {normalizeAttemptLedger,recordRefusedAttempt,refusedAttemptDecision,summarizeRefusedAttempts} from './paris-attempt-ledger.mjs';
-import {OWNED_MODEL_LANES, resolveOwnedModelLaneConnection} from '@/lib/ai/providers/owned-model-config.mjs';
+import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
 import {budgetRepairMessages,repairCompletionTokens,REPAIR_INFERENCE_TIMEOUT_MS,REPAIR_MODEL_PROBE_TIMEOUT_MS} from './repair-inference-budget.mjs';
 import {budgetRepairTurn,parisTurnReserveMs} from './repair-inference-time-budget.mjs';
 import {retryRepairInference} from './repair-inference-retry.mjs';
@@ -738,17 +738,15 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       const deliverableMode = !writeOnly && plannerDeliverableMode({changedFiles: [...changedFiles], newRegressionTests, forcedDeliverableTurns, extensionActive: turnCap > MAX_TURNS});
       const remainingPartNumbers = outstanding.numbers;
       const needsMoreSource = remainingPartNumbers.length > 0 && !missingRepairDeliverables(changedFiles, newRegressionTests);
-      // The tier that will serve this planner's calls: this is the
-      // house-operations lane — the crew serves the website itself and
-      // is never passed through the customer subscription gate.
-      // Repair inference is waited-on work, so it expresses the GPU preference through
+      // The tier that will serve this planner's calls: repair inference
+      // is waited-on work, so it expresses the GPU preference through
       // the same resolver the provider dispatches with (honest CPU
       // fallback when the GPU tier is unarmed or unconfigured). The
       // budgets below key off the SERVING tier — before this, the tier
       // was read from the bare default resolution, which is always the
       // CPU tier, so turns were budgeted (and dispatched) as CPU work
       // even on a machine with a live GPU tier.
-      const ownedTier = provider === 'elevate' ? resolveOwnedModelLaneConnection(process.env, {lane: OWNED_MODEL_LANES.HOUSE_OPERATIONS, tier:'gpu'}).tier : undefined;
+      const ownedTier = provider === 'elevate' ? resolveOwnedModelConnection(process.env, {tier:'gpu'}).tier : undefined;
       const inferenceOptions = {
         correlationId: taskId,
         messages: [
@@ -835,7 +833,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         await checkpoint();
         return NextResponse.json({error:'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE'}, {status:503});
       }
-      const infer=(signal: AbortSignal)=>aiChat({...inferenceOptions,signal});
+      const infer=(signal: AbortSignal)=>aiChat({...inferenceOptions,signal,usageMetering:'caller'});
       // A single transient gateway fault (e.g. HTTP 502) must not discard a
       // repair that has already inspected the source. Retry the same turn a few
       // times; if the provider stays down, surface a retryable infrastructure

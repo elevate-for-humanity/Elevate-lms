@@ -2,7 +2,7 @@ import { recordParisObservation } from './runtime/supervision';
 import { repairFallbackProviders } from './runtime/repair-inference-fallback.mjs';
 import { withLaminarSpan, withLaminarStream } from '@/lib/observability/laminar';
 import { logger } from '@/lib/logger';
-import { ensurePaidInferenceContext, requirePaidInferenceContext } from './paid-inference-context';
+import { ensurePaidInferenceContext, hasPaidInferenceContext, requirePaidInferenceContext } from './paid-inference-context';
 import { withResilience, breakers, CircuitBreaker, CircuitOpenError } from '@/lib/resilience';
 import type {
   AIProvider,
@@ -250,13 +250,64 @@ export async function aiChat(options: ChatCompletionOptions): Promise<ChatComple
   return withLaminarSpan('ai.chat', {}, () => aiChatInternal(options));
 }
 
+/**
+ * Bookkeeping wire (Dec 29, 2026 — LLM inventory): an aiChat call that no
+ * paid-inference wrapper meters gets its provider_usage_ledger row here,
+ * so every model call the platform pays for leaves a cost record. Calls
+ * inside a paid-inference context are metered by their wrapper (gateway
+ * finish), and callers that meter themselves pass
+ * usageMetering:'caller' — both are skipped so no call is ever counted
+ * twice. Best-effort by design: metering never fails, delays, or alters
+ * a chat; it runs after the result exists and swallows its own errors.
+ * Actor attribution is intentionally not claimed here — aiChat's options
+ * carry no actor; per-person attribution belongs to the callers and the
+ * quota layer, and these rows land under the shared 'ai-chat' scope.
+ */
+async function recordAiChatUsage(
+  result: ChatCompletionResult,
+  latencyMs: number,
+  correlationId?: string,
+): Promise<void> {
+  try {
+    if (!result?.model) return;
+    const [{ recordProviderUsage, paidArtifactFingerprint }, { requireAdminClient }] =
+      await Promise.all([
+        import('./paid-inference-gateway'),
+        import('@/lib/supabase/admin'),
+      ]);
+    const db = await requireAdminClient();
+    await recordProviderUsage(db, {
+      scopeKey: 'ai-chat',
+      actorId: null,
+      artifactFingerprint: paidArtifactFingerprint({
+        operation: 'ai.chat',
+        correlationId: correlationId ?? null,
+        provider: result.provider ?? null,
+        model: result.model,
+        completedAt: new Date().toISOString(),
+      }),
+      provider: result.provider ?? 'elevate',
+      model: result.model,
+      operation: 'ai.chat',
+      inputUnits: result.usage?.promptTokens ?? 0,
+      outputUnits: result.usage?.completionTokens ?? 0,
+      latencyMs,
+    });
+  } catch {
+    // Metering is bookkeeping only; a ledger failure is never a chat failure.
+  }
+}
+
 async function aiChatInternal(options: ChatCompletionOptions): Promise<ChatCompletionResult> {
   const started = Date.now();
-  const { correlationId, ...input } = options;
+  const { correlationId, usageMetering, ...input } = options;
   let provider: AIProvider | undefined;
   try {
     provider = resolveConfiguredChatProvider(input);
     const result = await executeConfiguredChat(input, provider);
+    if (usageMetering !== 'caller' && !hasPaidInferenceContext()) {
+      await recordAiChatUsage(result, Date.now() - started, correlationId);
+    }
     // Tier attribution (Dec 27, 2026): the elevate provider reports the
     // tier that actually served on the result (inferenceTier, with
     // tierFallback marking an honest GPU->CPU degradation). A GPU-served

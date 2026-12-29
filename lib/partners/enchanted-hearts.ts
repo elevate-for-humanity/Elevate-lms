@@ -42,7 +42,21 @@ export const ENCHANTED_HEARTS = {
           value:
             'Hybrid — online theory plus in-person clinicals. More than 20% of the program is delivered live and scheduled; in-person clinicals make up the bulk of the hours.',
         },
+        {
+          label: 'Training location',
+          value:
+            'Hands-on and clinical training is held with Achieve Training Institute, 5023 E 56th St, Suite 300, Indianapolis, IN 46226 (Program Director: Nicole Newton). Clinical instruction at Arlington Place Health Campus.',
+        },
         { label: 'Tuition', value: '$2,200' },
+        {
+          label: 'Payment breakdown',
+          value: '$550 to enroll, then three payments of $550 — $2,200 total.',
+        },
+        {
+          label: 'Funding options',
+          value:
+            'Students funded through WIOA, WorkOne, or another agency are not asked for a deposit. The $550 enrollment payment applies to self-paying students only.',
+        },
         {
           label: 'Credential earned',
           value:

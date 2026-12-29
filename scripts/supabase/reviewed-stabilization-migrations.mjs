@@ -866,6 +866,20 @@ const parisGuardProofDiagnosticsMigrations = Object.freeze([
   Object.freeze({version:'20261229140000',name:'paris_guard_proof_diagnostics',sha256:'aa6769abd7e1c49b8cd104fc70c90b2dd107653d184163227f33f7d676501559'}),
 ]);
 
+// Registered Dec 29, 2026 for the Stripe webhook-row retirement (owner
+// ruling Dec 29, 2026: retire the stripe rows and put in the new rows
+// we already have). Migration 20261229150000 archives the 3 historical
+// 'stripe' rows from webhook_events_processed verbatim, removes them
+// from the live ledger, and narrows
+// webhook_events_processed_provider_check to the current provider set
+// — the one narrowing 20261224200000 deliberately left undone pending
+// this ruling. It carries the highest version in the reviewed set, so
+// the flat list appends it last (the ordering contract requires
+// version order).
+const stripeWebhookRetirementMigrations = Object.freeze([
+  Object.freeze({version:'20261229150000',name:'retire_stripe_webhook_events',sha256:'fac006c67762eba9f27de8a63862d15cc718d7bf41261329019b06e501da1264'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -969,6 +983,7 @@ export const reviewedMigrations = Object.freeze([
   ...invictaUsageTierAndInternalUsageMigrations,
   ...parisDissentReengagementGuardMigrations,
   ...parisGuardProofDiagnosticsMigrations,
+  ...stripeWebhookRetirementMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

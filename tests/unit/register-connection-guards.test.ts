@@ -10,10 +10,11 @@ describe('isBenignConnectionError', () => {
     expect(isBenignConnectionError({ code: 'EPIPE' })).toBe(true);
     expect(isBenignConnectionError({ message: 'aborted', code: 'ECONNRESET' })).toBe(true);
     expect(isBenignConnectionError({ name: 'AbortError' })).toBe(true);
-    expect(isBenignConnectionError({ message: 'controller[kState].transformAlgorithm is not a function' })).toBe(true);
   });
 
   it('does not treat real failures as benign', () => {
+    expect(isBenignConnectionError(new Error('transaction aborted'))).toBe(false);
+    expect(isBenignConnectionError(new TypeError('controller[kState].transformAlgorithm is not a function'))).toBe(false);
     expect(isBenignConnectionError(new Error('database connection failed'))).toBe(false);
     expect(isBenignConnectionError(new TypeError('transformAlgorithm is not a function'))).toBe(false);
     expect(isBenignConnectionError(null)).toBe(false);

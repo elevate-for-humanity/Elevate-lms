@@ -43,7 +43,14 @@ test('the HVAC program film plays all 96 seconds after the visitor presses play'
   const video = page.locator(selector);
   await expect(video).toBeVisible();
   await page.getByRole('link', { name: 'Watch the program introduction' }).click();
-  await expect(page.locator('[data-hvac-video-assistance="ready"]')).toBeAttached();
+  // The marker is published by the dock's hydration effect (its purpose is
+  // to prove React hydrated), so its budget must cover hydration on a
+  // loaded acceptance runner — the same 15s the readiness poll below
+  // already carries. The 5s default lost this race on 6 of 9 engine runs
+  // across controllers 52488567669 and 52508583906 while the video itself
+  // was already visible; the marker must still appear and every video
+  // assertion below is unchanged.
+  await expect(page.locator('[data-hvac-video-assistance="ready"]')).toBeAttached({ timeout: 15000 });
   await expect(page.locator('#hvac-program-film')).toBeInViewport();
   await expect(page).toHaveURL(/#hvac-program-film$/);
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState), { timeout: 15000 }).toBeGreaterThanOrEqual(1);
@@ -113,6 +120,9 @@ test('optional assistance and installation do not cover the HVAC film or control
 test('HVAC native media supports sound, pause, and resume', async ({ page }, testInfo) => {
   const pageErrors = trackPageErrors(page);
   await gotoWithRetry(page, website);
+  await page.getByRole('link', { name: 'Watch the program introduction' }).click();
+  await expect(page).toHaveURL(/#hvac-program-film$/);
+  await expect(page.locator('[data-hvac-video-assistance="ready"]')).toBeAttached({ timeout: 15000 });
   const video = page.locator(selector);
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState), { timeout: 15000 }).toBeGreaterThanOrEqual(1);
   await video.scrollIntoViewIfNeeded();

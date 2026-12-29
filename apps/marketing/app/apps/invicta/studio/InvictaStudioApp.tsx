@@ -1089,7 +1089,7 @@ export function InvictaStudioApp({
         ? jobKind === 'browser'
           ? 'Your Browser job is running — watch its progress below.'
           : 'Your job is running — watch it build below.'
-        : candidate ? data?.plan?.status==='failed' ? 'Candidate did not stage; reserved credits were returned.' : data?.plan?.status==='done' ? 'Source candidate staged; tests and deployment are not verified.' : 'Bounded source candidate admitted; credits reserved. Tests and deployment are not verified.' : 'Workspace verification recorded. Watch its readback evidence below. No model or credits were used.';
+        : workspaceInspection ? 'Workspace verification recorded. Watch its readback evidence below. No model or credits were used.' : candidate ? data?.plan?.status==='failed' ? 'Candidate did not stage; reserved credits were returned.' : data?.plan?.status==='done' ? 'Source candidate staged; tests and deployment are not verified.' : 'Bounded source candidate admitted; credits reserved. Tests and deployment are not verified.' : jobKind === 'browser' ? 'Your Browser job is running — watch its progress below.' : 'Your job is running — watch it build below.';
       setSubmitNotice(noticeText);
       voiceApiRef.current?.speak(noticeText);
       if (typeof data?.runId === 'string') setSelectedRunId(data.runId);
@@ -1454,7 +1454,7 @@ export function InvictaStudioApp({
             className="mb-3 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold" disabled={submitting}>
             Verify my workspace (free, read-only)
           </button>
-          <p className="mb-3 text-sm text-neutral-600">The workspace check is free and read-only. General coding, browser, terminal and production deployment remain unavailable.</p>
+          <p className="mb-3 text-sm text-neutral-600">The workspace check is free and read-only — one option on this form, not the only one. Studio and browser jobs run from this same form: with your workspace ready, a studio job runs in your own repository and project; otherwise it runs in the Invicta-provided workspace, at the rates shown on the form.</p>
           {candidateEnabled && jobKind==='studio' && !workspaceInspection && (
             <div className="mb-3 rounded-lg border border-neutral-200 p-3 text-sm">
               <p className="font-semibold">Limited owned-source candidate (staging only)</p>
@@ -1617,8 +1617,10 @@ export function InvictaStudioApp({
                     : 'Start the Browser task'
                   : `Start the build — ${STUDIO_JOB_COST} credits`
                 : jobKind === 'browser'
-                ? 'Check browser availability'
-                : workspaceInspection ? 'Verify workspace — 0 credits' : candidateEnabled && candidatePath.trim() ? `Reserve source candidate — ${invictaCreditRate(modelId,intensity,'studio')} credits` : 'Check coding availability'}
+                ? typeof BROWSER_JOB_COST === 'number'
+                  ? `Start the Browser task — ${BROWSER_JOB_COST} work credits`
+                  : 'Start the Browser task'
+                : workspaceInspection ? 'Verify workspace — 0 credits' : candidateEnabled && candidatePath.trim() ? `Reserve source candidate — ${invictaCreditRate(modelId,intensity,'studio')} credits` : `Start the build — ${invictaCreditRate(modelId, intensity, 'studio')} credits`}
           </button>
         </form>
       </section>

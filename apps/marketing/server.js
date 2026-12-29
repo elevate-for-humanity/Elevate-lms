@@ -4,7 +4,11 @@ import next from 'next';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-const { isBenignConnectionError, registerConnectionGuards } = require('../../lib/server/register-connection-guards.cjs');
+const { registerConnectionGuards } = require('../../lib/server/register-connection-guards.cjs');
+// Install the shared disconnect guards before anything else can register
+// process handlers: a benign client abort (ECONNRESET / "aborted") must be
+// handled at the server level and must never take this process down, even
+// if a lazily imported dependency registers a rethrowing exception handler.
 registerConnectionGuards();
 
 const dev = process.env.NODE_ENV !== 'production';
@@ -15,7 +19,12 @@ const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 
 function isBenignDisconnect(error) {
-  return isBenignConnectionError(error);
+  return error?.code === 'ECONNRESET'
+    || error?.code === 'EPIPE'
+    || error?.code === 'ECONNABORTED'
+    || error?.name === 'AbortError'
+    || error?.name === 'CancelledError'
+    || error?.message === 'aborted';
 }
 
 function reportServerError(prefix, error) {

@@ -307,7 +307,14 @@ test('learner dashboard destinations stay in the authenticated workspace', async
     await test.step(path, async () => {
       const response = await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
       expect(response?.status(), `${path}: HTTP response`).toBeLessThan(400);
-      await expect.poll(() => new URL(page.url()).pathname).toBe(path);
+      // Record only route classifications, never query strings or learner identifiers.
+      const serverPath = new URL(response!.url()).pathname;
+      const destination = serverPath === path ? 'requested route' :
+        serverPath === '/login' ? 'login' : serverPath === '/' ? 'home' : 'other';
+      const redirected = Boolean(response!.request().redirectedFrom());
+      await expect.poll(() => new URL(page.url()).pathname, {
+        message: `${path}: HTTP ${response!.status()}, final response ${destination}, HTTP redirect ${redirected}`,
+      }).toBe(path);
       await expect(page.locator('main').first()).toBeVisible();
       await expect(page.getByRole('heading', { name: 'We could not load this portal screen.' })).toHaveCount(0);
     });

@@ -225,6 +225,19 @@ jobs:
           tests/e2e/portal-responsive-design.spec.ts
           --grep "Employer setup|Authenticated live HVAC lesson media|critical (Program Holder|Employer|Case Manager) surfaces"
           --project=desktop-chrome
+      - name: Verify HVAC introduction and authenticated lesson on laptop and Android
+        if: ${{ matrix.shard == 2 || matrix.shard == 3 }}
+        id: hvac_devices
+        continue-on-error: true
+        env:
+          DEVICE: ${{ matrix.shard == 2 && 'laptop-chrome' || 'android-chrome' }}
+          PLAYWRIGHT_JSON_OUTPUT_NAME: hvac-device.json
+        run: >-
+          pnpm exec playwright test tests/e2e/hvac-hero-playback.spec.ts
+          tests/e2e/hvac-live-lesson-playback.spec.ts
+          --grep "HVAC native media supports sound|plays actual frames"
+          --project="$DEVICE" --workers=1 --retries=0
+          --reporter=line,json --output=test-results-hvac
       - name: Verify the corrected browser assertions
         id: focused
         if: ${{ success() && inputs.exhaustive && matrix.shard == 1 }}
@@ -400,6 +413,13 @@ jobs:
         run: |
           echo "Focused exhaustive browser regression failed; all shard evidence was retained."
           exit 1
+      - name: Require both HVAC playback checks on the assigned device
+        if: ${{ !cancelled() && (matrix.shard == 2 || matrix.shard == 3) }}
+        env:
+          OUTCOME: ${{ steps.hvac_devices.outcome }}
+        run: |
+          test "$OUTCOME" = success
+          node -e 'const s = require("./hvac-device.json").stats; if (s.expected !== 2 || s.skipped || s.flaky || s.unexpected) process.exit(1)'
       - name: Clean up disposable Apprentice and Host Shop QA identities
         if: ${{ always() && (steps.provision_apprenticeship.outcome == 'success' || steps.provision_apprenticeship.outcome == 'failure' || steps.provision_apprenticeship.outcome == 'cancelled') }}
         run: node scripts/qa/provision-apprenticeship-e2e.mjs cleanup
@@ -418,6 +438,8 @@ jobs:
             playwright-report/
             test-results/
             test-results-focused/
+            test-results-hvac/
+            hvac-device.json
             browser-shard.json
             browser-shard-group-*.json
           retention-days: 14

@@ -15,23 +15,29 @@ export function useHvacVideoDock(enabled = true) {
     let observer: IntersectionObserver | undefined;
     let video: Element | null = null;
     let target: HTMLElement | null = null;
+    let visible = false;
     const attach = () => {
       if (!active) return;
       const nextVideo = document.querySelector('main video[data-hvac-hero-video], main video[data-hvac-program-video]');
       const nextTarget = document.querySelector<HTMLElement>('[data-hvac-video-assistance="ready"]');
       if (nextVideo === video && nextTarget === target) return;
+      target = nextTarget;
+      if (nextVideo === video) {
+        setDock(visible ? target : null);
+        return;
+      }
       observer?.disconnect();
       video = nextVideo;
-      target = nextTarget;
+      visible = false;
       setDock(null);
-      if (!video || !target) return;
+      if (!video) return;
       const observedVideo = video;
-      const observedTarget = target;
-      observer = new IntersectionObserver(entries => {
-        if (!active || video !== observedVideo || target !== observedTarget ||
-          !observedVideo.isConnected || !observedTarget.isConnected) return;
+      observer = new IntersectionObserver((entries, source) => {
+        if (!active || observer !== source || !observedVideo.isConnected) return;
         for (const entry of entries) {
-          if (entry.target === observedVideo) setDock(entry.isIntersecting ? observedTarget : null);
+          if (entry.target !== observedVideo) continue;
+          visible = entry.isIntersecting;
+          setDock(visible && target?.isConnected ? target : null);
         }
       });
       observer.observe(observedVideo);

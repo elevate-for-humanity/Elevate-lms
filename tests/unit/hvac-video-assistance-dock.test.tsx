@@ -127,6 +127,18 @@ describe('public assistance around the HVAC film', () => {
     expect(dock?.contains(screen.getByRole('button', { name: 'Open PARIS Career Assistant' }))).toBe(true);
   });
 
+  it('remembers film visibility while the assistance container hydrates', async () => {
+    const dock = filmPage();
+    dock.removeAttribute('data-hvac-video-assistance');
+    render(<ParisFloatingButton />);
+    await showFilm(true);
+    expect(dock.children).toHaveLength(0);
+    await act(async () => { dock.setAttribute('data-hvac-video-assistance', 'ready'); });
+    expect(dock.contains(screen.getByRole('button', { name: 'Open PARIS Career Assistant' }))).toBe(true);
+    await showFilm(false);
+    expect(dock.children).toHaveLength(0);
+  });
+
   it('restores a native jump lost during hydration while retaining the visitor’s focus', async () => {
     const host = document.createElement('main');
     host.innerHTML = renderToString(<HvacProgramFilm />);

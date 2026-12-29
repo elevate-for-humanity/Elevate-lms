@@ -46,6 +46,42 @@ describe('paid inference gateway', () => {
     },
   );
 
+  it.each(['refused_unattached', 'quota_exceeded'] as const)(
+    'refuses internal usage before authorization or dispatch: %s',
+    async (reason) => {
+      const insert = vi.fn(async () => ({ error: null }));
+      const query = {
+        select: vi.fn().mockReturnThis(),
+        eq: vi.fn().mockReturnThis(),
+        gte: vi.fn().mockReturnThis(),
+        maybeSingle: vi.fn(async () => ({
+          data: { daily_call_cap: 1, daily_cost_cap_micros: 1000 },
+          error: null,
+        })),
+        in: vi.fn(async () => ({ data: [{ cost_micros: 0 }], error: null })),
+        insert,
+      };
+      const db = { from: vi.fn(() => query), rpc: vi.fn() };
+      const authorize = vi.fn();
+      const dispatch = vi.fn();
+      const result = await executePaidInference({
+        db: db as never,
+        authorize,
+        dispatch,
+        internalUse: {
+          actorId: 'actor-test',
+          operation: 'test',
+          workObject: reason === 'quota_exceeded' ? { kind: 'job', id: 'job-test' } : null,
+        },
+      });
+      expect(result.decision).toBe(reason === 'quota_exceeded' ? 'budget_exceeded' : 'invalid_request');
+      expect(insert).toHaveBeenCalledWith(expect.objectContaining({ decision: reason }));
+      expect(authorize).not.toHaveBeenCalled();
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(db.rpc).not.toHaveBeenCalled();
+    },
+  );
+
   it('records dispatch and completion around one approved provider call', async () => {
     const dispatch = vi.fn(async () => requirePaidInferenceContext('test-provider'));
     const { db, rpc } = lifecycleDb();

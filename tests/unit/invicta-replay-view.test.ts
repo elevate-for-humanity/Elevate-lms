@@ -533,7 +533,14 @@ describe('7. the design-output fix — design contract, phantom assets, planning
     expect(unresolvedLocalReferences(files)).toEqual(['css/main.css -> ../images/hero.jpg']);
   });
 
-  function prepareDeps(modelFiles: Array<{ path: string; content: string }>, jobOverrides: Partial<PlatformJob> = {}) {
+  function prepareDeps(
+    modelFiles: Array<{ path: string; content: string }> | Array<Array<{ path: string; content: string }>>,
+    jobOverrides: Partial<PlatformJob> = {},
+  ) {
+    const answers: Array<Array<{ path: string; content: string }>> =
+      modelFiles.length > 0 && Array.isArray(modelFiles[0])
+        ? (modelFiles as Array<Array<{ path: string; content: string }>>)
+        : [modelFiles as Array<{ path: string; content: string }>];
     const job: PlatformJob = {
       runId: RUN,
       ownerId: OWNER,
@@ -548,7 +555,7 @@ describe('7. the design-output fix — design contract, phantom assets, planning
       ...jobOverrides,
     };
     let saved: PlatformCheckpoint | null = null;
-    let promptSeen = '';
+    const promptsSeen: string[] = [];
     const puts: string[] = [];
     const deps = {
       store: {
@@ -573,17 +580,18 @@ describe('7. the design-output fix — design contract, phantom assets, planning
         model: 'elevate-admin-runtime',
         available: async () => true,
         invoke: async (input: { prompt: string }) => {
-          promptSeen = input.prompt;
+          promptsSeen.push(input.prompt);
+          const files = answers[Math.min(promptsSeen.length - 1, answers.length - 1)];
           return {
             provider: 'elevate' as const,
             model: 'elevate-admin-runtime',
-            content: JSON.stringify({ files: modelFiles }),
+            content: JSON.stringify({ files }),
             usage: { promptTokens: 100, completionTokens: 200, totalTokens: 300 },
           };
         },
       }),
     };
-    return { deps: deps as never, puts, prompt: () => promptSeen, job };
+    return { deps: deps as never, puts, prompt: () => promptsSeen[promptsSeen.length - 1] ?? '', prompts: () => promptsSeen, job };
   }
 
   const DESIGNED_FILES = [
@@ -624,6 +632,30 @@ describe('7. the design-output fix — design contract, phantom assets, planning
     ];
     const { deps, puts } = prepareDeps(phantom);
     await expect(prepareCustomerPlatformJob(deps, RUN, OWNER)).rejects.toThrow('INVICTA_PLATFORM_INVALID_MODEL_OUTPUT');
+    expect(puts).toEqual([]);
+  });
+
+  it('prepare re-asks once with the phantom named, and accepts the corrected page', async () => {
+    const phantom = [
+      { path: 'index.html', content: '<html><body><h1>Bakery</h1><img src="hero.jpg" alt="Fresh bread and pastries on a wooden counter"></body></html>' },
+    ];
+    const { deps, puts, prompts } = prepareDeps([phantom, DESIGNED_FILES]);
+    const checkpoint = await prepareCustomerPlatformJob(deps, RUN, OWNER);
+    expect(checkpoint.files.map((f) => f.path)).toEqual(['index.html', 'style.css']);
+    expect(puts).toEqual(['index.html', 'style.css']);
+    expect(prompts()).toHaveLength(2);
+    expect(prompts()[1]).toContain('CORRECTION');
+    expect(prompts()[1]).toContain('hero.jpg');
+    expect(prompts()[1]).toContain('inline SVG');
+  });
+
+  it('prepare re-asks once on unparseable output, then fails truthfully if it stays invalid', async () => {
+    const phantom = [
+      { path: 'index.html', content: '<html><body><h1>Bakery</h1><img src="hero.jpg" alt="Fresh bread"></body></html>' },
+    ];
+    const { deps, puts, prompts } = prepareDeps([phantom, phantom]);
+    await expect(prepareCustomerPlatformJob(deps, RUN, OWNER)).rejects.toThrow('INVICTA_PLATFORM_INVALID_MODEL_OUTPUT');
+    expect(prompts()).toHaveLength(2);
     expect(puts).toEqual([]);
   });
 

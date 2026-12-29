@@ -165,14 +165,15 @@ async function platformAdapter(deps: PlatformDeps, job: PlatformJob) {
   return { route, budget, adapter };
 }
 
-function planPrompt(job: PlatformJob, budget: { promptBytes: number }): string {
+function planPrompt(job: PlatformJob, budget: { promptBytes: number }, correction?: string): string {
   const prompt = JSON.stringify({
     instruction: 'Produce JSON only: {"files":[{"path":"workspace-relative path","content":"complete new file content"}]}. ' +
       'Plan the complete set of files (at most ' + GENERAL_JOB_CAPS.maxFiles + ') that fully achieves the goal in a brand-new, empty workspace. ' +
       'If the goal asks for a page or a website, include an entry file named index.html (with any css/js it needs as separate files). ' +
       PAGE_DESIGN_CONTRACT +
       'Only text files with extensions ts, tsx, js, jsx, css, scss, html, md, json or txt. Never write credentials, env files, auth, config, secret, token or middleware paths, .github content, or node_modules. ' +
-      'This builds the files in the customer\u2019s Invicta-provided workspace for review; it does not merge or deploy anywhere.',
+      'This builds the files in the customer\u2019s Invicta-provided workspace for review; it does not merge or deploy anywhere.' +
+      (correction ? ' CORRECTION — your previous answer to this same goal was rejected: ' + correction + ' Produce the complete corrected JSON only.' : ''),
     goal: job.goal,
     workspace: 'invicta_platform',
     files: [],
@@ -180,6 +181,43 @@ function planPrompt(job: PlatformJob, budget: { promptBytes: number }): string {
   });
   if (Buffer.byteLength(prompt) > budget.promptBytes) fail('INTENSITY_CONTEXT_LIMIT');
   return prompt;
+}
+
+/** Parse and validate one plan answer. Returns the planned files,
+ * their contents, and any local references that do not resolve to
+ * a delivered file (the phantom-asset pattern) instead of failing
+ * on them, so the caller can name them in a corrective re-ask.
+ * Every other defect fails with its established code. */
+function parsePlatformPlan(content: string): {
+  planned: PlatformPlanFile[];
+  contents: Map<string, Buffer>;
+  unresolved: string[];
+} {
+  let out: any;
+  try { out = JSON.parse(content); } catch { fail('INVALID_MODEL_OUTPUT'); }
+  if (!Array.isArray(out?.files) || out.files.length < 1 || out.files.length > GENERAL_JOB_CAPS.maxFiles) fail('INVALID_MODEL_OUTPUT');
+  const planned: PlatformPlanFile[] = [];
+  const contents = new Map<string, Buffer>();
+  const seen = new Set<string>();
+  let totalBytes = 0;
+  for (const entry of out.files as Array<any>) {
+    if (typeof entry?.path !== 'string' || typeof entry?.content !== 'string' || !entry.content.trim() || entry.content.includes('\0')) fail('INVALID_MODEL_OUTPUT');
+    assertGeneralPath(entry.path);
+    if (seen.has(entry.path)) fail('INVALID_MODEL_OUTPUT');
+    seen.add(entry.path);
+    const bytes = Buffer.from(entry.content, 'utf8');
+    if (bytes.length > GENERAL_JOB_CAPS.maxFileBytes) fail('PLAN_TOO_LARGE');
+    totalBytes += bytes.length;
+    if (totalBytes > GENERAL_JOB_CAPS.maxTotalBytes) fail('PLAN_TOO_LARGE');
+    planned.push({ path: entry.path, action: 'create', contentDigest: digest(bytes), bytes: bytes.length });
+    contents.set(entry.path, bytes);
+  }
+  if (!planned.length) fail('NO_VALID_CHANGE');
+  const deliverables = planned.map((f) => ({
+    path: f.path,
+    content: (contents.get(f.path) as Buffer).toString('utf8'),
+  }));
+  return { planned, contents, unresolved: unresolvedLocalReferences(deliverables) };
 }
 
 /**
@@ -224,43 +262,52 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
   }
   if (job.state !== 'reserved') fail('INFERENCE_RECONCILIATION_REQUIRED');
   const { route, budget, adapter } = await platformAdapter(deps, job);
-  const prompt = planPrompt(job, budget);
   const dispatchId = await deps.store.beginInference(job);
   if (!dispatchId) fail('INFERENCE_RECONCILIATION_REQUIRED');
-  const result = await adapter.invoke({ dispatchId, prompt, model: route.model, maxTokens: budget.completionTokens, intensity: job.intensity });
-  const inference = exactUsage(result, route, budget.completionTokens, dispatchId);
-  let out: any;
-  try { out = JSON.parse(result.content); } catch { fail('INVALID_MODEL_OUTPUT'); }
-  if (!Array.isArray(out?.files) || out.files.length < 1 || out.files.length > GENERAL_JOB_CAPS.maxFiles) fail('INVALID_MODEL_OUTPUT');
-  const planned: PlatformPlanFile[] = [];
-  const contents = new Map<string, Buffer>();
-  const seen = new Set<string>();
-  let totalBytes = 0;
-  for (const entry of out.files as Array<any>) {
-    if (typeof entry?.path !== 'string' || typeof entry?.content !== 'string' || !entry.content.trim() || entry.content.includes('\0')) fail('INVALID_MODEL_OUTPUT');
-    assertGeneralPath(entry.path);
-    if (seen.has(entry.path)) fail('INVALID_MODEL_OUTPUT');
-    seen.add(entry.path);
-    const bytes = Buffer.from(entry.content, 'utf8');
-    if (bytes.length > GENERAL_JOB_CAPS.maxFileBytes) fail('PLAN_TOO_LARGE');
-    totalBytes += bytes.length;
-    if (totalBytes > GENERAL_JOB_CAPS.maxTotalBytes) fail('PLAN_TOO_LARGE');
-    planned.push({ path: entry.path, action: 'create', contentDigest: digest(bytes), bytes: bytes.length });
-    contents.set(entry.path, bytes);
+  // One corrective re-ask (Dec 29, 2026). The provider DID answer
+  // these jobs — the failure is in the answer: on the rich Mabel
+  // brief the owned model's first answer came back at plain-page
+  // size still referencing hero.jpg, a file it never delivered
+  // (INVALID_MODEL_OUTPUT, 1,227 completion tokens, usage ledger).
+  // Failing the job at the first bad answer refunds the customer
+  // for a defect one named correction fixes, so when the answer is
+  // invalid — unparseable, wrong shape, or referencing files it did
+  // not deliver — the job re-asks ONCE under the same dispatch with
+  // the rejection named, and only a second bad answer fails the
+  // job. Provider errors and timeouts are never re-asked: that
+  // dispatch may still be live server-side, and those reconcile
+  // instead of replaying. The phantom fence itself is unchanged —
+  // output whose own references do not resolve is never written
+  // or recorded, on either attempt; the publish gate re-checks the
+  // readback as a backstop.
+  let correction: string | undefined;
+  let accepted: ReturnType<typeof parsePlatformPlan> | null = null;
+  let inference: InferenceReceipt | null = null;
+  for (let attempt = 0; attempt < 2 && !accepted; attempt++) {
+    const result = await adapter.invoke({ dispatchId, prompt: planPrompt(job, budget, correction), model: route.model, maxTokens: budget.completionTokens, intensity: job.intensity });
+    inference = exactUsage(result, route, budget.completionTokens, dispatchId);
+    let parsed: ReturnType<typeof parsePlatformPlan> | null = null;
+    try {
+      parsed = parsePlatformPlan(result.content);
+    } catch (cause) {
+      if (attempt === 0 && cause instanceof Error && cause.message === 'INVICTA_PLATFORM_INVALID_MODEL_OUTPUT') {
+        correction = 'it was not valid JSON in the exact shape {"files":[{"path","content"}]} with complete file contents.';
+        continue;
+      }
+      throw cause;
+    }
+    if (parsed.unresolved.length) {
+      if (attempt === 0) {
+        correction = 'its pages referenced files that were not delivered (' +
+          parsed.unresolved.join('; ') +
+          '). Every file a page uses must be one of the files you deliver; draw pictures as inline SVG or CSS art inside the delivered files instead of referencing an image file.';
+        continue;
+      }
+      fail('INVALID_MODEL_OUTPUT');
+    }
+    accepted = parsed;
   }
-  if (!planned.length) fail('NO_VALID_CHANGE');
-  // Phantom-asset fence (Dec 28, 2026): the model's page referenced
-  // hero.jpg, a file the delivery did not contain, and the customer
-  // opened her finished page to a broken image. Output whose own
-  // references do not resolve is invalid model output — rejected
-  // here, before any file is written or the plan recorded, so the
-  // job refunds as the pre-plan Invicta fault it is. The publish
-  // gate re-checks the readback as a backstop.
-  const deliverables = planned.map((f) => ({
-    path: f.path,
-    content: (contents.get(f.path) as Buffer).toString('utf8'),
-  }));
-  if (unresolvedLocalReferences(deliverables).length) fail('INVALID_MODEL_OUTPUT');
+  const { planned, contents } = accepted as ReturnType<typeof parsePlatformPlan>;
   // Write before the plan is recorded: a file that cannot be written
   // is a pre-plan failure (refundable); once the plan is durable the
   // job may only settle staged or truthfully failed.
@@ -269,7 +316,7 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
   }
   const checkpoint: PlatformCheckpoint = {
     runId, ownerId, workspace: 'invicta_platform',
-    files: planned, inference, creditReceiptId: job.creditReceiptId,
+    files: planned, inference: inference as InferenceReceipt, creditReceiptId: job.creditReceiptId,
   };
   if (!await deps.store.savePlan(job, checkpoint)) fail('PLAN_NOT_DURABLE');
   const saved = await deps.store.loadCheckpoint(runId, ownerId);

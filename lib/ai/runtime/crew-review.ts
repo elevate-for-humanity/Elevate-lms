@@ -78,6 +78,12 @@ export async function reviewParisCrewTask(db: SupabaseClient<any>, task: LizzyTa
   };
   const result = await aiChat({
     providerPolicy: 'owned-only',
+    // Attribution follows the work's owner (Dec 29, 2026 — quota
+    // blindspot build): `actor` is the repair's recorded actor_id, so
+    // a review of a staff-filed repair meters under that person and a
+    // review of an automation repair under the house policy actor —
+    // the same identity the repair's own turns already meter under.
+    actorId: actor,
     // Waited-on work expresses the GPU preference (Dec 27, 2026): a
     // repair's crew is blocked on this review, and the owned-model
     // resolver's per-call tier preference exists for exactly this

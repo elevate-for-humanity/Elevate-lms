@@ -811,6 +811,21 @@ const parisRepairDuplicateLinkMigrations = Object.freeze([
   Object.freeze({version:'20261229020000',name:'paris_repair_duplicate_link',sha256:'3f026777c92f19d5f6f45107f6b6a7ec64ac4f2e77ebb8ba43553761191db55f'}),
 ]);
 
+// Registered Dec 29, 2026 for the subscription GPU gate and the
+// internal usage control (owner rules, Dec 28, 2026, 11:51 PM ET
+// and Dec 29, 2026, 12:01-12:03 AM ET). Migration 20261229030000
+// adds provider_usage_ledger.inference_tier (the tier that served
+// each metered call, per account) with the 14-argument
+// record_provider_usage_v1 overload that writes it — the
+// 13-argument original stays untouched — and the internal-usage
+// tables (internal_usage_limits, internal_usage_events) behind
+// lib/ai/internal-usage.ts. Additive only; it carries the highest
+// version in the reviewed set, so the flat list appends it last
+// (the ordering contract requires version order).
+const invictaUsageTierAndInternalUsageMigrations = Object.freeze([
+  Object.freeze({version:'20261229030000',name:'invicta_usage_ledger_inference_tier_and_internal_usage',sha256:'4aad29db0e0e35aa4bbc8a5d6ea1d9c9315daa25e4693933822fea911698360d'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -911,6 +926,7 @@ export const reviewedMigrations = Object.freeze([
   ...invictaPlatformImageAssetsMigrations,
   ...invictaPlatformSplitReceiptPhasesMigrations,
   ...parisRepairDuplicateLinkMigrations,
+  ...invictaUsageTierAndInternalUsageMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

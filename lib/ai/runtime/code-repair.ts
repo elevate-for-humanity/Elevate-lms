@@ -28,7 +28,7 @@ import {failedCurrentReleases,failedReleaseJobObservations,backlogReleaseIsCurre
 import {websiteGenerationRepairObservations} from './website-generation-repair-events.mjs';
 import {recordFailedRepairWorkflow,repairDispatchValues,expireUnclaimedRepairDispatch,reconcileUnboundParisDispatch} from './repair-workflow-reconciliation.mjs';
 import 'server-only';
-import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
+import {OWNED_MODEL_LANES, resolveOwnedModelLaneConnection} from '@/lib/ai/providers/owned-model-config.mjs';
 import {reconcileRecoveredRepairs} from './repair-reconciliation';
 import {isRepairableCourseFailure,isCourseDependencyFailure,readCourseOutcome} from './course-repair-policy.mjs';
 import {requireAdminClient} from '@/lib/supabase/admin';
@@ -1589,7 +1589,10 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
  let recoveredAppThisTick=false;
  let githubAppRecoveryHealth: boolean | undefined;
  let githubAppWriteHealth: boolean | undefined;
- const ownedTier=resolveOwnedModelConnection().tier;
+ // House-operations lane (the crew serves the website itself): the
+ // tick reads the crew's own seat through the named lane — never
+ // through the customer subscription gate.
+ const ownedTier=resolveOwnedModelLaneConnection(process.env,{lane:OWNED_MODEL_LANES.HOUSE_OPERATIONS}).tier;
  // Elizabeth's 2026-12-03 gate: a zero-write planner resume may stage only
  // when the serving build descends from the planner-proposal fix merge
  // (PR #3064). This tick executes in the Admin serving build — the same

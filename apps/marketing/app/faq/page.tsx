@@ -3,6 +3,7 @@ import { PublicPageLead } from '@/components/site/PublicPageLead';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FAQSearch } from '@/components/faq/FAQSearch';
+import { buildRegisteredBeautyFaqAnswer } from '@/lib/apprenticeship/registered-beauty-occupations';
 import { MessageSquare } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -80,9 +81,8 @@ const faqs: FAQ[] = [
   },
   {
     id: 'apprenticeship-1',
-    question: 'Which beauty program is federally registered as an apprenticeship?',
-    answer:
-      'Barber Apprenticeship is the beauty occupation currently identified in Elevate’s canonical public Registered Apprenticeship configuration. Other beauty pathways must not be represented as federally registered unless the canonical RAPIDS record and supporting standards are updated.',
+    question: 'Which beauty programs are federally registered as apprenticeships?',
+    answer: buildRegisteredBeautyFaqAnswer(),
     category: 'Apprenticeship',
     display_order: 7,
   },

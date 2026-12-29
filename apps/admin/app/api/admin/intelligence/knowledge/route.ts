@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await askKnowledge(parsed.data);
+    const result = await askKnowledge({ ...parsed.data, actorId: auth.id });
     return NextResponse.json({ ok: true, result });
   } catch (error) {
     return safeInternalError(error, 'Knowledge analysis failed');

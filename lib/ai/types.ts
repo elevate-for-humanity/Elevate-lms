@@ -288,6 +288,20 @@ export interface ChatCompletionOptions {
    * (e.g. PARIS code repair records its own elevate turns) — aiChat must
    * not write a second row. */
   usageMetering?: 'service' | 'caller';
+  /** The person whose action caused this call, when a person caused it.
+   * Recorded as the provider_usage_ledger row's actor so per-person
+   * internal-usage quotas can see and bind the call. Automation acting
+   * in its own right (crew repairs, scheduled work) omits it or passes
+   * its own recorded actor exactly as before; this field never changes
+   * who is served or what is charged — attribution only. */
+  actorId?: string | null;
+  /** Mutable receipt holder for streamed calls. The provider stream
+   * contract yields text deltas; the call's usage receipt (model,
+   * provider, token usage) cannot travel back as a generator return
+   * value through the observability stream wrapper, so the streaming
+   * service fills this holder when the stream completes and meters
+   * from it exactly as the non-streaming path meters its result. */
+  streamReceiptHolder?: ChatStreamReceiptHolder;
   signal?: AbortSignal;
   model?: string;
   /** Exact customer-selected model requires a response receipt, not a fallback label. */
@@ -325,6 +339,13 @@ export interface ChatCompletionResult {
     completionTokens: number;
     totalTokens: number;
   };
+}
+
+/** Receipt holder for a streamed chat call: the streaming service sets
+ * `result` when the stream completes with the same receipt shape the
+ * non-streaming path returns, so streamed calls meter identically. */
+export interface ChatStreamReceiptHolder {
+  result?: ChatCompletionResult;
 }
 
 export interface ImageGenerationOptions {

@@ -109,6 +109,7 @@ export async function performInternalLookup(
   try {
     const result = await aiChat({
       providerPolicy: 'owned-only',
+      actorId: input.actorId,
       messages: [
         {
           role: 'system',

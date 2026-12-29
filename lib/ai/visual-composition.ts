@@ -17,6 +17,9 @@ export interface VisualCompositionRequest {
   sourceContext?: Record<string, unknown>;
   theme?: VisualThemeContext;
   target?: 'slide' | 'section' | 'hero' | 'program-card' | 'infographic' | 'course-visual';
+  /** The person who asked, when a person asked — recorded as the
+   * ledger actor of the underlying call (attribution only). */
+  actorId?: string | null;
 }
 
 export interface VisualCompositionSpec {
@@ -45,6 +48,7 @@ export async function composeVisual(
   request: VisualCompositionRequest,
 ): Promise<VisualCompositionSpec> {
   const result = await aiChat({
+    actorId: request.actorId ?? null,
     messages: [
       {
         role: 'system',

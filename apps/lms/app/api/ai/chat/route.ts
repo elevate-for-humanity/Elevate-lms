@@ -111,6 +111,7 @@ async function handle(request: Request, write: boolean) {
     if (saved.error) throw new Error('Message write unavailable');
     const reply = await answerLearner({
       teachingContext: instructor.system_prompt ?? '',
+      actorId: studentId,
       messages: [...learnerConversation([...(history.data ?? [])].reverse()), { role: 'user', content: message }],
       maxTokens: 500, signal: request.signal,
     });

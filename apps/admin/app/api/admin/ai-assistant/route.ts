@@ -762,7 +762,7 @@ export async function POST(request: NextRequest) {
     workObject: ellieWorkObject,
     operation: 'admin_ai_assistant',
   });
-  if (!usageGate.allowed) {
+  if (usageGate.allowed === false) {
     return NextResponse.json(
       { error: usageGate.notice, code: usageGate.reason },
       { status: usageGate.reason === 'quota_exceeded' ? 429 : 403 },
@@ -804,6 +804,7 @@ export async function POST(request: NextRequest) {
     const result = await aiChat({
       model: preferredModel ?? 'gpt-4o-mini',
       provider: preferredProvider !== 'auto' ? preferredProvider : undefined,
+      actorId: auth.id,
       messages: [{ role: 'system', content: systemPrompt }, ...messages],
       temperature: 0.4,
       maxTokens: 1000,
@@ -815,6 +816,7 @@ export async function POST(request: NextRequest) {
       // Fallback 1: gpt-4.1-mini
       const result = await aiChat({
         model: 'gpt-4.1-mini',
+        actorId: auth.id,
         messages: [{ role: 'system', content: systemPrompt }, ...messages],
         temperature: 0.4,
         maxTokens: 1000,
@@ -827,6 +829,7 @@ export async function POST(request: NextRequest) {
         const result = await aiChat({
           model: 'llama-3.3-70b-versatile',
           provider: 'groq',
+          actorId: auth.id,
           messages: [{ role: 'system', content: systemPrompt }, ...messages],
           temperature: 0.4,
           maxTokens: 1000,

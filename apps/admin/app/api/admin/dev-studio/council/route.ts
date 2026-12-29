@@ -96,6 +96,7 @@ async function _POST(req: NextRequest) {
       options = {
         messages: context ? [...messages, { role: 'user', content: context }] : messages,
         systemPrompt: [systemPrompt, getAiCharterContext(), ragContext].filter(Boolean).join('\n\n'),
+        actorId: auth.userId,
         maxTokens: typeof maxTokens === 'number' ? Math.min(Math.max(maxTokens, 512), 4096) : undefined,
         temperature: typeof temperature === 'number' ? Math.min(Math.max(temperature, 0), 1) : undefined,
         signal: req.signal,

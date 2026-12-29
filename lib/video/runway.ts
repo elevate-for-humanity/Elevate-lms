@@ -111,6 +111,7 @@ export async function generateRunwayClip(
   outputPath: string,
 ): Promise<void> {
   await fs.mkdir(path.dirname(outputPath), { recursive: true });
+  const started = Date.now();
 
   const taskId = await submitRunwayTask(opts);
   process.stdout.write(`  Runway task ${taskId} `);
@@ -122,6 +123,36 @@ export async function generateRunwayClip(
   const res = await fetch(videoUrl);
   if (!res.ok) throw new Error(`Failed to download clip: ${res.status}`);
   await fs.writeFile(outputPath, Buffer.from(await res.arrayBuffer()));
+
+  // Owner-side provider-cost row (Dec 29, 2026 — quota blindspot
+  // build): Runway bills gen4.5 per generated second at its published
+  // API rate; the clip's duration is the opts duration (default 10s,
+  // the same value submitted with the task). Best-effort, after the
+  // clip exists; metering never fails a generation.
+  try {
+    const [{ recordMediaUsage, paidArtifactFingerprint }, { requireAdminClient }] =
+      await Promise.all([
+        import('@/lib/ai/paid-inference-gateway'),
+        import('@/lib/supabase/admin'),
+      ]);
+    const db = await requireAdminClient();
+    await recordMediaUsage(db, {
+      scopeKey: 'video-generation',
+      artifactFingerprint: paidArtifactFingerprint({
+        operation: 'video.runway-clip',
+        provider: 'runway',
+        model: RUNWAY_MODEL,
+        completedAt: new Date().toISOString(),
+      }),
+      provider: 'runway',
+      model: RUNWAY_MODEL,
+      operation: 'video.runway-clip',
+      units: opts.duration ?? 10,
+      latencyMs: Date.now() - started,
+    });
+  } catch {
+    // Metering is bookkeeping only.
+  }
 }
 
 /**

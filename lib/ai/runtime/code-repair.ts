@@ -854,7 +854,8 @@ export async function enqueueParisRepair(input:{actorId:string;goal:string;candi
  const db=await requireAdminClient();
  await appendRepairGovernanceEvent(db,{repairId:receipt.id,actor:'PARIS',event:'intake',
   payload:{sourceJobId:input.sourceJobId??null,via:'enqueueParisRepair',...((receipt as any).intakeClass?{intakeClass:(receipt as any).intakeClass}:{})}});
- return receipt;
+ // Keep intake classification in the audit event. All enqueue paths return the same public receipt.
+ return {id:receipt.id};
 }
 async function enqueueParisRepairRow({actorId,goal,candidate,fingerprint,sourceJobId}:{actorId:string;goal:string;candidate?:any;fingerprint?:string;sourceJobId?:string}){
  const db=await requireAdminClient();

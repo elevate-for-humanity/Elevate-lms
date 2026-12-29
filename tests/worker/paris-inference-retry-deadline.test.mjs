@@ -72,7 +72,7 @@ test('persistent transient failures stop after the bounded retries',async()=>{
 });
 test('controller checkpoints exhausted inference and still requires paid authorization and committed deliverables',()=>{
   const source=readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts',import.meta.url),'utf8');
-  assert.match(source,/aiChat\(\{\.\.\.inferenceOptions,signal\}\)/);
+  assert.match(source,/aiChat\(\{\.\.\.inferenceOptions,\s*signal,\s*usageMetering:\s*'caller'\}\)/);
   assert.match(source,/const inferenceTimeoutMs = Math\.min\(REPAIR_INFERENCE_TIMEOUT_MS,\s*\(repairRequestDeadline\.getStore\(\) \?\? Infinity\) - Date\.now\(\) - 30_000\)/);
   assert.match(source,/timeoutMs: inferenceTimeoutMs/);
   assert.match(source,/repairRequestDeadline\.run\(Date\.now\(\) \+ LONG_JOB_DEADLINE_MS/);

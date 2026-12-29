@@ -246,7 +246,7 @@ export async function executePaidInference<T>(input: {
       workObject: input.internalUse.workObject ?? null,
       operation: input.internalUse.operation,
     });
-    if (!gate.allowed) {
+    if (gate.allowed === false) {
       return {
         decision: gate.reason === 'quota_exceeded' ? 'budget_exceeded' : 'invalid_request',
       };

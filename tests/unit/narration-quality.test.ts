@@ -15,12 +15,12 @@ function sample(score: number | null): NarrationMetrics {
 }
 
 describe('Narration cadence', () => {
-  it.each([0.21, 0.3])('accepts measured cadence at %s', score => {
+  it.each([0.15, 0.2])('accepts measured cadence at %s', score => {
     expect(evaluateNarration(sample(score))).toEqual({ pass: true, failures: [], unknown: [] });
   });
 
   it('rejects a score above the boundary', () => {
-    expect(evaluateNarration(sample(0.301))).toEqual({
+    expect(evaluateNarration(sample(0.201))).toEqual({
       pass: false, failures: ['ROBOTIC_CADENCE'], unknown: [],
     });
   });

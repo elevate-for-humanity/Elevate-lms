@@ -18,13 +18,15 @@ const compiled = stripTypeScriptTypes(
 
 for (const candidate of [null, {kind: 'openhands-checkpoint', checkpoint: {taskId: 'legacy-task'}}]) {
   test(`pending owned planner receipt is internal for ${candidate?.kind ?? 'new repair'}`, async () => {
+    const runId = 9000000000001;
+    const receipt = {run_id: runId,repair_id:'repair',status:'in_progress',created_at:'2026-12-13T00:01:00Z'};
     const row = {id: 'repair', status:'dispatched',ledger_revision:1,dispatched_at:'2026-12-13T00:00:00Z',worker_lease_until:new Date(Date.now()+60000).toISOString(),actor_id: 'owner', candidate, attempt_history: []};
     const query = value => ({
       is(){return this;},async single(){return {data:value};},
-      update(patch) {assert.equal(patch.transition_guard.claim,123);return this;}, select() {return this;}, eq() {return this;},
+      update(patch) {assert.equal(patch.transition_guard.claim,runId);return this;}, select() {return this;}, eq() {return this;},
       async maybeSingle() {return {data: value, error: null};},
     });
-    const db = {from: table => query(table === 'profiles' ? {role: 'admin'} : row)};
+    const db = {from: table => query(table === 'paris_inprocess_runs' ? receipt : table === 'profiles' ? {role: 'admin'} : row)};
     let stages = 0;
     const stage = async (_goal, id, actor, options) => {
       stages++;
@@ -35,9 +37,12 @@ for (const candidate of [null, {kind: 'openhands-checkpoint', checkpoint: {taskI
     };
     const run = new Function('gh', 'isParisInProcessRunId', 'requireAdminClient', 'REPAIR_WORKFLOW',
       'untouchedPlannerNeedsFreshGeneration', 'stage', 'updateOwnedRepair', compiled + ';return prepareParisRepair;')(
-      async () => ({path: '.github/workflows/paris-code-repair.yml', event: 'workflow_dispatch',run_attempt:1,display_title:'PARIS repair repair',created_at:'2026-12-13T00:01:00Z', head_branch: 'main', status: 'in_progress'}),
-      () => false, async () => db, 'paris-code-repair.yml', () => false, stage, async () => {});
-    assert.deepEqual(await run('repair', 123), {pending: true, provider: 'internal', turn: 7});
+      async () => assert.fail('no external workflow handoff'), id => id === runId, async () => db,
+      'paris-code-repair.yml', () => false, stage, async () => {});
+    await assert.rejects(run('repair',123), /PARIS_OLD_HANDOFF_RETIRED/);
+    await assert.rejects(run('other',runId), /REPAIR_WORKFLOW_AUTHORITY_REQUIRED/);
+    assert.equal(stages,0);
+    assert.deepEqual(await run('repair', runId), {pending: true, provider: 'internal', turn: 7});
     assert.equal(stages, 1);
   });
 }

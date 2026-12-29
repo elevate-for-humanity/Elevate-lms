@@ -48,6 +48,7 @@ export async function runCustomerOperator(params: {
   try {
     const result = await aiChat({
       model: 'gpt-4.1-mini',
+      actorId: params.userId,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: params.prompt },

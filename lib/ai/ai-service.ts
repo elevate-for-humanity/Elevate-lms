@@ -477,7 +477,7 @@ async function* executeConfiguredStream(options: ChatCompletionOptions): AsyncIt
       let exhausted = false;
       try {
         let step = await gen.next();
-        while (!step.done) {
+        while (step.done !== true) {
           yield step.value;
           step = await gen.next();
         }

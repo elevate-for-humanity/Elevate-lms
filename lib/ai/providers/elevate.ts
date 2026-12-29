@@ -306,7 +306,7 @@ export class ElevateProvider implements AIProvider {
       // value — the call's usage receipt — is captured and returned to
       // the streaming service for metering.
       let step = await primary.next();
-      while (!step.done) {
+      while (step.done !== true) {
         yielded = true;
         yield step.value;
         step = await primary.next();

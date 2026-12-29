@@ -362,6 +362,7 @@ async function _POST(req: NextRequest) {
     if (wantsStream) {
       return streamReplyResponse(
         aiChatStream({
+          actorId: memory?.userId ?? null,
           messages: [{ role: 'system', content: systemPrompt }, ...modelMessages],
           providerPolicy: 'owned-only',
           temperature: 0.25,
@@ -375,6 +376,7 @@ async function _POST(req: NextRequest) {
 
     try {
       const result = await aiChat({
+        actorId: memory?.userId ?? null,
         messages: [{ role: 'system', content: systemPrompt }, ...modelMessages],
         providerPolicy: 'owned-only',
         temperature: 0.25,

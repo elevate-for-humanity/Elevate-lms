@@ -93,7 +93,7 @@ export async function performInternalLookup(
     workObject,
     operation: 'internal_lookup',
   });
-  if (!gate.allowed) {
+  if (gate.allowed === false) {
     return { ok: false, reason: gate.reason, notice: gate.notice };
   }
 
@@ -109,6 +109,7 @@ export async function performInternalLookup(
   try {
     const result = await aiChat({
       providerPolicy: 'owned-only',
+      actorId: input.actorId,
       messages: [
         {
           role: 'system',

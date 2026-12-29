@@ -17,7 +17,7 @@ test('a queued repair is admitted only through the guarded dispatch transition',
  // attempt eligibility the monitor tick applies.
  assert.match(prepare,/snapshot\.status==='queued'/);
  assert.match(prepare,/canDispatchParisRepairAttempt\(snapshot\)/);
- assert.match(prepare,/PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED/);
+ assert.match(prepare,/PARIS_REPAIR_ATTEMPT_COUNT_INVALID/);
  assert.match(prepare,/PARIS_REPAIR_REPLAY_FORBIDDEN/);
  // It writes the monitor's own dispatch values and transition guard,
  // fenced by the row's status, ledger revision and attempt count —

@@ -917,6 +917,44 @@ const learnerVideoAccessProgramEnrollmentMigrations = Object.freeze([
   Object.freeze({version:'20261229170000',name:'can_access_course_lesson_program_enrollments',sha256:'ffead67fa39aa18142b986c47946422fa077b66f8cfdb63d6fa563957a08e409'}),
 ]);
 
+// Registered Dec 29, 2026 for the wrong-deny pattern sweep, DB-side
+// fixes D1-D3 (Elizabeth's directive Dec 29, 2026: hunt the same
+// wrong-deny pattern as the video-progress gate everywhere it exists
+// and fix every proven instance additively). Production expressions
+// were read back by Rio on Dec 29, 2026 (pg_policies and
+// pg_get_functiondef, each run twice, pairs agreed) before any of
+// these shipped. Each migration carries its production expression
+// over character-identical and appends ONE canonical
+// program_enrollments OR-branch (user_id OR student_id, revoked_at
+// IS NULL, the accepted status set, course matched directly or
+// through the enrollment's program), so newly ineligible is zero by
+// construction on every one.
+// D1: the four enrolled-read policies (flashcards,
+// practice_activities, course_module_settings, lesson learning
+// objects) whose USING expressions read course_enrollments alone.
+const wrongDenyEnrolledReadMigrations = Object.freeze([
+  Object.freeze({version:'20261229190000',name:'wrong_deny_enrolled_read_policies_program_enrollments',sha256:'7e2871d9c3de1c1376cba5ecd43f73ddea0b33485b6f51252d5eea6511cfdce5'}),
+]);
+
+// D2: the HVAC workbook pair - can_edit_digital_workbook and
+// workbook_assigned_read - whose slug branch additionally required a
+// legacy course_enrollments row on the exact published course
+// version; the legacy EXISTS gains a canonical OR-twin resolving the
+// same exact course. This migration supersedes the
+// can_edit_digital_workbook body again, so the hvacInstructorReadQuery
+// pin below moves to this successor body's md5 in the same change.
+const wrongDenyHvacWorkbookMigrations = Object.freeze([
+  Object.freeze({version:'20261229191000',name:'wrong_deny_hvac_workbook_program_enrollments',sha256:'e82bf270560800a2ddbb1973ab1e6b458641b4560554c22a296eef7003c6d163'}),
+]);
+
+// D3: the RESTRICTIVE holder_lesson_enrollment_required policy on
+// course_lessons, whose enrollment branch read course_enrollments
+// alone (exposure limited to program_holder profiles; every other
+// branch is carried over character-identical).
+const wrongDenyHolderLessonMigrations = Object.freeze([
+  Object.freeze({version:'20261229192000',name:'wrong_deny_holder_lesson_program_enrollments',sha256:'d6656f2d0007fb634e51f1585f2fd86d449b936a4963a38cd05bd051a9891811'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1023,6 +1061,9 @@ export const reviewedMigrations = Object.freeze([
   ...stripeWebhookRetirementMigrations,
   ...prestigeCosmetologyStoreProductMigrations,
   ...learnerVideoAccessProgramEnrollmentMigrations,
+  ...wrongDenyEnrolledReadMigrations,
+  ...wrongDenyHvacWorkbookMigrations,
+  ...wrongDenyHolderLessonMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -1081,14 +1122,18 @@ export const hvacInstructorPrerequisitesQuery = `select count(*)=1 and count(*) 
     and document_hash='d969dfd31f8f9ddd4de610ecd2e3e559113eb6446558fae35e45936964a4a926'
   )=1 as hvac_instructor_publication_ready
   from public.agreement_versions where agreement_type::text='instructor_curriculum_ip' and is_current`;
-// can_edit_digital_workbook's reviewed body is the Dec-28 successor form:
-// migration 20261228143500 (hvac_workbook_course_version_continuity,
-// enrolled above in hvacWorkbookCourseVersionContinuityMigrations)
-// superseded the 20261210151333 body in production, adding the HVAC
-// course-version gate (hvac-epa608-guided-practice ->
-// epa608-replacement-20261019, hvac-technician-workbook-v2 ->
-// hvac-v2-20261224). The pin below is that successor body's md5, read
-// back from production; the Dec-10 body must now FAIL this readback.
+// can_edit_digital_workbook's reviewed body is the Dec-29 successor
+// form: migration 20261229191000 (wrong_deny_hvac_workbook_
+// program_enrollments, enrolled above in
+// wrongDenyHvacWorkbookMigrations) superseded the Dec-28 body of
+// 20261228143500 (hvac_workbook_course_version_continuity) in
+// production, adding a canonical program_enrollments OR-twin beside
+// that migration's legacy course-version gate (hvac-epa608-guided-
+// practice -> epa608-replacement-20261019, hvac-technician-workbook-
+// v2 -> hvac-v2-20261224); every other character of the Dec-28 body
+// is carried over identical. The pin below is that successor body's
+// md5; the Dec-28 body (189d44282ae0ffdbf5976a4ce0bc090c) and the
+// Dec-10 body must now FAIL this readback.
 export const hvacInstructorReadQuery = `select exists (
   select 1 from pg_proc p
   where p.oid=to_regprocedure('rpc_private.assigned_educator_course_read(uuid)')
@@ -1098,7 +1143,7 @@ export const hvacInstructorReadQuery = `select exists (
 ) and exists (
   select 1 from pg_proc p
   where p.oid=to_regprocedure('public.can_edit_digital_workbook(uuid)')
-    and not p.prosecdef and md5(p.prosrc)='189d44282ae0ffdbf5976a4ce0bc090c'
+    and not p.prosecdef and md5(p.prosrc)='49c88a2b05b3830b10be9116e801477f'
     and has_function_privilege('authenticated',p.oid,'execute')
     and not has_function_privilege('anon',p.oid,'execute')
 ) and not exists (

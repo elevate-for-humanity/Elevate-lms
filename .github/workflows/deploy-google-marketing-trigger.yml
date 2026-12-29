@@ -342,10 +342,20 @@ jobs:
           echo "revision=elevate-marketing-migration-$SUFFIX" >> "$GITHUB_OUTPUT"
           CANDIDATE_SERVICE=elevate-marketing-migration node scripts/gcp/cleanup-unused-candidate-tags.mjs
           CANDIDATE_SERVICE=elevate-marketing-migration CANDIDATE_CPU=1 CANDIDATE_MEMORY=4Gi node scripts/gcp/preflight-web-rollout.mjs
+          # Instance headroom (Dec 28, 2026 — the preview timeout fix):
+          # this service also serves the Studio and the product preview
+          # route. At max-instances 1, one instance carried the whole
+          # public site plus Studio traffic, and during deploy trains
+          # the preview route timed out repeatedly (3 x 180s from the
+          # proof harness, Dec 28 night) while a job's staged delivery
+          # was already verified in the bucket. Three instances give
+          # parallel demand independent takers; min-instances stays 0,
+          # so there is no idle billing — extra instances bill only
+          # while they serve and scale back to zero when demand ends.
           gcloud run services update elevate-marketing-migration \
             --project=elegant-racer-299721 \
             --region=us-central1 \
-            --cpu=1 --memory=4Gi --max=1 --max-instances=1 --no-cpu-boost \
+            --cpu=1 --memory=4Gi --max=3 --max-instances=3 --no-cpu-boost \
             --timeout=1800 \
             "${TAX_ARGS[@]}" \
             "${PLAY_ACTIONS_ARGS[@]}" \

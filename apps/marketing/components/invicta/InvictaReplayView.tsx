@@ -10,6 +10,7 @@ import {
   type HandsOnEdit,
   type ReplayFeedData,
 } from '@/lib/invicta/replay';
+import { useResolvedPreviewUrl } from './PreviewFrame';
 
 /**
  * InvictaReplayView — the Studio's two-pane REPLAY demonstration
@@ -50,6 +51,11 @@ export function InvictaReplayView({
   feedFetcher?: FeedFetcher;
 }) {
   const [feed, setFeed] = useState<ReplayFeedData | null>(null);
+  // The finished page's URL, resolved through the preview backup
+  // path: the primary preview route is probed and the identical
+  // route on the LMS service serves instead when the primary is
+  // unhealthy — automatically, with no visible seam (PreviewFrame).
+  const resolvedPreviewUrl = useResolvedPreviewUrl(feed?.run.previewUrl ?? null);
   const [loadError, setLoadError] = useState(false);
   const [stageId, setStageId] = useState<string>('goal');
   const [stageStartedAt, setStageStartedAt] = useState<number>(() => Date.now());
@@ -297,12 +303,18 @@ export function InvictaReplayView({
               {handsOnActive && handsOnDoc ? (
                 <iframe title="Your page with your try-it changes" srcDoc={handsOnDoc} sandbox="allow-scripts" className="h-80 w-full" />
               ) : showFinal && feed.run.previewUrl && !handsOnActive ? (
-                <iframe
-                  title="Your finished page"
-                  src={feed.run.previewUrl}
-                  sandbox="allow-scripts allow-popups"
-                  className="h-80 w-full"
-                />
+                resolvedPreviewUrl ? (
+                  <iframe
+                    title="Your finished page"
+                    src={resolvedPreviewUrl}
+                    sandbox="allow-scripts allow-popups"
+                    className="h-80 w-full"
+                  />
+                ) : (
+                  <div className="flex h-80 items-center justify-center p-6 text-center text-[13px] text-[var(--muted)]">
+                    Opening your page…
+                  </div>
+                )
               ) : assemblingDoc ? (
                 <iframe title="Your page, building" srcDoc={assemblingDoc} sandbox="allow-scripts" className="h-80 w-full" />
               ) : showFinal && finalDoc ? (
@@ -315,7 +327,7 @@ export function InvictaReplayView({
             </div>
             {showFinal && feed.run.previewUrl ? (
               <a
-                href={feed.run.previewUrl}
+                href={resolvedPreviewUrl ?? feed.run.previewUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-3 inline-flex rounded-full bg-[var(--foreground)] px-4 py-1.5 text-[13px] font-semibold text-[var(--background)]"

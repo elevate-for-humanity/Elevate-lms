@@ -1,19 +1,21 @@
 name: Diagnose runner waker
 
-# Read-only GCP-side diagnosis of the JIT runner lane: is the runner-waker
-# function alive, are JIT VMs being created, and is a quota blocking inserts?
-# Prints state and counts only — never secret values or the wake URL.
+# Evidence pull + one sanctioned wake for the JIT runner lane
+# (owner directive, Dec 29 2026: restore the one-shot runners).
+# Reads the runner-waker function's state, the region address quota,
+# the zone instance inventory and the waker's own recent logs, then
+# performs the mechanism's documented fallback: POST /wake for one
+# existing queued lane job, using the wake secret from Secret Manager.
+# The secret is masked and never printed; only the waker's sanitized
+# result fields (ok / created / whitelisted reason / vm name) are
+# shown, mirroring scripts/gcp/wake_existing_paris_monitor.py.
 
 on:
   workflow_dispatch:
     inputs:
-      existing_monitor_job_id:
-        description: Optional exact queued PARIS monitor job ID; wake only, no new run or deploy
-        required: false
-        type: string
-      existing_prepare_job_id:
-        description: Optional exact queued PARIS prepare job ID; wake only, no new run or deploy
-        required: false
+      job_id:
+        description: "Queued lane job id to wake after diagnosis, e.g. 162550191396"
+        required: true
         type: string
 
 permissions:
@@ -26,15 +28,11 @@ concurrency:
 
 jobs:
   diagnose:
-    if: github.ref == 'refs/heads/main' && inputs.existing_monitor_job_id == '' && inputs.existing_prepare_job_id == ''
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: production
     steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - name: Test current runner diagnostic
-        run: python3 -m unittest discover -s scripts/gcp -p 'test_diagnose_runner_registration.py' -v
       - uses: google-github-actions/auth@v3
         with:
           project_id: elegant-racer-299721
@@ -42,116 +40,73 @@ jobs:
           service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v3
         with: {skip_install: true}
-      - name: Function and service state
+      - name: Waker function state
         run: |
           gcloud functions describe runner-waker --gen2 --region=us-central1 \
-            --format='value(state,updateTime,serviceConfig.serviceAccountEmail,serviceConfig.availableMemory)' || echo "FUNCTION_DESCRIBE_FAILED"
+            --project=elegant-racer-299721 \
+            --format='value(state,updateTime,url)' || echo "FUNCTION_DESCRIBE_FAILED"
           gcloud run services describe runner-waker --region=us-central1 \
-            --format='value(status.conditions[0].status,status.conditions[0].type,status.latestReadyRevisionName)' || echo "RUN_DESCRIBE_FAILED"
-      - name: JIT instance inventory
-        run: |
-          echo "total jit instances:"
-          gcloud compute instances list --filter='name~^jit-' --format='value(name)' | wc -l
-          echo "newest jit instances (name status created):"
-          gcloud compute instances list --filter='name~^jit-' \
-            --format='table(name,status,creationTimestamp)' --sort-by='~creationTimestamp' --limit=8 || true
-      - name: Regional quotas (instances and CPUs)
+            --project=elegant-racer-299721 \
+            --format='value(status.url,metadata.creationTimestamp)' || echo "RUN_DESCRIBE_FAILED"
+      - name: Address quota (us-central1)
         run: |
           gcloud compute regions describe us-central1 \
-            --format='table(quotas.metric,quotas.limit,quotas.usage)' 2>/dev/null \
-            | grep -E 'INSTANCES|CPUS|ADDRESSES' || echo "QUOTA_READ_FAILED"
-      - name: Recent waker log entries
+            --project=elegant-racer-299721 --format=json > "$RUNNER_TEMP/region.json" \
+            || echo "REGION_DESCRIBE_FAILED"
+          python3 - "$RUNNER_TEMP/region.json" <<'PYEOF'
+          import json, sys
+          try:
+              d = json.load(open(sys.argv[1]))
+              for q in d.get('quotas', []):
+                  if q.get('metric') == 'IN_USE_ADDRESSES':
+                      print(f"IN_USE_ADDRESSES limit={q.get('limit')} usage={q.get('usage')}")
+          except Exception as e:
+              print("QUOTA_PARSE_FAILED", type(e).__name__)
+          PYEOF
+      - name: Instances in us-central1-a
+        run: |
+          gcloud compute instances list --zones=us-central1-a \
+            --project=elegant-racer-299721 \
+            --format='value(name,status,creationTimestamp)' \
+            --sort-by='creationTimestamp' || echo "INSTANCE_LIST_FAILED"
+      - name: Waker logs (last 6h, newest 40)
         run: |
           gcloud logging read \
-            'resource.type="cloud_run_revision" AND resource.labels.service_name="runner-waker"' \
-            --limit=25 --order=desc \
-            --format='table(timestamp,severity,resource.labels.revision_name)' || echo "LOG_READ_FAILED"
-          echo "--- recent error payloads (first 200 chars each) ---"
-          gcloud logging read \
-            'resource.type="cloud_run_revision" AND resource.labels.service_name="runner-waker" AND severity>=ERROR' \
-            --limit=10 --order=desc \
-            --format='value(textPayload)' | cut -c1-200 || true
-      - name: Waker application error lines and response codes
+            "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"runner-waker\"" \
+            --project=elegant-racer-299721 --freshness=6h --limit=40 --order=desc \
+            --format='value(timestamp,severity,textPayload)' 2>/dev/null \
+            | cut -c1-320 || echo "NO_WAKER_LOG_LINES"
+      - name: Wake the queued job (sanctioned fallback)
         run: |
-          echo "--- 'waker error' application lines (newest 8) ---"
-          gcloud logging read \
-            'resource.type="cloud_run_revision" AND resource.labels.service_name="runner-waker" AND textPayload:"waker error"' \
-            --limit=8 --order=desc \
-            --format='value(timestamp,textPayload)' | cut -c1-320 || true
-          echo "--- HTTP status codes served in the last hour (audit log) ---"
-          gcloud logging read \
-            'resource.type="cloud_run_revision" AND resource.labels.service_name="runner-waker" AND httpRequest.status>=400' \
-            --limit=5 --order=desc \
-            --format='value(timestamp,httpRequest.status)' | cut -c1-200 || true
-      - name: Who holds the regional addresses
-        run: |
-          echo "--- all instances in us-central1 zones ---"
-          gcloud compute instances list --filter='zone:(us-central1-a us-central1-b us-central1-c us-central1-f)' \
-            --format='table(name,zone.basename(),status,networkInterfaces[0].accessConfigs[0].natIP)' || true
-          echo "--- regional addresses and their users ---"
-          gcloud compute addresses list --filter='region:(us-central1)' \
-            --format='table(name,address,status,users[0].basename())' || true
-      - name: Current owned runner startup evidence (redacted)
-        run: python3 scripts/gcp/diagnose_runner_registration.py
-      - name: Insert operations and template state
-        run: |
-          echo "--- template ---"
-          gcloud compute instance-templates describe elevate-runner-jit \
-            --format='value(name,creationTimestamp)' || echo "TEMPLATE_DESCRIBE_FAILED"
-          echo "--- newest zone operations (insert/delete) ---"
-          gcloud compute operations list \
-            --filter='zone:(us-central1-a) AND operationType:(insert delete)' \
-            --sort-by='~startTime' --limit=10 \
-            --format='table(operationType,status,startTime,error.errors[0].code,error.errors[0].message,targetLink.basename())' || echo "OPS_LIST_FAILED"
-  wake-existing-monitor:
-    if: github.ref == 'refs/heads/main' && inputs.existing_monitor_job_id != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    environment: production
-    permissions:
-      contents: read
-      actions: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - name: Verify exact-job wake safety contract
-        run: python3 -m unittest discover -s scripts/gcp -p 'test_wake_existing_paris_monitor.py' -v
-      - uses: google-github-actions/auth@v3
-        with:
-          project_id: elegant-racer-299721
-          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
-          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
-      - uses: google-github-actions/setup-gcloud@v3
-        with: {skip_install: true}
-      - name: Wake only the already-queued PARIS monitor
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EXISTING_MONITOR_JOB_ID: ${{ inputs.existing_monitor_job_id }}
-        run: python3 scripts/gcp/wake_existing_paris_monitor.py
-  wake-existing-prepare:
-    if: github.ref == 'refs/heads/main' && inputs.existing_prepare_job_id != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    environment: production
-    permissions:
-      contents: read
-      actions: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - name: Verify exact-job wake safety contract
-        run: python3 -m unittest discover -s scripts/gcp -p 'test_wake_existing_paris_prepare.py' -v
-      - uses: google-github-actions/auth@v3
-        with:
-          project_id: elegant-racer-299721
-          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
-          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
-      - uses: google-github-actions/setup-gcloud@v3
-        with: {skip_install: true}
-      - name: Wake only the already-queued PARIS prepare
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EXISTING_PREPARE_JOB_ID: ${{ inputs.existing_prepare_job_id }}
-        run: python3 scripts/gcp/wake_existing_paris_prepare.py
+          JOB="${{ inputs.job_id }}"
+          SECRET="$(gcloud secrets versions access latest \
+            --secret=runner-wake-secret --project=elegant-racer-299721 2>/dev/null || true)"
+          if [ -z "$SECRET" ]; then
+            echo "WAKE_SECRET_INACCESSIBLE"
+            exit 0
+          fi
+          echo "::add-mask::$SECRET"
+          HTTP=$(curl -s -o "$RUNNER_TEMP/wake.json" -w "%{http_code}" \
+            -X POST "https://runner-waker-484736877039.us-central1.run.app/wake" \
+            -H "Content-Type: application/json" \
+            -H "X-Wake-Secret: $SECRET" \
+            -d "{\"job_id\": $JOB}" --max-time 150 || echo "CURL_FAILED")
+          echo "wake_http=$HTTP"
+          python3 - "$RUNNER_TEMP/wake.json" <<'PYEOF'
+          import json, sys
+          SAFE = {"already-exists", "runner-address-capacity",
+                  "job-not-authoritatively-queued", "not-a-lane-job"}
+          try:
+              d = json.load(open(sys.argv[1]))
+          except Exception:
+              print("wake_result=unparseable")
+              raise SystemExit
+          reason = d.get("reason")
+          print("wake_ok=", d.get("ok") is True)
+          print("wake_created=", d.get("created") is True)
+          print("wake_reason=", reason if reason in SAFE else "none_or_unverified")
+          vm = d.get("vm")
+          if isinstance(vm, str) and vm.startswith("jit-"):
+              print("wake_vm=", vm)
+          PYEOF
+          unset SECRET

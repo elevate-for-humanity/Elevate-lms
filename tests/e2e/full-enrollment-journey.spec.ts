@@ -146,17 +146,15 @@ test.describe('Enrollment Journey Guardrails', () => {
     await expect(page).toHaveURL(/\/login(?:[?#].*)?$/);
   });
 
-  test('unknown program renders the canonical not-found experience', async ({ page }) => {
+  test('an unknown program without a close match redirects to the searchable catalog', async ({ page }) => {
     const response = await page.goto('/programs/nonexistent-program-12345');
-    expect([200, 404]).toContain(response?.status());
-    await expect(page).toHaveURL(/\/programs\/nonexistent-program-12345(?:[?#].*)?$/);
-    await expect(
-      page.getByRole('heading', { level: 2, name: 'Program Not Found', exact: true }),
-    ).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Browse All Programs' })).toHaveAttribute(
-      'href',
-      '/programs',
-    );
+    const original = response?.request().redirectedFrom();
+    expect(original && new URL(original.url()).pathname).toBe('/programs/nonexistent-program-12345');
+    expect((await original?.response())?.status()).toBe(308);
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveURL(new URL('/programs', page.url()).href);
+    await expect(page.getByRole('heading', { level: 2, name: 'Search every program', exact: true })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Search all programs', exact: true })).toBeEditable();
   });
 
   test('inquiry and login forms are keyboard reachable', async ({ page }) => {

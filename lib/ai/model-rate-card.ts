@@ -138,3 +138,83 @@ export function computeActualCostMicros(usage: UsageForCost): number | null {
     (outputTokens * rate.outputMicrosPerMillionTokens) / 1_000_000;
   return Math.round(micros);
 }
+
+/**
+ * Media rate card (Dec 29, 2026 — quota-blindspot build). Media calls are
+ * not token-shaped: images price per image by size, speech synthesis per
+ * character, transcription per audio minute, video per generated second.
+ * Rates are the providers' own published prices, in USD micros per unit:
+ *  - OpenAI DALL-E 3, standard quality (the only quality the platform's
+ *    calls request): $0.040 per 1024x1024 image, $0.080 per 1024x1792 /
+ *    1792x1024 image (OpenAI published pricing). Azure OpenAI publishes
+ *    the same per-image prices for its DALL-E 3 deployments, so the
+ *    azure rows mirror them; an Azure deployment name resolves to the
+ *    DALL-E 3 row for its size.
+ *  - Google Cloud Text-to-Speech Neural2 voices: $16 per 1,000,000
+ *    characters = 16 micros per character (Google published pricing).
+ *    Only Neural2-family voices resolve; any other Google voice family
+ *    stays unrated until its published rate is added here.
+ *  - Cloudflare Workers AI @cf/openai/whisper: $0.0005 per audio minute
+ *    (Cloudflare published pricing page, developers.cloudflare.com/
+ *    workers-ai/platform/pricing) = 500 micros per minute.
+ *  - Runway gen4.5: 12 API credits per generated second at $0.01 per
+ *    credit = $0.12 per second (Runway published API pricing,
+ *    docs.dev.runwayml.com/guides/pricing).
+ *
+ * Deliberately NOT rated, so their calls stay honestly unmetered rather
+ * than carrying an invented number: Stability SDXL (published price is
+ * "from 0.9 credits" and varies with step count — no fixed per-image
+ * price for the call shape the platform sends), D-ID (plan/credit
+ * pricing, and a talk's duration is not known when the call is made),
+ * and Google Speech-to-Text (plan-shaped pricing).
+ */
+export interface MediaRate {
+  unit: 'image' | 'character' | 'audio-minute' | 'video-second';
+  microsPerUnit: number;
+}
+
+const MEDIA_RATES: Record<string, MediaRate> = {
+  'openai:dall-e-3:1024x1024': { unit: 'image', microsPerUnit: 40_000 },
+  'openai:dall-e-3:1024x1792': { unit: 'image', microsPerUnit: 80_000 },
+  'openai:dall-e-3:1792x1024': { unit: 'image', microsPerUnit: 80_000 },
+  'azure:dall-e-3:1024x1024': { unit: 'image', microsPerUnit: 40_000 },
+  'azure:dall-e-3:1024x1792': { unit: 'image', microsPerUnit: 80_000 },
+  'azure:dall-e-3:1792x1024': { unit: 'image', microsPerUnit: 80_000 },
+  'google:neural2': { unit: 'character', microsPerUnit: 16 },
+  'cloudflare:@cf/openai/whisper': { unit: 'audio-minute', microsPerUnit: 500 },
+  'runway:gen4.5': { unit: 'video-second', microsPerUnit: 120_000 },
+};
+
+export interface MediaUsageForCost {
+  provider: string;
+  model: string;
+  /** Media units consumed (images, characters, audio minutes, seconds). */
+  units: number;
+  /** Size variant for per-image pricing, e.g. '1024x1024'. */
+  variant?: string;
+}
+
+/**
+ * Actual cost in USD micros for one media operation, or null when the
+ * provider/model has no published rate on the media card.
+ */
+export function computeMediaCostMicros(usage: MediaUsageForCost): number | null {
+  const units = Math.max(0, usage.units || 0);
+  if (units <= 0) return null;
+  let rate = usage.variant
+    ? MEDIA_RATES[`${usage.provider}:${usage.model}:${usage.variant}`]
+    : undefined;
+  if (!rate) {
+    rate = MEDIA_RATES[`${usage.provider}:${usage.model}`];
+  }
+  if (!rate && usage.provider === 'azure' && usage.variant) {
+    // Azure serves DALL-E 3 under deployment names; the published price
+    // is the DALL-E 3 per-image price for the size.
+    rate = MEDIA_RATES[`azure:dall-e-3:${usage.variant}`];
+  }
+  if (!rate && usage.provider === 'google' && usage.model.includes('Neural2')) {
+    rate = MEDIA_RATES['google:neural2'];
+  }
+  if (!rate) return null;
+  return Math.round(units * rate.microsPerUnit);
+}

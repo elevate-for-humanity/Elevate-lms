@@ -87,7 +87,7 @@ function heuristicPlan(command: string): PlannedCommand | null {
   return null;
 }
 
-async function classifyCommand(command: string, agent: AIAgentId): Promise<PlannedCommand> {
+async function classifyCommand(command: string, agent: AIAgentId, actorId?: string | null): Promise<PlannedCommand> {
   const deterministic = planAIToolFromCommand(command);
   if (deterministic) return { tool: deterministic.name, input: deterministic.input };
 
@@ -97,6 +97,7 @@ async function classifyCommand(command: string, agent: AIAgentId): Promise<Plann
   const toolCatalog = unifiedToolCatalog();
   const result = await aiChat({
     providerPolicy: 'owned-only',
+    actorId: actorId ?? null,
     signal: longJobDeadlineSignal(),
     messages: [
       {
@@ -214,7 +215,7 @@ export async function POST(request: NextRequest) {
       const write = (text: string) => controller.enqueue(sseLine(text));
       try {
         write(`Command: ${command}`);
-        const plan = await classifyCommand(command, agent);
+        const plan = await classifyCommand(command, agent, auth.id);
 
         if (!plan.tool) {
           write('Mode: analysis only â no tool executed.');
@@ -223,6 +224,7 @@ export async function POST(request: NextRequest) {
           } else {
             const answer = await aiChat({
               providerPolicy: 'owned-only',
+              actorId: auth.id,
               signal: longJobDeadlineSignal(),
               messages: [
                 {

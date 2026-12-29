@@ -130,6 +130,14 @@ describe('internal work-object binding (owner rule, Dec 29, 2026)', () => {
     });
   });
 
+  it.each([
+    ['2026-03-08T17:00:00Z', '2026-03-08T05:00:00.000Z'],
+    ['2026-11-01T17:00:00Z', '2026-11-01T04:00:00.000Z'],
+    ['2026-07-02T03:59:59Z', '2026-07-01T04:00:00.000Z'],
+  ])('resets at Eastern midnight for %s', (now, expected) => {
+    expect(internalUsageDayStart(new Date(now)).toISOString()).toBe(expected);
+  });
+
   it('starts the allowance day at midnight platform time', () => {
     const start = internalUsageDayStart(new Date('2026-12-29T17:00:00Z'));
     // Dec 29, 2026 is EST (UTC-5): ET midnight is 05:00Z.

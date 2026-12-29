@@ -54,6 +54,7 @@ export async function POST(request: NextRequest) {
     row: row && typeof row === 'object' && !Array.isArray(row) ? row as Record<string, unknown> : { value: row },
     categories,
     outputKey: typeof body.outputKey === 'string' ? body.outputKey.trim() || undefined : undefined,
+    actorId: auth.id,
   }));
 
   try {

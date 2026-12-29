@@ -73,7 +73,7 @@ export async function PATCH(request: NextRequest) {
 
   const { error } = await db.from('internal_usage_limits').upsert(patch, { onConflict: 'actor_id' });
   if (error) {
-    return NextResponse.json({ error: `The allowance could not be saved: ${error.message}` }, { status: 502 });
+    return NextResponse.json({ error: 'The allowance could not be saved.' }, { status: 502 });
   }
   return NextResponse.json({ ok: true, actorId, dailyCallCap: dailyCallCap ?? undefined, dailyCostCapMicros: dailyCostCapMicros ?? undefined });
 }

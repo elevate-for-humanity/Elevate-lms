@@ -1474,6 +1474,10 @@ async function _POST(req: NextRequest) {
       signal: AbortSignal.any([req.signal, ordinaryDeadline]),
       tokens: (signal) => aiChatStream({
         providerPolicy: 'owned-only',
+        // The operator reading this stream is the call's actor: the
+        // streamed call now meters to provider_usage_ledger under
+        // their identity (Dec 29, 2026 — quota blindspot build).
+        actorId: auth.userId,
         messages: [{ role: 'system', content: systemPrompt }, ...toChatMessages(messages)],
         temperature: 0.4,
         maxTokens: 2048,

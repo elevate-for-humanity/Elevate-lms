@@ -11,6 +11,7 @@ import type {
   AIImageProviderName,
   ChatCompletionOptions,
   ChatCompletionResult,
+  ChatStreamReceiptHolder,
   ImageGenerationOptions,
   GeneratedImage,
   QuizGenerationOptions,
@@ -259,14 +260,18 @@ export async function aiChat(options: ChatCompletionOptions): Promise<ChatComple
  * usageMetering:'caller' — both are skipped so no call is ever counted
  * twice. Best-effort by design: metering never fails, delays, or alters
  * a chat; it runs after the result exists and swallows its own errors.
- * Actor attribution is intentionally not claimed here — aiChat's options
- * carry no actor; per-person attribution belongs to the callers and the
- * quota layer, and these rows land under the shared 'ai-chat' scope.
+ * Actor attribution rides the call's options (Dec 29, 2026 — quota
+ * blindspot build): a caller that knows the acting person passes
+ * actorId and the row lands under that person, so per-person internal
+ * quotas can bind it; callers with no person in scope leave it unset
+ * and the row lands unattributed under the shared 'ai-chat' scope,
+ * exactly as before.
  */
 async function recordAiChatUsage(
   result: ChatCompletionResult,
   latencyMs: number,
   correlationId?: string,
+  actorId?: string | null,
 ): Promise<void> {
   try {
     if (!result?.model) return;
@@ -278,7 +283,7 @@ async function recordAiChatUsage(
     const db = await requireAdminClient();
     await recordProviderUsage(db, {
       scopeKey: 'ai-chat',
-      actorId: null,
+      actorId: actorId ?? null,
       artifactFingerprint: paidArtifactFingerprint({
         operation: 'ai.chat',
         correlationId: correlationId ?? null,
@@ -300,13 +305,13 @@ async function recordAiChatUsage(
 
 async function aiChatInternal(options: ChatCompletionOptions): Promise<ChatCompletionResult> {
   const started = Date.now();
-  const { correlationId, usageMetering, ...input } = options;
+  const { correlationId, usageMetering, actorId, ...input } = options;
   let provider: AIProvider | undefined;
   try {
     provider = resolveConfiguredChatProvider(input);
     const result = await executeConfiguredChat(input, provider);
     if (usageMetering !== 'caller' && !hasPaidInferenceContext()) {
-      await recordAiChatUsage(result, Date.now() - started, correlationId);
+      await recordAiChatUsage(result, Date.now() - started, correlationId, actorId);
     }
     // Tier attribution (Dec 27, 2026): the elevate provider reports the
     // tier that actually served on the result (inferenceTier, with
@@ -421,8 +426,30 @@ async function executeConfiguredChat(options: ChatCompletionOptions, provider: A
 
 export async function* aiChatStream(options: ChatCompletionOptions): AsyncIterable<string> {
   const started = Date.now();
+  const receiptHolder: ChatStreamReceiptHolder = options.streamReceiptHolder ?? {};
   try {
-    yield* withLaminarStream('ai.stream', {}, () => executeConfiguredStream(options));
+    yield* withLaminarStream('ai.stream', {}, () =>
+      executeConfiguredStream({ ...options, streamReceiptHolder: receiptHolder }),
+    );
+    // Meter the streamed call from its usage receipt, exactly as
+    // aiChat meters a whole call (Dec 29, 2026 — quota blindspot
+    // build): streamed calls previously wrote no ledger row at all,
+    // which left the largest staff surface (Dev Studio chat) invisible
+    // to the per-person quotas. Same double-count guards as the
+    // non-stream path: a self-metering caller or a paid-inference
+    // context is metered by its wrapper, never twice.
+    if (
+      options.usageMetering !== 'caller' &&
+      !hasPaidInferenceContext() &&
+      receiptHolder.result?.model
+    ) {
+      await recordAiChatUsage(
+        receiptHolder.result,
+        Date.now() - started,
+        options.correlationId,
+        options.actorId,
+      );
+    }
     await recordParisObservation({kind:'inference',operation:'ai.stream',status:'completed',durationMs:Date.now()-started});
   } catch (error) {
     await recordParisObservation({kind:'inference',operation:'ai.stream',status:'failed',durationMs:Date.now()-started,error});
@@ -433,17 +460,37 @@ export async function* aiChatStream(options: ChatCompletionOptions): AsyncIterab
 async function* executeConfiguredStream(options: ChatCompletionOptions): AsyncIterable<string> {
   const provider = resolveConfiguredChatProvider(options);
   if (provider.name !== 'elevate') requirePaidInferenceContext('ai-chat-stream');
+  const holder = options.streamReceiptHolder;
   if (
     'chatStream' in provider &&
     typeof (provider as { chatStream?: unknown }).chatStream === 'function'
   ) {
     const streamProvider = provider as {
-      chatStream: (opts: ChatCompletionOptions) => AsyncIterable<string>;
+      chatStream: (opts: ChatCompletionOptions) => AsyncGenerator<string, ChatCompletionResult | undefined>;
     };
-    yield* withLaminarStream('ai.provider.stream', { provider: provider.name }, () => streamProvider.chatStream(options));
+    yield* withLaminarStream('ai.provider.stream', { provider: provider.name }, async function* () {
+      // Manual iteration captures the provider generator's return
+      // value — the call's usage receipt — which the observability
+      // wrapper (and for-await / yield*) would otherwise discard, and
+      // lands it in the caller's receipt holder for metering.
+      const gen = streamProvider.chatStream(options);
+      let exhausted = false;
+      try {
+        let step = await gen.next();
+        while (!step.done) {
+          yield step.value;
+          step = await gen.next();
+        }
+        exhausted = true;
+        if (holder && step.value) holder.result = step.value;
+      } finally {
+        if (!exhausted) await gen.return(undefined).catch(() => undefined);
+      }
+    });
   } else {
     yield* withLaminarStream('ai.provider.stream', { provider: provider.name }, async function* () {
       const result = await provider.chat(options);
+      if (holder) holder.result = result;
       if (result.content) yield result.content;
     });
   }
@@ -459,13 +506,57 @@ export async function aiGenerateImage(options: ImageGenerationOptions): Promise<
   // without this, every such call failed with
   // PAID_INFERENCE_AUTHORIZATION_REQUIRED (proven in production,
   // Dec 28, 2026: zero images had ever been created).
-  return ensurePaidInferenceContext('ai-image-generation', () =>
+  const started = Date.now();
+  const images = await ensurePaidInferenceContext('ai-image-generation', () =>
     withResilience(() => provider.generateImage(options), {
       circuitBreaker: breakers.openai,
       attempts: 2,
       baseDelayMs: 2000,
       label: 'aiGenerateImage',
     }));
+  // Owner-side provider-cost row (Dec 29, 2026 — quota blindspot
+  // build): customer credit-ledger attribution already exists at the
+  // call sites, but no media call wrote a provider_usage_ledger row,
+  // so the platform's real image spend was invisible. One wire here
+  // covers every aiGenerateImage caller. Best-effort, after the
+  // images exist; a provider/model with no published media rate
+  // (Stability SDXL) stays unmetered rather than inventing a cost.
+  if (images.length) {
+    try {
+      const [{ recordMediaUsage, paidArtifactFingerprint }, { requireAdminClient }] =
+        await Promise.all([
+          import('./paid-inference-gateway'),
+          import('@/lib/supabase/admin'),
+        ]);
+      const providerName =
+        (provider as { name?: string }).name ?? 'unknown';
+      const model =
+        providerName === 'openai'
+          ? 'dall-e-3'
+          : providerName === 'azure'
+            ? process.env.AZURE_DALLE_DEPLOYMENT || 'dall-e-3'
+            : 'stable-diffusion-xl-1024-v1-0';
+      const db = await requireAdminClient();
+      await recordMediaUsage(db, {
+        scopeKey: 'ai-image',
+        artifactFingerprint: paidArtifactFingerprint({
+          operation: 'ai.image',
+          provider: providerName,
+          model,
+          completedAt: new Date().toISOString(),
+        }),
+        provider: providerName,
+        model,
+        operation: 'ai.image',
+        units: images.length,
+        variant: options.size ?? '1024x1024',
+        latencyMs: Date.now() - started,
+      });
+    } catch {
+      // Metering is bookkeeping only; a ledger failure is never an image failure.
+    }
+  }
+  return images;
 }
 
 /** Image edits use the configured image provider and its paid-dispatch gate. */

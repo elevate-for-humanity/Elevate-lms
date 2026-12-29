@@ -2,7 +2,7 @@ import 'server-only';
 import crypto from 'node:crypto';
 import type { SupabaseClient } from '@/lib/supabase';
 import { runWithPaidInferenceContext } from './paid-inference-context';
-import { computeActualCostMicros } from './model-rate-card';
+import { computeActualCostMicros, computeMediaCostMicros } from './model-rate-card';
 import {
   checkInternalUsage,
   recordInternalUsageEvent,
@@ -246,7 +246,7 @@ export async function executePaidInference<T>(input: {
       workObject: input.internalUse.workObject ?? null,
       operation: input.internalUse.operation,
     });
-    if (!gate.allowed) {
+    if (gate.allowed === false) {
       return {
         decision: gate.reason === 'quota_exceeded' ? 'budget_exceeded' : 'invalid_request',
       };
@@ -387,6 +387,68 @@ export async function recordProviderUsage(
       ...(input.inferenceTier !== undefined
         ? { p_inference_tier: input.inferenceTier }
         : {}),
+    } as never,
+  );
+  if (error) throw new Error(`Provider usage could not be recorded: ${error.message}`);
+  return true;
+}
+
+/**
+ * Direct ledger write for a MEDIA call (image generation, speech
+ * synthesis, transcription, video generation), Dec 29, 2026. Media
+ * calls never pass the token-shaped cost path — before this, no media
+ * call wrote a provider-cost row at all, so the owner's real media
+ * spend was invisible in provider_usage_ledger even where the customer
+ * credit ledger already attributed the charge. The media rate card
+ * (computeMediaCostMicros) prices the call from the provider's
+ * published per-unit rate; a provider/model with no published rate
+ * returns false and stays honestly unmetered. Media units (images,
+ * characters, audio minutes, video seconds) ride the row's
+ * input_units; output_units is 0 — the units are not tokens and are
+ * never presented as tokens.
+ */
+export async function recordMediaUsage(
+  db: SupabaseClient,
+  input: {
+    scopeKey: string;
+    actorId?: string | null;
+    runId?: string | null;
+    jobId?: string | null;
+    artifactFingerprint: string;
+    provider: string;
+    model: string;
+    operation: string;
+    /** Media units consumed, in the rate card's unit for the model. */
+    units: number;
+    /** Size variant for per-image pricing, e.g. '1024x1024'. */
+    variant?: string;
+    latencyMs: number;
+    status?: 'completed' | 'failed';
+  },
+): Promise<boolean> {
+  const actualCostMicros = computeMediaCostMicros({
+    provider: input.provider,
+    model: input.model,
+    units: input.units,
+    variant: input.variant,
+  });
+  if (actualCostMicros === null) return false;
+  const { error } = await db.rpc(
+    'record_provider_usage_v1' as never,
+    {
+      p_scope_key: input.scopeKey,
+      p_actor_id: input.actorId ?? null,
+      p_run_id: input.runId ?? null,
+      p_job_id: input.jobId ?? null,
+      p_artifact_fingerprint: input.artifactFingerprint,
+      p_provider: input.provider,
+      p_model: input.model,
+      p_operation: input.operation,
+      p_input_units: Math.max(0, Math.round((input.units || 0) * 1000) / 1000),
+      p_output_units: 0,
+      p_actual_cost_micros: actualCostMicros,
+      p_latency_ms: Math.max(0, Math.round(input.latencyMs || 0)),
+      p_status: input.status ?? 'completed',
     } as never,
   );
   if (error) throw new Error(`Provider usage could not be recorded: ${error.message}`);

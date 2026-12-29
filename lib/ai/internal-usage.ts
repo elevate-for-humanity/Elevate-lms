@@ -132,18 +132,23 @@ export async function getInternalUsageCaps(
 
 /** Start of the current day in the platform time zone, as a Date. */
 export function internalUsageDayStart(now = new Date()): Date {
-  const parts = new Intl.DateTimeFormat('en-US', {
+  const eastern = new Intl.DateTimeFormat('en-US', {
     timeZone: INTERNAL_USAGE_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(now);
-  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? '0');
-  const utcMidnightGuess = Date.UTC(get('year'), get('month') - 1, get('day'));
-  const offsetMs =
-    new Date(new Date(utcMidnightGuess).toLocaleString('en-US', { timeZone: INTERNAL_USAGE_TIME_ZONE })).getTime() -
-    utcMidnightGuess;
-  return new Date(utcMidnightGuess - offsetMs);
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', hourCycle: 'h23',
+  });
+  // Compare wall-clock components as UTC so the server's own zone never
+  // enters the calculation. At 00:00 UTC New York is still on the prior
+  // evening, with the offset that applies at local midnight even on DST days.
+  const wallClock = (date: Date) => {
+    const parts = eastern.formatToParts(date);
+    const get = (type: string) => Number(parts.find(part => part.type === type)?.value);
+    return { date: Date.UTC(get('year'), get('month') - 1, get('day')), hour: get('hour') };
+  };
+  const midnight = wallClock(now).date;
+  const local = wallClock(new Date(midnight));
+  const offsetMs = local.date + local.hour * 3_600_000 - midnight;
+  return new Date(midnight - offsetMs);
 }
 
 export type InternalUsageDecision =

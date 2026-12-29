@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const spec = await composeVisual(parsed.data);
+    const spec = await composeVisual({ ...parsed.data, actorId: auth.id });
     return NextResponse.json({ ok: true, spec });
   } catch (error) {
     return safeInternalError(error, 'Visual composition failed');

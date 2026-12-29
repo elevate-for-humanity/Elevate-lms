@@ -1,11 +1,10 @@
 name: Diag WIF condition (temporary 2026-12-28)
-# Temporary diagnostic #2 for the gcp-lifecycle-reaper scheduled-run STS
-# attribute-condition rejection. The deploy SA cannot describe the WIF
-# provider (iam.workloadIdentityPoolProviders.get denied, proven in run
-# 52439030416), so this run reads the Cloud Audit Log admin-activity
-# entries for the provider's create/update operations — the deploy SA
-# holds roles/logging.viewer — to recover the live attribute condition
-# exactly as last applied. Delete after use.
+# Temporary diagnostic #3 — audit-log filters corrected (Logging's ':'
+# operator matches whole tokens; the IAM method names are
+# google.iam.admin.v1.CreateWorkloadIdentityPoolProvider /
+# UpdateWorkloadIdentityPoolProvider). Reads the provider's create/update
+# admin-activity entries as the deploy SA (roles/logging.viewer) to
+# recover the live attribute condition as last applied. Delete after use.
 on:
   workflow_dispatch:
 permissions:
@@ -25,11 +24,15 @@ jobs:
           service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v3
         with: {skip_install: true}
-      - name: Audit log — provider create/update operations
+      - name: Audit log — provider create/update by exact method names
         run: |
-          echo '=== AUDIT WIF PROVIDER OPS ==='
-          gcloud logging read 'logName="projects/elegant-racer-299721/logs/cloudaudit.googleapis.com%2Factivity" AND protoPayload.serviceName="iam.googleapis.com" AND protoPayload.methodName:"WorkloadIdentityPoolProvider"' --project=elegant-racer-299721 --limit=20 --order=desc --format=json || echo AUDIT_READ_FAILED
-      - name: Audit log — pool create/update operations
+          echo '=== AUDIT BY METHOD ==='
+          gcloud logging read 'logName="projects/elegant-racer-299721/logs/cloudaudit.googleapis.com%2Factivity" AND (protoPayload.methodName="google.iam.admin.v1.CreateWorkloadIdentityPoolProvider" OR protoPayload.methodName="google.iam.admin.v1.UpdateWorkloadIdentityPoolProvider")' --project=elegant-racer-299721 --limit=10 --order=desc --format=json || echo AUDIT_METHOD_FAILED
+      - name: Audit log — any entry naming the provider resource
         run: |
-          echo '=== AUDIT WIF POOL OPS ==='
-          gcloud logging read 'logName="projects/elegant-racer-299721/logs/cloudaudit.googleapis.com%2Factivity" AND protoPayload.serviceName="iam.googleapis.com" AND protoPayload.methodName:"WorkloadIdentityPool"' --project=elegant-racer-299721 --limit=20 --order=desc --format=json || echo AUDIT_POOL_READ_FAILED
+          echo '=== AUDIT BY RESOURCE NAME ==='
+          gcloud logging read 'logName="projects/elegant-racer-299721/logs/cloudaudit.googleapis.com%2Factivity" AND protoPayload.resourceName:"github-main"' --project=elegant-racer-299721 --limit=10 --order=desc --format=json || echo AUDIT_RESOURCE_FAILED
+      - name: Audit log — sanity, latest IAM admin activity of any kind
+        run: |
+          echo '=== AUDIT IAM SANITY ==='
+          gcloud logging read 'logName="projects/elegant-racer-299721/logs/cloudaudit.googleapis.com%2Factivity" AND protoPayload.serviceName="iam.googleapis.com"' --project=elegant-racer-299721 --limit=5 --order=desc --format='value(timestamp,protoPayload.methodName)' || echo AUDIT_SANITY_FAILED

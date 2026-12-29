@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { parisCoreClaimDigest,reviewedMigrations,recoveryPrerequisitesQuery,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
+import { parisCoreClaimDigest,reviewedMigrations,recoveryPrerequisitesQuery,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern,hvacInstructorReadQuery } from './reviewed-stabilization-migrations.mjs';
 import { invictaExecutionMigrations, invictaCandidateReceiptUpgrade } from './invicta-execution-schema.mjs';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
@@ -384,6 +384,16 @@ test('production readback rejects a stale HVAC license function or missing metad
  const s=setup({initial:canonical,hvacInstructor:false});
  await assert.rejects(s.run(),/HVAC_INSTRUCTOR_READBACK_FAILED/);
  assert.deepEqual(s.applyBatches,[]);
+});
+test('HVAC instructor readback pins the Dec-28 course-version successor body, not the Dec-10 body',()=>{
+ // Migration 20261228143500 superseded can_edit_digital_workbook in
+ // production with the HVAC course-version gate; its body md5 is the
+ // only accepted pin, so the Dec-10 body (or any other) still fails.
+ assert.match(hvacInstructorReadQuery,/md5\(p\.prosrc\)='189d44282ae0ffdbf5976a4ce0bc090c'/);
+ assert.doesNotMatch(hvacInstructorReadQuery,/bca972c7cce687d0dee4e0212e922ac9/);
+ assert.match(hvacInstructorReadQuery,/md5\(p\.prosrc\)='cbb6ef6d1969b1bc6dd66498771c82f1'/);
+ const successor=reviewedMigrations.find(item=>item.version==='20261228143500');
+ assert.deepEqual(successor,{version:'20261228143500',name:'hvac_workbook_course_version_continuity',sha256:'43d8df435bc9ccaef1dd03be44ca61abb5073191d991e4c7c00b3426d665fddd'});
 });
 test('production readback requires the validated workbook constraint and enabled scope trigger',async()=>{
  const s=setup({initial:canonical,workbook:false});

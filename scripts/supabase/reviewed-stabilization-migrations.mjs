@@ -928,6 +928,14 @@ export const hvacInstructorPrerequisitesQuery = `select count(*)=1 and count(*) 
     and document_hash='d969dfd31f8f9ddd4de610ecd2e3e559113eb6446558fae35e45936964a4a926'
   )=1 as hvac_instructor_publication_ready
   from public.agreement_versions where agreement_type::text='instructor_curriculum_ip' and is_current`;
+// can_edit_digital_workbook's reviewed body is the Dec-28 successor form:
+// migration 20261228143500 (hvac_workbook_course_version_continuity,
+// enrolled above in hvacWorkbookCourseVersionContinuityMigrations)
+// superseded the 20261210151333 body in production, adding the HVAC
+// course-version gate (hvac-epa608-guided-practice ->
+// epa608-replacement-20261019, hvac-technician-workbook-v2 ->
+// hvac-v2-20261224). The pin below is that successor body's md5, read
+// back from production; the Dec-10 body must now FAIL this readback.
 export const hvacInstructorReadQuery = `select exists (
   select 1 from pg_proc p
   where p.oid=to_regprocedure('rpc_private.assigned_educator_course_read(uuid)')
@@ -937,7 +945,7 @@ export const hvacInstructorReadQuery = `select exists (
 ) and exists (
   select 1 from pg_proc p
   where p.oid=to_regprocedure('public.can_edit_digital_workbook(uuid)')
-    and not p.prosecdef and md5(p.prosrc)='bca972c7cce687d0dee4e0212e922ac9'
+    and not p.prosecdef and md5(p.prosrc)='189d44282ae0ffdbf5976a4ce0bc090c'
     and has_function_privilege('authenticated',p.oid,'execute')
     and not has_function_privilege('anon',p.oid,'execute')
 ) and not exists (

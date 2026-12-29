@@ -44,12 +44,27 @@ export async function requireReviewedSchemaRelease({sha,token,request=fetch,expe
   const claim = await readApprovedReleaseClaim({sha,token,request});
   const exactController=run=>Number.isSafeInteger(run?.id)&&run.id>0&&run.head_sha===sha&&run.event==='workflow_dispatch'&&run.head_branch==='main'&&
     run.path==='.github/workflows/release-approved-google-web.yml'&&run.head_repository?.full_name===repository;
+  // The claim branch judges a different identity than the historical
+  // inventory below. The claim tag's object IS the pinned commit and its
+  // message names the owning run (witness-verified inside
+  // readApprovedReleaseClaim), so the tag itself binds run -> sha. The
+  // owning run is dispatched at the main tip while pinning an admitted
+  // build behind it (the Dec 27 admission rule; the claim step's own env
+  // gate accepts RELEASE_PINNED_SHA !== GITHUB_SHA), so the owner's
+  // head_sha is the dispatch tip, not the pin. Requiring head_sha===sha
+  // here rejected every pinned-behind-tip release
+  // (SCHEMA_RELEASE_CONTROLLER_IDENTITY_MISMATCH on controller
+  // 52452177903, pin 0cddd9d8aa, head 3e097220a2). The remaining
+  // conjuncts still pin the run's kind, branch, workflow, and repository,
+  // and the fetched run must be the claim's named owner.
+  const claimOwnedController=run=>Number.isSafeInteger(run?.id)&&run.id>0&&run.event==='workflow_dispatch'&&run.head_branch==='main'&&
+    run.path==='.github/workflows/release-approved-google-web.yml'&&run.head_repository?.full_name===repository;
   let run;
   if(claim){
     if(expectedControllerId!==undefined&&claim.runId!==expectedControllerId)throw Error('SCHEMA_RELEASE_CONTROLLER_NOT_OWNER');
     // The immutable owner is authoritative even when an inventory page does not list it.
     run=await api('actions/runs/'+claim.runId,true);
-    if(run&&(!exactController(run)||run.id!==claim.runId))throw Error('SCHEMA_RELEASE_CONTROLLER_IDENTITY_MISMATCH');
+    if(run&&(!claimOwnedController(run)||run.id!==claim.runId))throw Error('SCHEMA_RELEASE_CONTROLLER_IDENTITY_MISMATCH');
   }else{
     if(expectedControllerId!==undefined)throw Error('SCHEMA_RELEASE_RECEIPT_PENDING');
     const markerSource=await api('contents/scripts/gcp/claim-approved-release.mjs?ref='+sha,true);

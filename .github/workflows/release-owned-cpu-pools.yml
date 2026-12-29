@@ -15,6 +15,10 @@ on:
         description: 'Pools to activate routing for (comma list of house,build — customer only on owner warm-floor approval)'
         required: false
         default: 'house,build'
+      stage:
+        description: 'all = deploy + activate + exercise; exercise = contention exercise only (pools already deployed)'
+        required: false
+        default: 'all'
 permissions:
   contents: read
   id-token: write
@@ -23,7 +27,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.stage == 'all'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     environment: production
@@ -103,7 +107,7 @@ jobs:
 
   exercise:
     needs: [deploy, activate]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.deploy.result == 'success' && needs.activate.result == 'success'
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.stage == 'exercise' || (needs.deploy.result == 'success' && needs.activate.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: production

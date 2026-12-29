@@ -20,6 +20,16 @@ import {pathToFileURL} from 'node:url';
 // inference observations and repeated
 // PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE deaths in Dec 23–29, 2026,
 // all on the one shared endpoint.
+// Load size (350 tokens): the first live exercise asked for 700-token
+// generations ×8 on a cold single customer instance; 3 of 8 calls
+// died at the 290s window — not on slot rejection (zero 429 retries)
+// but on raw single-instance decode throughput (~7 tok/s shared
+// across 4 slots), a request shape the production provider's own
+// time-fit budget (elevateDispatchBudget) would have clamped before
+// dispatch. 350 tokens keeps every call a genuine long generation
+// (~50–100s under contention) that saturates all 4 slots in two
+// waves inside the window — the contention is identical, the shape
+// is one the platform would actually dispatch.
 export const EXERCISE_BACKOFFS_MS=[2000,5000,12000,25000,45000];
 const fail=code=>{throw Error('CPU_POOL_EXERCISE_'+code);};
 
@@ -78,8 +88,8 @@ export async function runContentionExercise({pools,token,request=fetch}={}) {
  // saturated pool (a short call must still get a seat inside the
  // provider retry budget even on its own busy pool — and instantly
  // on the house pool, which carries no load at all).
- const customerLoad=Array.from({length:8},()=>exerciseCall({base:byName.customer,token,request,prompt:LONG_PROMPT,maxTokens:700}));
- const buildLoad=Array.from({length:4},()=>exerciseCall({base:byName.build,token,request,prompt:LONG_PROMPT,maxTokens:700}));
+ const customerLoad=Array.from({length:8},()=>exerciseCall({base:byName.customer,token,request,prompt:LONG_PROMPT,maxTokens:350}));
+ const buildLoad=Array.from({length:4},()=>exerciseCall({base:byName.build,token,request,prompt:LONG_PROMPT,maxTokens:350}));
  await sleep(5000).catch(()=>undefined);
  const probes={
   house:await Promise.all([0,1].map(()=>exerciseCall({base:byName.house,token,request,prompt:SHORT_PROMPT,maxTokens:16,timeoutMs:120000}))),

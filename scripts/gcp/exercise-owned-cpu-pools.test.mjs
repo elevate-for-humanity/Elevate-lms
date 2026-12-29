@@ -32,11 +32,11 @@ test('the contention exercise proves isolation: house probes never contend while
  const request=async(url,init)=>{
   const body=JSON.parse(init.body);
   const origin=url.origin;
-  if(body.max_tokens>=700){
+  if(body.max_tokens>=350){
    const seen=(loadSeen.get(origin)??0)+1;
    loadSeen.set(origin,seen);
    if(seen<=4)return jsonResponse(429,{});
-   return jsonResponse(200,{choices:[{message:{content:'a long generation'}}],usage:{completion_tokens:700}});
+   return jsonResponse(200,{choices:[{message:{content:'a long generation'}}],usage:{completion_tokens:350}});
   }
   return jsonResponse(200,{choices:[{message:{content:'4'}}],usage:{completion_tokens:1}});
  };

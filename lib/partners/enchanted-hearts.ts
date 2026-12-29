@@ -28,6 +28,36 @@ export const ENCHANTED_HEARTS = {
       providerShareCents: 110_000,
       retailPriceCents: 220_000,
       summary: 'Classroom, lab, and clinical preparation for the Indiana CNA examination.',
+      facts: [
+        { label: 'Program', value: 'Certified Nurse Aide (CNA)' },
+        { label: 'Duration', value: '4 weeks (1 month)' },
+        { label: 'Total training hours', value: '105 hours' },
+        {
+          label: 'Weekly time commitment',
+          value:
+            'About 26 hours per week at full-time pace. Day, evening/night and hybrid schedules are available.',
+        },
+        {
+          label: 'Delivery format',
+          value:
+            'Hybrid — online theory plus in-person clinicals. More than 20% of the program is delivered live and scheduled; in-person clinicals make up the bulk of the hours.',
+        },
+        { label: 'Tuition', value: '$2,200' },
+        {
+          label: 'Credential earned',
+          value:
+            'Indiana Certified Nurse Aide credential, awarded through the Indiana Nurse Aide Competency Evaluation and listed on the Indiana Nurse Aide Registry.',
+        },
+        {
+          label: 'Federal standing',
+          value:
+            'U.S. Department of Labor Registered Apprenticeship Sponsor — RAPIDS ID 2025-IN-132301.',
+        },
+        {
+          label: 'Indiana ETPL listing',
+          value: 'INTraining Location ID 10004621 · CNA Program ID 10002413.',
+        },
+      ],
     },
     {
       slug: 'enchanted-hearts-cna-fast-track',

@@ -987,6 +987,27 @@ const wrongDenyEnrolledReadCorrectionMigrations = Object.freeze([
   Object.freeze({version:'20261229194000',name:'wrong_deny_enrolled_read_admin_check_correction',sha256:'59d3d26fe00434d00c3af2927f8e212e0e2e20aaa8ff5c46f8b77a10c7eca3aa'}),
 ]);
 
+// D4: rpc_private.course_pacing_start - canonical-first, but its
+// branch 1 matched program_enrollments on the direct course_id
+// only, so a learner whose canonical enrollment reaches a paced
+// course only indirectly (program-only row; the course via
+// courses.program_id or a program_courses link) got NULL and
+// get_my_course_pacing raised COURSE_ENROLLMENT_REQUIRED. The
+// migration is built from Rio's verbatim pg_get_functiondef
+// re-read of the TRUE live body (Dec 29, 2026, run twice, agreed) -
+// the earlier Q2 readback text of this function was stale and is
+// not used. Branch 1 and branch 2 are carried over token-identical;
+// the new branch 1b sits between them with branch 1's own status /
+// revoked rules and start-date chain. Rio's production census
+// (Dec 29, 2026): 27 of 182 indirect-only candidate pairs gain a
+// pacing start; every already-served pair keeps its value (branch 1
+// still wins first, branch 2 still serves legacy-only learners).
+// Highest version in the reviewed set; appended last in the flat
+// list (version order).
+const wrongDenyCoursePacingIndirectionMigrations = Object.freeze([
+  Object.freeze({version:'20261229195000',name:'wrong_deny_course_pacing_start_program_indirection',sha256:'c6df8cb54b10c4f11107ca86443b73105483eeab83b4da035f6f54ddf40a8594'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1098,6 +1119,7 @@ export const reviewedMigrations = Object.freeze([
   ...wrongDenyHolderLessonMigrations,
   ...canAccessCourseLessonRevokedRestoreMigrations,
   ...wrongDenyEnrolledReadCorrectionMigrations,
+  ...wrongDenyCoursePacingIndirectionMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

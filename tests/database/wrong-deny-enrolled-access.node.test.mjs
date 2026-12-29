@@ -20,6 +20,11 @@ import { PGlite } from '@electric-sql/pglite';
 //   D3 - holder_lesson_enrollment_required (RESTRICTIVE) on
 //        course_lessons, whose enrollment branch was legacy-only
 //        (20261229192000)
+//   D4 - rpc_private.course_pacing_start, canonical-first but its
+//        branch 1 matched the direct course_id only, so a learner
+//        reaching a paced course only indirectly (program-only row)
+//        got NULL (20261229195000, built from Rio's verbatim
+//        pg_get_functiondef re-read of the true live body)
 // Each fixture installs the pre-fix production expression (from the
 // production-recorded migration files), proves the denial for a
 // canonical-only learner, then applies the fix migration and proves
@@ -51,6 +56,13 @@ const migrationD2 = await readFile(
 const migrationD3 = await readFile(
   new URL(
     '../../supabase/migrations/20261229192000_wrong_deny_holder_lesson_program_enrollments.sql',
+    import.meta.url,
+  ),
+  'utf8',
+);
+const migrationD4 = await readFile(
+  new URL(
+    '../../supabase/migrations/20261229195000_wrong_deny_course_pacing_start_program_indirection.sql',
     import.meta.url,
   ),
   'utf8',
@@ -543,6 +555,199 @@ test('D3 after the fix, the canonical program_holder reads; holders without a qu
     assert.equal(await lessonVisible(db, holderNone), 0, 'holder with no enrollment still denied');
     assert.equal(await lessonVisible(db, holderRevoked), 0, 'revoked still denied');
     assert.equal(await lessonVisible(db, plainLearner), 1, 'non-holder behavior unchanged');
+  } finally {
+    await db.close();
+  }
+});
+
+// ---------------------------------------------------------------------
+// D4 fixture: rpc_private.course_pacing_start. The pre-fix function
+// installed here is the TRUE live body from Rio's verbatim
+// pg_get_functiondef re-read of production (Dec 29, 2026, run twice,
+// agreed) - NOT the stale Q2 readback text, which keyed branch 1 on
+// the course's program_id and is used nowhere in this suite.
+// ---------------------------------------------------------------------
+const d4ProgramA = '00000000-0000-4000-8000-0000000000a1'; // learner's program
+const d4ProgramB = '00000000-0000-4000-8000-0000000000b1'; // a different program
+const d4CourseLinked = '00000000-0000-4000-8000-0000000000c1'; // program_id = B, linked to A via program_courses (Rebecca shape)
+const d4CourseOwned = '00000000-0000-4000-8000-0000000000c2'; // program_id = A, no program_courses row
+const d4CourseDirect = '00000000-0000-4000-8000-0000000000c3'; // named directly by enrollments
+
+const d4RebeccaPre = '00000000-0000-4000-8000-000000000101';
+const d4IndirectOwned = '00000000-0000-4000-8000-000000000102';
+const d4Direct = '00000000-0000-4000-8000-000000000103';
+const d4PostReshape = '00000000-0000-4000-8000-000000000104';
+const d4LegacyOnly = '00000000-0000-4000-8000-000000000105';
+const d4LegacyPlusCanon = '00000000-0000-4000-8000-000000000106';
+const d4RevokedIndirect = '00000000-0000-4000-8000-000000000107';
+const d4CancelledIndirect = '00000000-0000-4000-8000-000000000108';
+const d4Nobody = '00000000-0000-4000-8000-000000000109';
+const d4RevokedDirectValidIndirect = '00000000-0000-4000-8000-000000000110';
+const d4IndirectChain = '00000000-0000-4000-8000-000000000111';
+
+const d4GapCases = [
+  // [user, course, start the fix must return]
+  [d4RebeccaPre, d4CourseLinked, '2026-11-11T10:00:00.000Z'],
+  [d4IndirectOwned, d4CourseOwned, '2026-10-02T09:00:00.000Z'],
+  [d4IndirectChain, d4CourseLinked, '2026-09-15T12:00:00.000Z'],
+  [d4RevokedDirectValidIndirect, d4CourseLinked, '2026-11-19T09:00:00.000Z'],
+];
+const d4ServedCases = [
+  [d4Direct, d4CourseDirect], // direct, training_start_date chain head
+  [d4PostReshape, d4CourseLinked], // Rebecca post-reshape: direct row names the course
+  [d4LegacyOnly, d4CourseDirect], // branch 2 legacy fallback
+  [d4LegacyPlusCanon, d4CourseDirect], // canonical wins; branch 2 guard blocks legacy
+];
+const d4DeniedCases = [
+  [d4RevokedIndirect, d4CourseLinked],
+  [d4CancelledIndirect, d4CourseLinked],
+  [d4Nobody, d4CourseLinked],
+  [d4Nobody, d4CourseDirect],
+];
+
+async function fixtureD4() {
+  const db = new PGlite();
+  await db.exec(`
+    CREATE ROLE anon;
+    CREATE ROLE authenticated;
+    CREATE SCHEMA rpc_private;
+    CREATE TABLE public.courses(id uuid PRIMARY KEY, program_id uuid);
+    CREATE TABLE public.program_courses(program_id uuid, course_id uuid);
+    CREATE TABLE public.program_enrollments(
+      id uuid PRIMARY KEY, user_id uuid, student_id uuid,
+      course_id uuid, program_id uuid, status text, revoked_at timestamptz,
+      training_start_date date, student_start_date timestamptz,
+      start_date timestamptz, started_at timestamptz,
+      access_granted_at timestamptz, enrolled_at timestamptz,
+      created_at timestamptz, updated_at timestamptz
+    );
+    CREATE TABLE public.course_enrollments(
+      student_id uuid, course_id uuid, status text, revoked_at timestamptz,
+      created_at timestamptz
+    );
+    -- The production function BEFORE this fix: the TRUE live body
+    -- (Rio's verbatim pg_get_functiondef re-read, Dec 29, 2026).
+    CREATE OR REPLACE FUNCTION rpc_private.course_pacing_start(
+      p_user uuid,
+      p_course uuid
+    ) RETURNS timestamp with time zone
+    LANGUAGE sql
+    STABLE
+    SECURITY DEFINER
+    SET search_path = ''
+    AS $$
+      SELECT coalesce(
+        (SELECT CASE WHEN e.status IN ('active','enrolled','in_progress','confirmed','completed') AND e.revoked_at IS NULL
+                 THEN coalesce(e.training_start_date::timestamp AT TIME ZONE 'America/Indiana/Indianapolis', e.student_start_date, e.start_date, e.started_at, e.access_granted_at, e.enrolled_at, e.created_at) END
+           FROM public.program_enrollments e
+          WHERE (e.user_id = p_user OR e.student_id = p_user) AND e.course_id = p_course
+          ORDER BY e.updated_at DESC LIMIT 1),
+        (SELECT e.created_at FROM public.course_enrollments e
+          WHERE e.student_id = p_user AND e.course_id = p_course
+            AND e.status IN ('active','enrolled','in_progress','confirmed','completed') AND e.revoked_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM public.program_enrollments pe
+                             WHERE pe.course_id = p_course AND (pe.user_id = p_user OR pe.student_id = p_user))
+          ORDER BY e.created_at DESC LIMIT 1))
+    $$;
+    -- Production-equivalent privileges for the querying role: the
+    -- platform calls rpc_private helpers as authenticated, and the
+    -- SECURITY DEFINER body reads the tables as its owner. (The
+    -- D1-D3 fixture failure at 8859a613 was a missing-grants 42501;
+    -- these grants are the fix, applied here from the start.)
+    GRANT USAGE ON SCHEMA public, rpc_private TO authenticated;
+    GRANT EXECUTE ON FUNCTION rpc_private.course_pacing_start(uuid, uuid) TO authenticated;
+
+    INSERT INTO public.courses VALUES
+      ('${d4CourseLinked}', '${d4ProgramB}'),
+      ('${d4CourseOwned}', '${d4ProgramA}'),
+      ('${d4CourseDirect}', '${d4ProgramB}');
+    INSERT INTO public.program_courses VALUES ('${d4ProgramA}', '${d4CourseLinked}');
+
+    -- Program-only canonical enrollments (course_id NULL, program A).
+    INSERT INTO public.program_enrollments
+      (id, user_id, student_id, course_id, program_id, status, revoked_at, created_at, updated_at) VALUES
+      (gen_random_uuid(), '${d4RebeccaPre}', '${d4RebeccaPre}', NULL, '${d4ProgramA}', 'active', NULL, '2026-11-11T10:00:00Z', '2026-11-11T10:00:00Z'),
+      (gen_random_uuid(), '${d4IndirectOwned}', '${d4IndirectOwned}', NULL, '${d4ProgramA}', 'active', NULL, '2026-10-02T09:00:00Z', '2026-10-02T09:00:00Z'),
+      (gen_random_uuid(), '${d4RevokedIndirect}', '${d4RevokedIndirect}', NULL, '${d4ProgramA}', 'active', '2026-12-01T00:00:00Z', '2026-11-01T09:00:00Z', '2026-12-01T00:00:00Z'),
+      (gen_random_uuid(), '${d4CancelledIndirect}', '${d4CancelledIndirect}', NULL, '${d4ProgramA}', 'cancelled', NULL, '2026-11-01T09:00:00Z', '2026-11-01T09:00:00Z');
+    -- Indirect with a mid-chain start date (student_start_date wins over created_at).
+    INSERT INTO public.program_enrollments
+      (id, user_id, student_id, course_id, program_id, status, revoked_at, student_start_date, created_at, updated_at) VALUES
+      (gen_random_uuid(), '${d4IndirectChain}', '${d4IndirectChain}', NULL, '${d4ProgramA}', 'active', NULL, '2026-09-15T12:00:00Z', '2026-09-01T09:00:00Z', '2026-09-15T12:00:00Z');
+    -- Direct canonical enrollments.
+    INSERT INTO public.program_enrollments
+      (id, user_id, student_id, course_id, program_id, status, revoked_at, training_start_date, created_at, updated_at) VALUES
+      (gen_random_uuid(), '${d4Direct}', '${d4Direct}', '${d4CourseDirect}', '${d4ProgramB}', 'active', NULL, DATE '2026-09-29', '2026-09-20T09:00:00Z', '2026-09-20T09:00:00Z'),
+      (gen_random_uuid(), '${d4PostReshape}', '${d4PostReshape}', '${d4CourseLinked}', '${d4ProgramA}', 'active', NULL, NULL, '2026-11-24T15:35:00Z', '2026-11-24T15:35:00Z'),
+      (gen_random_uuid(), '${d4LegacyPlusCanon}', '${d4LegacyPlusCanon}', '${d4CourseDirect}', '${d4ProgramB}', 'active', NULL, NULL, '2026-08-10T09:00:00Z', '2026-08-10T09:00:00Z');
+    -- Revoked direct + valid indirect (the branch-1b fallback case).
+    INSERT INTO public.program_enrollments
+      (id, user_id, student_id, course_id, program_id, status, revoked_at, created_at, updated_at) VALUES
+      (gen_random_uuid(), '${d4RevokedDirectValidIndirect}', '${d4RevokedDirectValidIndirect}', '${d4CourseLinked}', '${d4ProgramA}', 'active', '2026-12-05T00:00:00Z', '2026-11-20T09:00:00Z', '2026-12-05T00:00:00Z'),
+      (gen_random_uuid(), '${d4RevokedDirectValidIndirect}', '${d4RevokedDirectValidIndirect}', NULL, '${d4ProgramA}', 'active', NULL, '2026-11-19T09:00:00Z', '2026-11-19T09:00:00Z');
+    -- Legacy rows.
+    INSERT INTO public.course_enrollments VALUES
+      ('${d4LegacyOnly}', '${d4CourseDirect}', 'active', NULL, '2026-07-01T09:00:00Z'),
+      ('${d4LegacyPlusCanon}', '${d4CourseDirect}', 'active', NULL, '2026-07-02T09:00:00Z');
+  `);
+  return db;
+}
+
+const d4Iso = value => (value == null ? null : new Date(value).toISOString());
+
+async function pacingStart(db, user, courseId) {
+  return asUser(db, user, async () => {
+    const { rows } = await db.query(
+      'SELECT rpc_private.course_pacing_start($1::uuid, $2::uuid) AS start',
+      [user, courseId],
+    );
+    return rows[0].start;
+  });
+}
+
+test('D4 before the fix, learners reaching a paced course only indirectly get no pacing start (the reported defect)', async () => {
+  const db = await fixtureD4();
+  try {
+    for (const [user, courseId] of d4GapCases) {
+      assert.equal(await pacingStart(db, user, courseId), null, `${user} must be unserved pre-fix`);
+    }
+    // Controls: everyone the true body already serves is served.
+    for (const [user, courseId] of d4ServedCases) {
+      assert.notEqual(await pacingStart(db, user, courseId), null, `${user} control must be served pre-fix`);
+    }
+    assert.equal(d4Iso(await pacingStart(db, d4PostReshape, d4CourseLinked)), '2026-11-24T15:35:00.000Z');
+    assert.equal(d4Iso(await pacingStart(db, d4LegacyOnly, d4CourseDirect)), '2026-07-01T09:00:00.000Z');
+    assert.equal(d4Iso(await pacingStart(db, d4LegacyPlusCanon, d4CourseDirect)), '2026-08-10T09:00:00.000Z');
+    for (const [user, courseId] of d4DeniedCases) {
+      assert.equal(await pacingStart(db, user, courseId), null, `${user} must stay denied pre-fix`);
+    }
+  } finally {
+    await db.close();
+  }
+});
+
+test('D4 after the fix, the indirect population gains exactly the canonical start and every served value is identical', async () => {
+  const db = await fixtureD4();
+  try {
+    const before = new Map();
+    for (const [user, courseId] of [...d4GapCases, ...d4ServedCases, ...d4DeniedCases]) {
+      before.set(`${user}|${courseId}`, d4Iso(await pacingStart(db, user, courseId)));
+    }
+    await db.exec(migrationD4);
+    for (const [user, courseId, expected] of d4GapCases) {
+      assert.equal(before.get(`${user}|${courseId}`), null, `${user} gap case must start unserved`);
+      assert.equal(d4Iso(await pacingStart(db, user, courseId)), expected, `${user} gains the canonical start`);
+    }
+    for (const [user, courseId] of d4ServedCases) {
+      assert.equal(
+        d4Iso(await pacingStart(db, user, courseId)),
+        before.get(`${user}|${courseId}`),
+        `${user} already served: value must be identical`,
+      );
+    }
+    for (const [user, courseId] of d4DeniedCases) {
+      assert.equal(await pacingStart(db, user, courseId), null, `${user} stays denied after the fix`);
+    }
   } finally {
     await db.close();
   }

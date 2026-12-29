@@ -353,9 +353,20 @@ export class ElevateProvider implements AIProvider {
    * when its client disconnects). Before this, a 429 failed the call
    * in under a second, and under crew contention the last lane to call
    * (ZORA) starved on slot rejections while its siblings held the
-   * slots. Bounded: 3 retries, ~19s of backoff total, always inside
+   * slots. Bounded: 5 retries, ~89s of backoff total, always inside
    * the caller's own signal; each attempt re-arms the full provider
    * window because the generation it pays for has not begun.
+   * The budget was extended from 3 retries / ~19s on Dec 29, 2026:
+   * the measured p95 owned-CPU generation is ~94s (production usage
+   * ledger, Dec 23-29), so a 19s wait almost never outlives the
+   * generation holding the last slot — the expiry surfaced as
+   * PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE and killed 13 repair
+   * patch attempts in that window. ~89s still cannot outwait a cold
+   * scale-out instance (minutes; that is a capacity question, not a
+   * retry question), but it covers the common case — a live slot
+   * freeing as one of the running generations completes — and the
+   * wait stays abortable, so a caller at its own deadline loses
+   * nothing it was not already going to lose to the failure.
    */
   private async fetchChatWithSlotRetry(
     connection: OwnedConnection,
@@ -364,7 +375,7 @@ export class ElevateProvider implements AIProvider {
   ): Promise<Response> {
     const base = connection.base as string;
     const token = connection.token as string;
-    const backoffsMs = [2_000, 5_000, 12_000];
+    const backoffsMs = [2_000, 5_000, 12_000, 25_000, 45_000];
     for (let attempt = 0; ; attempt += 1) {
       // The attempt window follows the tier that will serve the
       // attempt: the GPU window covers a scale-to-zero wake, the

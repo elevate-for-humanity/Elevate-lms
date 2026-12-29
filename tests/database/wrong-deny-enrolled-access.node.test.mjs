@@ -151,6 +151,14 @@ async function fixtureD1() {
     );
     GRANT SELECT ON public.flashcards, public.practice_activities,
       public.course_module_settings, public.lesson_learning_objects TO authenticated;
+    -- Policy expressions evaluate as the querying role: production's
+    -- authenticated role holds SELECT on the enrollment tables and
+    -- EXECUTE on the auth/admin helpers (Supabase defaults), so the
+    -- fixture grants the same or every policy read fails on privilege
+    -- before it can fail on the expression.
+    GRANT USAGE ON SCHEMA public, auth, rpc_private TO authenticated;
+    GRANT SELECT ON ALL TABLES IN SCHEMA public TO authenticated;
+    GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public, auth, rpc_private TO authenticated;
 
     -- The course's own program_id points at otherProgram, so the
     -- program-only learner below resolves ONLY through the
@@ -213,7 +221,12 @@ test('D1 after the fix, canonical learners read; nobody else gains access', asyn
       assert.equal(await visibleRows(db, noEnrollment, table), 0, `${table}: no enrollment still denied`);
       assert.equal(await visibleRows(db, revokedCanonical, table), 0, `${table}: revoked still denied`);
       assert.equal(await visibleRows(db, cancelledCanonical, table), 0, `${table}: cancelled still denied`);
-      assert.equal(await visibleRows(db, adminUser, table, { admin: true }), 1, `${table}: admin branch preserved`);
+      // The first three policies carry production's rpc_private.is_admin()
+      // branch; lesson_learning_objects' production expression (Q3) has
+      // NO admin branch, and the fix must not invent one - an admin with
+      // no enrollment still sees nothing there.
+      const adminExpected = table === 'lesson_learning_objects' ? 0 : 1;
+      assert.equal(await visibleRows(db, adminUser, table, { admin: true }), adminExpected, `${table}: admin branch preserved`);
     }
   } finally {
     await db.close();
@@ -372,6 +385,11 @@ async function fixtureD2Base() {
     ALTER TABLE public.digital_workbooks ENABLE ROW LEVEL SECURITY;
     CREATE POLICY workbook_assigned_read ON public.digital_workbooks FOR SELECT TO authenticated USING (false);
     GRANT SELECT ON public.digital_workbooks TO authenticated;
+    -- Same privilege note as D1: the function and policy evaluate as
+    -- the querying role in production, where authenticated holds these.
+    GRANT USAGE ON SCHEMA public, auth, rpc_private TO authenticated;
+    GRANT SELECT ON ALL TABLES IN SCHEMA public TO authenticated;
+    GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public, auth, rpc_private TO authenticated;
   `);
   await db.exec(d2PrefixSql);
   return db;
@@ -475,6 +493,11 @@ async function fixtureD3() {
       FOR SELECT TO authenticated
       USING ((rpc_private.assigned_educator_lesson_read(id) OR rpc_private.holder_program_lesson_read(id) OR (NOT (EXISTS ( SELECT 1 FROM profiles WHERE ((profiles.id = ( SELECT auth.uid() AS uid)) AND (profiles.role = 'program_holder'::text))))) OR (EXISTS ( SELECT 1 FROM course_enrollments e WHERE ((e.student_id = ( SELECT auth.uid() AS uid)) AND (e.course_id = course_lessons.course_id) AND (e.status = ANY (ARRAY['active'::text, 'enrolled'::text, 'in_progress'::text, 'completed'::text])))))));
     GRANT SELECT ON public.course_lessons TO authenticated;
+    -- Same privilege note as D1: the restrictive policy's branches
+    -- read profiles and the enrollment tables as the querying role.
+    GRANT USAGE ON SCHEMA public, auth, rpc_private TO authenticated;
+    GRANT SELECT ON ALL TABLES IN SCHEMA public TO authenticated;
+    GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public, auth, rpc_private TO authenticated;
 
     INSERT INTO public.profiles VALUES
       ('${holderCanonical}', 'program_holder'),

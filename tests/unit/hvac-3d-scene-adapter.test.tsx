@@ -232,13 +232,18 @@ describe('Hvac3dTaskPlayer with a real library scene through the adapter', () =>
     fireEvent.click(pin(container, 'low-gauge'));
     expect(await screen.findByText('Connect the leak detector')).toBeTruthy();
 
-    expect(selections).toBe(1);
-    expect(pin(container, 'hose-center').getAttribute('aria-pressed')).toBe('true');
+    // The task title commits before the passive onStateChange effect can
+    // announce it. Keep the click in the callback and observe its DOM update.
+    await waitFor(() => {
+      expect(selections).toBe(1);
+      expect(pin(container, 'hose-center').getAttribute('aria-pressed')).toBe('true');
+    });
     expect(postedRequests()).toHaveLength(1);
     const attach = screen.getByRole('button', { name: 'Attach Leak detector' });
     expect(attach).toBeEnabled();
     fireEvent.click(attach);
     expect(await screen.findByText('Find the high-side gauge')).toBeTruthy();
+    expect(selections).toBe(1);
     expect(postedRequests()).toHaveLength(2);
     expect(postedRequests()[1]).toMatchObject({
       expectedRevision: 1,

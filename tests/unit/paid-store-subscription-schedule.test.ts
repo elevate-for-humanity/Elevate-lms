@@ -21,6 +21,8 @@ async function invoice(offer=offers[0], seq=1, amount=49900) {
     '2028-02-29T23:59:00Z',$3,$4,$5,$6,'buyer@example.test','2028-02-20'::timestamptz + $7 * interval '1 hour',$2)`,
     [id(seq),'checkout-'+seq,amount,offer.type,JSON.stringify({...offer.terms,amount_cents:amount,renewal_name:'Selected product'}),offer.key,seq]);
 }
+// PGlite's cold WASM startup shares CPU with other suites on CI. Bound
+// initialization separately, keeping the per-test billing assertions intact.
 beforeAll(async () => {
   await db.exec(`create role anon;create role authenticated;create role service_role;
     create table billing_invoices(id uuid primary key,provider text,provider_invoice_id text,status text,paid_at timestamptz,
@@ -39,7 +41,7 @@ beforeAll(async () => {
     grant select,update,insert on all tables in schema public to service_role;`);
   await db.exec(migration);
   await db.exec(coverageMigration);
-});
+}, 30_000);
 beforeEach(async () => { await db.exec('truncate billing_schedules,billing_invoices,billing_fulfillment_jobs,organization_subscriptions,licenses'); });
 afterAll(async () => { await db.close(); });
 

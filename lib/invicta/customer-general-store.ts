@@ -4,6 +4,7 @@ import { getInvictaWorkspace } from './provisioning';
 import { getConnectionCredentialForUser } from '@/lib/connections/service';
 import { inspectCustomerWorkspace } from './customer-workspace-inspection';
 import { createCustomerModelAdapter } from './customer-model-adapter';
+import { getInvictaComputeGate } from './compute-tier';
 import { INVICTA_GENERAL_BUDGETS } from './model-catalog';
 import {
   prepareCustomerGeneralJob, publishCustomerGeneralJob,
@@ -90,7 +91,7 @@ export async function runCustomerGeneralJob(db: SupabaseClient<any>, runId: stri
       return inspectCustomerWorkspace(scope, { credential: (userId, provider) => getConnectionCredentialForUser({ userId, provider }), fetch });
     },
     adapter: async (profile: Parameters<typeof createCustomerModelAdapter>[2]) =>
-      createCustomerModelAdapter(db, adapterJob, profile, INVICTA_GENERAL_BUDGETS),
+      createCustomerModelAdapter(db, adapterJob, profile, INVICTA_GENERAL_BUDGETS, await getInvictaComputeGate(db, adapterJob.ownerId)),
   };
   try {
     await prepareCustomerGeneralJob(dependencies, runId, ownerId);

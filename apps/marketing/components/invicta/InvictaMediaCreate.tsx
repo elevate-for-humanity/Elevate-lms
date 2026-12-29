@@ -17,6 +17,11 @@ type MediaUsage = {
   includedPerDay: number;
   nextImageCredits: number;
   balance: number | null;
+  // Paid-plan gate (owner rule, Dec 28, 2026): picture generation is
+  // a paid-plan capability. When allowed is false the surface shows
+  // the upgrade door instead of the create form — the option is
+  // never presented as available on trial/standard standing.
+  generation?: { allowed: boolean; upgradeUrl?: string };
 };
 
 function formatDate(value: string): string {
@@ -86,37 +91,57 @@ export function InvictaMediaCreate() {
   return (
     <section className="mt-8 border-t border-neutral-100 pt-6" aria-label="Create media">
       <h3 className="text-lg font-semibold text-neutral-900">Create an image</h3>
-      <p className="mt-1 text-sm text-neutral-600">
-        Describe it and Invicta makes it with the platform&apos;s image service. Your first{' '}
-        {usage?.includedPerDay ?? 20} images each day are included with your plan or trial; after that, each
-        image costs {usage && usage.nextImageCredits > 0 ? usage.nextImageCredits : 1} credit
-        {usage?.balance != null ? ` (your balance is ${usage.balance} credits)` : ''}. Creations stay in your
-        library.
-      </p>
+      {usage?.generation && !usage.generation.allowed ? (
+        <>
+          <p className="mt-1 text-sm text-neutral-600">
+            Creating pictures with Invicta comes with a paid plan — Personal, Pro, or Business. On the free
+            trial, Invicta builds your pages with drawn artwork instead. Your library below stays yours to
+            browse and use.
+          </p>
+          <p className="mt-3">
+            <a
+              href={usage.generation.upgradeUrl ?? '/apps/invicta'}
+              className="inline-block rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white"
+            >
+              See paid plans
+            </a>
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-neutral-600">
+            Describe it and Invicta makes it with the platform&apos;s image service. Your first{' '}
+            {usage?.includedPerDay ?? 20} images each day are included with your paid plan; after that, each
+            image costs {usage && usage.nextImageCredits > 0 ? usage.nextImageCredits : 1} credit
+            {usage?.balance != null ? ` (your balance is ${usage.balance} credits)` : ''}. Creations stay in your
+            library.
+          </p>
 
-      {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
-      )}
-      {notice && (
-        <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>
-      )}
+          {error && (
+            <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>
+          )}
+          {notice && (
+            <p role="status" className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>
+          )}
 
-      <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-2">
-        <div className="min-w-64 flex-1">
-          <label htmlFor="invicta-media-prompt" className="sr-only">Describe the image</label>
-          <input
-            id="invicta-media-prompt"
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            placeholder="A golden phoenix over a sunrise skyline, editorial style…"
-            maxLength={1000}
-            className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none"
-          />
-        </div>
-        <button type="submit" disabled={busy || !prompt.trim()} className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-          {busy ? 'Creating…' : 'Create image'}
-        </button>
-      </form>
+          <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-2">
+            <div className="min-w-64 flex-1">
+              <label htmlFor="invicta-media-prompt" className="sr-only">Describe the image</label>
+              <input
+                id="invicta-media-prompt"
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                placeholder="A golden phoenix over a sunrise skyline, editorial style…"
+                maxLength={1000}
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none"
+              />
+            </div>
+            <button type="submit" disabled={busy || !prompt.trim()} className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              {busy ? 'Creating…' : 'Create image'}
+            </button>
+          </form>
+        </>
+      )}
 
       {!loaded ? (
         <p className="mt-4 text-sm text-neutral-600">Loading your creations…</p>

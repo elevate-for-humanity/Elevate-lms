@@ -3,6 +3,11 @@ import crypto from 'node:crypto';
 import type { SupabaseClient } from '@/lib/supabase';
 import { runWithPaidInferenceContext } from './paid-inference-context';
 import { computeActualCostMicros } from './model-rate-card';
+import {
+  checkInternalUsage,
+  recordInternalUsageEvent,
+  type InternalWorkObject,
+} from './internal-usage';
 
 export type PaidInferenceDecision =
   | 'approved'
@@ -221,7 +226,33 @@ export async function executePaidInference<T>(input: {
   /** Pull the real token usage out of the dispatch result so the finish
    *  writes actual cost (rate card × units), never a placeholder. */
   usageOf?: (value: T) => ProviderUsage | null;
+  /**
+   * Internal-use binding (owner rules, Dec 29, 2026 —
+   * lib/ai/internal-usage.ts): set when a PERSON is driving the
+   * model through a dashboard/internal surface. The call is then
+   * refused before any authorization or provider spend when it
+   * carries no work object ('invalid_request') or the person is
+   * over their daily internal allowance ('budget_exceeded'), the
+   * refusal is recorded, and a served call lands in the
+   * internal-usage ledger attached to its work object. Omit for
+   * customer jobs (credits/plans govern them) and for PARIS crew
+   * automation (the house-operations lane) — never both systems.
+   */
+  internalUse?: { actorId: string; workObject?: InternalWorkObject | null; operation: string };
 }): Promise<{ decision: PaidInferenceDecision; requestId?: string; value?: T }> {
+  if (input.internalUse) {
+    const gate = await checkInternalUsage(input.db, {
+      actorId: input.internalUse.actorId,
+      workObject: input.internalUse.workObject ?? null,
+      operation: input.internalUse.operation,
+    });
+    if (!gate.allowed) {
+      return {
+        decision: gate.reason === 'quota_exceeded' ? 'budget_exceeded' : 'invalid_request',
+      };
+    }
+  }
+
   const authorization = await input.authorize();
   if (authorization.decision !== 'approved' || !authorization.requestId) {
     return {
@@ -255,6 +286,18 @@ export async function executePaidInference<T>(input: {
         inputUnits: usage?.inputUnits ?? 0,
         outputUnits: usage?.outputUnits ?? 0,
       });
+      if (input.internalUse) {
+        // The internal-usage ledger row: this person's call, attached
+        // to its work object (owner rules, Dec 29, 2026). Best-effort
+        // like all metering — it never fails the served call.
+        await recordInternalUsageEvent(input.db, {
+          actorId: input.internalUse.actorId,
+          workObject: input.internalUse.workObject ?? null,
+          operation: input.internalUse.operation,
+          decision: 'allowed',
+          usage,
+        }).catch(() => undefined);
+      }
     } catch (cause) {
       throw new PaidInferenceReconciliationRequired('Provider returned a result but completion could not be confirmed', { cause });
     }
@@ -306,6 +349,15 @@ export async function recordProviderUsage(
     outputUnits: number;
     latencyMs: number;
     status?: 'completed' | 'failed';
+    /**
+     * The tier that SERVED the call ('gpu' | 'cpu'), recorded on the
+     * ledger row (provider_usage_ledger.inference_tier, migration
+     * 20261229030000) so cost per account and the subscription GPU
+     * gate are provable from the ledger. Omitted by callers with no
+     * tier concept: their rows keep the legacy NULL, and the legacy
+     * 13-argument RPC overload serves them exactly as before.
+     */
+    inferenceTier?: 'gpu' | 'cpu' | null;
   },
 ): Promise<boolean> {
   const actualCostMicros = computeActualCostMicros({
@@ -332,6 +384,9 @@ export async function recordProviderUsage(
       p_actual_cost_micros: actualCostMicros,
       p_latency_ms: Math.max(0, Math.round(input.latencyMs || 0)),
       p_status: input.status ?? 'completed',
+      ...(input.inferenceTier !== undefined
+        ? { p_inference_tier: input.inferenceTier }
+        : {}),
     } as never,
   );
   if (error) throw new Error(`Provider usage could not be recorded: ${error.message}`);

@@ -131,9 +131,10 @@ export type PlatformTurnRecord = {
  * (unparseable answer, phantom reference, blank page) needed
  * exactly one correction; three corrections give headroom for
  * stacked defects in one answer without an unbounded loop — each
- * turn is a full model invoke of up to 240s, so four turns bound
- * a job's planning at roughly sixteen minutes worst case, inside
- * the drain's expectations, and bound provider spend per job.
+ * turn is a split sequence of invokes (one manifest plus one per
+ * file, each inside the adapter's 600s ceiling), so four turns
+ * bound a job's planning inside PLATFORM_INFERENCE_LIVENESS_MS,
+ * and bound provider spend per job.
  * The gates are at full strength on EVERY turn: the loop
  * converges by satisfying them, never by relaxing them. Provider
  * errors/timeouts are never re-asked (that dispatch may still be
@@ -219,14 +220,23 @@ async function platformAdapter(deps: PlatformDeps, job: PlatformJob) {
   return { route, budget, adapter };
 }
 
-function planPrompt(job: PlatformJob, budget: { promptBytes: number }, correction?: string): string {
+const PLATFORM_FILE_RULES =
+  'Only text files with extensions ts, tsx, js, jsx, css, scss, html, md, json or txt. Never write credentials, env files, auth, config, secret, token or middleware paths, .github content, or node_modules. ' +
+  'This builds the files in the customer\u2019s Invicta-provided workspace for review; it does not merge or deploy anywhere.';
+
+/** The completion cap for one turn's manifest invoke. A manifest
+ * is paths and one-sentence briefs — small by construction — and
+ * the cap keeps it that way: no file content rides in it. */
+export const PLATFORM_MANIFEST_MAX_TOKENS = 1024;
+
+function manifestPrompt(job: PlatformJob, budget: { promptBytes: number }, correction?: string): string {
   const prompt = JSON.stringify({
-    instruction: 'Produce JSON only: {"files":[{"path":"workspace-relative path","content":"complete new file content"}],"assets":[{"path":"image path the page references","prompt":"what the picture must show","customerOwn":false}]}. ' +
+    instruction: 'Produce JSON only: {"files":[{"path":"workspace-relative path","brief":"one sentence: what this file contains and does"}],"assets":[{"path":"image path the page references","prompt":"what the picture must show","customerOwn":false}]}. ' +
       'Plan the complete set of files (at most ' + GENERAL_JOB_CAPS.maxFiles + ') that fully achieves the goal in a brand-new, empty workspace. ' +
+      'Do NOT write any file contents in this answer — the platform asks for each file separately next, using these briefs. ' +
       'If the goal asks for a page or a website, include an entry file named index.html (with any css/js it needs as separate files). ' +
       PAGE_DESIGN_CONTRACT +
-      'Only text files with extensions ts, tsx, js, jsx, css, scss, html, md, json or txt. Never write credentials, env files, auth, config, secret, token or middleware paths, .github content, or node_modules. ' +
-      'This builds the files in the customer\u2019s Invicta-provided workspace for review; it does not merge or deploy anywhere.' +
+      PLATFORM_FILE_RULES +
       (correction ? ' CORRECTION — your previous answer to this same goal was rejected: ' + correction + ' Produce the complete corrected JSON only.' : ''),
     goal: job.goal,
     workspace: 'invicta_platform',
@@ -235,6 +245,121 @@ function planPrompt(job: PlatformJob, budget: { promptBytes: number }, correctio
   });
   if (Buffer.byteLength(prompt) > budget.promptBytes) fail('INTENSITY_CONTEXT_LIMIT');
   return prompt;
+}
+
+function filePrompt(job: PlatformJob, budget: { promptBytes: number }, manifest: Array<{ path: string; brief: string }>, target: { path: string; brief: string }, correction?: string): string {
+  const prompt = JSON.stringify({
+    instruction: 'Produce JSON only: {"path":"' + target.path + '","content":"the complete content of that one file"}. ' +
+      'Write exactly the one file named in "write" below — complete and final, following its brief. ' +
+      'The full plan manifest is included so every reference between files (links, imports, asset paths) resolves to a file in the plan. ' +
+      'Do not write any other file in this answer. ' +
+      PAGE_DESIGN_CONTRACT +
+      PLATFORM_FILE_RULES +
+      (correction ? ' CORRECTION — your previous answer to this same goal was rejected: ' + correction + ' Produce the complete corrected JSON only.' : ''),
+    goal: job.goal,
+    workspace: 'invicta_platform',
+    manifest,
+    write: target,
+    context: {},
+  });
+  if (Buffer.byteLength(prompt) > budget.promptBytes) fail('INTENSITY_CONTEXT_LIMIT');
+  return prompt;
+}
+
+/** Parse one turn's manifest answer: the file plan (paths +
+ * briefs) and the declared picture needs. Contents are NOT
+ * accepted here — a manifest carrying content is the old
+ * whole-page shape this split replaced, and it fails as invalid
+ * model output like any other shape violation. */
+function parsePlatformManifest(content: string): {
+  files: Array<{ path: string; brief: string }>;
+  rawAssets: unknown;
+  assets: AssetNeed[];
+} {
+  let out: any;
+  try { out = JSON.parse(content); } catch { fail('INVALID_MODEL_OUTPUT'); }
+  if (!Array.isArray(out?.files) || out.files.length < 1 || out.files.length > GENERAL_JOB_CAPS.maxFiles) fail('INVALID_MODEL_OUTPUT');
+  const seen = new Set<string>();
+  const files: Array<{ path: string; brief: string }> = [];
+  for (const entry of out.files as Array<any>) {
+    if (typeof entry?.path !== 'string' || typeof entry?.brief !== 'string' || !entry.brief.trim() || entry.brief.length > 600 ||
+      Object.hasOwn(entry ?? {}, 'content')) fail('INVALID_MODEL_OUTPUT');
+    assertGeneralPath(entry.path);
+    if (seen.has(entry.path)) fail('INVALID_MODEL_OUTPUT');
+    seen.add(entry.path);
+    files.push({ path: entry.path, brief: entry.brief });
+  }
+  return { files, rawAssets: out?.assets, assets: parseDeclaredAssets(out?.assets) };
+}
+
+/** Parse one per-file answer: exactly the requested file, with
+ * its complete content. Size and total caps are enforced by
+ * parsePlatformPlan on the assembled answer, as before. */
+function parsePlatformFileAnswer(content: string, expectedPath: string): string {
+  let out: any;
+  try { out = JSON.parse(content); } catch { fail('INVALID_MODEL_OUTPUT'); }
+  if (out?.path !== expectedPath || typeof out?.content !== 'string' || !out.content.trim() || out.content.includes('\0')) fail('INVALID_MODEL_OUTPUT');
+  return out.content as string;
+}
+
+/**
+ * One planning turn's model work, split (owner order, Dec 28,
+ * 2026, 10:23-10:24 PM ET: split the single plan-and-write invoke
+ * so no one call carries a whole page, each call comfortably
+ * inside the invoke ceiling even from cold). Until this split a
+ * turn was ONE invoke whose answer carried every file's complete
+ * content: at the owned CPU worker's calibrated ~6.8 completion
+ * tokens/s a whole page needs 110-220s warm (provider_usage_
+ * ledger, Dec 28-29, 2026), and anything larger — or any cold
+ * start — died at the invoke ceiling with no usage recorded.
+ * A turn is now a manifest invoke (paths + briefs + declared
+ * pictures, capped at PLATFORM_MANIFEST_MAX_TOKENS) followed by
+ * one invoke per file (that file's complete content only, capped
+ * at the intensity's per-call completion budget). Each invoke is
+ * individually receipt-verified (exactUsage) and the turn's
+ * usages are summed into the ONE receipt the checkpoint carries,
+ * with the invoke count recorded as `phases` — the database cap
+ * scales by it (migration 20261229010000), so the sum can never
+ * smuggle more than the per-call cap times the number of calls
+ * actually made. The assembled answer is the exact shape
+ * parsePlatformPlan has always validated, so every downstream
+ * gate (provisioning, reference resolution, blank-page verdict,
+ * digests) runs unchanged. Provider errors and timeouts are
+ * never re-asked — they propagate exactly as the single invoke's
+ * did (that dispatch may still be live server-side; those
+ * reconcile, never replay).
+ */
+async function invokePlatformTurn(
+  adapter: ExactModelAdapter,
+  route: { provider: InvictaModelProvider; model: string },
+  budget: { promptBytes: number; completionTokens: number },
+  job: PlatformJob,
+  dispatchId: string,
+  correction?: string,
+): Promise<{ content: string; receipt: InferenceReceipt }> {
+  const manifestCap = Math.min(PLATFORM_MANIFEST_MAX_TOKENS, budget.completionTokens);
+  const manifestResult = await adapter.invoke({ dispatchId, prompt: manifestPrompt(job, budget, correction), model: route.model, maxTokens: manifestCap, intensity: job.intensity });
+  const receipts: InferenceReceipt[] = [exactUsage(manifestResult, route, manifestCap, dispatchId)];
+  const manifest = parsePlatformManifest(manifestResult.content);
+  const files: Array<{ path: string; content: string }> = [];
+  for (const entry of manifest.files) {
+    const result = await adapter.invoke({ dispatchId, prompt: filePrompt(job, budget, manifest.files, entry, correction), model: route.model, maxTokens: budget.completionTokens, intensity: job.intensity });
+    receipts.push(exactUsage(result, route, budget.completionTokens, dispatchId));
+    files.push({ path: entry.path, content: parsePlatformFileAnswer(result.content, entry.path) });
+  }
+  const receipt: InferenceReceipt = {
+    dispatchId,
+    provider: route.provider,
+    model: route.model,
+    promptTokens: receipts.reduce((sum, r) => sum + r.promptTokens, 0),
+    completionTokens: receipts.reduce((sum, r) => sum + r.completionTokens, 0),
+    totalTokens: receipts.reduce((sum, r) => sum + r.totalTokens, 0),
+    phases: receipts.length,
+    ...(receipts.find((r) => r.billingRequestId)?.billingRequestId
+      ? { billingRequestId: receipts.find((r) => r.billingRequestId)?.billingRequestId }
+      : {}),
+  };
+  return { content: JSON.stringify({ files, assets: manifest.rawAssets ?? [] }), receipt };
 }
 
 /** Parse and validate one plan answer. Returns the planned files,
@@ -277,18 +402,29 @@ function parsePlatformPlan(content: string): {
 
 /**
  * How long a job may sit in 'planning' before its inference
- * dispatch is provably orphaned. The model invoke itself times
- * out at 240s (customer-model-adapter); the remaining margin
- * covers the plan write and settle that follow it. Inside the
- * window the dispatch may still be live in another worker and
- * the job is IN FLIGHT, not wedged — touching it would fail a
- * job that is legitimately building (the Dec 28, 2026 failure
- * pattern: overlapping drain passes meeting a minutes-long
- * owned-model generation). Past the window the worker that
+ * dispatch is provably orphaned. The window must cover the
+ * SLOWEST LEGITIMATE planning, or a second drain pass refunds a
+ * job that is still building (the Dec 28, 2026 failure pattern:
+ * overlapping drain passes meeting a minutes-long owned-model
+ * generation). After the Dec 28, 2026 timeout fix that bound is:
+ * one invoke ceiling of 600s (customer-model-adapter — it covers
+ * the measured ~341s GPU cold wake plus a split-call generation),
+ * a planning turn of one manifest invoke plus one invoke per
+ * file, and up to PLATFORM_CORRECTION_TURN_LIMIT turns — with
+ * measured per-invoke durations of at most ~220s (warm CPU tier,
+ * provider_usage_ledger Dec 28-29, 2026), a four-turn job with a
+ * cold wake and several files per turn legitimately plans for
+ * tens of minutes. 45 minutes covers that bound with headroom.
+ * The price is slower orphan detection — a worker that truly
+ * dies mid-dispatch reconciles within the hour instead of ten
+ * minutes, backstopped by the drain's terminal-word sweep — and
+ * that is the right trade: a falsely orphaned job is a customer
+ * charged for a build we killed, while a slowly reconciled one
+ * is only a delayed truth. Past the window the worker that
  * began the dispatch is gone, and the job reconciles against
  * the dispatch the ledger itself recorded.
  */
-export const PLATFORM_INFERENCE_LIVENESS_MS = 600_000;
+export const PLATFORM_INFERENCE_LIVENESS_MS = 2_700_000;
 
 /** Plan the job, write its files into the workspace bucket, and
  * durably checkpoint the planned digests. Any ambiguous provider
@@ -340,8 +476,8 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
   let accepted: ReturnType<typeof parsePlatformPlan> | null = null;
   let inference: InferenceReceipt | null = null;
   for (let turn = 1; turn <= PLATFORM_CORRECTION_TURN_LIMIT && !accepted; turn++) {
-    const result = await adapter.invoke({ dispatchId, prompt: planPrompt(job, budget, correction), model: route.model, maxTokens: budget.completionTokens, intensity: job.intensity });
-    inference = exactUsage(result, route, budget.completionTokens, dispatchId);
+    const result = await invokePlatformTurn(adapter, route, budget, job, dispatchId, correction);
+    inference = result.receipt;
     const record: PlatformTurnRecord = { turn, defects: [], imagesCreated: [], standInNotes: [] };
     const noteTurn = async () => {
       try { await deps.recordTurn?.(record); } catch { /* the record never fails the job */ }
@@ -351,10 +487,10 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
       parsed = parsePlatformPlan(result.content);
     } catch (cause) {
       if (cause instanceof Error && cause.message === 'INVICTA_PLATFORM_INVALID_MODEL_OUTPUT') {
-        record.defects.push('the answer was not valid JSON in the exact shape {"files":[{"path","content"}],"assets":[{"path","prompt","customerOwn"}]} with complete file contents');
+        record.defects.push('an answer was not valid JSON in the exact shapes asked: the manifest {"files":[{"path","brief"}],"assets":[{"path","prompt","customerOwn"}]} without file contents, or one file answer {"path","content"} carrying that file\u2019s complete content');
         await noteTurn();
         if (turn < PLATFORM_CORRECTION_TURN_LIMIT) {
-          correction = 'it was not valid JSON in the exact shape {"files":[{"path","content"}],"assets":[{"path","prompt","customerOwn"}]} with complete file contents.';
+          correction = 'an answer was not valid JSON in the exact shapes asked: the manifest {"files":[{"path","brief"}],"assets":[{"path","prompt","customerOwn"}]} without file contents, or one file answer {"path","content"} carrying that file\u2019s complete content.';
           continue;
         }
       }
@@ -449,14 +585,22 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
 function assertCheckpoint(job: PlatformJob, c: PlatformCheckpoint) {
   const route = exactInvictaModelRoute(job.modelId);
   const budget = INVICTA_GENERAL_BUDGETS[job.intensity];
+  // Split-invoke receipts (Dec 28, 2026): the completion cap
+  // scales by the receipt's invoke count (`phases` — one manifest
+  // invoke plus one per file, so at most 1 + maxFiles), mirroring
+  // migration 20261229010000's record_plan rule. A receipt
+  // without `phases` is a legacy single-invoke receipt and
+  // validates exactly as before.
+  const phases = c.inference?.phases ?? 1;
   if (!route || c.runId !== job.runId || c.ownerId !== job.ownerId || c.workspace !== 'invicta_platform' ||
       c.creditReceiptId !== job.creditReceiptId ||
       !Array.isArray(c.files) || c.files.length < 1 || c.files.length > GENERAL_JOB_CAPS.maxFiles ||
       c.inference?.provider !== route.provider || c.inference?.model !== route.model ||
       !idPattern.test(c.inference?.dispatchId ?? '') ||
+      !Number.isSafeInteger(phases) || phases < 1 || phases > 1 + GENERAL_JOB_CAPS.maxFiles ||
       !Number.isSafeInteger(c.inference.promptTokens) || c.inference.promptTokens < 1 ||
       !Number.isSafeInteger(c.inference.completionTokens) || c.inference.completionTokens < 1 ||
-      c.inference.completionTokens > budget.completionTokens ||
+      c.inference.completionTokens > budget.completionTokens * phases ||
       !Number.isSafeInteger(c.inference.totalTokens) || c.inference.totalTokens < c.inference.promptTokens + c.inference.completionTokens ||
       (c.inference.provider !== 'elevate' && !idPattern.test(c.inference.billingRequestId ?? ''))) fail('CHECKPOINT_MISMATCH');
   const seen = new Set<string>();

@@ -18,6 +18,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { safeError, safeInternalError } from '@/lib/api/safe-error';
 import { hydrateProcessEnv } from '@/lib/secrets';
+import { paidArtifactFingerprint, recordProviderUsage } from '@/lib/ai/paid-inference-gateway';
 import {
   type HumanizationControl,
   buildHumanizationPrompt,
@@ -103,6 +104,7 @@ export async function POST(request: NextRequest) {
     if (!apiKey) return safeError('OpenAI API key not configured', 500);
 
     const prompt = buildHumanizationPrompt(body.humanize_control, currentText);
+    const inferenceStartedAt = Date.now();
     const res = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
@@ -115,7 +117,22 @@ export async function POST(request: NextRequest) {
     });
 
     if (!res.ok) return safeError('AI humanization failed', 502);
-    const data = await res.json() as { choices?: Array<{ message?: { content?: string } }> };
+    const data = await res.json() as { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } };
+    // Bookkeeping (Dec 29, 2026 — LLM inventory): this direct provider call
+    // bypasses aiChat and the gateway; record its real usage in
+    // provider_usage_ledger, attributed to the acting admin. Best-effort —
+    // metering never fails the request.
+    await recordProviderUsage(db, {
+      scopeKey: 'platform',
+      actorId: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(auth.id ?? '') ? auth.id : null,
+      artifactFingerprint: paidArtifactFingerprint({ route: 'admin-contract-humanize', runId: run_id, fieldKey: field_key }),
+      provider: 'openai',
+      model: 'gpt-4o-mini',
+      operation: 'admin-contract-humanize',
+      inputUnits: data.usage?.prompt_tokens ?? 0,
+      outputUnits: data.usage?.completion_tokens ?? 0,
+      latencyMs: Date.now() - inferenceStartedAt,
+    }).catch(() => undefined);
     humanizedValue = data.choices?.[0]?.message?.content?.trim() ?? null;
     if (!humanizedValue) return safeError('AI returned empty response', 502);
 

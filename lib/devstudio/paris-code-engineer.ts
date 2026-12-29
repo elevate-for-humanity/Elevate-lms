@@ -833,7 +833,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         await checkpoint();
         return NextResponse.json({error:'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE'}, {status:503});
       }
-      const infer=(signal: AbortSignal)=>aiChat({...inferenceOptions,signal});
+      const infer=(signal: AbortSignal)=>aiChat({...inferenceOptions,signal,usageMetering:'caller'});
       // A single transient gateway fault (e.g. HTTP 502) must not discard a
       // repair that has already inspected the source. Retry the same turn a few
       // times; if the provider stays down, surface a retryable infrastructure

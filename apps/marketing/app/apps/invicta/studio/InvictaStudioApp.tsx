@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { INVICTA_CREDIT_COSTS, INVICTA_WORK_CREDITS_BUY_CTA } from '@/lib/invicta/credit-policy';
+import { INVICTA_CREDIT_COSTS, INVICTA_WORK_CREDITS_BUY_CTA, invictaInsufficientCreditsCta } from '@/lib/invicta/credit-policy';
 import { INVICTA_ADDENDUM_VERSION, INVICTA_GRADES } from '@/lib/invicta/addendum';
 import {
   INVICTA_INTENSITIES,
@@ -739,6 +739,15 @@ export function InvictaStudioApp({
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [detail, setDetail] = useState<JobDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  // The run the held detail belongs to. The detail effect re-runs
+  // on every jobs poll (its deps include the jobs list), and a
+  // background refresh must never flip the detail subtree into its
+  // loading state: that subtree holds stateful presenters — the
+  // replay view above all — and unmounting it on every poll
+  // restarted the demonstration from the first stage forever, so
+  // the customer's page never assembled on screen (Dec 28, 2026
+  // walk). Only a genuinely new selection is a loading state.
+  const detailRunIdRef = useRef<string | null>(null);
   const [review, setReview] = useState<{ decision: 'approved' | 'rejected'; at: string } | null>(null);
   const [reviewBusy, setReviewBusy] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
@@ -859,17 +868,24 @@ export function InvictaStudioApp({
 
   useEffect(() => {
     if (!selectedRunId) {
+      detailRunIdRef.current = null;
       setDetail(null);
       return;
     }
     let cancelled = false;
-    setDetailLoading(true);
+    // Loading state only when the held detail is not already this
+    // run's — a background refresh (this effect re-runs whenever
+    // the jobs list polls in) keeps the current detail on screen
+    // and swaps in the fresh copy when it arrives, so nothing in
+    // the detail subtree unmounts mid-run.
+    if (detailRunIdRef.current !== selectedRunId) setDetailLoading(true);
     (async () => {
       try {
         const res = await fetch(`/api/apps/invicta/jobs/${selectedRunId}`, { cache: 'no-store' });
         if (!res.ok) throw new Error('detail');
         const data = (await res.json()) as JobDetail;
         if (!cancelled) {
+          detailRunIdRef.current = data.run.id;
           setDetail(data);
           const proof=data.run.result as {source?:string;commit?:string}|null;
           if(data.run.status==='completed'&&proof?.source==='customer_provider_readback'&&/^[a-f0-9]{40}$/.test(proof.commit??'')){
@@ -877,7 +893,13 @@ export function InvictaStudioApp({
           }
         }
       } catch {
-        if (!cancelled) setDetail(null);
+        // A failed background refresh keeps the last good detail;
+        // only a failed FIRST load (nothing held for this run)
+        // clears to the could-not-load state.
+        if (!cancelled && detailRunIdRef.current !== selectedRunId) {
+          detailRunIdRef.current = null;
+          setDetail(null);
+        }
       } finally {
         if (!cancelled) setDetailLoading(false);
       }
@@ -1041,13 +1063,20 @@ export function InvictaStudioApp({
               : { href: '#workspace', label: 'Verify my workspace (free)' },
           );
         } else if (data?.code === 'INSUFFICIENT_CREDITS') {
-          // The zero-work-credit prompt (owner ruling, Dec 28, 2026):
-          // a Browser attempt on an empty work purse answers with the
-          // buy call to action — the pack surface — not a dead end.
-          setSubmitErrorTarget({
-            href: typeof data?.upgradeUrl === 'string' ? data.upgradeUrl : INVICTA_WORK_CREDITS_BUY_CTA.url,
-            label: INVICTA_WORK_CREDITS_BUY_CTA.label,
-          });
+          // Two purses (owner ruling, Dec 28, 2026): the refusal
+          // names the purse that is actually exhausted and the buy
+          // call to action follows it — a Browser attempt on an
+          // empty work purse offers work credits; a Studio attempt
+          // on an empty regular purse offers regular credit packs.
+          // Defaulting every refusal to work credits sent
+          // regular-purse customers to the wrong shelf (trial-wall
+          // defect, Dec 28, 2026).
+          setSubmitErrorTarget(
+            invictaInsufficientCreditsCta({
+              purse: typeof data?.purse === 'string' ? data.purse : null,
+              upgradeUrl: typeof data?.upgradeUrl === 'string' ? data.upgradeUrl : null,
+            }),
+          );
         } else {
           setSubmitErrorTarget({ href: '/store/apps/invicta', label: 'View plans and credits' });
         }
@@ -1709,8 +1738,8 @@ export function InvictaStudioApp({
                 </button>
                 {selectedRunId === job.id && (
                   <div className="border-t border-neutral-100 bg-neutral-50 px-4 py-3">
-                    {detailLoading && <p className="text-sm text-neutral-500">{plainDoor ? 'Loading your job…' : 'Loading run ledger…'}</p>}
-                    {!detailLoading && detail && detail.run.id === job.id && (
+                    {detailLoading && (!detail || detail.run.id !== job.id) && <p className="text-sm text-neutral-500">{plainDoor ? 'Loading your job…' : 'Loading run ledger…'}</p>}
+                    {detail && detail.run.id === job.id && (
                       <div className="space-y-4">
                         {(detail.kind ?? job.kind) === 'studio' && <InvictaReplayView runId={job.id} />}
                         <InvictaLiveView

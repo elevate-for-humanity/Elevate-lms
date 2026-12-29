@@ -10,6 +10,13 @@ import { evaluateInvictaGradeUpgrade } from './grade-upgrade';
  * Invicta customer media studio (Dec 27, 2026) — the customer's own
  * creations, starting with images.
  *
+ * Plan gate (owner rule, Dec 28, 2026): generation is a paid-plan
+ * capability. This primitive stays standing-blind on purpose — the
+ * gate is read at the doors that call it (the media route and the
+ * Studio job seam in customer-platform-store) through
+ * lib/invicta/compute-tier.ts, so a non-paid standing never reaches
+ * here and never fails mid-job.
+ *
  * Generation rides the platform's existing service layer
  * (lib/ai/image-generator → aiGenerateImage, the configured image
  * providers) — no new provider machinery. Creations are recorded in

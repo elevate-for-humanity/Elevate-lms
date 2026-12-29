@@ -9,6 +9,12 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { aiChat } from '@/lib/ai/ai-service';
+import {
+  checkInternalUsage,
+  recordInternalUsageEvent,
+  validateInternalWorkObject,
+} from '@/lib/ai/internal-usage';
+import { usageFromChatResult } from '@/lib/ai/paid-inference-gateway';
 import { getDecryptedPlatformSecret } from '@/lib/secrets';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { ELLIE_ACTION_REGISTRY, type EllieActionType } from '@/lib/ellie/actions';
@@ -741,6 +747,28 @@ export async function POST(request: NextRequest) {
 
   const db = await requireAdminClient();
 
+  // Internal usage control (owner rules, Dec 29, 2026): this
+  // assistant is an internal model surface. Every call is bound to
+  // a work object — the record context the client passes
+  // (body.workObject), or this named feature flow — counted
+  // against the person's daily internal allowance, and recorded on
+  // the internal-usage ledger. A refusal returns the visible
+  // notice; it never fails silently.
+  const ellieWorkObject = validateInternalWorkObject(
+    (body as { workObject?: unknown }).workObject,
+  ) ?? { kind: 'feature' as const, id: 'admin-ai-assistant' };
+  const usageGate = await checkInternalUsage(db, {
+    actorId: auth.id,
+    workObject: ellieWorkObject,
+    operation: 'admin_ai_assistant',
+  });
+  if (!usageGate.allowed) {
+    return NextResponse.json(
+      { error: usageGate.notice, code: usageGate.reason },
+      { status: usageGate.reason === 'quota_exceeded' ? 429 : 403 },
+    );
+  }
+
   const [dataSnapshot, intentResult, history] = await Promise.all([
     getLiveDataSnapshot(db),
     resolveIntent(userMessage, db),
@@ -769,6 +797,7 @@ export async function POST(request: NextRequest) {
   ];
 
   let reply: string;
+  let replyUsage: ReturnType<typeof usageFromChatResult> = null;
 
   try {
     // Primary: gpt-4o-mini (widely available, fast)
@@ -780,6 +809,7 @@ export async function POST(request: NextRequest) {
       maxTokens: 1000,
     });
     reply = result.content ?? '';
+    replyUsage = usageFromChatResult(result);
   } catch (primaryErr) {
     try {
       // Fallback 1: gpt-4.1-mini
@@ -790,6 +820,7 @@ export async function POST(request: NextRequest) {
         maxTokens: 1000,
       });
       reply = result.content ?? '';
+      replyUsage = usageFromChatResult(result);
     } catch {
       try {
         // Fallback 2: Groq llama
@@ -801,6 +832,7 @@ export async function POST(request: NextRequest) {
           maxTokens: 1000,
         });
         reply = result.content ?? '';
+        replyUsage = usageFromChatResult(result);
       } catch {
         const errMsg = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
         reply = `AI service unavailable (${errMsg}). Live data:\n\n${dataSnapshot}\n\nTo enable AI: go to Admin → Integrations → Environment Manager and add GROQ_API_KEY (free at console.groq.com) or OPENAI_API_KEY.`;
@@ -866,6 +898,16 @@ export async function POST(request: NextRequest) {
   }
 
   if (cleanReply) await saveMemory(db, auth.id, sessionId, 'assistant', cleanReply);
+
+  // The served call lands on the internal-usage ledger, attached to
+  // its work object (best-effort metering; never fails the reply).
+  await recordInternalUsageEvent(db, {
+    actorId: auth.id,
+    workObject: ellieWorkObject,
+    operation: 'admin_ai_assistant',
+    decision: 'allowed',
+    usage: replyUsage,
+  });
 
   return NextResponse.json({
     reply: cleanReply,

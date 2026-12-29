@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createCustomerModelAdapter } from './customer-model-adapter';
+import { getInvictaComputeGate } from './compute-tier';
 import { INVICTA_GENERAL_BUDGETS } from './model-catalog';
 import {
   INVICTA_PLATFORM_BUCKET,
@@ -103,11 +104,17 @@ export async function runCustomerPlatformJob(db: SupabaseClient<any>, runId: str
     },
   };
   const adapterJob: Pick<CandidateJob, 'modelId' | 'intensity' | 'ownerId' | 'runId'> = job;
+  // The owner's subscription compute gate (Dec 28, 2026, 11:51 PM
+  // ET; lib/invicta/compute-tier.ts), resolved once for this job:
+  // it sets the model adapter's tier (GPU only on an active paid
+  // plan) and whether picture creation exists inside this job at
+  // all (below).
+  const computeGate = await getInvictaComputeGate(db, ownerId);
   const dependencies = {
     store: workerStore,
     files: createPlatformFileStore(db),
     adapter: async (profile: Parameters<typeof createCustomerModelAdapter>[2]) =>
-      createCustomerModelAdapter(db, adapterJob, profile, INVICTA_GENERAL_BUDGETS),
+      createCustomerModelAdapter(db, adapterJob, profile, INVICTA_GENERAL_BUDGETS, computeGate),
     // Image creation from inside the job (owner's blocking
     // question, Dec 28, 2026: "Does it have the tools to create
     // the picture?"). The drain path never established the
@@ -121,8 +128,22 @@ export async function runCustomerPlatformJob(db: SupabaseClient<any>, runId: str
     // daily included allowance, then 1 credit per image through
     // the same credit ledger, charged only on success and
     // recorded on the media item.
-    createImage: async (prompt: string) =>
-      runWithPaidInferenceContext(runId, () => createInvictaImageBytes(db, ownerId, prompt)),
+    //
+    // PLAN GATE (owner rule, Dec 28, 2026, 11:51 PM ET): picture
+    // creation is a paid-tier capability, so the seam exists only
+    // when the job owner's gate allows media generation. On free,
+    // trial, standard, or pay-as-you-go standing the seam is
+    // ABSENT — the executor's correction loop then steers the
+    // page to drawn inline SVG/CSS art (its no-createImage
+    // correction wording), the page still builds, and no image
+    // provider is ever called: the capability is not presented
+    // inside the job, never failed mid-job.
+    ...(computeGate.mediaGenerationAllowed
+      ? {
+          createImage: async (prompt: string) =>
+            runWithPaidInferenceContext(runId, () => createInvictaImageBytes(db, ownerId, prompt)),
+        }
+      : {}),
     // The job's own record of its in-job correction turns:
     // defects named, pictures created, stand-ins flagged — on
     // the run's event ledger, where the job's other events live.

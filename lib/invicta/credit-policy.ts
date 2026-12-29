@@ -86,4 +86,49 @@ export const INVICTA_WORK_CREDITS_BUY_CTA = {
     'Your Browser work credits are used up. Buy more work credits to keep using the Browser — your regular credits and the chatbot are not affected.',
 } as const;
 
+/**
+ * The regular-purse counterpart of the work-credit buy prompt (owner
+ * ruling, Dec 28, 2026 — the two purses never pool, so a refusal must
+ * name the purse that is actually exhausted): when the REGULAR purse
+ * cannot cover a Studio job, the customer is offered REGULAR credit
+ * packs — never work credits. The destination is the same store page
+ * with the regular-credits reason, so the store banner and the pack
+ * shelf both speak about the regular purse.
+ */
+export const INVICTA_REGULAR_CREDITS_BUY_CTA = {
+  /** Machine code the surfaces key the buy prompt's action on. */
+  code: 'REGULAR_CREDITS_USED_UP',
+  /** The button's words — a plain call to action, nothing cute. */
+  label: 'Buy credits',
+  /** The pack surface: the Invicta store page's regular credit packs. */
+  url: '/store/apps/invicta?reason=credits',
+  message:
+    'Your Invicta credits are used up. Buy more credits to keep building — your Browser work credits are a separate purse and are not affected.',
+} as const;
+
+/** The two Invicta credit purses (owner ruling, Dec 28, 2026). */
+export type InvictaCreditPurse = 'regular' | 'work';
+
+/**
+ * The buy call to action for an INSUFFICIENT_CREDITS job refusal,
+ * keyed on the purse the refusal names. Server admissions carry the
+ * purse (and the matching store URL) on the refusal itself; the work
+ * purse is chosen ONLY when the refusal says so — a Browser refusal
+ * always carries it explicitly. Everything else is a regular-purse
+ * refusal and offers regular credit packs: the Studio is the default
+ * surface, and defaulting to work credits sent regular-purse
+ * customers to the wrong shelf (trial-wall defect, Dec 28, 2026).
+ */
+export function invictaInsufficientCreditsCta(input: {
+  purse?: string | null;
+  upgradeUrl?: string | null;
+}): { href: string; label: string } {
+  const carriedUrl =
+    typeof input.upgradeUrl === 'string' && input.upgradeUrl ? input.upgradeUrl : null;
+  if (input.purse === 'work') {
+    return { href: carriedUrl ?? INVICTA_WORK_CREDITS_BUY_CTA.url, label: INVICTA_WORK_CREDITS_BUY_CTA.label };
+  }
+  return { href: carriedUrl ?? INVICTA_REGULAR_CREDITS_BUY_CTA.url, label: INVICTA_REGULAR_CREDITS_BUY_CTA.label };
+}
+
 export type InvictaCreditOperation = keyof typeof INVICTA_CREDIT_COSTS;

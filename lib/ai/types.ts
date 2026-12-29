@@ -282,6 +282,12 @@ export interface ChatMessage {
 export interface ChatCompletionOptions {
   /** Internal run or task identifier for correlating runtime observations. */
   correlationId?: string;
+  /** Who writes this call's provider_usage_ledger row. 'service' (the
+   * default): aiChat records the call best-effort when no paid-inference
+   * wrapper is metering it. 'caller': the caller meters the call itself
+   * (e.g. PARIS code repair records its own elevate turns) — aiChat must
+   * not write a second row. */
+  usageMetering?: 'service' | 'caller';
   signal?: AbortSignal;
   model?: string;
   /** Exact customer-selected model requires a response receipt, not a fallback label. */

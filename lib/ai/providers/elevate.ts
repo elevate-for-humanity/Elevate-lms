@@ -19,6 +19,47 @@ export function elevateRequestTimeoutMs(): number {
   // cancellation/cleanup margin rather than waiting for the platform 504.
   return Math.min(270_000, Math.max(30_000, configured));
 }
+
+/**
+ * The GPU tier's request window (Dec 28, 2026 — the timeout fix).
+ * The window above is sized for the CPU worker, whose Cloud Run
+ * service terminates requests at 300s. The GPU service
+ * (elevate-owned-llm) is a different platform shape: its request
+ * timeout is 900s and it scales to zero, so a waited-on GPU call
+ * must first pay the wake — instance start plus the 30B model's
+ * load — before generation begins. Measured on the live service
+ * (ops-owned-model-probe workflow, Dec 29, 2026, service idle
+ * beforehand): the first request was still being held by the
+ * platform at 301s when the HTTP client's own headers timeout
+ * (Node fetch/undici, 300s by default) cut it; the next request
+ * answered in 40.6s as the instance finished loading — the full
+ * cold path to first inference is ~341s — and warm calls then
+ * answered in ~0.1s, four in parallel in ≤0.16s each. A window
+ * sized for warm calls (the old shared 210-270s) therefore cut
+ * EVERY cold GPU call mid-wake: the caller saw a timeout while
+ * the service was still starting, which is the EXECUTION_FAILED /
+ * no-usage-row family that refunded Studio jobs on Dec 28, 2026.
+ * The GPU default covers the measured cold path plus a split-call
+ * generation with margin, and the clamp leaves the same margin
+ * discipline under the GPU service's own 900s platform deadline
+ * (60s, because a cold request may also queue behind the wake of
+ * the instance that will serve it). The client-side 300s headers
+ * wall is handled in chat(): a GPU attempt cut there is retried
+ * once on the same tier — by then the wake is paid or nearly
+ * paid — before the honest CPU fallback engages.
+ * ELEVATE_LLM_GPU_TIMEOUT_MS overrides per service, exactly as
+ * ELEVATE_LLM_TIMEOUT_MS does for the CPU window. Callers that do
+ * not name a tier keep the CPU window — the PARIS turn estimator
+ * and the chunked-generation planner budget against it unchanged.
+ */
+export const ELEVATE_GPU_TIMEOUT_DEFAULT_MS = 480_000;
+export const ELEVATE_GPU_TIMEOUT_MAX_MS = 840_000;
+export function elevateRequestTimeoutForTierMs(tier: 'gpu' | 'cpu'): number {
+  if (tier !== 'gpu') return elevateRequestTimeoutMs();
+  const configured = Number.parseInt(process.env.ELEVATE_LLM_GPU_TIMEOUT_MS ?? '', 10);
+  if (!Number.isFinite(configured)) return ELEVATE_GPU_TIMEOUT_DEFAULT_MS;
+  return Math.min(ELEVATE_GPU_TIMEOUT_MAX_MS, Math.max(30_000, configured));
+}
 const SERVED_MODEL = 'elevate-admin-runtime';
 
 /** Sleep that ends early (rejecting with the abort reason) when the
@@ -268,10 +309,20 @@ export class ElevateProvider implements AIProvider {
       // content has flowed, a mid-stream failure surfaces as-is rather
       // than splicing a second generation onto the first.
       if (!yielded && connection.tier === 'gpu' && options.inferenceTier === 'gpu' && isTierFallbackEligible(error, options)) {
-        const cpu = cpuFallbackConnection();
-        if (cpu) {
-          yield* this.streamOnConnection(cpu, options);
+        // Wake retry first, exactly as in chat(): one same-tier
+        // retry for an attempt cut while the GPU service was still
+        // waking, then the CPU fallback.
+        try {
+          yield* this.streamOnConnection(connection, options);
           return;
+        } catch (retryError) {
+          if (!isTierFallbackEligible(retryError, options)) throw retryError;
+          const cpu = cpuFallbackConnection();
+          if (cpu) {
+            yield* this.streamOnConnection(cpu, options);
+            return;
+          }
+          throw retryError;
         }
       }
       throw error;
@@ -301,9 +352,13 @@ export class ElevateProvider implements AIProvider {
     const token = connection.token as string;
     const backoffsMs = [2_000, 5_000, 12_000];
     for (let attempt = 0; ; attempt += 1) {
+      // The attempt window follows the tier that will serve the
+      // attempt: the GPU window covers a scale-to-zero wake, the
+      // CPU window stays bounded by that service's 300s deadline.
+      const attemptWindowMs = elevateRequestTimeoutForTierMs(connection.tier);
       const signal = callerSignal
-        ? AbortSignal.any([callerSignal, AbortSignal.timeout(elevateRequestTimeoutMs())])
-        : AbortSignal.timeout(elevateRequestTimeoutMs());
+        ? AbortSignal.any([callerSignal, AbortSignal.timeout(attemptWindowMs)])
+        : AbortSignal.timeout(attemptWindowMs);
       const response = await fetch(`${base}/v1/chat/completions`, {
         method: 'POST',
         redirect: 'error',
@@ -380,16 +435,35 @@ export class ElevateProvider implements AIProvider {
     try {
       return await this.chatOnConnection(connection, options);
     } catch (error) {
-      // Honest degradation: a waited-on call whose GPU attempt failed at
-      // the transport level retries once on the CPU tier and says so on
-      // the result (tierFallback). It never fails toward outage while
-      // the CPU tier can serve, and never masks a caller abort, a
-      // content failure, or a strict model-receipt failure.
       if (connection.tier === 'gpu' && options.inferenceTier === 'gpu' && isTierFallbackEligible(error, options)) {
-        const cpu = cpuFallbackConnection();
-        if (cpu) {
-          const result = await this.chatOnConnection(cpu, options);
-          return { ...result, inferenceTier: 'cpu', requestedTier: 'gpu', tierFallback: true };
+        // Wake retry (Dec 28, 2026): a GPU attempt cut at the
+        // transport level — most often the HTTP client's own 300s
+        // headers timeout while the scale-to-zero service is still
+        // waking (measured cold path ~341s, see
+        // elevateRequestTimeoutForTierMs) — is retried ONCE on the
+        // same tier before any fallback: the first attempt paid
+        // most of the wake, so the retry reaches a ready or
+        // nearly-ready instance (the probe's follow-up call landed
+        // in 40.6s). This is the same safety class as the CPU
+        // fallback below — the failed attempt produced no response
+        // and no receipt, and only the retry's answer is ever
+        // returned or recorded.
+        try {
+          return await this.chatOnConnection(connection, options);
+        } catch (retryError) {
+          if (!isTierFallbackEligible(retryError, options)) throw retryError;
+          // Honest degradation: a waited-on call whose GPU attempts
+          // failed at the transport level retries once on the CPU
+          // tier and says so on the result (tierFallback). It never
+          // fails toward outage while the CPU tier can serve, and
+          // never masks a caller abort, a content failure, or a
+          // strict model-receipt failure.
+          const cpu = cpuFallbackConnection();
+          if (cpu) {
+            const result = await this.chatOnConnection(cpu, options);
+            return { ...result, inferenceTier: 'cpu', requestedTier: 'gpu', tierFallback: true };
+          }
+          throw retryError;
         }
       }
       throw error;

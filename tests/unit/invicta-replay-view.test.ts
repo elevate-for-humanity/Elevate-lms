@@ -34,6 +34,7 @@ import {
   buildReplayStages,
   extractHeadline,
   friendlyFileLabel,
+  replayFurthestReadyStageIndex,
   replayRevealedText,
   replayRevealedUnits,
   replayStageComplete,
@@ -557,6 +558,7 @@ describe('7. the design-output fix — design contract, phantom assets, planning
     };
     let saved: PlatformCheckpoint | null = null;
     const promptsSeen: string[] = [];
+    let manifestCount = 0;
     const puts: string[] = [];
     const deps = {
       store: {
@@ -582,18 +584,43 @@ describe('7. the design-output fix — design contract, phantom assets, planning
         available: async () => true,
         invoke: async (input: { prompt: string }) => {
           promptsSeen.push(input.prompt);
-          const files = answers[Math.min(promptsSeen.length - 1, answers.length - 1)];
+          // The split protocol (Dec 28, 2026): a turn is ONE manifest
+          // invoke (its prompt carries no "write" field; it answers
+          // with the turn's file paths and briefs) followed by one
+          // invoke per file (the prompt's "write" names the file; it
+          // answers with that file's scripted content). The script
+          // advances per manifest invoke, so `answers` stays a list
+          // of per-turn file sets exactly as the tests script them.
+          const parsed = JSON.parse(input.prompt) as { write?: { path: string } };
+          if (!parsed.write) manifestCount += 1;
+          const files = answers[Math.min(manifestCount - 1, answers.length - 1)];
+          if (parsed.write) {
+            const file = files.find((f) => f.path === parsed.write.path);
+            if (!file) throw new Error('fake adapter was asked for an unscripted file');
+            return {
+              provider: 'elevate' as const,
+              model: 'elevate-admin-runtime',
+              content: JSON.stringify({ path: file.path, content: file.content }),
+              usage: { promptTokens: 100, completionTokens: 200, totalTokens: 300 },
+            };
+          }
           return {
             provider: 'elevate' as const,
             model: 'elevate-admin-runtime',
-            content: JSON.stringify({ files }),
+            content: JSON.stringify({ files: files.map((f) => ({ path: f.path, brief: 'Scripted test file ' + f.path })) }),
             usage: { promptTokens: 100, completionTokens: 200, totalTokens: 300 },
           };
         },
       }),
     };
     Object.assign(deps, extras);
-    return { deps: deps as never, puts, prompt: () => promptsSeen[promptsSeen.length - 1] ?? '', prompts: () => promptsSeen, job };
+    // turnPrompts: the manifest prompt of each turn — the split
+    // protocol's per-turn unit (one manifest + one invoke per
+    // file), which is what the prompt-count assertions measure.
+    const turnPrompts = () => promptsSeen.filter((p) => {
+      try { return !('write' in (JSON.parse(p) as Record<string, unknown>)); } catch { return false; }
+    });
+    return { deps: deps as never, puts, prompt: () => promptsSeen[promptsSeen.length - 1] ?? '', prompts: () => promptsSeen, turnPrompts, job };
   }
 
   const DESIGNED_FILES = [
@@ -641,23 +668,23 @@ describe('7. the design-output fix — design contract, phantom assets, planning
     const phantom = [
       { path: 'index.html', content: '<html><body><h1>Bakery</h1><img src="hero.jpg" alt="Fresh bread and pastries on a wooden counter"></body></html>' },
     ];
-    const { deps, puts, prompts } = prepareDeps([phantom, DESIGNED_FILES]);
+    const { deps, puts, turnPrompts } = prepareDeps([phantom, DESIGNED_FILES]);
     const checkpoint = await prepareCustomerPlatformJob(deps, RUN, OWNER);
     expect(checkpoint.files.map((f) => f.path)).toEqual(['index.html', 'style.css']);
     expect(puts).toEqual(['index.html', 'style.css']);
-    expect(prompts()).toHaveLength(2);
-    expect(prompts()[1]).toContain('CORRECTION');
-    expect(prompts()[1]).toContain('hero.jpg');
-    expect(prompts()[1]).toContain('inline SVG');
+    expect(turnPrompts()).toHaveLength(2);
+    expect(turnPrompts()[1]).toContain('CORRECTION');
+    expect(turnPrompts()[1]).toContain('hero.jpg');
+    expect(turnPrompts()[1]).toContain('inline SVG');
   });
 
   it('prepare re-asks on unparseable output to the turn bound, then fails truthfully if it stays invalid', async () => {
     const phantom = [
       { path: 'index.html', content: '<html><body><h1>Bakery</h1><img src="hero.jpg" alt="Fresh bread"></body></html>' },
     ];
-    const { deps, puts, prompts } = prepareDeps([phantom, phantom]);
+    const { deps, puts, turnPrompts } = prepareDeps([phantom, phantom]);
     await expect(prepareCustomerPlatformJob(deps, RUN, OWNER)).rejects.toThrow('INVICTA_PLATFORM_INVALID_MODEL_OUTPUT');
-    expect(prompts()).toHaveLength(4);
+    expect(turnPrompts()).toHaveLength(4);
     expect(puts).toEqual([]);
   });
 
@@ -667,14 +694,14 @@ describe('7. the design-output fix — design contract, phantom assets, planning
     ];
     const turns: Array<{ turn: number; defects: string[]; imagesCreated: Array<{ path: string; creditsCharged: number; standIn: boolean }> }> = [];
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
-    const { deps, puts, prompts } = prepareDeps(phantom, {}, {
+    const { deps, puts, turnPrompts } = prepareDeps(phantom, {}, {
       createImage: async () => ({ bytes: png, contentType: 'image/png', creditsCharged: 0 }),
       recordTurn: async (record: never) => { turns.push(record); },
     });
     const checkpoint = await prepareCustomerPlatformJob(deps, RUN, OWNER);
     expect(checkpoint.files.map((f) => f.path)).toEqual(['index.html', 'hero.jpg']);
     expect(puts).toEqual(['index.html', 'hero.jpg']);
-    expect(prompts()).toHaveLength(1);
+    expect(turnPrompts()).toHaveLength(1);
     expect(turns).toHaveLength(1);
     expect(turns[0].defects).toEqual([]);
     expect(turns[0].imagesCreated).toEqual([{ path: 'hero.jpg', creditsCharged: 0, standIn: false }]);
@@ -685,12 +712,12 @@ describe('7. the design-output fix — design contract, phantom assets, planning
       { path: 'index.html', content: '<html><head><title>x</title></head><body></body></html>' },
     ];
     const turns: Array<{ turn: number; defects: string[] }> = [];
-    const { deps, prompts } = prepareDeps([blank, DESIGNED_FILES], {}, {
+    const { deps, turnPrompts } = prepareDeps([blank, DESIGNED_FILES], {}, {
       recordTurn: async (record: never) => { turns.push(record); },
     });
     const checkpoint = await prepareCustomerPlatformJob(deps, RUN, OWNER);
     expect(checkpoint.files.map((f) => f.path)).toEqual(['index.html', 'style.css']);
-    expect(prompts()).toHaveLength(2);
+    expect(turnPrompts()).toHaveLength(2);
     expect(turns.map((r) => r.turn)).toEqual([1, 2]);
     expect(turns[0].defects.join(' ')).toContain('blank');
     expect(turns[1].defects).toEqual([]);
@@ -779,5 +806,100 @@ describe('7. the design-output fix — design contract, phantom assets, planning
     ).rejects.toThrow('INVICTA_PLATFORM_PHANTOM_ASSET_DELIVERY');
     expect(staged).toEqual([]);
     expect(invictaFailureFault('INVICTA_PLATFORM_PHANTOM_ASSET_DELIVERY')).toBe('invicta');
+  });
+});
+
+describe('8. the skip bound — a fast-forward through what exists, never a claim about what does not', () => {
+  // The Dec 28, 2026 customer-path walk: with the job still at
+  // planning 0/3, "Skip to the finished page" presented the
+  // finished-page stage with every step marked complete. The bound
+  // below is what the presenter may jump to — and no further.
+  const baseFeed: ReplayFeedData = {
+    run: { id: RUN_ID, goal: 'Build a one-page site for my bakery', status: 'running', previewUrl: null, createdAt: PLATFORM_RUN.created_at, completedAt: null },
+    kind: 'studio',
+    lane: 'platform',
+    staged: false,
+    previewFile: null,
+    failure: null,
+    terminal: false,
+    steps: [
+      { id: 's1', ordinal: 0, name: 'Plan the build', status: 'running' },
+      { id: 's2', ordinal: 1, name: 'Write the page', status: 'pending' },
+      { id: 's3', ordinal: 2, name: 'Check the work', status: 'pending' },
+    ],
+    files: [],
+  };
+
+  it('a job still planning: the furthest ready stage is the plan — never the finished page', () => {
+    const stages = buildReplayStages(baseFeed);
+    expect(stages.map((s) => [s.kind, s.ready])).toEqual([
+      ['goal', true],
+      ['plan', true],
+      ['verify', false],
+      ['result', false],
+    ]);
+    const furthest = replayFurthestReadyStageIndex(stages);
+    expect(stages[furthest].kind).toBe('plan');
+    expect(stages[furthest].kind).not.toBe('result');
+  });
+
+  it('mid-build: written parts are skippable, unwritten parts and the finish are not', () => {
+    const feed: ReplayFeedData = {
+      ...baseFeed,
+      previewFile: 'index.html',
+      files: [
+        { path: 'index.html', label: friendlyFileLabel('index.html'), content: INDEX_HTML, contentTruncated: false, state: 'written' },
+        { path: 'style.css', label: friendlyFileLabel('style.css'), content: null, contentTruncated: false, state: 'planned' },
+      ],
+    };
+    const stages = buildReplayStages(feed);
+    const furthest = replayFurthestReadyStageIndex(stages);
+    expect(stages[furthest].filePath).toBe('index.html');
+    expect(stages[furthest + 1].filePath).toBe('style.css');
+    expect(stages[stages.length - 1].kind).toBe('result');
+    expect(stages[stages.length - 1].ready).toBe(false);
+  });
+
+  it('a staged job: every stage is ready and the bound is the finished page itself', () => {
+    const feed: ReplayFeedData = {
+      ...baseFeed,
+      run: { ...baseFeed.run, status: 'completed', previewUrl: `/api/apps/invicta/jobs/${RUN_ID}/preview`, completedAt: PLATFORM_RUN.completed_at },
+      staged: true,
+      terminal: true,
+      previewFile: 'index.html',
+      files: [
+        { path: 'index.html', label: friendlyFileLabel('index.html'), content: INDEX_HTML, contentTruncated: false, state: 'verified' },
+      ],
+    };
+    const stages = buildReplayStages(feed);
+    expect(stages.every((s) => s.ready)).toBe(true);
+    expect(replayFurthestReadyStageIndex(stages)).toBe(stages.length - 1);
+    expect(stages[replayFurthestReadyStageIndex(stages)].kind).toBe('result');
+  });
+});
+
+describe('9. the preview entry redirect — relative, so no internal origin can reach the browser', () => {
+  // Defect B of the Dec 28, 2026 walk: "Open your page" opened
+  // https://0.0.0.0:3000/api/apps/invicta/jobs/<id>/preview/index.html
+  // — the preview route built its entry-file redirect from the
+  // request URL, which behind the proxy hop carries the internal
+  // bind origin. The serving core now answers with a relative
+  // Location the browser resolves against the public origin it
+  // actually used (the same host — primary stays primary, the LMS
+  // backup stays the backup).
+  it('the no-path preview request redirects to the entry file at a relative Location', async () => {
+    const { serveInvictaPreviewFile } = await import('@/lib/invicta/preview-serving');
+    const db = fakeDb(platformTables(), platformBucket());
+    const response = await serveInvictaPreviewFile({
+      db: db as never,
+      userId: OWNER,
+      runId: RUN_ID,
+      viaBackup: false,
+    });
+    expect(response.status).toBe(307);
+    const location = response.headers.get('location') ?? '';
+    expect(location).toBe(`/api/apps/invicta/jobs/${RUN_ID}/preview/index.html`);
+    expect(location).not.toMatch(/^https?:\/\//);
+    expect(location).not.toContain('0.0.0.0');
   });
 });

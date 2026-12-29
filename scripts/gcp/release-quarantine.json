@@ -1,5 +1,27 @@
 {
   "comment": "Named release quarantine (owner rulings, Dec 28, 2026). A build is admissible when every CI area is green EXCEPT an area recorded here: the failing area is named, set aside, and the rest of the build promotes; when the area's fix lands green it promotes on the next admission like anything else, and its entry is retired. An entry is NOT a parking lot (companion ruling, same day: 'Nothing should stay red'): every entry carries a named investigation, a fix in motion or the one named blocker, and a last-movement timestamp. evaluateQuarantine() in release-candidate.mjs surfaces an entry as defective when any of those is missing, or when it ages past maxAgeHoursWithoutMovement with no fix movement. Admission matching is strict: the entry's job must be among the run's failing jobs AND every substantive failure annotation on that job must carry the entry's failureSignature. Nothing here weakens, skips, or edits the failing tests themselves.",
-  "entries": [],
+  "entries": [
+    {
+      "id": "invicta-replay-view-preview-url-form",
+      "area": "Invicta replay view \u2014 finished-page preview URL form (absolute vs relative)",
+      "job": "Functional Tests & Repo Hygiene",
+      "failureSignature": "tests/unit/invicta-replay-view.component.test.tsx",
+      "since": "2026-12-29T04:41:40Z",
+      "provedRedBy": {
+        "runId": 52448620778,
+        "sha": "0cddd9d8aa97193f427b8268aae064cbb7fd2786"
+      },
+      "investigation": {
+        "name": "Successor release verification \u2014 replay-view handover contract",
+        "ref": "gate-train/release-successor-verification-20261228.md"
+      },
+      "fix": {
+        "state": "in-motion",
+        "detail": "Reconcile the replay view's finished-page handover to one URL form: the component hands the iframe the server-provided absolute preview URL (https://app.elevateforhumanity.org/api/apps/invicta/jobs/run-p1/preview) while the component test pins the relative path (/api/apps/invicta/jobs/run-p1/preview). Owning lanes (Studio replay view / preview serving) align component and test to the designed handover at the root; the test is not weakened in the meantime. 1 failed of 14,477 tests on the proof run; every other CI job green.",
+        "lastMovementAt": "2026-12-29T04:52:00Z"
+      },
+      "maxAgeHoursWithoutMovement": 24
+    }
+  ],
   "version": 1
 }

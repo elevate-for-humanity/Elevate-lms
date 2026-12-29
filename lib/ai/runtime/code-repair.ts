@@ -18,6 +18,7 @@ import {linkVerifiedRepairsToRelease, repairInclusionSha, requiredReleaseLinkOri
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
 import {applyOwnedParisRepairTransition,recordOwnedParisPrepareFailure,canDeferOwnedInference} from './paris-owned-transition.mjs';
+import {advanceCrewDissentState,crewBlockerText,crewCorrectiveInstruction,crewDissentDecision,normalizeCrewDissentState,reconstructPlannerCheckpoint} from './crew-dissent.mjs';
 import {applyBlockedRepairDispositions,automaticBacklogDispositionAuthorization,backlogRetryCheckpoint,dispatchOrder,parisRepairAutoAdvanceGate,queuedWorkExists} from './repair-backlog-disposition.mjs';
 import {readActiveRepairInventory,countActiveRepairs,PARIS_ACTIVE_REPAIR_STATUSES} from './active-repair-inventory.mjs';
 import {parisActiveIndexViolation} from './repair-phase-queue.mjs';
@@ -45,7 +46,7 @@ import {classifyOwnedModelFailure} from './repair-inference-fallback.mjs';
 import {buildVerifiedWrite,resolveCertificationReleaseSha} from './repair-certification-write.mjs';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
-import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,canResumeDeliverableGateRepair,PLANNER_DELIVERABLE_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,maxConcurrentParisRepairs,PARIS_REPAIR_AT_CAPACITY,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
+import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,canResumeDeliverableGateRepair,PLANNER_DELIVERABLE_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,maxConcurrentParisRepairs,PARIS_REPAIR_AT_CAPACITY,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion,classifyParisGoalIntake,PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -265,8 +266,17 @@ export async function readParisCrewConvergence(db:any,repairId:string,runId?:num
   const task=await latestParisCrewTask(db,repairId,lane,runId);
   const {verdict,line}=task?parisCrewVerdictOf(task):{verdict:'unparsed' as const,line:null};
   const status=task?.status??'missing';
-  pieces.push({lane,taskId:task?.id??null,status,verdict,verdictLine:line,
-   dissented:status==='completed'&&verdict==='BLOCKING',
+  // A BLOCKING verdict is a signed dissent only when it names its
+  // blocker (owner ruling, Dec 28, 2026): the lane specs require
+  // "BLOCKING with the specific unresolved issue / the specific
+  // blocker", and the bare first-line-only form the reviewers record
+  // names none. An unnamed blocking is an unsigned stop — it is
+  // re-asked by name under crew-dissent.mjs, never counted as dissent
+  // and never able to hold the fold on its own.
+  const blocker=status==='completed'&&verdict==='BLOCKING'?crewBlockerText(task):null;
+  pieces.push({lane,taskId:task?.id??null,status,verdict,verdictLine:line,blocker,
+   dissented:status==='completed'&&verdict==='BLOCKING'&&blocker!=null,
+   unsignedBlocking:status==='completed'&&verdict==='BLOCKING'&&blocker==null,
    signed:status==='completed'&&verdict==='CLEAR',
    signingApp:CREW_SIGNING_APPS[lane]??null,
    result:String(task?.result_json?.verdict??task?.result_json?.summary??task?.tool_output??'').slice(0,300)||null,
@@ -335,6 +345,98 @@ export async function recordParisCrewConvergence(id:string,runId:number){
    payload:{verdict:piece.verdict,line:piece.verdictLine??null,status:piece.status,taskId:piece.taskId??null,runId}});
  }
  return convergence;
+}
+/** Dissent handling (protocol Step 6, root-fixed Dec 28, 2026 under the
+ * owner's ruling the same night). The pre-fix drive reopened ONLY the
+ * dissenting lane, with that lane's own prior verdict as the reopen's
+ * only new input: the candidate never changed, the planner was never
+ * re-engaged, no round counter existed, and a reopened lane has
+ * returned CLEAR zero times ever — one repair reached 14 rounds and,
+ * at concurrency 1, the loop starved the whole line. The law now lives
+ * in crew-dissent.mjs; this function performs its durable writes:
+ *  - 'reask-unnamed': a BLOCKING that named no blocker is not a signed
+ *    dissent. The lane is reopened ONCE per bound with an instruction
+ *    to name its blocker or sign CLEAR.
+ *  - 'reengage-planner': a signed dissent becomes a corrective
+ *    instruction to the PLANNER. The completed candidate is rebuilt as
+ *    a resumable planner checkpoint on the same branch and head, the
+ *    per-head receipts of the superseded candidate are cleared, and
+ *    the row returns to 'patching' so the drive's own prepare phase
+ *    runs the corrective pass; the lanes then re-judge the NEW head
+ *    (enqueueParisCrewRejudgment).
+ *  - 'settle-unspecified' / 'settle-unresolved': the bound is spent.
+ *    The row settles 'blocked' under the named code, with the dissent
+ *    history on the row — a terminal disposition the superseded-settle
+ *    machinery can later re-drive, never an infinite reopen. */
+export async function handleParisCrewDissent(id:string,runId:number,convergence:any){
+ const db=await requireAdminClient();
+ const {data:fresh,error}=await db.from('paris_code_repairs').select('ledger_revision,verification,status,candidate').eq('id',id).maybeSingle();
+ if(error)throw error;
+ if(!fresh||fresh.status!=='validating')return {action:'wait'};
+ const candidateSha=typeof fresh.candidate?.branch?.sha==='string'?fresh.candidate.branch.sha:null;
+ const state=normalizeCrewDissentState(fresh.verification?.crewDissent);
+ const decision=crewDissentDecision({pieces:convergence.pieces,state,candidateSha});
+ const now=new Date().toISOString();
+ if(decision.action==='wait')return decision;
+ if(decision.action==='reask-unnamed'){
+  let next=state;
+  for(const entry of decision.lanes??[]){
+   await enqueueParisCrewReopen(db,id,entry.lane,
+    `Your previous piece on this repair ended in a BLOCKING verdict that named no blocker. A blocking verdict without the specific blocker is not a signed dissent and cannot hold this repair (owner ruling, Dec 28, 2026). Re-run your piece against the run's current state and either sign CLEAR, or sign BLOCKING with the specific blocker named — the exact unresolved issue, in your verdict text.`,runId).catch(()=>null);
+   next=advanceCrewDissentState(next,{type:'reask-unnamed',lane:entry.lane,head:candidateSha},now);
+  }
+  await updateOwnedRepair(id,runId,fresh.ledger_revision,'validating',{
+   verification:{...(fresh.verification??{}),crewDissent:next}});
+  return {...decision,state:next};
+ }
+ if(decision.action==='settle-unspecified'||decision.action==='settle-unresolved'){
+  const next=advanceCrewDissentState(state,{type:'settled',code:decision.code,head:candidateSha},now);
+  await updateOwnedRepair(id,runId,fresh.ledger_revision,'validating',{status:'blocked',error_code:decision.code,
+   verification:{...(fresh.verification??{}),crewDissent:next}});
+  return {...decision,state:next};
+ }
+ // reengage-planner: the dissent goes back to the planner as a
+ // corrective instruction on the SAME branch. The checkpoint is
+ // rebuilt from the completed candidate (branch, base, head, files,
+ // commits all preserved), so the pass continues the existing patch
+ // instead of starting a new one. Checkpoint 1 and the convergence /
+ // validation receipts belong to the superseded head and are cleared;
+ // the dissent record itself is kept.
+ const checkpoint=reconstructPlannerCheckpoint(fresh.candidate,crewCorrectiveInstruction(decision.dissents,candidateSha),runId,now);
+ const next=advanceCrewDissentState(state,{type:'planner-reengaged',head:candidateSha,dissents:decision.dissents},now);
+ const verification:Record<string,unknown>={...(fresh.verification??{}),crewDissent:next};
+ delete verification.checkpoint1;
+ delete verification.crewConvergence;
+ delete verification.inProcessPullRequest;
+ delete verification.inProcessValidation;
+ await updateOwnedRepair(id,runId,fresh.ledger_revision,'validating',{
+  status:'patching',candidate:{kind:'planner-checkpoint',checkpoint},verification,
+  worker_lease_until:new Date(Date.now()+60*60000).toISOString()});
+ return {...decision,state:next,headBefore:candidateSha};
+}
+/** Fresh crew judgment for a corrected candidate: after a corrective
+ * planner pass lands a new head, every lane re-judges the CURRENT
+ * candidate (a lane's earlier CLEAR was for the superseded head and
+ * signs nothing now). Tasks ride the reopen correlation family — the
+ * convergence readers read each lane's latest task — with a note that
+ * names the dissent that drove the correction and the new head. */
+export async function enqueueParisCrewRejudgment(id:string,runId:number){
+ const db=await requireAdminClient();
+ const {data:fresh,error}=await db.from('paris_code_repairs').select('ledger_revision,verification,status,candidate').eq('id',id).maybeSingle();
+ if(error)throw error;
+ const head=typeof fresh?.candidate?.branch?.sha==='string'?fresh.candidate.branch.sha:null;
+ const state=normalizeCrewDissentState(fresh?.verification?.crewDissent);
+ if(!fresh||fresh.status!=='validating'||!head||!state.awaitingRejudge)return {enqueued:false};
+ const lastReengagement=[...state.history].reverse().find((entry:any)=>entry?.action==='planner-reengaged');
+ const dissents:Array<any>=Array.isArray(lastReengagement?.dissents)?lastReengagement.dissents:[];
+ const note=`The candidate changed in response to your crew's signed dissent: new head ${head}. The dissent that drove the correction: ${dissents.map((d:any)=>`${d.lane} ${d.verdictLine??'BLOCKING'}: ${d.blocker??''}`).join(' | ').slice(0,560)||'see the repair record'}. Re-judge the CURRENT candidate from your lane and issue a fresh verdict line first — CLEAR, or BLOCKING with the specific blocker named.`;
+ for(const lane of PARIS_CREW_LANES){
+  await enqueueParisCrewReopen(db,id,lane,note,runId).catch(()=>null);
+ }
+ const next=advanceCrewDissentState(state,{type:'rejudge-enqueued',head},new Date().toISOString());
+ await updateOwnedRepair(id,runId,fresh.ledger_revision,'validating',{
+  verification:{...(fresh.verification??{}),crewDissent:next}});
+ return {enqueued:true,head};
 }
 /** Reconcile historical labels only when the original source has independent
  * acceptance on the same release. This observer never resumes a course job. */
@@ -751,7 +853,7 @@ export async function enqueueParisRepair(input:{actorId:string;goal:string;candi
  // first entry in that repair's governed event log.
  const db=await requireAdminClient();
  await appendRepairGovernanceEvent(db,{repairId:receipt.id,actor:'PARIS',event:'intake',
-  payload:{sourceJobId:input.sourceJobId??null,via:'enqueueParisRepair'}});
+  payload:{sourceJobId:input.sourceJobId??null,via:'enqueueParisRepair',...((receipt as any).intakeClass?{intakeClass:(receipt as any).intakeClass}:{})}});
  return receipt;
 }
 async function enqueueParisRepairRow({actorId,goal,candidate,fingerprint,sourceJobId}:{actorId:string;goal:string;candidate?:any;fingerprint?:string;sourceJobId?:string}){
@@ -801,15 +903,29 @@ async function enqueueParisRepairRow({actorId,goal,candidate,fingerprint,sourceJ
  // two rows (two agents/tasks for one repair). A deterministic goal
  // fingerprint lets the fingerprint upsert below dedupe resubmissions.
  const key=sourceJobId?(generationFingerprint??`course:${sourceJobId}:quality`):(generationFingerprint??fingerprint??repairGoalFingerprint(actorId,goal));
- const {data,error}=await db.from('paris_code_repairs').upsert({actor_id:actorId,goal:goal.slice(0,12000),fingerprint:key,status:'queued',candidate:candidate??null,source_job_id:sourceJobId??null},{onConflict:'fingerprint',ignoreDuplicates:true}).select('id').maybeSingle();
+ // Intake guard (owner order, Dec 28, 2026): a goal whose cited defect
+ // is database lesson state — the Dec 26 audit's "Reconcile the
+ // published course" family — is not a code-patch repair. No source
+ // edit flips an approved / is_published flag; all 23 such goals
+ // admitted Dec 24-25 finished blocked with the planner correctly
+ // reporting no justified edit exists. The row is still recorded —
+ // under its deterministic fingerprint, so resubmissions dedupe to the
+ // same receipt — but it enters as a named terminal disposition
+ // (blocked, PARIS_INTAKE_DATA_RECONCILIATION) routed to the Course
+ // Builder data path, and is never queued for the planner.
+ const intakeClass=classifyParisGoalIntake(goal);
+ const admission=intakeClass==='data-reconciliation'
+  ?{actor_id:actorId,goal:goal.slice(0,12000),fingerprint:key,status:'blocked',error_code:PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,candidate:candidate??null,source_job_id:sourceJobId??null,verification:{intake:{class:'data-reconciliation',home:'course-builder-data-reconciliation',at:new Date().toISOString()}}}
+  :{actor_id:actorId,goal:goal.slice(0,12000),fingerprint:key,status:'queued',candidate:candidate??null,source_job_id:sourceJobId??null};
+ const {data,error}=await db.from('paris_code_repairs').upsert(admission,{onConflict:'fingerprint',ignoreDuplicates:true}).select('id').maybeSingle();
  if(error)throw error;
- if(data?.id)return data;
+ if(data?.id)return {...data,intakeClass};
  // ON CONFLICT DO NOTHING returns no row. Preserve the original repair and
  // return its receipt instead of acknowledging a queue item with a null ID.
  const existing=await db.from('paris_code_repairs').select('id').eq('fingerprint',key).maybeSingle();
  if(existing.error)throw existing.error;
  if(!existing.data?.id)throw Error('REPAIR_QUEUE_RECORD_REQUIRED');
- return existing.data;
+ return {...existing.data,intakeClass};
 }
 function requirePatchDelta(comparison:any,candidate:any){
  if(comparison.status!=='ahead'||!(comparison.ahead_by>0)||comparison.merge_base_commit?.sha!==candidate.base_sha||

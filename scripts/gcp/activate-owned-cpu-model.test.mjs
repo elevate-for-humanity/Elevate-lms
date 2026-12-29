@@ -14,6 +14,20 @@ test('updates both endpoint aliases and paired credentials without mutating the 
  assert.throws(()=>prepareAdminCpuConfiguration(config,'https://retired.code.run','a'.repeat(32)),/ENDPOINT_UNVERIFIED/);
 });
 
+test('a CPU activation never disarms a GPU tier already stamped alongside it',()=>{
+ // Regression (Dec 28, 2026): the CPU stamp used to write
+ // PARIS_GPU_ENABLED:'false' unconditionally, so any CPU
+ // re-activation silently disabled the GPU tier on every consumer
+ // while its URL/secret stayed configured — waited-on Studio jobs
+ // resolved to the CPU worker with the GPU service idle.
+ const gpuStamped={...config,runtimeEnvironment:{...config.runtimeEnvironment,
+  ELEVATE_LLM_GPU_URL:'https://elevate-owned-llm-123.run.app',ELEVATE_LLM_GPU_SECRET:'b'.repeat(32),PARIS_GPU_ENABLED:'true'}};
+ const next=prepareAdminCpuConfiguration(gpuStamped,base,'a'.repeat(32));
+ assert.equal(next.runtimeEnvironment.PARIS_GPU_ENABLED,'true');
+ assert.equal(next.runtimeEnvironment.PARIS_INFERENCE_TIER,'cpu');
+ assert.equal(next.runtimeEnvironment.ELEVATE_LLM_GPU_URL,'https://elevate-owned-llm-123.run.app');
+});
+
 function fixture({modelStatus}={}) {
  let saved=structuredClone(config),staged=false;const writes=[];
  const adminIdentity='elevate-admin-runtime@elegant-racer-299721.iam.gserviceaccount.com';

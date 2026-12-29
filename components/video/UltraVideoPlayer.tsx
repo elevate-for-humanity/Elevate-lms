@@ -363,7 +363,8 @@ export function UltraVideoPlayer({
   const toggleMute = () => {
     const video = videoRef.current;
     if (!video) return;
-    video.muted = !video.muted;
+    if (isMuted && volume === 0) handleVolumeChange(1);
+    video.muted = !isMuted;
     setIsMuted(!isMuted);
   };
 
@@ -465,6 +466,10 @@ export function UltraVideoPlayer({
     const watched = currentTime - currentChapter.startTime;
     return Math.min(100, (watched / chapterDuration) * 100);
   };
+
+  // Mobile browsers can expose controls before a finite duration is available.
+  const percentAt = (seconds: number) =>
+    Number.isFinite(duration) && duration > 0 ? Math.min(100, (seconds / duration) * 100) : 0;
 
   // No video state
   if (!hasVideo) {
@@ -584,6 +589,7 @@ export function UltraVideoPlayer({
             <div className="flex items-center gap-3">
               {currentChapter && (
                 <button
+                  aria-expanded={showChapterList}
                   onClick={() => setShowChapterList(!showChapterList)}
                   className="px-3 py-1.5 bg-white/20 backdrop-blur rounded-lg text-white text-sm flex items-center gap-2 hover:bg-white/30"
                 >
@@ -611,7 +617,7 @@ export function UltraVideoPlayer({
             <div className="absolute top-16 left-4 w-80 max-h-64 overflow-y-auto bg-slate-900/95 backdrop-blur rounded-xl p-2">
               <div className="flex items-center justify-between mb-2 px-2">
                 <span className="text-white font-medium">Chapters</span>
-                <button onClick={() => setShowChapterList(false)}>
+                <button type="button" aria-label="Close chapters" onClick={() => setShowChapterList(false)}>
                   <X className="w-4 h-4 text-slate-400" />
                 </button>
               </div>
@@ -638,6 +644,7 @@ export function UltraVideoPlayer({
             <div className="flex items-center gap-6 pointer-events-auto">
               {/* Skip Back */}
               <button
+                aria-label="Go back 10 seconds"
                 onClick={() => skip(-10)}
                 className="w-14 h-14 rounded-full bg-white/10 backdrop-blur flex items-center justify-center hover:bg-white/20 transition"
               >
@@ -646,6 +653,7 @@ export function UltraVideoPlayer({
 
               {/* Restart */}
               <button
+                aria-label="Restart video"
                 onClick={restart}
                 className="w-12 h-12 rounded-full bg-white/10 backdrop-blur flex items-center justify-center hover:bg-white/20 transition"
               >
@@ -654,6 +662,7 @@ export function UltraVideoPlayer({
 
               {/* Skip Forward */}
               <button
+                aria-label="Skip forward 10 seconds"
                 onClick={() => skip(10)}
                 className="w-14 h-14 rounded-full bg-white/10 backdrop-blur flex items-center justify-center hover:bg-white/20 transition"
               >
@@ -674,19 +683,19 @@ export function UltraVideoPlayer({
               {/* Progress */}
               <div
                 className="absolute h-full bg-brand-red-500 rounded-full"
-                style={{ width: `${(currentTime / duration) * 100}%` }}
+                style={{ width: `${percentAt(currentTime)}%` }}
               />
               {/* Thumb */}
               <div
                 className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-brand-red-500 rounded-full opacity-0 group-hover/progress:opacity-100 transition shadow-lg"
-                style={{ left: `calc(${(currentTime / duration) * 100}% - 8px)` }}
+                style={{ left: `calc(${percentAt(currentTime)}% - 8px)` }}
               />
               {/* Chapter markers */}
               {chapters.map((chapter) => (
                 <div
                   key={chapter.id}
                   className="absolute top-1/2 -translate-y-1/2 w-1 h-3 bg-white/80 rounded"
-                  style={{ left: `${(chapter.startTime / duration) * 100}%` }}
+                  style={{ left: `${percentAt(chapter.startTime)}%` }}
                   onClick={(e) => {
                     e.stopPropagation();
                     seekToChapter(chapter);
@@ -699,13 +708,13 @@ export function UltraVideoPlayer({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
                 {/* Play/Pause */}
-                <button onClick={togglePlay} className="text-white hover:text-white/80">
+                <button aria-label={isPlaying ? 'Pause video' : 'Play video'} onClick={togglePlay} className="text-white hover:text-white/80">
                   {isPlaying ? <Pause className="w-8 h-8" /> : <Play className="w-8 h-8 ml-1" />}
                 </button>
 
                 {/* Volume */}
                 <div className="flex items-center gap-2">
-                  <button onClick={toggleMute} className="text-white hover:text-white/80">
+                  <button aria-label={isMuted ? 'Unmute video' : 'Mute video'} onClick={toggleMute} className="text-white hover:text-white/80">
                     {isMuted || volume === 0 ? (
                       <VolumeX className="w-6 h-6" />
                     ) : (
@@ -713,6 +722,7 @@ export function UltraVideoPlayer({
                     )}
                   </button>
                   <input
+                    aria-label="Video volume"
                     type="range"
                     min="0"
                     max="1"
@@ -733,6 +743,8 @@ export function UltraVideoPlayer({
                 {/* Settings */}
                 <div className="relative">
                   <button
+                    aria-label="Video settings"
+                    aria-expanded={showSettings}
                     onClick={() => setShowSettings(!showSettings)}
                     className="text-white hover:text-white/80 p-2"
                   >
@@ -830,6 +842,7 @@ export function UltraVideoPlayer({
                 {/* PiP */}
                 {enablePiP && (
                   <button
+                    aria-label={isPiP ? 'Exit picture-in-picture' : 'Enter picture-in-picture'}
                     onClick={togglePiP}
                     className={`text-white hover:text-white/80 p-2 ${isPiP ? 'text-brand-red-500' : ''}`}
                   >
@@ -838,7 +851,7 @@ export function UltraVideoPlayer({
                 )}
 
                 {/* Fullscreen */}
-                <button onClick={toggleFullscreen} className="text-white hover:text-white/80 p-2">
+                <button aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} onClick={toggleFullscreen} className="text-white hover:text-white/80 p-2">
                   {isFullscreen ? (
                     <Minimize className="w-6 h-6" />
                   ) : (

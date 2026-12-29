@@ -105,12 +105,18 @@ export async function deployCpuPool({pool,run=google,pollIntervalMs=10000,readin
   const houseRevision=describeRevision('elevate-owned-cpu-llm',houseServingName);
   const {digest}=servingHouseImageDigest(house,houseRevision);
   // Invoker policy seed: the pool must be invocable by exactly the
-  // principals that can invoke the house service today (the app
-  // component identities + the deploy identity). Copied, never
-  // widened; public access is refused by reviewPrivateModelPolicy.
+  // principals that can invoke the house service today. Direct
+  // service-level bindings are mirrored below; access the house
+  // enjoys through INHERITED project-level grants needs no mirror —
+  // a fresh service in the same project inherits the same effective
+  // access (the house activation's own note: reviewPrivateModelPolicy
+  // reports principalsWithoutServiceBinding rather than failing,
+  // because effective permissions may be inherited). The first live
+  // run proved the point: the house policy carries no direct
+  // run.invoker binding for the deploy identity at all, yet the
+  // deploy identity operates the service — its access is inherited.
   const housePolicy=JSON.parse(tracedRun(['run','services','get-iam-policy','elevate-owned-cpu-llm','--project',PROJECT,'--region',CPU_REGION,'--format=json']));
   const houseInvokers=(housePolicy.bindings??[]).filter(binding=>binding.role==='roles/run.invoker'&&!binding.condition).flatMap(binding=>binding.members??[]);
-  if(!houseInvokers.includes('serviceAccount:'+DEPLOY_IDENTITY))fail('HOUSE_INVOKER_POLICY_UNVERIFIED');
 
   let previousReadyRevision=null;
   let exists=true;

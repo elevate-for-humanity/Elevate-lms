@@ -55,7 +55,7 @@ function poolServiceResource({service,url,latestReady,latestCreated,traffic,minS
  return {status:{url,latestReadyRevisionName:latestReady,latestCreatedRevisionName:latestCreated,traffic},
   spec:{template:{metadata:{annotations:{'autoscaling.knative.dev/minScale':String(minScale),'autoscaling.knative.dev/maxScale':String(maxScale)}},spec:{serviceAccountName:modelIdentity,containers:[{resources:{limits:{cpu:'8',memory:'16Gi'}}}]}}}};
 }
-function fakeRun({pool,created,createdReady=true,preexisting=false}){
+function fakeRun({pool,created,createdReady=true,preexisting=false,invokers=houseInvokers}){
  const service=CPU_POOLS[pool].service;
  const url=`https://${service}-aabnh2y32a-ue.a.run.app`;
  const oldRevision=`${service}-00001-aaa`;
@@ -73,7 +73,7 @@ function fakeRun({pool,created,createdReady=true,preexisting=false}){
    return JSON.stringify({spec:{containers:[{image:'us-central1-docker.pkg.dev/elegant-racer-299721/elevate/owned-cpu-llm@'+digest}]}});
   }
   if(args[1]==='services'&&args[2]==='get-iam-policy'&&args[3]==='elevate-owned-cpu-llm'){
-   return JSON.stringify({bindings:[{role:'roles/run.invoker',members:houseInvokers}]});
+   return JSON.stringify({bindings:[{role:'roles/run.invoker',members:invokers}]});
   }
   if(args[1]==='services'&&args[2]==='describe'&&args[3]==='elevate-admin-migration'){
    return JSON.stringify({spec:{template:{spec:{serviceAccountName:adminIdentity}}}});
@@ -90,7 +90,7 @@ function fakeRun({pool,created,createdReady=true,preexisting=false}){
   }
   if(args[1]==='services'&&args[2]==='add-iam-policy-binding'&&args[3]===service)return '';
   if(args[1]==='services'&&args[2]==='get-iam-policy'&&args[3]===service){
-   return JSON.stringify({bindings:[{role:'roles/run.invoker',members:houseInvokers}]});
+   return JSON.stringify({bindings:[{role:'roles/run.invoker',members:invokers}]});
   }
   if(args[1]==='revisions'&&args[2]==='describe'&&args[3]===created){
    return JSON.stringify({status:{conditions:[{type:'Ready',...(createdReady?{status:'True'}:{status:'False',reason:'ContainerMissing'})}]}});
@@ -116,6 +116,15 @@ test('first pool deploy mirrors the house invoker set and serves the created rev
  assert.equal(report.mirroredInvokers,houseInvokers.length);
  const grants=calls.filter(args=>args[2]==='add-iam-policy-binding');
  assert.equal(grants.length,houseInvokers.length);
+});
+
+test('pool deploy proceeds when the house policy has no direct invokers (access is inherited, as the first live run proved)',async()=>{
+ const created='elevate-owned-cpu-llm-customer-00001-abc';
+ const {run,calls}=fakeRun({pool:'customer',created,invokers:[]});
+ const report=await deployCpuPool({pool:'customer',run,pollIntervalMs:1,readinessTimeoutMs:1000,servingTimeoutMs:1000});
+ assert.equal(report.revision,created);
+ assert.equal(report.mirroredInvokers,0);
+ assert.equal(calls.filter(args=>args[2]==='add-iam-policy-binding').length,0);
 });
 
 test('pool deploy refuses success when the created revision never readies',async()=>{

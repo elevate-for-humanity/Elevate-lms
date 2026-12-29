@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = page?.seo?.title || (path === '/' ? config.seo?.title : page?.title) || site.siteName;
   const description = page?.seo?.description || config.seo?.description;
   const hero = page?.sections.find((section) => section.type === 'hero');
-  const heroImage = typeof hero?.content.image === 'string' ? hero.content.image : config.homepage.heroImage;
+  const heroImage = typeof hero?.content.image === 'string' && hero.content.image ? hero.content.image : config.homepage.heroImage;
   // Self-referential canonical on the serving host (the site's own
   // subdomain or custom domain). Tenant pages used to declare no
   // canonical at all, so the same site served here and at its

@@ -29,6 +29,7 @@ import {coordinateLessonAutopilots, processLessonAutopilot} from './lesson-autop
 import {isTransientCourseFailure,requestFirstFailureRepair} from './first-failure-repair.mjs';
 import {notifyCourseDispatcher} from './dispatch-on-enqueue.mjs';
 import { recoveredSourcePublicationAllowed } from '../release/recovered-source-policy.mjs';
+import { runWithOwnedModelPool } from '../../ai/providers/owned-model-config.mjs';
 export function isTargetedCourseJob(payload: Record<string, unknown> = {}) {
   return Boolean(payload.competencyId || payload.lessonBuildId || payload.acceptance || payload.ownerPreview);
 }
@@ -56,7 +57,10 @@ export async function processUltimateJob(db: SupabaseClient, workerId: string) {
   const job = await queue.claim(workerId, 300);
   if (!job) return { claimed: false };
   await initializeLaminar('course_worker');
-  return withLaminarSpan('course.job', {}, () => processUltimateJobInternal(db, workerId, queue, job));
+  // Engine separation (Dec 29, 2026): a course build's inference
+  // resolves to the BUILD pool for the whole job.
+  return runWithOwnedModelPool('build', () =>
+    withLaminarSpan('course.job', {}, () => processUltimateJobInternal(db, workerId, queue, job)));
 }
 
 async function processUltimateJobInternal(

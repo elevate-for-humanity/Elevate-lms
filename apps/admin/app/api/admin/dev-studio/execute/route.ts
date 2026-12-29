@@ -8,6 +8,7 @@ import { canAgentUseTool, getAITool, getAIToolCatalogForPrompt, listAIToolsForAg
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { executeRegisteredAITool } from '@/lib/ai/tools/executor';
 import { logger } from '@/lib/logger';
+import { runWithOwnedModelPool } from '@/lib/ai/providers/owned-model-config.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -212,6 +213,9 @@ export async function POST(request: NextRequest) {
   const correlationId = request.headers.get('x-correlation-id') ?? crypto.randomUUID();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
+      // Engine separation (Dec 29, 2026): Dev Studio workshop
+      // inference resolves to the BUILD pool for the whole command.
+      await runWithOwnedModelPool('build', async () => {
       const write = (text: string) => controller.enqueue(sseLine(text));
       try {
         write(`Command: ${command}`);
@@ -284,6 +288,7 @@ export async function POST(request: NextRequest) {
         controller.enqueue(sseDone());
         controller.close();
       }
+      });
     },
   });
 

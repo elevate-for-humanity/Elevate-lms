@@ -13,6 +13,7 @@ import { checkZoraSecret } from '@/lib/ai/zora-alarm';
 import { drainStudioMediaAcquisition } from '@/lib/studio/media-acquisition/worker';
 import { recoverParisCrewReviewTasks, reapOrphanedParisCrewTasks } from '@/lib/ai/runtime/crew-review';
 import { AI_LANES_DRAIN_BUDGET_MS } from '@/lib/ai/deadline-chain';
+import { runWithOwnedModelPool } from '@/lib/ai/providers/owned-model-config.mjs';
 
 export const runtime = 'nodejs';
 // 900s is the drain chain's tick budget (lib/ai/deadline-chain.ts):
@@ -39,7 +40,7 @@ export const dynamic = 'force-dynamic';
  * ?recovery=1). ZORA secret absence alarms here every tick. LIZZY's
  * feed heartbeat + staleness verdict is recorded every tick.
  */
-async function handle(request: NextRequest) {
+async function handleDrain(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
   if (!cronSecret || request.headers.get('authorization') !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -163,6 +164,13 @@ async function handle(request: NextRequest) {
     logger.error('[ai-lanes-drain] failed', error);
     return NextResponse.json({ error: 'AI lanes drain failed' }, { status: 500 });
   }
+}
+
+// Engine separation (Dec 29, 2026): the crew lanes drain on the
+// HOUSE pool — their inference resolves to the house's own seats for
+// the whole tick, never shared with customer load.
+async function handle(request: NextRequest) {
+  return runWithOwnedModelPool('house', () => handleDrain(request));
 }
 
 export const GET = handle;

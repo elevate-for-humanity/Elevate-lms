@@ -110,7 +110,7 @@ export function createCustomerModelAdapter(
             model:profile.model,strictModelReceipt:true,jsonMode:true,maxTokens:input.maxTokens,
             messages:[{role:'user',content:input.prompt}],temperature:0.1,
             correlationId:input.dispatchId,signal:AbortSignal.timeout(INVICTA_MODEL_INVOKE_TIMEOUT_MS),
-            ...(profile.provider==='elevate'?{inferenceTier:requestedTier as 'gpu'|'cpu'}:{}),
+            ...(profile.provider==='elevate'?{inferenceTier:requestedTier as 'gpu'|'cpu',inferencePool:'customer' as const}:{}),
           });
           // A deep job is a GPU-tier job: if the provider degraded it to
           // the CPU tier (its honest fallback for unmetered chat), the

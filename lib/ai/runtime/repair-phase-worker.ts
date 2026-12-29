@@ -1,4 +1,5 @@
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { runWithOwnedModelPool } from '@/lib/ai/providers/owned-model-config.mjs';
 import { completeParisInProcessRun, enqueueParisCrewRejudgment, handleParisCrewDissent, prepareParisRepair, publishParisRepair, readParisCrewConvergence, recordParisCheckpoint1, recordParisCrewConvergence, validateParisRepairInProcess } from './code-repair';
 import {
   REPAIR_PHASE_LEASE_MS,
@@ -404,7 +405,10 @@ export async function runParisRepairPhaseJob({
     const handler = handlers?.[job.phase] ??
       (job.phase === 'prepare' ? prepareParisRepair : publishParisRepair);
     if (!job.run_id) throw Error('REPAIR_PHASE_RUN_REQUIRED');
-    const result = await handler(job.repair_id, job.run_id);
+    // Engine separation (Dec 29, 2026): every inference call a repair
+    // makes beneath its handler resolves to the HOUSE pool — the
+    // crew's own seats, never shared with customer load.
+    const result = await runWithOwnedModelPool('house', () => handler(job.repair_id, job.run_id as number));
     if (leaseLost) return { claimed: true, status: 'lease_lost', jobId: job.id };
 
     if (job.phase === 'prepare' && result?.pending === true) {

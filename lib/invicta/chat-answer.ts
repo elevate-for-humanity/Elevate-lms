@@ -345,6 +345,7 @@ async function tryFrontierChat(
           temperature: 0.4,
           maxTokens: CHAT_MAX_TOKENS,
           signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
+          inferencePool: 'customer',
         });
         if (!served.content?.trim() || !served.usage) {
           throw new Error('INVICTA_CHAT_RECEIPT_UNVERIFIED');
@@ -395,6 +396,7 @@ async function tryOwnedChat(
       // outage. The provider budgets the prompt against the serving
       // tier's own context capacity stamp.
       inferenceTier: tier,
+      inferencePool: 'customer',
       messages,
       temperature: 0.4,
       maxTokens: CHAT_MAX_TOKENS,
@@ -736,6 +738,7 @@ async function* streamOwnedAttempt(
   try {
     const gen = provider.chatStream({
       inferenceTier: tier,
+      inferencePool: 'customer',
       messages,
       temperature: 0.4,
       maxTokens: CHAT_MAX_TOKENS,

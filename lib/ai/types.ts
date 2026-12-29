@@ -321,6 +321,19 @@ export interface ChatCompletionOptions {
    * the preferred tier is not configured or is unreachable it serves from
    * the other tier and reports that on the result instead of failing. */
   inferenceTier?: 'gpu' | 'cpu';
+  /** Engine-family capacity pool for this call (engine separation,
+   * Dec 29, 2026): 'house' = PARIS repair + crew lanes, 'customer' =
+   * Invicta customer load, 'build' = Course Builder + Dev Studio
+   * jobs. Pools split the CPU tier's capacity behind the one
+   * owned-model endpoint contract so one family's burst cannot take
+   * another family's seats. The GPU tier is one shared pool and
+   * ignores the split. When the named pool is not configured the
+   * owned provider serves from the shared house endpoint and reports
+   * poolFallback on the result. When omitted, the provider uses the
+   * ambient pool context (runWithOwnedModelPool) if one is active,
+   * and otherwise the legacy unpooled resolution — the call contract
+   * is unchanged for every existing caller. */
+  inferencePool?: 'house' | 'customer' | 'build';
 }
 
 export interface ChatCompletionResult {
@@ -334,6 +347,16 @@ export interface ChatCompletionResult {
   /** True when the call was served by a different tier than requested —
    * the honest degradation marker; never set silently. */
   tierFallback?: boolean;
+  /** Owned-model capacity pool that actually served this call, when a
+   * pool was in play: a family pool name, or 'gpu' for the shared GPU
+   * pool. Absent when no pool was requested or ambient. */
+  inferencePool?: 'house' | 'customer' | 'build' | 'gpu';
+  /** Pool the caller asked for, when a pool preference was in play. */
+  requestedPool?: 'house' | 'customer' | 'build';
+  /** True when the call was served by a different pool than requested
+   * (the named pool is not configured yet, so the shared house
+   * endpoint served) — the honest degradation marker for pools. */
+  poolFallback?: boolean;
   usage?: {
     promptTokens: number;
     completionTokens: number;

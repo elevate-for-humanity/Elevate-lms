@@ -1,7 +1,7 @@
 import type { AIProvider, ChatCompletionOptions, ChatCompletionResult } from '../types';
 import { normalizeStructuredOutput } from './structured-output';
 import { requestsJson } from './structured-output';
-import { resolveOwnedModelConnection } from './owned-model-config.mjs';
+import { currentOwnedModelPool, normalizeOwnedModelPool, resolveOwnedModelConnection } from './owned-model-config.mjs';
 import { ownedModelHeaders } from './google-runtime-auth.mjs';
 
 // Bound one inference request below the Admin repair phase's 300s deadline.
@@ -182,6 +182,7 @@ export function elevateCompletionBudget(options: ChatCompletionOptions): number 
   // resolver the dispatch uses, then read THAT tier's capacity stamp.
   const servingTier = resolveOwnedModelConnection(process.env, {
     tier: options.inferenceTier,
+    pool: requestedPoolFor(options),
   }).tier;
   const contextTokens = ownedContextTokensForTier(servingTier);
   const available = contextTokens - estimatedPromptTokens - COMPLETION_SAFETY_TOKENS;
@@ -216,7 +217,7 @@ export function elevateDispatchBudget(options: ChatCompletionOptions): number {
   const contextBudget = elevateCompletionBudget(options);
   const requested = options.maxTokens ?? 4096;
   if (requested < ELEVATE_GENERATION_CLASS_MIN_TOKENS) return contextBudget;
-  if (resolveOwnedModelConnection(process.env, { tier: options.inferenceTier }).tier !== 'cpu') return contextBudget;
+  if (resolveOwnedModelConnection(process.env, { tier: options.inferenceTier, pool: requestedPoolFor(options) }).tier !== 'cpu') return contextBudget;
   const promptCharacters = options.messages.reduce(
     (total, message) => total + message.content.length,
     0,
@@ -254,6 +255,35 @@ type OpenAIChatResponse = {
 type OwnedConnection = ReturnType<typeof resolveOwnedModelConnection>;
 
 /**
+ * Pool-aware resolution (engine separation, Dec 29, 2026): the
+ * caller's explicit inferencePool wins, then the ambient pool a
+ * family entry point set with runWithOwnedModelPool, then no pool —
+ * the legacy resolution, unchanged. Every dispatch-path resolution
+ * in this provider goes through here so a call's budget probe, its
+ * connection, and its receipt all describe the same serving.
+ */
+function requestedPoolFor(options: ChatCompletionOptions): 'house' | 'customer' | 'build' | undefined {
+  return normalizeOwnedModelPool(options.inferencePool) ?? currentOwnedModelPool() ?? undefined;
+}
+
+function resolvePooledConnection(options: ChatCompletionOptions): OwnedConnection {
+  return resolveOwnedModelConnection(process.env, {
+    tier: options.inferenceTier,
+    pool: requestedPoolFor(options),
+  });
+}
+
+/** The pool fields a result carries when a pool was in play. */
+function poolReceipt(connection: OwnedConnection): Partial<ChatCompletionResult> {
+  if (!connection.requestedPool) return {};
+  return {
+    ...(connection.pool ? { inferencePool: connection.pool } : {}),
+    requestedPool: connection.requestedPool,
+    ...(connection.poolFellBack ? { poolFallback: true } : {}),
+  };
+}
+
+/**
  * Honest tier degradation (Dec 27, 2026): a waited-on GPU attempt that
  * failed at the transport level — the endpoint unreachable (network
  * TypeError), a gateway 502/503/504, or the provider-side request
@@ -271,8 +301,11 @@ function isTierFallbackEligible(error: unknown, options: ChatCompletionOptions):
   return /HTTP (502|503|504)\b/.test(message);
 }
 
-function cpuFallbackConnection(): OwnedConnection | null {
-  const cpu = resolveOwnedModelConnection(process.env, { tier: 'cpu' });
+function cpuFallbackConnection(pool?: 'house' | 'customer' | 'build'): OwnedConnection | null {
+  // A GPU->CPU tier fallback resolves its CPU connection inside the
+  // caller's own pool: a degraded customer call lands on customer
+  // CPU seats, never on the house's.
+  const cpu = resolveOwnedModelConnection(process.env, { tier: 'cpu', pool });
   return cpu.configured && cpu.base && cpu.token && cpu.tier === 'cpu' ? cpu : null;
 }
 
@@ -296,7 +329,7 @@ export class ElevateProvider implements AIProvider {
   }
 
   async *chatStream(options: ChatCompletionOptions): AsyncGenerator<string, ChatCompletionResult | undefined> {
-    const connection = resolveOwnedModelConnection(process.env, { tier: options.inferenceTier });
+    const connection = resolvePooledConnection(options);
     if (!connection.base || !connection.token) throw new Error('Elevate LLM worker not configured (ELEVATE_LLM_URL / ELEVATE_LLM_SECRET)');
     let yielded = false;
     const primary = this.streamOnConnection(connection, options);
@@ -325,7 +358,7 @@ export class ElevateProvider implements AIProvider {
           return yield* this.streamOnConnection(connection, options);
         } catch (retryError) {
           if (!isTierFallbackEligible(retryError, options)) throw retryError;
-          const cpu = cpuFallbackConnection();
+          const cpu = cpuFallbackConnection(requestedPoolFor(options));
           if (cpu) {
             const receipt = yield* this.streamOnConnection(cpu, options);
             return receipt
@@ -475,6 +508,7 @@ export class ElevateProvider implements AIProvider {
       inferenceTier: connection.tier,
       ...(connection.requestedTier ? { requestedTier: connection.requestedTier } : {}),
       ...(connection.fellBack ? { tierFallback: true } : {}),
+      ...poolReceipt(connection),
       ...(streamUsage
         ? {
             usage: {
@@ -489,7 +523,7 @@ export class ElevateProvider implements AIProvider {
 
   async chat(options: ChatCompletionOptions): Promise<ChatCompletionResult> {
     if(options.strictModelReceipt && options.model!==SERVED_MODEL) throw new Error('Selected Elevate model unavailable');
-    const connection = resolveOwnedModelConnection(process.env, { tier: options.inferenceTier });
+    const connection = resolvePooledConnection(options);
     if (!connection.base || !connection.token) throw new Error('Elevate LLM worker not configured (ELEVATE_LLM_URL / ELEVATE_LLM_SECRET)');
     try {
       return await this.chatOnConnection(connection, options);
@@ -517,7 +551,7 @@ export class ElevateProvider implements AIProvider {
           // fails toward outage while the CPU tier can serve, and
           // never masks a caller abort, a content failure, or a
           // strict model-receipt failure.
-          const cpu = cpuFallbackConnection();
+          const cpu = cpuFallbackConnection(requestedPoolFor(options));
           if (cpu) {
             const result = await this.chatOnConnection(cpu, options);
             return { ...result, inferenceTier: 'cpu', requestedTier: 'gpu', tierFallback: true };
@@ -562,6 +596,7 @@ export class ElevateProvider implements AIProvider {
       inferenceTier: connection.tier,
       ...(connection.requestedTier ? { requestedTier: connection.requestedTier } : {}),
       ...(connection.fellBack ? { tierFallback: true } : {}),
+      ...poolReceipt(connection),
       usage: {
         promptTokens,
         completionTokens,

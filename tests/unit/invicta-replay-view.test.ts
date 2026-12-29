@@ -557,6 +557,7 @@ describe('7. the design-output fix — design contract, phantom assets, planning
     };
     let saved: PlatformCheckpoint | null = null;
     const promptsSeen: string[] = [];
+    let manifestCount = 0;
     const puts: string[] = [];
     const deps = {
       store: {
@@ -582,18 +583,43 @@ describe('7. the design-output fix — design contract, phantom assets, planning
         available: async () => true,
         invoke: async (input: { prompt: string }) => {
           promptsSeen.push(input.prompt);
-          const files = answers[Math.min(promptsSeen.length - 1, answers.length - 1)];
+          // The split protocol (Dec 28, 2026): a turn is ONE manifest
+          // invoke (its prompt carries no "write" field; it answers
+          // with the turn's file paths and briefs) followed by one
+          // invoke per file (the prompt's "write" names the file; it
+          // answers with that file's scripted content). The script
+          // advances per manifest invoke, so `answers` stays a list
+          // of per-turn file sets exactly as the tests script them.
+          const parsed = JSON.parse(input.prompt) as { write?: { path: string } };
+          if (!parsed.write) manifestCount += 1;
+          const files = answers[Math.min(manifestCount - 1, answers.length - 1)];
+          if (parsed.write) {
+            const file = files.find((f) => f.path === parsed.write.path);
+            if (!file) throw new Error('fake adapter was asked for an unscripted file');
+            return {
+              provider: 'elevate' as const,
+              model: 'elevate-admin-runtime',
+              content: JSON.stringify({ path: file.path, content: file.content }),
+              usage: { promptTokens: 100, completionTokens: 200, totalTokens: 300 },
+            };
+          }
           return {
             provider: 'elevate' as const,
             model: 'elevate-admin-runtime',
-            content: JSON.stringify({ files }),
+            content: JSON.stringify({ files: files.map((f) => ({ path: f.path, brief: 'Scripted test file ' + f.path })) }),
             usage: { promptTokens: 100, completionTokens: 200, totalTokens: 300 },
           };
         },
       }),
     };
     Object.assign(deps, extras);
-    return { deps: deps as never, puts, prompt: () => promptsSeen[promptsSeen.length - 1] ?? '', prompts: () => promptsSeen, job };
+    // turnPrompts: the manifest prompt of each turn — the split
+    // protocol's per-turn unit (one manifest + one invoke per
+    // file), which is what the prompt-count assertions measure.
+    const turnPrompts = () => promptsSeen.filter((p) => {
+      try { return !('write' in (JSON.parse(p) as Record<string, unknown>)); } catch { return false; }
+    });
+    return { deps: deps as never, puts, prompt: () => promptsSeen[promptsSeen.length - 1] ?? '', prompts: () => promptsSeen, turnPrompts, job };
   }
 
   const DESIGNED_FILES = [
@@ -641,23 +667,23 @@ describe('7. the design-output fix — design contract, phantom assets, planning
     const phantom = [
       { path: 'index.html', content: '<html><body><h1>Bakery</h1><img src="hero.jpg" alt="Fresh bread and pastries on a wooden counter"></body></html>' },
     ];
-    const { deps, puts, prompts } = prepareDeps([phantom, DESIGNED_FILES]);
+    const { deps, puts, turnPrompts } = prepareDeps([phantom, DESIGNED_FILES]);
     const checkpoint = await prepareCustomerPlatformJob(deps, RUN, OWNER);
     expect(checkpoint.files.map((f) => f.path)).toEqual(['index.html', 'style.css']);
     expect(puts).toEqual(['index.html', 'style.css']);
-    expect(prompts()).toHaveLength(2);
-    expect(prompts()[1]).toContain('CORRECTION');
-    expect(prompts()[1]).toContain('hero.jpg');
-    expect(prompts()[1]).toContain('inline SVG');
+    expect(turnPrompts()).toHaveLength(2);
+    expect(turnPrompts()[1]).toContain('CORRECTION');
+    expect(turnPrompts()[1]).toContain('hero.jpg');
+    expect(turnPrompts()[1]).toContain('inline SVG');
   });
 
   it('prepare re-asks on unparseable output to the turn bound, then fails truthfully if it stays invalid', async () => {
     const phantom = [
       { path: 'index.html', content: '<html><body><h1>Bakery</h1><img src="hero.jpg" alt="Fresh bread"></body></html>' },
     ];
-    const { deps, puts, prompts } = prepareDeps([phantom, phantom]);
+    const { deps, puts, turnPrompts } = prepareDeps([phantom, phantom]);
     await expect(prepareCustomerPlatformJob(deps, RUN, OWNER)).rejects.toThrow('INVICTA_PLATFORM_INVALID_MODEL_OUTPUT');
-    expect(prompts()).toHaveLength(4);
+    expect(turnPrompts()).toHaveLength(4);
     expect(puts).toEqual([]);
   });
 
@@ -667,14 +693,14 @@ describe('7. the design-output fix — design contract, phantom assets, planning
     ];
     const turns: Array<{ turn: number; defects: string[]; imagesCreated: Array<{ path: string; creditsCharged: number; standIn: boolean }> }> = [];
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
-    const { deps, puts, prompts } = prepareDeps(phantom, {}, {
+    const { deps, puts, turnPrompts } = prepareDeps(phantom, {}, {
       createImage: async () => ({ bytes: png, contentType: 'image/png', creditsCharged: 0 }),
       recordTurn: async (record: never) => { turns.push(record); },
     });
     const checkpoint = await prepareCustomerPlatformJob(deps, RUN, OWNER);
     expect(checkpoint.files.map((f) => f.path)).toEqual(['index.html', 'hero.jpg']);
     expect(puts).toEqual(['index.html', 'hero.jpg']);
-    expect(prompts()).toHaveLength(1);
+    expect(turnPrompts()).toHaveLength(1);
     expect(turns).toHaveLength(1);
     expect(turns[0].defects).toEqual([]);
     expect(turns[0].imagesCreated).toEqual([{ path: 'hero.jpg', creditsCharged: 0, standIn: false }]);
@@ -685,12 +711,12 @@ describe('7. the design-output fix — design contract, phantom assets, planning
       { path: 'index.html', content: '<html><head><title>x</title></head><body></body></html>' },
     ];
     const turns: Array<{ turn: number; defects: string[] }> = [];
-    const { deps, prompts } = prepareDeps([blank, DESIGNED_FILES], {}, {
+    const { deps, turnPrompts } = prepareDeps([blank, DESIGNED_FILES], {}, {
       recordTurn: async (record: never) => { turns.push(record); },
     });
     const checkpoint = await prepareCustomerPlatformJob(deps, RUN, OWNER);
     expect(checkpoint.files.map((f) => f.path)).toEqual(['index.html', 'style.css']);
-    expect(prompts()).toHaveLength(2);
+    expect(turnPrompts()).toHaveLength(2);
     expect(turns.map((r) => r.turn)).toEqual([1, 2]);
     expect(turns[0].defects.join(' ')).toContain('blank');
     expect(turns[1].defects).toEqual([]);

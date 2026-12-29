@@ -51,7 +51,9 @@ vi.mock('@/lib/ai/providers/cloudflare', () => ({
   cloudflareCredentialsConfigured: mocks.cfCredentials,
 }));
 vi.mock('@/lib/ai/providers/owned-model-config.mjs', () => ({
-  resolveOwnedModelConnection: () => ({ tier: 'cpu' }),
+  // The real resolver always reports `configured` alongside `tier`;
+  // the adapter's owned-stack availability reads it (Dec 28, 2026).
+  resolveOwnedModelConnection: () => ({ tier: 'cpu', configured: true }),
 }));
 vi.mock('@/lib/ai/paid-inference-gateway', () => ({
   executePaidInference: mocks.paid,

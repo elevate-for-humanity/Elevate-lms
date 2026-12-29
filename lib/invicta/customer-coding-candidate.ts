@@ -24,7 +24,7 @@ export type CandidateJob={
   modelId:ModelId; intensity:Intensity; creditReceiptId:string; creditCost:number;
   state:'reserved'|'inference_started'|'checkpointed'|'staged'|'reconcile';
 };
-export type InferenceReceipt={dispatchId:string; provider:Provider; model:string; promptTokens:number;completionTokens:number;totalTokens:number;billingRequestId?:string};
+export type InferenceReceipt={dispatchId:string; provider:Provider; model:string; promptTokens:number;completionTokens:number;totalTokens:number;billingRequestId?:string;phases?:number};
 export type CandidateCheckpoint={
   runId:string;ownerId:string;repo:string;projectRef:string;path:string;baseSha:string;originalBlobSha:string;
   candidateBlobSha:string;contentDigest:string;inference:InferenceReceipt;creditReceiptId:string;

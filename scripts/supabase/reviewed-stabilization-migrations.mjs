@@ -783,6 +783,19 @@ const invictaPlatformImageAssetsMigrations = Object.freeze([
   Object.freeze({version:'20261228220000',name:'invicta_platform_image_assets',sha256:'8bd06e8287ce2a1d879c3b74676125ffa5625cbb8a74adfe14498cfcbe25ff82'}),
 ]);
 
+// - 20261229010000 (invicta_platform_split_receipt_phases) recreates
+//   transition_invicta_platform_job_v1 whole from 20261228220000
+//   with the record_plan completion-token cap scaled by the
+//   receipt's `phases` count (the split invoke: one manifest call
+//   plus one call per file, each inside the per-intensity cap,
+//   summed into one receipt) and `phases` validated (integer
+//   1..14) when present; checkpoints without `phases` validate
+//   exactly as before. Owner direction Dec 28, 2026: split the
+//   invoke so no one call carries a whole page.
+const invictaPlatformSplitReceiptPhasesMigrations = Object.freeze([
+  Object.freeze({version:'20261229010000',name:'invicta_platform_split_receipt_phases',sha256:'c61b71a7e678d4d6db9307f00a1099c28b3494e83faf8acb05b970f96da07dd8'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -881,6 +894,7 @@ export const reviewedMigrations = Object.freeze([
   ...invictaPlatformBlankDeliveryFaultMigrations,
   ...invictaPlatformPhantomAssetFaultMigrations,
   ...invictaPlatformImageAssetsMigrations,
+  ...invictaPlatformSplitReceiptPhasesMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

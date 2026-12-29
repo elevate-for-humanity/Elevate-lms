@@ -880,6 +880,20 @@ const stripeWebhookRetirementMigrations = Object.freeze([
   Object.freeze({version:'20261229150000',name:'retire_stripe_webhook_events',sha256:'fac006c67762eba9f27de8a63862d15cc718d7bf41261329019b06e501da1264'}),
 ]);
 
+// Registered Dec 29, 2026 for the Prestige cosmetology store product
+// activation (owner ruling Dec 29, 2026: the $275 course's mailto-only
+// 'Request cohort invoice' dead end becomes a real purchase path).
+// Migration 20261229160000 inserts/activates the
+// prestige-elevation-cosmetology products row at exactly $275.00,
+// following the EPA 608 bundle activation pattern of
+// 20261213090000, so the product page's buy link renders and the
+// existing PayPal cart checkout can sell it. It carries the highest
+// version in the reviewed set, so the flat list appends it last (the
+// ordering contract requires version order).
+const prestigeCosmetologyStoreProductMigrations = Object.freeze([
+  Object.freeze({version:'20261229160000',name:'activate_prestige_cosmetology_store_product',sha256:'17edd056fd148916490911af4f04bdbd69eda0c5f6f7b2aedfad8d57cbbad460'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -984,6 +998,7 @@ export const reviewedMigrations = Object.freeze([
   ...parisDissentReengagementGuardMigrations,
   ...parisGuardProofDiagnosticsMigrations,
   ...stripeWebhookRetirementMigrations,
+  ...prestigeCosmetologyStoreProductMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

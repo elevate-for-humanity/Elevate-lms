@@ -89,6 +89,10 @@ const TOKEN_RATES: Record<string, ModelRate> = {
     inputMicrosPerMillionTokens: 3_000_000,
     outputMicrosPerMillionTokens: 15_000_000,
   },
+  'anthropic:claude-sonnet-4-5-20250929': {
+    inputMicrosPerMillionTokens: 3_000_000,
+    outputMicrosPerMillionTokens: 15_000_000,
+  },
   // Groq published pricing for Llama 3.3 70B Versatile ($0.59 input /
   // $0.79 output per million tokens).
   'groq:llama-3.3-70b-versatile': {

@@ -5,6 +5,7 @@ import { analyzeWorkforceDocument } from '@/lib/ai/document-intelligence';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { logger } from '@/lib/logger';
+import { paidArtifactFingerprint, recordProviderUsage } from '@/lib/ai/paid-inference-gateway';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -63,6 +64,21 @@ export async function POST(request: NextRequest) {
     });
 
     const db: any = await requireAdminClient();
+    // Bookkeeping (Dec 29, 2026 — LLM inventory): this Anthropic call
+    // bypasses aiChat and the gateway; alongside the route's own gateway
+    // log, record its real cost in provider_usage_ledger, attributed to
+    // the acting admin. Best-effort — metering never fails the request.
+    await recordProviderUsage(db, {
+      scopeKey: 'platform',
+      actorId: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(auth.id ?? '') ? auth.id : null,
+      artifactFingerprint: paidArtifactFingerprint({ route: 'admin-document-intelligence', fileName: file.name }),
+      provider: 'anthropic',
+      model: result.model,
+      operation: 'admin-document-intelligence',
+      inputUnits: result.usage.inputTokens,
+      outputUnits: result.usage.outputTokens,
+      latencyMs: Date.now() - startedAt,
+    }).catch(() => undefined);
     await db.from('ai_gateway_logs').insert({
       request_id: crypto.randomUUID(),
       agent_type: 'ZORA',

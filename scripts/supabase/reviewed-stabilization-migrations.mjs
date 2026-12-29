@@ -1044,6 +1044,17 @@ const invictaGeneralCorrectionLoopMigrations = Object.freeze([
   Object.freeze({version:'20261229210000',name:'invicta_general_correction_loop_receipts',sha256:'6afab374ef9f43ec73933cce3fd9de9589af2a7823487df9e4946771f96dec3b'}),
 ]);
 
+// Execution controls (owner-directed emergency stop, Dec 29, 2026).
+// Migration 20261229220000 creates public.execution_controls -- one
+// row per execution scope (global / invicta / paris) carrying the
+// owner's stop switch for the job execution paths. The Invicta job
+// gate and the Dev Studio step drain read it before starting new
+// work; a stop is a pause, never a failure. Highest version in the
+// reviewed set; appended last in the flat list (version order).
+const executionControlsMigrations = Object.freeze([
+  Object.freeze({version:'20261229220000',name:'execution_controls',sha256:'2dd59715e8f771dcbea37c4fbb1bebf93ac86ecac425a79b624fb8a8fc09e1f7'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1158,6 +1169,7 @@ export const reviewedMigrations = Object.freeze([
   ...wrongDenyCoursePacingIndirectionMigrations,
   ...invictaGeneralJobStagingTableMigrations,
   ...invictaGeneralCorrectionLoopMigrations,
+  ...executionControlsMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

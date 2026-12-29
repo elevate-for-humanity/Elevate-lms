@@ -894,6 +894,29 @@ const prestigeCosmetologyStoreProductMigrations = Object.freeze([
   Object.freeze({version:'20261229160000',name:'activate_prestige_cosmetology_store_product',sha256:'17edd056fd148916490911af4f04bdbd69eda0c5f6f7b2aedfad8d57cbbad460'}),
 ]);
 
+// Registered Dec 29, 2026 for the Reese Ewing video progress-save fix
+// (repair 77bf21b0-d3d4-4b00-90df-4befb1940e7a; owner directive Dec 29,
+// 2026: fix it now and make sure no one else is experiencing it).
+// Migration 20261229170000 re-creates
+// private.can_access_course_lesson — the gate inside every
+// learner_video_progress / learner_video_notes policy — identical to
+// the production body except one added branch: the canonical
+// program_enrollments resolution (learner matched by user_id OR
+// student_id, revoked_at IS NULL, the platform's accepted status set,
+// course matched directly or through the enrollment's program) joins
+// the two legacy branches (unexpired course_access; non-cancelled
+// course_enrollments), which are carried over unchanged. Production
+// readbacks proved the gate never consulted program_enrollments, so a
+// learner whose only enrollment is canonical was denied her first
+// progress save on every new lesson (RLS WITH CHECK -> PostgREST
+// 42501 -> "Playback progress could not be saved."). The policies
+// themselves are untouched. It carries the highest version in the
+// reviewed set, so the flat list appends it last (the ordering
+// contract requires version order).
+const learnerVideoAccessProgramEnrollmentMigrations = Object.freeze([
+  Object.freeze({version:'20261229170000',name:'can_access_course_lesson_program_enrollments',sha256:'ffead67fa39aa18142b986c47946422fa077b66f8cfdb63d6fa563957a08e409'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -999,6 +1022,7 @@ export const reviewedMigrations = Object.freeze([
   ...parisGuardProofDiagnosticsMigrations,
   ...stripeWebhookRetirementMigrations,
   ...prestigeCosmetologyStoreProductMigrations,
+  ...learnerVideoAccessProgramEnrollmentMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

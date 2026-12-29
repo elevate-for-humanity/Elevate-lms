@@ -295,15 +295,24 @@ export class ElevateProvider implements AIProvider {
     return Boolean(connection.base && connection.token);
   }
 
-  async *chatStream(options: ChatCompletionOptions): AsyncGenerator<string> {
+  async *chatStream(options: ChatCompletionOptions): AsyncGenerator<string, ChatCompletionResult | undefined> {
     const connection = resolveOwnedModelConnection(process.env, { tier: options.inferenceTier });
     if (!connection.base || !connection.token) throw new Error('Elevate LLM worker not configured (ELEVATE_LLM_URL / ELEVATE_LLM_SECRET)');
     let yielded = false;
+    const primary = this.streamOnConnection(connection, options);
+    let primaryExhausted = false;
     try {
-      for await (const delta of this.streamOnConnection(connection, options)) {
+      // Manual iteration (not for-await) so the sub-generator's return
+      // value — the call's usage receipt — is captured and returned to
+      // the streaming service for metering.
+      let step = await primary.next();
+      while (!step.done) {
         yielded = true;
-        yield delta;
+        yield step.value;
+        step = await primary.next();
       }
+      primaryExhausted = true;
+      return step.value;
     } catch (error) {
       // Streaming fallback is only honest before the first token: once
       // content has flowed, a mid-stream failure surfaces as-is rather
@@ -313,19 +322,24 @@ export class ElevateProvider implements AIProvider {
         // retry for an attempt cut while the GPU service was still
         // waking, then the CPU fallback.
         try {
-          yield* this.streamOnConnection(connection, options);
-          return;
+          return yield* this.streamOnConnection(connection, options);
         } catch (retryError) {
           if (!isTierFallbackEligible(retryError, options)) throw retryError;
           const cpu = cpuFallbackConnection();
           if (cpu) {
-            yield* this.streamOnConnection(cpu, options);
-            return;
+            const receipt = yield* this.streamOnConnection(cpu, options);
+            return receipt
+              ? { ...receipt, inferenceTier: 'cpu', requestedTier: 'gpu', tierFallback: true }
+              : receipt;
           }
           throw retryError;
         }
       }
       throw error;
+    } finally {
+      if (!primaryExhausted) {
+        await primary.return(undefined as never).catch(() => undefined);
+      }
     }
   }
 
@@ -372,7 +386,7 @@ export class ElevateProvider implements AIProvider {
     }
   }
 
-  private async *streamOnConnection(connection: OwnedConnection, options: ChatCompletionOptions): AsyncGenerator<string> {
+  private async *streamOnConnection(connection: OwnedConnection, options: ChatCompletionOptions): AsyncGenerator<string, ChatCompletionResult> {
     const response = await this.fetchChatWithSlotRetry(
       connection,
       JSON.stringify({
@@ -381,6 +395,10 @@ export class ElevateProvider implements AIProvider {
         temperature: options.temperature ?? 0.5,
         max_tokens: elevateDispatchBudget({...options, inferenceTier: connection.tier}),
         stream: true,
+        // Ask the worker for a final usage chunk so the streamed call
+        // produces the same usage receipt the non-streaming path
+        // returns — without it a streamed call could not be metered.
+        stream_options: { include_usage: true },
         ...(requestsJson(options) ? { response_format: { type: 'json_object' } } : {}),
       }),
       options.signal,
@@ -398,6 +416,9 @@ export class ElevateProvider implements AIProvider {
     let buffer = '';
     let completed = false;
     let hasContent = false;
+    let assembledContent = '';
+    let servedModel: string | undefined;
+    let streamUsage: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | undefined;
     try {
       while (!completed) {
         const chunk = await reader.read();
@@ -413,11 +434,15 @@ export class ElevateProvider implements AIProvider {
           if (data === '[DONE]') { completed = true; break; }
           const payload = JSON.parse(data) as {
             error?: unknown;
+            model?: string;
+            usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | null;
             choices?: Array<{ delta?: { content?: string | null } }>;
           };
           if (payload.error) throw new Error('Elevate LLM worker reported a stream error');
+          if (typeof payload.model === 'string' && payload.model) servedModel = payload.model;
+          if (payload.usage) streamUsage = payload.usage;
           const content = payload.choices?.[0]?.delta?.content;
-          if (typeof content === 'string' && content) { hasContent = true; yield content; }
+          if (typeof content === 'string' && content) { hasContent = true; assembledContent += content; yield content; }
         }
         if (chunk.done && !completed) throw new Error('Elevate LLM stream ended before completion');
       }
@@ -426,6 +451,29 @@ export class ElevateProvider implements AIProvider {
       await reader.cancel().catch(() => undefined);
       reader.releaseLock();
     }
+    // The stream's usage receipt: the same shape chat() returns, so the
+    // streaming service meters streamed calls exactly like whole calls.
+    // The owned stack's cost is latency-based, so the receipt stays
+    // honest even if a worker build omits the usage chunk — usage is
+    // then simply absent, never invented.
+    const promptTokens = streamUsage?.prompt_tokens ?? 0;
+    const completionTokens = streamUsage?.completion_tokens ?? 0;
+    return {
+      content: normalizeStructuredOutput(assembledContent, options),
+      model: servedModel || SERVED_MODEL,
+      inferenceTier: connection.tier,
+      ...(connection.requestedTier ? { requestedTier: connection.requestedTier } : {}),
+      ...(connection.fellBack ? { tierFallback: true } : {}),
+      ...(streamUsage
+        ? {
+            usage: {
+              promptTokens,
+              completionTokens,
+              totalTokens: streamUsage.total_tokens ?? promptTokens + completionTokens,
+            },
+          }
+        : {}),
+    };
   }
 
   async chat(options: ChatCompletionOptions): Promise<ChatCompletionResult> {

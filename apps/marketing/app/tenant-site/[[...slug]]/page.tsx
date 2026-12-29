@@ -32,6 +32,31 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Dec 24, 2026).
   const host = ((await headers()).get('host') ?? '').split(',')[0].trim();
   const canonical = `https://${host}${path === '/' ? '' : path}`;
+  // Icon ownership, parity with the /sites/<subdomain> renderer: the
+  // Invicta tenant declares its phoenix set (the same set its manifest
+  // and the /apps/invicta pages declare); a tenant with a branding logo
+  // uses that logo; a tenant with neither inherits the platform root
+  // layout's Elevate logo icons, the builder's existing fallback
+  // pattern. Without this, tenant pages on custom domains inherited the
+  // platform emblem even when the tenant owns a logo or the phoenix.
+  const branding = site.config.branding;
+  const icons =
+    site.subdomain === 'joininvicta'
+      ? {
+          icon: [
+            { url: '/icons/invicta/favicon-48.png', sizes: '48x48', type: 'image/png' },
+            { url: '/icons/invicta/favicon-32.png', sizes: '32x32', type: 'image/png' },
+            { url: '/icons/invicta/favicon.ico', sizes: '16x16 32x32 48x48' },
+            { url: '/icons/invicta/icon-192.png', sizes: '192x192', type: 'image/png' },
+          ],
+          apple: [{ url: '/icons/invicta/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+        }
+      : branding?.logoImage
+        ? {
+            icon: [{ url: branding.logoImage }],
+            apple: [{ url: branding.logoImage }],
+          }
+        : undefined;
   return {
     // Legacy 83's published titles are the client's own, exactly as her
     // review site carries them — the platform root layout's title template
@@ -39,6 +64,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: site.subdomain === 'legacy83' ? { absolute: title } : title,
     description,
     alternates: { canonical },
+    icons,
     keywords: page?.seo?.keywords?.length ? page.seo.keywords : config.seo?.keywords,
     // Parity with the /sites/<subdomain> renderer: a page the owner
     // marked noindex in the builder stays out of the index on every

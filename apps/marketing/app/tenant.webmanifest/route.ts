@@ -86,7 +86,14 @@ export async function GET() {
       ]
     : branding.logoImage
       ? [{ src: branding.logoImage, sizes: 'any', type: 'image/png', purpose: 'any' }]
-      : [];
+      : [
+          // No logo of its own: the platform emblem set, the builder's
+          // existing fallback pattern (the same set the platform
+          // manifest declares). A named tenant manifest must not ship
+          // an empty icon list.
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        ];
 
   return NextResponse.json(
     {

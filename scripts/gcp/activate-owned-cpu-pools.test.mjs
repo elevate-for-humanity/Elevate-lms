@@ -54,6 +54,10 @@ function fakeRun(){
   }
   if(args[0]==='secrets'&&args[1]==='get-iam-policy')return JSON.stringify({bindings:[{role:'roles/secretmanager.secretAccessor',members:['serviceAccount:elevate-lms-runtime@elegant-racer-299721.iam.gserviceaccount.com','serviceAccount:elevate-admin-runtime@elegant-racer-299721.iam.gserviceaccount.com']}]});
   if(args[0]==='secrets'&&args[1]==='add-iam-policy-binding')return '';
+  if(args[0]==='run'&&args[1]==='jobs'&&args[2]==='describe'){
+   return JSON.stringify({spec:{template:{spec:{template:{spec:{serviceAccountName:'elevate-course-worker-runtime@elegant-racer-299721.iam.gserviceaccount.com'}}}}}});
+  }
+  if(args[0]==='run'&&args[1]==='jobs'&&args[2]==='update')return '';
   if(args[0]==='run'&&args[2]==='describe'){
    const component=args[3].replace('elevate-','').replace('-migration','');
    return JSON.stringify({spec:{template:{spec:{serviceAccountName:`elevate-${component}-runtime@elegant-racer-299721.iam.gserviceaccount.com`}}},status:{traffic:[{latestRevision:true,percent:100}]}});
@@ -74,6 +78,20 @@ test('configureOwnedModelPool stamps every component, grants invokers, and route
  }
  const grants=calls.filter(args=>args[2]==='add-iam-policy-binding'&&args[3]==='elevate-owned-cpu-llm-customer');
  assert.equal(grants.length,2);
+});
+
+test('configureOwnedModelPool stamps the course worker through its Cloud Run job, not a service',async()=>{
+ const {run,calls,store}=fakeRun();
+ const results=await configureOwnedModelPool({pool:'customer',base:customerUrl,run,components:['ultimate-worker']});
+ assert.equal(results.length,1);
+ assert.equal(results[0].configured,true);
+ assert.equal(results[0].targetKind,'job');
+ assert.equal(results[0].service,'elevate-course-builder');
+ assert.equal(store.get('ultimate-worker').runtimeEnvironment.ELEVATE_LLM_CUSTOMER_CPU_URL,customerUrl);
+ const jobUpdates=calls.filter(args=>args[1]==='jobs'&&args[2]==='update');
+ assert.equal(jobUpdates.length,1);
+ assert.ok(jobUpdates[0].some(arg=>arg.includes('ELEVATE_LLM_CUSTOMER_CPU_URL='+customerUrl)));
+ assert.equal(calls.filter(args=>args[2]==='update-traffic').length,0);
 });
 
 test('configureOwnedModelPool refuses a pool URL that is not serving',async()=>{

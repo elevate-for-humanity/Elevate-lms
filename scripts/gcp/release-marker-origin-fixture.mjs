@@ -37,7 +37,7 @@ export function markerWitnessFixture({sha,tagObjectSha,runId=123,creationAttempt
   // answer. Any other compare belongs to the caller's own stub: a catch-all
   // here pre-empts e.g. the repair-completion tests' ancestry stub and
   // reports their release SHA as diverged from every newer main.
-  if(path.endsWith('/compare/'+sha+'...'+(headSha??sha)))return Response.json({status:overrides.compareStatus??'diverged'});
+  if(path.endsWith('/compare/'+sha+'...'+(overrides.run?.head_sha??headSha??sha)))return Response.json({status:overrides.compareStatus??'diverged'});
   return null;
  }};
 }

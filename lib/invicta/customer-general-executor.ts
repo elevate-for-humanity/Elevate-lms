@@ -377,7 +377,6 @@ export async function prepareCustomerGeneralJob(deps: GeneralDeps, runId: string
     if (digest(readback) !== digest(bytes)) fail('BLOB_UNVERIFIED');
     planned.push({ path: entry.path, action, originalBlobSha, newBlobSha: blobSha, contentDigest: digest(bytes) });
   }
-  if (!planned.length) fail('NO_VALID_CHANGE');
   // Phantom-asset fence + self-provisioning (Dec 28, 2026, the
   // platform lane's hero.jpg defect — the same bare prompt lived
   // here): output whose own references resolve neither to a
@@ -406,21 +405,23 @@ export async function prepareCustomerGeneralJob(deps: GeneralDeps, runId: string
     // restricted to paths a delivered file actually references and
     // nothing delivers yet — an unreferenced declaration is not a
     // need, and this lane never adds unasked files to a repo.
-    const unresolvedRefs = new Set(unresolved.map((entry) => entry.split(' -> ')[1]?.trim() ?? ''));
+    const derived = deriveImageNeeds(unresolved, textFiles, job.goal);
+    const unresolvedRefs = new Set(derived.map(need => need.path));
     const needs: AssetNeed[] = [];
     const needPaths = new Set<string>();
-    for (const need of [...parseDeclaredAssets(out?.assets), ...deriveImageNeeds(unresolved, textFiles, job.goal)]) {
+    for (const need of [...parseDeclaredAssets(out?.assets), ...derived]) {
       if (needPaths.has(need.path) || !unresolvedRefs.has(need.path)) continue;
+      assertGeneralPath(need.path);
       needPaths.add(need.path);
       needs.push(need);
     }
     if (needs.length) {
+      if (planned.length + needs.length > GENERAL_JOB_CAPS.maxFiles) fail('PLAN_TOO_LARGE');
       const deliveredPaths = new Set<string>([...treePaths, ...planned.map((f) => f.path)]);
       const { provisioned } = await provisionAssets({ needs, deliveredPaths, createImage: deps.createImage });
       const createdAssets: Array<{ path: string; creditsCharged: number; standIn: boolean }> = [];
       for (const asset of provisioned) {
         if (asset.bytes.length > GENERAL_JOB_CAPS.maxImageBytes) continue;
-        if (planned.length >= GENERAL_JOB_CAPS.maxFiles) continue;
         const blobSha = gitBlob(asset.bytes);
         const createdBlob = await repo.call('/git/blobs', 'POST', { encoding: 'base64', content: asset.bytes.toString('base64') });
         if (createdBlob?.sha !== blobSha) fail('BLOB_UNVERIFIED');
@@ -437,6 +438,8 @@ export async function prepareCustomerGeneralJob(deps: GeneralDeps, runId: string
     }
   }
   if (unresolved.length) fail('INVALID_MODEL_OUTPUT');
+  // An unchanged page may still need a missing image added to its repository.
+  if (!planned.length) fail('NO_VALID_CHANGE');
   const refreshed = await repository(deps, job);
   if (refreshed.baseHead !== repo.baseHead) fail('BASE_MOVED');
   await refreshed.assertStagingSafe(repo.baseHead);

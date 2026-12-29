@@ -217,13 +217,70 @@ test('wrong model receipt fences replay and writes no blob, tree or branch', asy
 });
 
 test('denied paths from the model are refused before any repository write', async (t) => {
-  for (const bad of ['.env', '../escape.ts', '.github/workflows/ci.yml', 'src/auth/token.ts', 'node_modules/pkg/index.js', 'assets/logo.png']) {
+  for (const bad of ['.env', '../escape.ts', '.github/workflows/ci.yml', 'src/auth/token.ts', 'node_modules/pkg/index.js', 'assets/logo.exe', 'auth/logo.png']) {
     const f = fixture(t), a = f.makeJob('alice');
     f.flags.setFiles([{ path: bad, content: 'x = 1\n' }]);
     await assert.rejects(prepareCustomerGeneralJob(f.deps as never, a.runId, a.ownerId), /INVICTA_GENERAL_FILE_SCOPE_DENIED/);
     assert.equal(f.stats.blob, 0);
     assert.throws(() => assertGeneralPath(bad), /INVICTA_GENERAL_FILE_SCOPE_DENIED/);
   }
+});
+
+test('an unreferenced image placeholder costs nothing and cannot become a git blob', async (t) => {
+  const f = fixture(t), job = f.makeJob('alice');
+  f.flags.setFiles([{ path: 'assets/logo.png', content: 'fake' }]);
+  let calls = 0;
+  const deps = { ...f.deps, createImage: async () => { calls++; throw new Error('unexpected'); } };
+  await assert.rejects(prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId), /INVICTA_GENERAL_NO_VALID_CHANGE/);
+  assert.equal(calls, 0);
+  assert.deepEqual([f.stats.blob, f.stats.tree, f.stats.commit, f.stats.refCreate], [0, 0, 0, 0]);
+});
+
+test('a referenced picture is created once and only the provider bytes are published', async (t) => {
+  const f = fixture(t), job = f.makeJob('alice');
+  f.flags.setFiles([
+    { path: 'index.html', content: '<img src="assets/logo.png" alt="Bakery logo">' },
+    { path: 'css/main.css', content: 'body { background: url("../assets/logo.png?v=1"); }' },
+    { path: 'assets/logo.png', content: 'fake' },
+  ]);
+  const bytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+  let calls = 0;
+  const deps = { ...f.deps, createImage: async () => {
+    calls++;
+    return { bytes, contentType: 'image/png', creditsCharged: 1 };
+  } };
+  await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(calls, 1);
+  assert.equal(f.stats.blob, 3);
+  assert.deepEqual(execFileSync('git', ['-C', f.owners.alice.dir, 'show', result.commit + ':assets/logo.png']), bytes);
+});
+
+test('an unchanged stylesheet can repair a missing relative image without rewriting the stylesheet', async (t) => {
+  const f = fixture(t), owner = f.owners.alice;
+  const content = 'body { background: url("../assets/hero.jpg?v=1"); }';
+  mkdirSync(join(owner.dir, 'css'));
+  writeFileSync(join(owner.dir, 'css/main.css'), content);
+  f.git(owner.dir, ['add', '.']);
+  f.git(owner.dir, ['commit', '-m', 'existing page']);
+  owner.base = f.git(owner.dir, ['rev-parse', 'HEAD']);
+  const job = f.makeJob('alice');
+  f.flags.setFiles([{ path: 'css/main.css', content }]);
+  const deps = { ...f.deps, createImage: async () => ({
+    bytes: Buffer.from([0xff, 0xd8, 0xff, 0xd9]), contentType: 'image/jpeg', creditsCharged: 1,
+  }) };
+  const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.deepEqual(checkpoint.files.map(file => file.path), ['assets/hero.jpg']);
+});
+
+test('a forbidden image reference is refused before image generation', async (t) => {
+  const f = fixture(t), job = f.makeJob('alice');
+  f.flags.setFiles([{ path: 'index.html', content: '<img src="/auth/logo.png">' }]);
+  let calls = 0;
+  const deps = { ...f.deps, createImage: async () => { calls++; throw new Error('unexpected'); } };
+  await assert.rejects(prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId), /INVICTA_GENERAL_FILE_SCOPE_DENIED/);
+  assert.equal(calls, 0);
+  assert.equal(f.stats.refCreate, 0);
 });
 
 test('a plan that changes nothing is an honest failure, not a staged success', async (t) => {

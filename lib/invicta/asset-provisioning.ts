@@ -43,6 +43,8 @@
  * presented as their real material, and never a silent failure.
  */
 
+import { localReferenceTarget } from './rendered-content';
+
 export const IMAGE_FILE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif'] as const;
 
 export function isImagePath(path: string): boolean {
@@ -124,9 +126,14 @@ export function deriveImageNeeds(
   const needs: AssetNeed[] = [];
   const seen = new Set<string>();
   for (const entry of unresolved) {
-    const ref = entry.split(' -> ')[1]?.trim() ?? '';
-    if (!ref || !isImagePath(ref) || seen.has(ref)) continue;
-    seen.add(ref);
+    const separator = entry.indexOf(' -> ');
+    if (separator < 0) continue;
+    const from = entry.slice(0, separator);
+    const ref = entry.slice(separator + 4).trim();
+    // Use the same repository path as the delivery gate, keeping the raw URL for alt text.
+    const path = localReferenceTarget(ref, from);
+    if (!path || !isImagePath(path) || seen.has(path)) continue;
+    seen.add(path);
     let alt = '';
     for (const file of files) {
       if (!/\.html?$/i.test(file.path)) continue;
@@ -138,7 +145,7 @@ export function deriveImageNeeds(
     }
     const subject = alt || ref.replace(/[-_]+/g, ' ').replace(/\.(jpe?g|png|webp|gif)$/i, '');
     needs.push({
-      path: ref,
+      path,
       kind: 'image',
       prompt: `Photograph for a customer's page: ${subject}. Context from the customer's own brief: ${goal.slice(0, 600)}`,
       customerOwn: isCustomerOwnNeed(`${ref} ${subject}`),

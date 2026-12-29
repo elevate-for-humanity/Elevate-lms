@@ -511,6 +511,7 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
     const deliveredPaths = new Set(parsed.planned.map((f) => f.path));
     const needs = new Map<string, AssetNeed>();
     for (const need of [...parsed.assets, ...deriveImageNeeds(parsed.unresolved, textFiles, job.goal)]) {
+      assertGeneralPath(need.path);
       if (!needs.has(need.path)) needs.set(need.path, need);
     }
     let uncreated: AssetNeed[] = [];

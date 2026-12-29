@@ -112,7 +112,7 @@ function normalizeDeliveredPath(path: string): string {
  * the page's own business — only a reference to a file is the
  * delivery's promise to keep.
  */
-function localReferenceTarget(reference: string, fromPath: string): string | null {
+export function localReferenceTarget(reference: string, fromPath: string): string | null {
   let ref = reference.trim();
   if (!ref || ref.startsWith('#') || ref.startsWith('//')) return null;
   if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(ref)) return null;

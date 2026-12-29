@@ -256,23 +256,43 @@ export async function activateTestedRevision({
 
 export function assertProductionActivationAuthority(env){
   const controller='elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main';
-  const sha=env.IMAGE_SHA||env.GITHUB_SHA;
+  // Judge the PINNED commit, not the dispatch tip. Admission (owner ruling,
+  // Dec 27, 2026) pins the newest fully green commit, which may sit behind
+  // the main tip at dispatch; schema-admission claims that pin and every
+  // controller child carries it as IMAGE_SHA / RELEASE_PINNED_SHA, while
+  // GITHUB_SHA in these nested jobs is the dispatch tip. The former
+  // GITHUB_SHA === sha equality therefore refused every pinned-behind-tip
+  // release at activation (controller 52587152990: pin 6accdc6577,
+  // dispatch tip 31fd9334e) -- the same identity error already corrected in
+  // require-reviewed-schema-release.mjs (controller 52452177903) and in
+  // prune-web-release-requests.mjs nativeWebGuard (8cb02c94). The authority
+  // boundary is unchanged: only the approved controller's workflow_dispatch
+  // run on main may activate, and the schema-receipt wait in the CLI entry
+  // below binds the returned pin to this run's own release claim.
+  const sha=env.IMAGE_SHA||env.RELEASE_PINNED_SHA||env.GITHUB_SHA;
   if(env.GITHUB_WORKFLOW_REF!==controller||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_EVENT_NAME!=='workflow_dispatch'||
-     !/^[a-f0-9]{40}$/.test(sha||'')||env.GITHUB_SHA!==sha)throw Error('ACTIVATION_APPROVED_CONTROLLER_REQUIRED');
+     !/^[a-f0-9]{40}$/.test(sha||''))throw Error('ACTIVATION_APPROVED_CONTROLLER_REQUIRED');
   return sha;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   // Every normal web workflow, including independent push/manual releases,
   // requires the controller's successful schema receipt before traffic changes.
   const approvalSha=assertProductionActivationAuthority(process.env);
-  const schema = await waitForReviewedSchemaRelease({ sha: approvalSha, token: process.env.GH_TOKEN });
+  // Bind the pin's schema receipt to THIS controller run: the claim the
+  // receipt verifies names its owning run, and a receipt owned by another
+  // run must not activate traffic from this one. GITHUB_RUN_ID in a nested
+  // controller child job is the controller's own run id -- the same
+  // identity nativeWebGuard enforces for the pinned claim.
+  const controllerRunId=Number(process.env.GITHUB_RUN_ID);
+  const schema = await waitForReviewedSchemaRelease({ sha: approvalSha, token: process.env.GH_TOKEN,
+    ...(Number.isSafeInteger(controllerRunId) && controllerRunId > 0 ? { expectedControllerId: controllerRunId } : {}) });
   // Fail closed immediately: waiting here would block Marketing's shared lock.
   if (schema.schemaRequired !== false && (process.env.CANDIDATE_SERVICE || 'elevate-marketing-migration') !== 'elevate-marketing-migration') {
-    await requireMarketingReader({sha: process.env.IMAGE_SHA || process.env.GITHUB_SHA});
+    await requireMarketingReader({sha: approvalSha});
   }
   console.log(JSON.stringify(await activateTestedRevision({
     service: process.env.CANDIDATE_SERVICE || 'elevate-marketing-migration',
     revision: process.env.CANDIDATE_REVISION,
-    commit: process.env.IMAGE_SHA || process.env.GITHUB_SHA,
+    commit: approvalSha,
   })));
 }

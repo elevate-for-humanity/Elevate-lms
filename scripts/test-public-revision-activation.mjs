@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activateTestedRevision, cleanupUnusedCandidateTags, unusedCandidateTags } from './gcp/activate-tested-public-revision.mjs';
+import { activateTestedRevision, assertProductionActivationAuthority, cleanupUnusedCandidateTags, unusedCandidateTags } from './gcp/activate-tested-public-revision.mjs';
 
 const commit = 'a'.repeat(40), service = 'elevate-marketing-migration', revision = service + '-candidate-a';
 const healthy = { revision, service: 'marketing', healthy: true, ready: true, configuration: { ok: true }, dependencies: { supabase: { ok: true } }, commit };
@@ -274,4 +274,30 @@ test('Store diagnostics also cover post-startup health and public verification f
   const diagnosticSteps = workflow.slice(collect, workflow.indexOf('\n  acceptance:', collect));
   assert.match(diagnosticSteps, /failure\(\) && steps\.deploy\.outputs\.revision != ''/);
   assert.doesNotMatch(diagnosticSteps, /steps\.deploy\.outcome == 'failure'/);
+});
+
+const authorityPin = '6accdc6577fd001a01a0910d82fd76332756b3e5';
+const authorityTip = '31fd9334ee049e395658c6d898e325a6e068bd79';
+const controllerEnv = (extra = {}) => ({
+  GITHUB_WORKFLOW_REF: 'elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main',
+  GITHUB_REF: 'refs/heads/main',
+  GITHUB_EVENT_NAME: 'workflow_dispatch',
+  GITHUB_SHA: authorityTip,
+  ...extra,
+});
+test('activation authority judges the pinned commit when the pin sits behind the dispatch tip', () => {
+  assert.equal(assertProductionActivationAuthority(controllerEnv({ IMAGE_SHA: authorityPin, RELEASE_PINNED_SHA: authorityPin })), authorityPin);
+});
+test('activation authority judges the workflow pin when no image sha is set (Admin shape)', () => {
+  assert.equal(assertProductionActivationAuthority(controllerEnv({ RELEASE_PINNED_SHA: authorityPin })), authorityPin);
+});
+test('activation authority falls back to the run head when no pin is set', () => {
+  assert.equal(assertProductionActivationAuthority(controllerEnv()), authorityTip);
+});
+test('activation authority still refuses a foreign workflow, event, ref, and malformed pin', () => {
+  assert.throws(() => assertProductionActivationAuthority(controllerEnv({ IMAGE_SHA: authorityPin,
+    GITHUB_WORKFLOW_REF: 'elevate-for-humanity/Elevate-lms/.github/workflows/deploy-google-repaired.yml@refs/heads/main' })), /ACTIVATION_APPROVED_CONTROLLER_REQUIRED/);
+  assert.throws(() => assertProductionActivationAuthority(controllerEnv({ IMAGE_SHA: authorityPin, GITHUB_EVENT_NAME: 'push' })), /ACTIVATION_APPROVED_CONTROLLER_REQUIRED/);
+  assert.throws(() => assertProductionActivationAuthority(controllerEnv({ IMAGE_SHA: authorityPin, GITHUB_REF: 'refs/heads/studio/example' })), /ACTIVATION_APPROVED_CONTROLLER_REQUIRED/);
+  assert.throws(() => assertProductionActivationAuthority(controllerEnv({ IMAGE_SHA: 'not-a-sha' })), /ACTIVATION_APPROVED_CONTROLLER_REQUIRED/);
 });

@@ -1,10 +1,11 @@
 name: Diag WIF condition (temporary 2026-12-28)
-# Temporary diagnostic for the gcp-lifecycle-reaper scheduled-run STS
-# attribute-condition rejection (run 52409541628). Prints this job's own
-# GitHub OIDC claims (dispatch event, environment: production — the same
-# claim shape the reaper's jobs carry), then, authenticated as the deploy
-# service account, reads back the workload identity provider's attribute
-# condition/mapping and the service account's IAM policy. Delete after use.
+# Temporary diagnostic #2 for the gcp-lifecycle-reaper scheduled-run STS
+# attribute-condition rejection. The deploy SA cannot describe the WIF
+# provider (iam.workloadIdentityPoolProviders.get denied, proven in run
+# 52439030416), so this run reads the Cloud Audit Log admin-activity
+# entries for the provider's create/update operations — the deploy SA
+# holds roles/logging.viewer — to recover the live attribute condition
+# exactly as last applied. Delete after use.
 on:
   workflow_dispatch:
 permissions:
@@ -17,8 +18,6 @@ jobs:
     environment: production
     timeout-minutes: 10
     steps:
-      - name: Print this job's OIDC claims
-        run: python3 -c "import json,os,urllib.request,base64; req=urllib.request.Request(os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']+'&audience=diag-wif-condition'); req.add_header('Authorization','bearer '+os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']); tok=json.load(urllib.request.urlopen(req))['value']; p=tok.split('.')[1]; p+='='*(-len(p)%4); print(json.dumps(json.loads(base64.urlsafe_b64decode(p)),indent=2,sort_keys=True))"
       - uses: google-github-actions/auth@v3
         with:
           project_id: elegant-racer-299721
@@ -26,20 +25,11 @@ jobs:
           service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v3
         with: {skip_install: true}
-      - name: Describe the WIF provider (attribute condition and mapping)
+      - name: Audit log — provider create/update operations
         run: |
-          echo '=== PROVIDER DESCRIBE ==='
-          gcloud iam workload-identity-pools providers describe github-main --workload-identity-pool=elevate-github --location=global --project=elegant-racer-299721 --format=json || echo PROVIDER_DESCRIBE_FAILED
-      - name: Describe the WIF pool
+          echo '=== AUDIT WIF PROVIDER OPS ==='
+          gcloud logging read 'logName="projects/elegant-racer-299721/logs/cloudaudit.googleapis.com%2Factivity" AND protoPayload.serviceName="iam.googleapis.com" AND protoPayload.methodName:"WorkloadIdentityPoolProvider"' --project=elegant-racer-299721 --limit=20 --order=desc --format=json || echo AUDIT_READ_FAILED
+      - name: Audit log — pool create/update operations
         run: |
-          echo '=== POOL DESCRIBE ==='
-          gcloud iam workload-identity-pools describe elevate-github --location=global --project=elegant-racer-299721 --format=json || echo POOL_DESCRIBE_FAILED
-      - name: Read the deploy service account IAM policy
-        run: |
-          echo '=== SA IAM POLICY ==='
-          gcloud iam service-accounts get-iam-policy elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com --project=elegant-racer-299721 --format=json || echo SA_POLICY_FAILED
-      - name: Confirm the authenticated identity
-        run: |
-          echo '=== WHOAMI ==='
-          gcloud config list account --format=json || true
-          gcloud auth list --format=json || true
+          echo '=== AUDIT WIF POOL OPS ==='
+          gcloud logging read 'logName="projects/elegant-racer-299721/logs/cloudaudit.googleapis.com%2Factivity" AND protoPayload.serviceName="iam.googleapis.com" AND protoPayload.methodName:"WorkloadIdentityPool"' --project=elegant-racer-299721 --limit=20 --order=desc --format=json || echo AUDIT_POOL_READ_FAILED

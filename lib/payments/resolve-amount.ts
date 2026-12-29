@@ -26,7 +26,7 @@ const PROGRAM_PRICING: Record<string, ProgramPricing> = {
     max: BARBER_PRICING.fullPrice, // Cap at full tuition
   },
   'hvac-technician': {
-    deposit: 1750,
+    deposit: 1000, // $1,000 deposit — canonical: PROGRAM_PRICING['hvac-technician'].depositAmount in lib/programs/program-pricing.ts (owner-ruled Dec 27, 2026)
     full: 5000,
     max: 5000,
   },

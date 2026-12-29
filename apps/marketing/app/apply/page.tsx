@@ -34,7 +34,7 @@ export default async function ApplyPage({ searchParams }: {
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {[
           ['/apply/student?intent=inquiry', 'Intake Application', 'Request information about any career training or apprenticeship program. Intake does not activate enrollment.'],
-          ['/programs', 'Full Enrollment Application', 'Choose your program, pay the required deposit or tuition, then complete the full application to activate enrollment and your dashboard.'],
+          ['/programs', 'Full Enrollment Application', 'Choose your program and complete the full application — applying is free. Funded applicants (WIOA, WorkOne, WRG, agency, or employer-sponsored) are never asked for a deposit; self-pay students pay the required deposit or tuition to activate enrollment and their dashboard.'],
           ['/partners/host-shop/apply', 'Host Shop', 'Apply to host barber, cosmetology, esthetics, or nail apprentices.'],
           ['/apply/employer', 'Employer', 'Connect your business with training and hiring services.'],
           ['/apply/program-holder', 'Program Holder', 'Apply to provide training with Elevate.'],

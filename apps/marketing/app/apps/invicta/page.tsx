@@ -184,9 +184,9 @@ const INVICTA_FAQ_ITEMS = [
       'Invicta launched on December 27, 2026, and it is live now. Sign up today — your free trial and plan start immediately.',
   },
   {
-    question: 'How does Invicta differ from Lovable or Bolt?',
+    question: 'How is Invicta different from other AI builders?',
     answer:
-      'Tools like Lovable and Bolt build inside their own hosted sandbox, so your project lives on their platform. Invicta works inside accounts you own: you connect your own GitHub repository and Supabase project, and the agent crew plans, writes, and commits real code directly into them. There is no sandbox to migrate out of later — your code, database, and history stay in your accounts from the first commit, and you can export everything and leave at any time.',
+      'Invicta works inside accounts you own: you connect your own GitHub repository and Supabase project, and the agent crew plans, writes, and commits real code directly into them. Your project never lives in a hosted sandbox on someone else\u2019s platform, so there is nothing to migrate out of later — your code, database, and history stay in your accounts from the first commit, and you can export everything and leave at any time.',
   },
   {
     question: 'Who owns the code Invicta writes?',

@@ -36,7 +36,8 @@ What makes Invicta different from AI coding tools that chat:
 Plans: Personal $20/month (60 credits), Pro $60/month (250 credits),
 Business $120/month (700 credits pooled across seats — built for schools,
 workforce programs, and companies). Start with a 14-day free trial with
-25 credits; no card required to look around.
+20 build credits and 5 Browser work credits; no card required to look
+around.
 
 Invicta is built and run by Elevate for Humanity, a career and technical
 institute in Indianapolis. Real people, real support:

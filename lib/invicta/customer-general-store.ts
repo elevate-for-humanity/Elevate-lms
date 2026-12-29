@@ -6,6 +6,8 @@ import { inspectCustomerWorkspace } from './customer-workspace-inspection';
 import { createCustomerModelAdapter } from './customer-model-adapter';
 import { getInvictaComputeGate } from './compute-tier';
 import { INVICTA_GENERAL_BUDGETS } from './model-catalog';
+import { createInvictaImageBytes } from './media';
+import { runWithPaidInferenceContext } from '@/lib/ai/paid-inference-context';
 import {
   prepareCustomerGeneralJob, publishCustomerGeneralJob,
   type GeneralJob, type GeneralCheckpoint, type GeneralResult, type GeneralJobStore,
@@ -35,6 +37,8 @@ export function createCustomerGeneralStore(db: SupabaseClient<any>): GeneralJobS
         runId: j.run_id, ownerId: j.owner_id, scope: j.scope, goal: j.goal,
         modelId: j.model_id, intensity: j.intensity, creditReceiptId: j.credit_receipt_id,
         creditCost: j.credit_cost, state: j.state, result: (j.result as GeneralResult | null) ?? null,
+        dispatchId: (j.dispatch_id as string | null) ?? null,
+        stateChangedAt: (j.updated_at as string | null) ?? null,
       };
     },
     async verifyCredit(job) {
@@ -78,9 +82,44 @@ export async function runCustomerGeneralJob(db: SupabaseClient<any>, runId: stri
     },
   };
   const adapterJob: Pick<CandidateJob, 'modelId' | 'intensity' | 'ownerId' | 'runId'> = job;
+  // The owner's subscription compute gate (lib/invicta/compute-tier.ts),
+  // resolved once for this job: it sets the model adapter's tier (GPU
+  // only on an active paid plan) and whether picture creation exists
+  // inside this job at all (below).
+  const computeGate = await getInvictaComputeGate(db, ownerId);
   const dependencies = {
     store: workerStore,
     fetch,
+    // Image creation from inside the job (owner's governing rule,
+    // Dec 28, 2026: "if it needs something, we create what it
+    // needs"). The platform lane wired this seam on Dec 28; this
+    // lane never got it, so a page that referenced the picture its
+    // own brief demanded died at the phantom-asset fence after its
+    // inference had already succeeded. The wiring mirrors the
+    // platform store's exactly: the paid-inference context is
+    // established with the job's own run identity, metering is
+    // image creation's own, and the seam exists only when the job
+    // owner's gate allows media generation — on free, trial,
+    // standard, or pay-as-you-go standing the capability is absent
+    // (never presented, never failed mid-job) and the fence's true
+    // reason is recorded by the settle below.
+    ...(computeGate.mediaGenerationAllowed
+      ? {
+          createImage: async (prompt: string) =>
+            runWithPaidInferenceContext(runId, () => createInvictaImageBytes(db, ownerId, prompt)),
+        }
+      : {}),
+    // The job's own record of the pictures it created for itself,
+    // on the run's event ledger, where the job's other events live.
+    recordAssets: async (assets: Array<{ path: string; creditsCharged: number; standIn: boolean }>) => {
+      await db.from('studio_run_events').insert({
+        run_id: runId,
+        event_type: 'invicta.job.assets_provisioned',
+        level: 'info',
+        message: `General job created ${assets.length} picture(s) its plan referenced: ${assets.map((a) => a.path).join(', ')}`,
+        payload: { lane: 'general_job', imagesCreated: assets },
+      }).then(() => undefined, () => undefined);
+    },
     credential: (userId: string) => getConnectionCredentialForUser({ userId, provider: 'github' }),
     verifyWorkspace: async (scope: GeneralJob['scope']) => {
       const current = await getInvictaWorkspace(db, scope.user_id);
@@ -91,21 +130,45 @@ export async function runCustomerGeneralJob(db: SupabaseClient<any>, runId: stri
       return inspectCustomerWorkspace(scope, { credential: (userId, provider) => getConnectionCredentialForUser({ userId, provider }), fetch });
     },
     adapter: async (profile: Parameters<typeof createCustomerModelAdapter>[2]) =>
-      createCustomerModelAdapter(db, adapterJob, profile, INVICTA_GENERAL_BUDGETS, await getInvictaComputeGate(db, adapterJob.ownerId)),
+      createCustomerModelAdapter(db, adapterJob, profile, INVICTA_GENERAL_BUDGETS, computeGate),
   };
   try {
     await prepareCustomerGeneralJob(dependencies, runId, ownerId);
     return await publishCustomerGeneralJob(dependencies, runId, ownerId);
   } catch (cause) {
+    const reason = cause instanceof Error && /^INVICTA_[A-Z0-9_]{1,70}$/.test(cause.message)
+      ? cause.message : 'INVICTA_GENERAL_EXECUTION_FAILED';
+    // In flight is not a failure: another worker's dispatch is still
+    // inside its liveness window (the executor proved it from the
+    // ledger's own timestamps). Settle nothing, record nothing —
+    // the run is still running and a later pass owns its verdict.
+    if (reason === 'INVICTA_GENERAL_INFERENCE_IN_FLIGHT') throw cause;
+    // Record the cause on the run's event ledger BEFORE settling
+    // (best-effort). The refund settle's own step message carries
+    // only the generic "not staged; credits returned" — on
+    // Dec 29, 2026 four Deep jobs were refunded with the real
+    // reason (a phantom-asset fence failure after a successful
+    // GPU inference) recorded nowhere, and a failure nobody can
+    // diagnose cannot be fixed at the root.
+    await db.from('studio_run_events').insert({
+      run_id: runId,
+      event_type: 'invicta.job.failure_cause',
+      level: 'warning',
+      message: `General job failed: ${reason}`,
+      payload: { reason, lane: 'general_job' },
+    }).then(() => undefined, () => undefined);
     // Settle the job truthfully before surfacing the failure. The SQL
     // refund permits only a provably pre-plan failure (no branch write
     // can have started); anything later is recorded as a failure with
     // its reason, so the run never sits non-terminal and credits are
-    // never returned for work that may already be staged.
-    const reason = cause instanceof Error && /^INVICTA_[A-Z0-9_]{1,70}$/.test(cause.message)
-      ? cause.message : 'INVICTA_GENERAL_EXECUTION_FAILED';
+    // never returned for work that may already be staged. The refund
+    // dispatch is the one this worker began — or, when this pass is
+    // reconciling a provably orphaned 'planning' job, the dispatch
+    // the ledger itself recorded for the job.
+    const refundDispatch = ownedDispatchId
+      ?? (job.state === 'planning' ? job.dispatchId ?? null : null);
     try {
-      const refunded = await store.refund(job, ownedDispatchId).catch(() => false);
+      const refunded = await store.refund(job, refundDispatch).catch(() => false);
       if (!refunded) await store.fail(job, reason).catch(() => undefined);
     } catch { /* the original failure is the one that matters */ }
     throw cause;

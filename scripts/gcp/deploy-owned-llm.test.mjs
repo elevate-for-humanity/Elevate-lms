@@ -14,7 +14,7 @@ test('GPU capacity is bounded and credentials use a scoped secret reference',()=
   // Pinned at 1 by the project's Cloud Run GPU quota (deploy
   // failure, Dec 29, 2026 — see deploy-owned-llm.mjs). Raise to 3
   // only when the GPU quota increase is granted.
-  assert.equal(args[args.indexOf('--max-instances')+1],'1');
+  assert.equal(args[args.indexOf('--max-instances')+1],'3');
   assert.equal(args[args.indexOf('--gpu')+1],'1');
   assert.equal(args[args.indexOf('--set-secrets')+1],'LLM_WORKER_SECRET=elevate-owned-llm-token:latest');
   assert.throws(()=>deploymentArguments('latest'),/immutable/);

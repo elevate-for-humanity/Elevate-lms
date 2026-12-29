@@ -34,6 +34,18 @@
  * lesson body text. The QA seed therefore mirrors the production shape
  * instead of inventing placeholder content.
  *
+ * Course-package authority: the courses / course_modules /
+ * course_lessons rows are a complete course package, so they persist
+ * through the Course Builder clone service
+ * (lib/course-builder/clone-service.ts, stageCanonicalCoursePackage) —
+ * the Course Factory authority gate allows complete packages to persist
+ * only through the Course Factory publisher or the clone service, and
+ * this fixture's pinned canonical ids and published state are the
+ * clone service's staging case. Everything else in this seeder
+ * (tenant, program, program_courses mapping, workbook and its
+ * sections, the QA approver) is fixture scaffolding, not a course
+ * package, and is written here as before.
+ *
  * Safety: the hard pre-flight is the student-view audit pattern from
  * scripts/qa/run-student-view-audit-ci.mjs, unchanged — CI only, both QA
  * variables present, the URL's project ref must be the approved isolated
@@ -56,6 +68,7 @@ import {
   BOOKKEEPING_COURSE_ID,
   BOOKKEEPING_WORKBOOK_SLUG,
 } from '../../lib/lms/bookkeeping-workbook-contract.ts';
+import { stageCanonicalCoursePackage } from '../../lib/course-builder/clone-service.ts';
 
 const APPROVED_QA_PROJECT_REF = 'isdgjcdabhxxozarmxta'; // elevate-lms-qa
 const PRODUCTION_PROJECT_REF = 'cuxzzpsyufcewtmicszk'; // elevate (production)
@@ -243,40 +256,89 @@ async function main() {
     }
   }
 
-  // --- Course -------------------------------------------------------------
-  let course = await must(
-    db.from('courses').select('id,program_id,status,is_active').eq('id', BOOKKEEPING_COURSE_ID).maybeSingle(),
-    'look up bookkeeping course',
+  // --- Course package (persisted through the Course Builder clone service) --
+  // The course, its module and its lessons are a complete course
+  // package. Per the Course Factory authority gate, the package
+  // persists through stageCanonicalCoursePackage in the Course Builder
+  // clone service: this seeder builds the fixture rows (content from
+  // the workbook definition and the teaching chapters, exactly as
+  // before) and hands them to the service with the QA client; it does
+  // not write the canonical package tables itself. The service is
+  // idempotent on the same read-first contract — rows are addressed by
+  // their pinned ids and only created or repaired when missing or
+  // drifted (the service remaps lessons onto a pre-existing module's
+  // id when one is already there, as this seeder did inline before).
+  const courseRow = {
+    id: BOOKKEEPING_COURSE_ID,
+    program_id: program.id,
+    slug: COURSE_SLUG,
+    title: COURSE_TITLE,
+    status: 'published',
+    is_active: true,
+    published_at: new Date().toISOString(),
+  };
+  const moduleRow = {
+    id: fixtureUuid('bookkeeping-module'),
+    course_id: BOOKKEEPING_COURSE_ID,
+    title: 'Bookkeeping guided-practice lessons',
+    slug: 'sva-bookkeeping-lessons',
+    order_index: 0,
+    is_published: true,
+  };
+
+  // One published lesson per workbook section, in section order. Titles
+  // and prompts come from the workbook definition itself; body text comes
+  // from the matching teaching chapter.
+  const teaching = JSON.parse(
+    await readFile(new URL('../../lib/lms/workbook-teaching/intuit-bookkeeping-guided-practice.json', import.meta.url), 'utf8'),
   );
-  if (!course) {
-    course = await must(
-      db
-        .from('courses')
-        .insert({
-          id: BOOKKEEPING_COURSE_ID,
-          program_id: program.id,
-          slug: COURSE_SLUG,
-          title: COURSE_TITLE,
-          status: 'published',
-          is_active: true,
-          published_at: new Date().toISOString(),
-        })
-        .select('id,program_id,status,is_active')
-        .single(),
-      'create bookkeeping course',
-    );
-    report.created.push(`courses:${BOOKKEEPING_COURSE_ID}`);
-  } else {
-    report.found.push(`courses:${BOOKKEEPING_COURSE_ID}`);
-    const patch = {};
-    if (course.program_id !== program.id) patch.program_id = program.id;
-    if (course.status !== 'published') patch.status = 'published';
-    if (course.is_active !== true) patch.is_active = true;
-    if (Object.keys(patch).length > 0) {
-      await must(db.from('courses').update(patch).eq('id', course.id), 'repair bookkeeping course');
-      report.repaired.push(`courses:${Object.keys(patch).join(',')}`);
-    }
+  const chapters = new Map((teaching.chapters || []).map((chapter) => [chapter.number, chapter]));
+  const lessonIdBySection = new Map();
+  const lessonEntries = [];
+  for (const section of definition.sections) {
+    const n = section.section_number;
+    const lessonId = fixtureUuid(`bookkeeping-lesson:${n}`);
+    lessonIdBySection.set(n, lessonId);
+    const chapter = chapters.get(n);
+    const html = chapter
+      ? `<h2>${escapeHtml(chapter.heading)}</h2><p>${escapeHtml(chapter.text)}</p>` +
+        `<h3>Worked example</h3><p>${escapeHtml(chapter.example)}</p>`
+      : `<h2>${escapeHtml(section.title)}</h2>`;
+    lessonEntries.push({
+      label: String(n),
+      row: {
+        id: lessonId,
+        course_id: BOOKKEEPING_COURSE_ID,
+        module_id: moduleRow.id,
+        slug: `sva-bookkeeping-lesson-${n}`,
+        title: section.title,
+        content: chapter ? `${chapter.text}\n\nWorked example: ${chapter.example}` : section.title,
+        rendered_html: html,
+        lesson_type: 'lesson',
+        order_index: n,
+        status: 'published',
+        is_published: true,
+        is_required: true,
+        learning_objectives: section.objective_ids,
+        content_json: {
+          svaQaFixture: true,
+          sourceVersion: teaching.version || null,
+          competencyId: section.competency_id,
+          objectiveIds: section.objective_ids,
+        },
+      },
+    });
   }
+
+  const staged = await stageCanonicalCoursePackage(db, {
+    course: courseRow,
+    module: moduleRow,
+    lessons: lessonEntries,
+  }).catch((error) => fail(`stage bookkeeping course package: ${error.message}`));
+  report.created.push(...staged.report.created);
+  report.found.push(...staged.report.found);
+  report.repaired.push(...staged.report.repaired);
+
 
   // --- Canonical program-to-course mapping --------------------------------
   const mapping = await must(
@@ -296,90 +358,6 @@ async function main() {
     report.created.push('program_courses:bookkeeping');
   } else {
     report.found.push('program_courses:bookkeeping');
-  }
-
-  // --- Course module (course_lessons.module_id is a required FK) ---------
-  let module = await must(
-    db.from('course_modules').select('id').eq('course_id', BOOKKEEPING_COURSE_ID).order('order_index').limit(1).maybeSingle(),
-    'look up course module',
-  );
-  if (!module) {
-    module = await must(
-      db
-        .from('course_modules')
-        .insert({
-          id: fixtureUuid('bookkeeping-module'),
-          course_id: BOOKKEEPING_COURSE_ID,
-          title: 'Bookkeeping guided-practice lessons',
-          slug: 'sva-bookkeeping-lessons',
-          order_index: 0,
-          is_published: true,
-        })
-        .select('id')
-        .single(),
-      'create course module',
-    );
-    report.created.push('course_modules:sva-bookkeeping-lessons');
-  } else {
-    report.found.push('course_modules:existing');
-  }
-
-  // --- Lessons ------------------------------------------------------------
-  // One published lesson per workbook section, in section order. Titles
-  // and prompts come from the workbook definition itself; body text comes
-  // from the matching teaching chapter.
-  const teaching = JSON.parse(
-    await readFile(new URL('../../lib/lms/workbook-teaching/intuit-bookkeeping-guided-practice.json', import.meta.url), 'utf8'),
-  );
-  const chapters = new Map((teaching.chapters || []).map((chapter) => [chapter.number, chapter]));
-  const lessonIdBySection = new Map();
-  for (const section of definition.sections) {
-    const n = section.section_number;
-    const lessonId = fixtureUuid(`bookkeeping-lesson:${n}`);
-    lessonIdBySection.set(n, lessonId);
-    const chapter = chapters.get(n);
-    const html = chapter
-      ? `<h2>${escapeHtml(chapter.heading)}</h2><p>${escapeHtml(chapter.text)}</p>` +
-        `<h3>Worked example</h3><p>${escapeHtml(chapter.example)}</p>`
-      : `<h2>${escapeHtml(section.title)}</h2>`;
-    const row = {
-      id: lessonId,
-      course_id: BOOKKEEPING_COURSE_ID,
-      module_id: module.id,
-      slug: `sva-bookkeeping-lesson-${n}`,
-      title: section.title,
-      content: chapter ? `${chapter.text}\n\nWorked example: ${chapter.example}` : section.title,
-      rendered_html: html,
-      lesson_type: 'lesson',
-      order_index: n,
-      status: 'published',
-      is_published: true,
-      is_required: true,
-      learning_objectives: section.objective_ids,
-      content_json: {
-        svaQaFixture: true,
-        sourceVersion: teaching.version || null,
-        competencyId: section.competency_id,
-        objectiveIds: section.objective_ids,
-      },
-    };
-    const existing = await must(
-      db.from('course_lessons').select('id,is_published,status').eq('id', lessonId).maybeSingle(),
-      `look up lesson ${n}`,
-    );
-    if (!existing) {
-      await must(db.from('course_lessons').insert(row), `create lesson ${n}`);
-      report.created.push(`course_lessons:${n}`);
-    } else {
-      report.found.push(`course_lessons:${n}`);
-      if (existing.is_published !== true || existing.status !== 'published') {
-        await must(
-          db.from('course_lessons').update({ is_published: true, status: 'published' }).eq('id', lessonId),
-          `publish lesson ${n}`,
-        );
-        report.repaired.push(`course_lessons:${n}:published`);
-      }
-    }
   }
 
   // --- Workbook -----------------------------------------------------------

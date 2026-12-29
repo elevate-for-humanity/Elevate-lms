@@ -955,6 +955,25 @@ const wrongDenyHolderLessonMigrations = Object.freeze([
   Object.freeze({version:'20261229192000',name:'wrong_deny_holder_lesson_program_enrollments',sha256:'d6656f2d0007fb634e51f1585f2fd86d449b936a4963a38cd05bd051a9891811'}),
 ]);
 
+// Registered Dec 29, 2026 as the correction to the Reese Ewing video
+// progress-save fix above. Migration 20261229170000 was verified as
+// additive against a transcription of the production body that
+// matched the repo's founding definition; production had drifted
+// from that text - its course_enrollments branch also requires
+// ce.revoked_at IS NULL, and its legacy parts render the caller as
+// (select auth.uid()). The shipped migration therefore widened the
+// legacy branch (a revoked course_enrollments row with a
+// non-cancelled status passed the gate). Migration 20261229193000
+// restores the legacy text exactly and carries the canonical
+// program_enrollments branch from 20261229170000 unchanged, so the
+// net effect versus the pre-fix production gate is the canonical
+// branch alone. It carries the highest version in the reviewed set,
+// so the flat list appends it last (the ordering contract requires
+// version order).
+const canAccessCourseLessonRevokedRestoreMigrations = Object.freeze([
+  Object.freeze({version:'20261229193000',name:'restore_course_enrollments_revoked_gate',sha256:'a1c9fb0d56ee731cf11247e2038ea4958ae71388fd7f5a136a66908908d3ba2b'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1064,6 +1083,7 @@ export const reviewedMigrations = Object.freeze([
   ...wrongDenyEnrolledReadMigrations,
   ...wrongDenyHvacWorkbookMigrations,
   ...wrongDenyHolderLessonMigrations,
+  ...canAccessCourseLessonRevokedRestoreMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

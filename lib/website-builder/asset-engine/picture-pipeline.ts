@@ -40,7 +40,7 @@ import type { BrandKit } from './brand-kit';
  * as a substitution on the build's record.
  */
 
-export type LedgerSource = 'own-upload' | 'platform-library' | 'envato' | 'pexels' | 'generated-graphic';
+export type LedgerSource = 'own-upload' | 'platform-library' | 'envato' | 'pexels' | 'ai-generated' | 'generated-graphic';
 
 export type AssetLedgerEntry = {
   url: string;
@@ -95,6 +95,16 @@ export type PicturePipelineDeps = {
   storeLicensed: (candidate: LicensedCandidate) => Promise<{ url: string }>;
   /** Store a generated graphic into the site's own storage. */
   storeGenerated: (svg: string, nameHint: string) => Promise<{ url: string }>;
+  /** Create a photograph for this brief through the platform's
+   * image creation and store it as the site's own asset (owner
+   * direction, Dec 28, 2026 — the shared asset-provisioning
+   * capability, lib/invicta/asset-provisioning.ts). Optional:
+   * where it is not wired, photographic slots fall through to
+   * the brand-artwork tier exactly as before. Never called for
+   * people-presenting or decorative slots: generated faces are
+   * barred from presenting the business's own people, and
+   * decorative slots belong to the brand artwork tier. */
+  storeCreated?: (brief: string, nameHint: string) => Promise<{ url: string }>;
   platformLibrary?: PlatformImage[];
   /** Platform-library photography of identifiable people may be used
    * only when the build is for an Elevate-affiliated program site —
@@ -410,6 +420,26 @@ export async function resolveSitePictures(
       }
     }
     if (placed) continue;
+
+    // (c2) AI creation — the last photographic resort before
+    // substitution (owner direction, Dec 28, 2026: a build that
+    // needs a picture creates it). The platform creates the
+    // picture for this brief and delivers it into the site's own
+    // storage, so it is the site's asset like every other tier's.
+    // Photographic slots only: decorative slots belong to the
+    // brand artwork tier, and people-presenting slots never
+    // reach here (they resolve only from the business's own
+    // uploads, above). A creation failure is a fall-through,
+    // never a stop.
+    if (!need.decorative && deps.storeCreated) {
+      try {
+        const created = await deps.storeCreated(need.brief, `${need.placement}-${need.sectionId}`);
+        place(need, created.url, { source: 'ai-generated', owner: 'site' }, need.brief);
+        continue;
+      } catch {
+        // Fall through to the brand artwork tier.
+      }
+    }
 
     // (d) + (e) The always-available right picture — never a block,
     // never an empty slot (owner correction, Dec 25, 2026). The site's

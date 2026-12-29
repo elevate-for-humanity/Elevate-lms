@@ -10,6 +10,8 @@ import {
   type PlatformJob, type PlatformCheckpoint, type PlatformResult, type PlatformJobStore, type PlatformFileStore,
 } from './customer-platform-executor';
 import type { CandidateJob } from './customer-coding-candidate';
+import { createInvictaImageBytes } from './media';
+import { runWithPaidInferenceContext } from '@/lib/ai/paid-inference-context';
 
 /** The workspace bucket as a PlatformFileStore. Writes are scoped to
  * the job's own <owner>/<run> folder; the bucket is private and every
@@ -106,6 +108,35 @@ export async function runCustomerPlatformJob(db: SupabaseClient<any>, runId: str
     files: createPlatformFileStore(db),
     adapter: async (profile: Parameters<typeof createCustomerModelAdapter>[2]) =>
       createCustomerModelAdapter(db, adapterJob, profile, INVICTA_GENERAL_BUDGETS),
+    // Image creation from inside the job (owner's blocking
+    // question, Dec 28, 2026: "Does it have the tools to create
+    // the picture?"). The drain path never established the
+    // paid-inference context the image providers require, so a
+    // creation call from a job would have thrown
+    // PAID_INFERENCE_AUTHORIZATION_REQUIRED — the wiring here
+    // establishes it with the job's own dispatch/run identity,
+    // the pattern the Browser lane uses for its planner
+    // (customer-browser-store.ts). Metering is image creation's
+    // own: createInvictaImageBytes rides the media studio's
+    // daily included allowance, then 1 credit per image through
+    // the same credit ledger, charged only on success and
+    // recorded on the media item.
+    createImage: async (prompt: string) =>
+      runWithPaidInferenceContext(runId, () => createInvictaImageBytes(db, ownerId, prompt)),
+    // The job's own record of its in-job correction turns:
+    // defects named, pictures created, stand-ins flagged — on
+    // the run's event ledger, where the job's other events live.
+    recordTurn: async (record: { turn: number; defects: string[]; imagesCreated: unknown[]; standInNotes: string[] }) => {
+      await db.from('studio_run_events').insert({
+        run_id: runId,
+        event_type: 'invicta.job.correction_turn',
+        level: record.defects.length ? 'warning' : 'info',
+        message: record.defects.length
+          ? `Platform job turn ${record.turn}: ${record.defects.join(' ')}`
+          : `Platform job turn ${record.turn}: passed the delivery gates`,
+        payload: { lane: 'platform_job', ...record },
+      }).then(() => undefined, () => undefined);
+    },
   };
   try {
     await prepareCustomerPlatformJob(dependencies, runId, ownerId);

@@ -227,3 +227,52 @@ export async function createInvictaImage(
   }
   return { ok: true, item: normalizeMediaItem(data as MediaRow), charged, balance };
 }
+
+/**
+ * Create one image and return its BYTES, for builders that must
+ * deliver the picture inside a package (Studio platform jobs via
+ * lib/invicta/asset-provisioning.ts, the Website Builder's picture
+ * pipeline). This is the same creation as createInvictaImage —
+ * same provider, same metering (the daily included allowance,
+ * then INVICTA_CREDIT_COSTS.media_image per image through the
+ * credit ledger, charged only on success, recorded on the media
+ * item) — with the delivered form resolved to bytes immediately,
+ * because a provider URL is temporary and a package must contain
+ * the picture itself. A metered refusal (insufficient balance /
+ * credit service down) throws, so the caller's correction loop
+ * can name it; nothing is charged for an image not delivered.
+ */
+export async function createInvictaImageBytes(
+  db: SupabaseClient<any>,
+  userId: string,
+  prompt: string,
+  options?: { isAdmin?: boolean },
+): Promise<{ bytes: Buffer; contentType: string; creditsCharged: number; item: InvictaMediaItem }> {
+  const todayCount = options?.isAdmin ? 0 : await countInvictaMediaToday(db, userId);
+  const charge = mediaImageCharge(todayCount);
+  const result = await createInvictaImage(db, userId, prompt, {
+    metered: !charge.included && !options?.isAdmin,
+    isAdmin: options?.isAdmin,
+  });
+  if (result.ok === false) throw new Error(`INVICTA_IMAGE_CREATION_REFUSED:${result.code}`);
+  const uri = result.item.uri ?? '';
+  if (uri.startsWith('data:')) {
+    const match = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/.exec(uri);
+    if (!match) throw new Error('INVICTA_IMAGE_CREATION_EMPTY');
+    const bytes = match[2]
+      ? Buffer.from(match[3], 'base64')
+      : Buffer.from(decodeURIComponent(match[3]), 'utf8');
+    if (!bytes.length) throw new Error('INVICTA_IMAGE_CREATION_EMPTY');
+    return { bytes, contentType: match[1] || 'image/png', creditsCharged: result.charged, item: result.item };
+  }
+  const response = await fetch(uri);
+  if (!response.ok) throw new Error('INVICTA_IMAGE_CREATION_EMPTY');
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (!bytes.length) throw new Error('INVICTA_IMAGE_CREATION_EMPTY');
+  return {
+    bytes,
+    contentType: response.headers.get('content-type')?.split(';')[0] || 'image/png',
+    creditsCharged: result.charged,
+    item: result.item,
+  };
+}

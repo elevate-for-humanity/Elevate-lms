@@ -2,7 +2,7 @@ import { recordParisObservation } from './runtime/supervision';
 import { repairFallbackProviders } from './runtime/repair-inference-fallback.mjs';
 import { withLaminarSpan, withLaminarStream } from '@/lib/observability/laminar';
 import { logger } from '@/lib/logger';
-import { requirePaidInferenceContext } from './paid-inference-context';
+import { ensurePaidInferenceContext, requirePaidInferenceContext } from './paid-inference-context';
 import { withResilience, breakers, CircuitBreaker, CircuitOpenError } from '@/lib/resilience';
 import type {
   AIProvider,
@@ -400,26 +400,35 @@ async function* executeConfiguredStream(options: ChatCompletionOptions): AsyncIt
 
 export async function aiGenerateImage(options: ImageGenerationOptions): Promise<GeneratedImage[]> {
   const provider = resolveImageProvider();
-  return withResilience(() => provider.generateImage(options), {
-    circuitBreaker: breakers.openai,
-    attempts: 2,
-    baseDelayMs: 2000,
-    label: 'aiGenerateImage',
-  });
+  // The image providers enforce the paid-inference credential gate
+  // (OpenAIProvider.getClient). Callers that already run inside a
+  // paid dispatch keep their context; platform capabilities that
+  // meter themselves elsewhere (Invicta media, Studio jobs, course
+  // design helpers) enter with the image service's own context —
+  // without this, every such call failed with
+  // PAID_INFERENCE_AUTHORIZATION_REQUIRED (proven in production,
+  // Dec 28, 2026: zero images had ever been created).
+  return ensurePaidInferenceContext('ai-image-generation', () =>
+    withResilience(() => provider.generateImage(options), {
+      circuitBreaker: breakers.openai,
+      attempts: 2,
+      baseDelayMs: 2000,
+      label: 'aiGenerateImage',
+    }));
 }
 
 /** Image edits use the configured image provider and its paid-dispatch gate. */
 export async function aiEditImage(input: {bytes: Buffer; mime: string; prompt: string; transparent?: boolean}): Promise<GeneratedImage[]> {
   const selected = process.env.AI_IMAGE_EDIT_PROVIDER || 'openai';
   if (selected !== 'openai') throw new Error('Selected image-edit provider is not supported.');
-  return new OpenAIProvider().editImage(input);
+  return ensurePaidInferenceContext('ai-image-edit', () => new OpenAIProvider().editImage(input));
 }
 
 export async function aiDescribeImage(imageDataUrl: string): Promise<string> {
   const selected = process.env.AI_VISION_PROVIDER || 'openai';
   if (selected !== 'openai') throw new Error('Selected vision provider is not supported.');
   // getClient() enforces the same paid-inference authorization as chat/images.
-  return new OpenAIProvider().describeImage(imageDataUrl);
+  return ensurePaidInferenceContext('ai-image-describe', () => new OpenAIProvider().describeImage(imageDataUrl));
 }
 
 export async function aiGenerateQuiz(options: QuizGenerationOptions): Promise<QuizQuestion[]> {

@@ -536,6 +536,7 @@ describe('7. the design-output fix — design contract, phantom assets, planning
   function prepareDeps(
     modelFiles: Array<{ path: string; content: string }> | Array<Array<{ path: string; content: string }>>,
     jobOverrides: Partial<PlatformJob> = {},
+    extras: Record<string, unknown> = {},
   ) {
     const answers: Array<Array<{ path: string; content: string }>> =
       modelFiles.length > 0 && Array.isArray(modelFiles[0])
@@ -591,6 +592,7 @@ describe('7. the design-output fix — design contract, phantom assets, planning
         },
       }),
     };
+    Object.assign(deps, extras);
     return { deps: deps as never, puts, prompt: () => promptsSeen[promptsSeen.length - 1] ?? '', prompts: () => promptsSeen, job };
   }
 
@@ -649,14 +651,63 @@ describe('7. the design-output fix — design contract, phantom assets, planning
     expect(prompts()[1]).toContain('inline SVG');
   });
 
-  it('prepare re-asks once on unparseable output, then fails truthfully if it stays invalid', async () => {
+  it('prepare re-asks on unparseable output to the turn bound, then fails truthfully if it stays invalid', async () => {
     const phantom = [
       { path: 'index.html', content: '<html><body><h1>Bakery</h1><img src="hero.jpg" alt="Fresh bread"></body></html>' },
     ];
     const { deps, puts, prompts } = prepareDeps([phantom, phantom]);
     await expect(prepareCustomerPlatformJob(deps, RUN, OWNER)).rejects.toThrow('INVICTA_PLATFORM_INVALID_MODEL_OUTPUT');
-    expect(prompts()).toHaveLength(2);
+    expect(prompts()).toHaveLength(4);
     expect(puts).toEqual([]);
+  });
+
+  it('prepare CREATES a referenced picture and delivers it in the package', async () => {
+    const phantom = [
+      { path: 'index.html', content: '<html><head><title>Bakery</title></head><body><h1>Mabel\u2019s Hearth Bakery</h1><img src="hero.jpg" alt="Fresh bread and pastries on a wooden counter"><p>Baked at dawn, gone by noon — sourdough, croissants and pies every morning.</p></body></html>' },
+    ];
+    const turns: Array<{ turn: number; defects: string[]; imagesCreated: Array<{ path: string; creditsCharged: number; standIn: boolean }> }> = [];
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+    const { deps, puts, prompts } = prepareDeps(phantom, {}, {
+      createImage: async () => ({ bytes: png, contentType: 'image/png', creditsCharged: 0 }),
+      recordTurn: async (record: never) => { turns.push(record); },
+    });
+    const checkpoint = await prepareCustomerPlatformJob(deps, RUN, OWNER);
+    expect(checkpoint.files.map((f) => f.path)).toEqual(['index.html', 'hero.jpg']);
+    expect(puts).toEqual(['index.html', 'hero.jpg']);
+    expect(prompts()).toHaveLength(1);
+    expect(turns).toHaveLength(1);
+    expect(turns[0].defects).toEqual([]);
+    expect(turns[0].imagesCreated).toEqual([{ path: 'hero.jpg', creditsCharged: 0, standIn: false }]);
+  });
+
+  it('the in-job loop corrects a defect on a later turn and records every turn', async () => {
+    const blank = [
+      { path: 'index.html', content: '<html><head><title>x</title></head><body></body></html>' },
+    ];
+    const turns: Array<{ turn: number; defects: string[] }> = [];
+    const { deps, prompts } = prepareDeps([blank, DESIGNED_FILES], {}, {
+      recordTurn: async (record: never) => { turns.push(record); },
+    });
+    const checkpoint = await prepareCustomerPlatformJob(deps, RUN, OWNER);
+    expect(checkpoint.files.map((f) => f.path)).toEqual(['index.html', 'style.css']);
+    expect(prompts()).toHaveLength(2);
+    expect(turns.map((r) => r.turn)).toEqual([1, 2]);
+    expect(turns[0].defects.join(' ')).toContain('blank');
+    expect(turns[1].defects).toEqual([]);
+  });
+
+  it('a declared customer-own asset is provisioned as a labeled stand-in', async () => {
+    const withLogo = [
+      { path: 'index.html', content: '<html><head><title>Bakery</title></head><body><h1>Mabel\u2019s Hearth Bakery</h1><img src="logo.png" alt="Bakery logo"><p>Baked at dawn, gone by noon — sourdough, croissants and pies every morning.</p></body></html>' },
+    ];
+    const turns: Array<{ standInNotes: string[] }> = [];
+    const { deps } = prepareDeps(withLogo, {}, {
+      createImage: async () => ({ bytes: Buffer.from([1, 2, 3]), contentType: 'image/png', creditsCharged: 1 }),
+      recordTurn: async (record: never) => { turns.push(record); },
+    });
+    const checkpoint = await prepareCustomerPlatformJob(deps, RUN, OWNER);
+    expect(checkpoint.files.map((f) => f.path)).toContain('logo.png');
+    expect(turns[0].standInNotes.join(' ')).toContain('stand-in');
   });
 
   it('a planning job inside its liveness window is in flight, not wedged', async () => {

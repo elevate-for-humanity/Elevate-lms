@@ -773,6 +773,16 @@ const invictaPlatformPhantomAssetFaultMigrations = Object.freeze([
   Object.freeze({version:'20261228210000',name:'invicta_platform_phantom_asset_fault',sha256:'04fb9a18cef8599cb587e236cd3abdf507c2198a941811cd08b2a1e80f5662e8'}),
 ]);
 
+// - 20261228220000 (invicta_platform_image_assets) recreates
+//   transition_invicta_platform_job_v1 whole from 20261228120000
+//   with image-extension plan files admitted (platform-created
+//   pictures delivered inside a Studio job's package) and a
+//   3,000,000-byte cap for those files; text files keep 60,000.
+//   Owner direction Dec 28, 2026: "create the picture."
+const invictaPlatformImageAssetsMigrations = Object.freeze([
+  Object.freeze({version:'20261228220000',name:'invicta_platform_image_assets',sha256:'8bd06e8287ce2a1d879c3b74676125ffa5625cbb8a74adfe14498cfcbe25ff82'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -870,6 +880,7 @@ export const reviewedMigrations = Object.freeze([
   ...recordCanAccessLessonFunctionMigrations,
   ...invictaPlatformBlankDeliveryFaultMigrations,
   ...invictaPlatformPhantomAssetFaultMigrations,
+  ...invictaPlatformImageAssetsMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

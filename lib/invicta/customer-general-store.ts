@@ -11,7 +11,27 @@ import { runWithPaidInferenceContext } from '@/lib/ai/paid-inference-context';
 import {
   prepareCustomerGeneralJob, publishCustomerGeneralJob,
   type GeneralJob, type GeneralCheckpoint, type GeneralResult, type GeneralJobStore,
+  type GeneralFailureDetail, type GeneralTurnRecord,
 } from './customer-general-executor';
+
+/** The rejection evidence the executor attaches to a terminal
+ * model-output failure (GeneralFailureDetail), re-validated and
+ * bounded here before it is recorded: the store persists only
+ * the named defects, the unresolved references, the stage, and a
+ * capped excerpt — never the customer's full source. */
+function failureDetailOf(cause: unknown): GeneralFailureDetail | null {
+  const detail = (cause as { failureDetail?: unknown } | null)?.failureDetail as
+    Partial<GeneralFailureDetail> | undefined;
+  if (!detail || typeof detail !== 'object' || typeof detail.stage !== 'string' || !Array.isArray(detail.defects)) return null;
+  return {
+    stage: detail.stage,
+    defects: detail.defects.filter((d): d is string => typeof d === 'string').slice(0, 8).map((d) => d.slice(0, 600)),
+    ...(Array.isArray(detail.unresolved)
+      ? { unresolved: detail.unresolved.filter((r): r is string => typeof r === 'string').slice(0, 20) }
+      : {}),
+    ...(typeof detail.outputExcerpt === 'string' ? { outputExcerpt: detail.outputExcerpt.slice(0, 400) } : {}),
+  };
+}
 import type { CandidateJob } from './customer-coding-candidate';
 
 /** Database-backed store for the general customer job lane. No customer
@@ -137,6 +157,21 @@ export async function runCustomerGeneralJob(db: SupabaseClient<any>, runId: stri
             runWithPaidInferenceContext(runId, () => createInvictaImageBytes(db, ownerId, prompt)),
         }
       : {}),
+    // The job's own record of its in-job correction turns:
+    // defects named, pictures created — on the run's event
+    // ledger, where the job's other events live (the platform
+    // lane records the same event for its turns).
+    recordTurn: async (record: GeneralTurnRecord) => {
+      await db.from('studio_run_events').insert({
+        run_id: runId,
+        event_type: 'invicta.job.correction_turn',
+        level: record.defects.length ? 'warning' : 'info',
+        message: record.defects.length
+          ? `General job turn ${record.turn}: ${record.defects.join(' ')}`
+          : `General job turn ${record.turn}: passed the delivery gates`,
+        payload: { lane: 'general_job', ...record },
+      }).then(() => undefined, () => undefined);
+    },
     // The job's own record of the pictures it created for itself,
     // on the run's event ledger, where the job's other events live.
     recordAssets: async (assets: Array<{ path: string; creditsCharged: number; standIn: boolean }>) => {
@@ -177,13 +212,21 @@ export async function runCustomerGeneralJob(db: SupabaseClient<any>, runId: stri
     // Dec 29, 2026 four Deep jobs were refunded with the real
     // reason (a phantom-asset fence failure after a successful
     // GPU inference) recorded nowhere, and a failure nobody can
-    // diagnose cannot be fixed at the root.
+    // diagnose cannot be fixed at the root. When the executor
+    // attached the rejection's evidence (the final turn's named
+    // defects, the unresolved references, a bounded excerpt of
+    // the rejected answer), it is recorded with the cause: on
+    // Dec 29, 2026 a fifth Deep job died as INVALID_MODEL_OUTPUT
+    // under the fixed build with the verdict recorded but not one
+    // word of the evidence, and the diagnosis had to stop at the
+    // verdict for want of the answer that produced it.
+    const detail = failureDetailOf(cause);
     await db.from('studio_run_events').insert({
       run_id: runId,
       event_type: 'invicta.job.failure_cause',
       level: 'warning',
       message: `General job failed: ${reason}`,
-      payload: { reason, lane: 'general_job' },
+      payload: { reason, lane: 'general_job', ...(detail ? { detail } : {}) },
     }).then(() => undefined, () => undefined);
     // Settle the job truthfully before surfacing the failure. The SQL
     // refund permits only a provably pre-plan failure (no branch write

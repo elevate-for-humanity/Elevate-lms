@@ -1025,6 +1025,25 @@ const invictaGeneralJobStagingTableMigrations = Object.freeze([
   Object.freeze({version:'20261229200000',name:'invicta_general_job_staging_table',sha256:'9e52f7f9d80c8c6d6d8be78d91290f6387d2583557d49e758b4a21211c460880'}),
 ]);
 
+// Invicta general-lane correction-loop receipts (Dec 29, 2026).
+// Migration 20261229210000 recreates transition_invicta_general_
+// job_v1 with exactly two record_plan changes: the completion
+// cap scales by the receipt's `phases` (the executor's in-job
+// correction loop sums up to GENERAL_CORRECTION_TURN_LIMIT
+// invokes under the one dispatch, mirroring the platform lane's
+// 20261229010000 rule), and the already-recorded-receipt guard
+// refuses only an actual inference receipt (model_receipt ?
+// 'dispatchId') instead of any model_receipt content — the
+// metering rollup (record_provider_usage_v1 ->
+// rollup_run_actual_cost) merges its cost summary into that
+// column the moment an invoke is metered, so the old guard
+// refused every real job before any plan could be recorded.
+// Highest version in the reviewed set; appended last in the flat
+// list (version order).
+const invictaGeneralCorrectionLoopMigrations = Object.freeze([
+  Object.freeze({version:'20261229210000',name:'invicta_general_correction_loop_receipts',sha256:'6afab374ef9f43ec73933cce3fd9de9589af2a7823487df9e4946771f96dec3b'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1138,6 +1157,7 @@ export const reviewedMigrations = Object.freeze([
   ...wrongDenyEnrolledReadCorrectionMigrations,
   ...wrongDenyCoursePacingIndirectionMigrations,
   ...invictaGeneralJobStagingTableMigrations,
+  ...invictaGeneralCorrectionLoopMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

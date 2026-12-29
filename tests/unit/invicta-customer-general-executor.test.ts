@@ -341,3 +341,114 @@ test('page referencing a photo with no creation seam fails honestly with the tru
   assert.equal(f.checkpoints.has(a.runId), false);
   assert.equal(f.jobs.get(a.runId).state, 'planning');
 });
+
+// ---- In-job correction loop (Dec 29, 2026) ----
+// The recorded production failure these cover: a Deep job whose
+// GPU inference succeeded died as INVICTA_GENERAL_INVALID_MODEL_
+// OUTPUT on the model's first imperfect answer, with the answer
+// recorded nowhere. The lane now names the defect back inside
+// the same job (the platform lane's loop) and only fails when
+// the turn bound is exhausted — with the evidence attached.
+
+const MABEL_GOAL = "Build a one-page website for Mabel's Oven, a small bakery at 214 West Main Street. The page needs: a hero photo of fresh bread and pastries, the bakery name in big letters, a menu section listing sourdough loaf $8, butter croissant $4.50, cinnamon roll $5, and coffee $3, opening hours Monday to Friday 7 AM to 3 PM and Saturday 8 AM to noon, and a 'Call to Order' button with the phone number (317) 314-3757. Use cream, burgundy, and gold colors and make it look warm and professional.";
+
+const mabelHtml = (extraHead = '') => '<!doctype html>\n<html><head><title>Mabel\'s Oven</title>' + extraHead + '</head><body style="background:#FFF6E9;color:#4A0E18">\n<h1 style="font-size:64px;color:#7A1E2B">Mabel\'s Oven</h1>\n<img src="hero.jpg" alt="Fresh bread and pastries">\n<h2>Menu</h2>\n<ul><li>Sourdough loaf $8</li><li>Butter croissant $4.50</li><li>Cinnamon roll $5</li><li>Coffee $3</li></ul>\n<p>Monday to Friday 7 AM to 3 PM; Saturday 8 AM to noon.</p>\n<a href="tel:+13173143757" style="background:#C9A227;color:#4A0E18">Call to Order (317) 314-3757</a>\n</body></html>\n';
+
+const mabelPlan = (html: string) => JSON.stringify({
+  files: [{ path: 'index.html', content: html }],
+  assets: [{ path: 'hero.jpg', prompt: 'Fresh bread and pastries on the counter of a small bakery', customerOwn: false }],
+});
+
+function scriptedAdapter(outputs: Array<string>, usage = { promptTokens: 100, completionTokens: 500, totalTokens: 600 }) {
+  let turn = 0; const prompts: any[] = [];
+  const adapter = async (profile: any) => ({
+    provider: profile.provider, model: profile.model, tier: 'gpu' as const, available: async () => true,
+    invoke: async (input: any) => {
+      prompts.push(JSON.parse(input.prompt));
+      const content = outputs[Math.min(turn, outputs.length - 1)]; turn++;
+      return { provider: profile.provider, model: profile.model, content, usage };
+    },
+  });
+  return { adapter, prompts, turns: () => turn };
+}
+
+const jpegBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x02, 0xff, 0xd9]);
+
+test('correction loop: a fenced JSON answer is named back, corrected, and the job stages with a two-phase receipt', async (t) => {
+  const f = fixture(t);
+  const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
+  const scripted = scriptedAdapter(['```json\n' + mabelPlan(mabelHtml()) + '\n```', mabelPlan(mabelHtml())]);
+  const turns: any[] = [];
+  const deps = {
+    ...f.deps, adapter: scripted.adapter,
+    createImage: async (_prompt: string) => ({ bytes: jpegBytes, contentType: 'image/jpeg', creditsCharged: 1 }),
+    recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
+  };
+  const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(scripted.turns(), 2);
+  assert.match(scripted.prompts[1].instruction, /CORRECTION — your previous answer to this same goal was rejected: an answer was not valid JSON/);
+  assert.equal(turns.length, 2);
+  assert.match(turns[0].defects.join(' '), /not valid JSON in the exact shape asked/);
+  assert.deepEqual(turns[1].defects, []);
+  assert.equal(checkpoint.inference.phases, 2);
+  assert.equal(checkpoint.inference.completionTokens, 1000);
+  const hero = checkpoint.files.find((x) => x.path === 'hero.jpg');
+  assert.ok(hero && hero.source === 'provisioned', 'hero.jpg planned as a provisioned file');
+  const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(result.status, 'general_staged');
+  assert.deepEqual(execFileSync('git', ['-C', f.owners.alice.dir, 'show', result.commit + ':hero.jpg']), jpegBytes);
+  assert.match(f.git(f.owners.alice.dir, ['show', result.commit + ':index.html']), /Mabel's Oven/);
+});
+
+test('correction loop: an undeliverable favicon reference is a named defect the model can cure', async (t) => {
+  const f = fixture(t);
+  const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
+  const scripted = scriptedAdapter([mabelPlan(mabelHtml('<link rel="icon" href="favicon.ico">')), mabelPlan(mabelHtml())]);
+  const turns: any[] = [];
+  const deps = {
+    ...f.deps, adapter: scripted.adapter,
+    createImage: async (_prompt: string) => ({ bytes: jpegBytes, contentType: 'image/jpeg', creditsCharged: 1 }),
+    recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
+  };
+  const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(scripted.turns(), 2);
+  assert.match(turns[0].defects.join(' '), /referenced files that were not delivered \(index\.html -> favicon\.ico\)/);
+  assert.match(scripted.prompts[1].instruction, /favicon\.ico/);
+  assert.equal(checkpoint.inference.phases, 2);
+  const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(result.status, 'general_staged');
+});
+
+test('correction loop: a picture that cannot be created steers the model to inline art and the job still stages', async (t) => {
+  const f = fixture(t);
+  const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
+  const inlineHtml = '<!doctype html>\n<html><head><title>Mabel\'s Oven</title></head><body>\n<h1>Mabel\'s Oven</h1>\n<svg width="600" height="300"><rect width="600" height="300" fill="#C9A227"/></svg>\n<ul><li>Sourdough loaf $8</li></ul>\n</body></html>\n';
+  const scripted = scriptedAdapter([mabelPlan(mabelHtml()), JSON.stringify({ files: [{ path: 'index.html', content: inlineHtml }] })]);
+  let imageCalls = 0;
+  const deps = {
+    ...f.deps, adapter: scripted.adapter,
+    createImage: async (_prompt: string) => { imageCalls++; throw new Error('fictional image provider outage'); },
+  };
+  const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(scripted.turns(), 2);
+  assert.equal(imageCalls, 1);
+  assert.deepEqual(checkpoint.files.map((x) => x.path), ['index.html']);
+  const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(result.status, 'general_staged');
+});
+
+test('correction loop: an answer that never conforms exhausts the bound and the failure carries its evidence', async (t) => {
+  const f = fixture(t);
+  const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
+  const scripted = scriptedAdapter(['```json\n{"files":[]}\n```']);
+  const deps = { ...f.deps, adapter: scripted.adapter };
+  let caught: any = null;
+  try { await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId); } catch (e) { caught = e; }
+  assert.ok(caught, 'prepare must reject');
+  assert.match(caught.message, /INVICTA_GENERAL_INVALID_MODEL_OUTPUT/);
+  assert.equal(scripted.turns(), 4);
+  assert.equal(caught.failureDetail?.stage, 'parse');
+  assert.ok(caught.failureDetail?.outputExcerpt?.startsWith('```'), 'excerpt shows the fencing');
+  assert.match(caught.failureDetail?.defects?.join(' ') ?? '', /not valid JSON in the exact shape asked/);
+  assert.equal(f.checkpoints.has(job.runId), false);
+});

@@ -796,6 +796,21 @@ const invictaPlatformSplitReceiptPhasesMigrations = Object.freeze([
   Object.freeze({version:'20261229010000',name:'invicta_platform_split_receipt_phases',sha256:'c61b71a7e678d4d6db9307f00a1099c28b3494e83faf8acb05b970f96da07dd8'}),
 ]);
 
+// Registered Dec 28, 2026 for the PARIS queue completion program
+// (owner ruling: fix the 54-row duplicate group entirely safely).
+// Migration 20261229020000 adds duplicate_of_repair_id to
+// paris_code_repairs -- the row-to-row link the Dec 27 reconciliation
+// found missing -- plus the counting rule that ships in the
+// supervision route (a row counts toward verified totals only when
+// duplicate_of_repair_id is null). Additive and reversible; no row is
+// moved into or out of 'verified' by it, and the Dec 27 superseded
+// rule is untouched. It carries the highest version in the reviewed
+// set, so the flat list appends it last (the ordering contract
+// requires version order).
+const parisRepairDuplicateLinkMigrations = Object.freeze([
+  Object.freeze({version:'20261229020000',name:'paris_repair_duplicate_link',sha256:'3f026777c92f19d5f6f45107f6b6a7ec64ac4f2e77ebb8ba43553761191db55f'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -895,6 +910,7 @@ export const reviewedMigrations = Object.freeze([
   ...invictaPlatformPhantomAssetFaultMigrations,
   ...invictaPlatformImageAssetsMigrations,
   ...invictaPlatformSplitReceiptPhasesMigrations,
+  ...parisRepairDuplicateLinkMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

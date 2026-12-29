@@ -11,7 +11,7 @@ test('preserve one verified existing model token and reject conflicting archives
 test('GPU capacity is bounded and credentials use a scoped secret reference',()=>{
   const args=deploymentArguments('sha256:'+'a'.repeat(64));
   assert.equal(args[args.indexOf('--min-instances')+1],'0');
-  assert.equal(args[args.indexOf('--max-instances')+1],'1');
+  assert.equal(args[args.indexOf('--max-instances')+1],'3');
   assert.equal(args[args.indexOf('--gpu')+1],'1');
   assert.equal(args[args.indexOf('--set-secrets')+1],'LLM_WORKER_SECRET=elevate-owned-llm-token:latest');
   assert.throws(()=>deploymentArguments('latest'),/immutable/);

@@ -44,8 +44,22 @@ export function prepareOwnedModelConfiguration(config,component,base,token) {
   OWNED_MODEL_RUNTIME_CONFIG_PROVIDER:'google-secret-manager'};
  const tiered=target.tier==='gpu'
   ?{ELEVATE_LLM_GPU_URL:base,ELEVATE_LLM_GPU_SECRET:token,PARIS_INFERENCE_TIER:'gpu',PARIS_GPU_ENABLED:'true'}
-  :{ELEVATE_LLM_CPU_URL:base,ELEVATE_LLM_CPU_SECRET:token,PARIS_INFERENCE_TIER:'cpu',PARIS_GPU_ENABLED:'false'};
- return validateConfig({...config,runtimeEnvironment:{...config.runtimeEnvironment,...shared,...tiered}},component);
+  :{ELEVATE_LLM_CPU_URL:base,ELEVATE_LLM_CPU_SECRET:token,PARIS_INFERENCE_TIER:'cpu'};
+ // PARIS_GPU_ENABLED arms the GPU *preference* (waited-on callers
+ // opt in per call; the default tier stays whatever
+ // PARIS_INFERENCE_TIER says). A CPU (re)activation must not disarm
+ // a GPU tier that is already stamped alongside it: until Dec 28,
+ // 2026 this stamp wrote PARIS_GPU_ENABLED:'false' unconditionally,
+ // so the CPU activation silently disarmed the GPU tier on every
+ // consumer — production carried ELEVATE_LLM_GPU_URL configured
+ // with the tier disabled, and every waited-on Studio job resolved
+ // to the CPU worker while the GPU service sat idle (measured,
+ // ops-owned-model-probe, Dec 29, 2026). The flag now follows the
+ // merged configuration: armed exactly when a GPU connection
+ // (URL + secret) is present after the merge.
+ const merged={...config.runtimeEnvironment,...shared,...tiered};
+ if(target.tier!=='gpu') merged.PARIS_GPU_ENABLED=merged.ELEVATE_LLM_GPU_URL&&merged.ELEVATE_LLM_GPU_SECRET?'true':'false';
+ return validateConfig({...config,runtimeEnvironment:merged},component);
 }
 
 export function prepareAdminCpuConfiguration(config,base,token) {

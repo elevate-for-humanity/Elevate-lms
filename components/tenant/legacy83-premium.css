@@ -277,3 +277,19 @@
 .legacy83-premium .tenant-hero[data-variant="sandbox-parity"]>div>div:first-child>p:not(:first-child):not(.tenant-veteran-note){order:4}
 .legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-hero-actions{order:5}
 .legacy83-premium .tenant-hero[data-variant="sandbox-parity"] .tenant-hero-highlights{order:6}
+
+.legacy83-premium #contact-form { scroll-margin-top: 7rem; }
+@media (min-width: 1024px) {
+  .legacy83-premium[data-page="/services"] [data-section-id=services-grid] .tenant-card-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .legacy83-premium[data-page="/services"] [data-section-id=services-grid] article,
+  .legacy83-premium[data-page="/services"] [data-section-id=services-grid] .tenant-card-body {
+    min-height: 280px;
+  }
+  .legacy83-premium[data-page="/services"] [data-section-id=services-grid] .tenant-card-body {
+    padding: clamp(16px, 1.5vw, 22px);
+    overflow-wrap: anywhere;
+  }
+}

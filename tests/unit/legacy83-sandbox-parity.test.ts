@@ -30,13 +30,40 @@ test('matches approved portrait and style without changing existing learner, con
   assert.equal(original.pages![0].sections[0].content.image,old);
   assert.equal(original.pages!.length,3);
 });
-test('schedule uses same phone or verified contact fallback and never claims automatic booking', () => {
-  const original=fixture(), out=apply(original), page=out.pages!.find(p=>p.slug==='/schedule-a-call')!;
-  assert.equal(page.sections[1].content.url,'tel:+15133351978');
-  assert.match(String(page.sections[1].content.text),/not verified/);
-  assert.equal(out.navigation.filter(n=>n.href===page.slug).length,1);
-  original.pages![1].sections[1].content.url='https://unverified.example.com/';
-  assert.equal(apply(original).pages!.find(x=>x.slug===page.slug)!.sections[1].content.url,'/contact');
+test('home and contact buttons work in a browser without a default email or phone app', () => {
+  const original = fixture();
+  const [home, contact] = original.pages!;
+  contact.sections[0].id = 'contact-form';
+  contact.sections[1].id = 'consultation-booking';
+  const call = { secondaryButtonHref: 'tel:+15133351978' };
+  home.sections.push({ id: 'source-conversation', type: 'cta', content: call });
+  contact.sections.push({ id: 'source-conversation', type: 'cta',
+    content: { ...call, buttonHref: 'mailto:info@legacy83business.com' } });
+  const result = apply(original);
+  const [landing, message] = result.pages!;
+  const schedule = result.pages!.find(page => page.slug === '/schedule-a-call')!;
+  assert.equal(result.navigation.filter(item => item.href === schedule.slug).length, 1);
+  assert.equal(landing.sections[1].content.secondaryButtonHref, schedule.slug);
+  assert.equal(message.sections[2].content.secondaryButtonHref, schedule.slug);
+  assert.equal(message.sections[2].content.buttonHref, '/contact#contact-form');
+  assert.equal(message.sections[1].content.url, '/contact#contact-form');
+  assert.equal(schedule.sections[0].content.buttonHref, '/contact#contact-form');
+  assert.equal(schedule.sections[1].content.url, '/contact#contact-form');
+  assert.match(String(schedule.sections[1].content.text), /confirm/);
+  assert.equal(contact.sections[1].content.url, 'tel:+15133351978');
+  assert.equal(apply(result), result);
+});
+
+test('hidden forms fall back to contact and owner-selected booking links survive', () => {
+  const original = fixture();
+  const contact = original.pages![1];
+  contact.sections[0].id = 'contact-form';
+  contact.sections[0].visible = false;
+  contact.sections[1].id = 'consultation-booking';
+  contact.sections[1].content.url = 'https://booking.example.com/';
+  const result = apply(original);
+  assert.equal(result.pages![1].sections[1].content.url, 'https://booking.example.com/');
+  assert.equal(result.pages!.find(page => page.slug === '/schedule-a-call')!.sections[1].content.url, '/contact');
 });
 test('runs only for the exact website and template and is idempotent', () => {
   const original=fixture(), out=apply(original);

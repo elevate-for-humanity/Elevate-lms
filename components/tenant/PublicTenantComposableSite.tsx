@@ -355,7 +355,9 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
   if (section.type === 'contact_form') {
     const fields = customFields(c.fields);
     return (
-      <section {...narration} data-section-id={section.id} className="mx-auto max-w-4xl px-5 py-14 sm:px-6">
+      <section {...narration} data-section-id={section.id}
+        id={websiteId === LEGACY83_WEBSITE_ID && section.id === 'contact-form' ? 'contact-form' : undefined}
+        className="mx-auto max-w-4xl px-5 py-14 sm:px-6">
         {fields.length
           ? <TenantCustomLeadForm accent={primary} title={text(c.title) || 'Send a message'} fields={fields} />
           : <><h2 className="mb-6 text-3xl font-black">{text(c.title) || 'Contact us'}</h2><TenantLeadForm accent={primary} /></>}

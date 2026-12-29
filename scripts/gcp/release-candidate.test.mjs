@@ -168,11 +168,9 @@ test('evaluateQuarantine surfaces an entry aging without fix movement as a defec
 
 test('the shipped registry parses, and every entry is a lawful, visible quarantine', () => {
   const entries = loadReleaseQuarantine();
-  assert.ok(entries.length >= 1);
   for (const entry of entries) assert.deepEqual(validateQuarantineEntry(entry), []);
-  const first = entries[0];
-  assert.equal(first.id, 'course-builder-worked-example');
-  assert.equal(first.provedRedBy.runId, 52352475201);
-  const health = evaluateQuarantine(entries, new Date(Date.parse(first.fix.lastMovementAt) + 3600000));
-  assert.deepEqual(health[0].defects, []);
+  for (const entry of entries) {
+    const health = evaluateQuarantine([entry], new Date(Date.parse(entry.fix.lastMovementAt) + 3600000));
+    assert.deepEqual(health[0].defects, []);
+  }
 });

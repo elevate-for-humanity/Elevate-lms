@@ -86,7 +86,7 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export async function deployCpuPool({pool,run=google,pollIntervalMs=10000,readinessTimeoutMs=300000,servingTimeoutMs=120000}={}) {
  const profile=poolProfile(pool);
  const service=profile.service;
- const trace={createdRevision:null,previousRevision:null,createdReadyStatus:null,createdReadyReason:null,alreadyServing:false,promotionIssued:false,promotionApplied:false,servingRevision:null,lastCommandFailure:null};
+ const trace={createdRevision:null,previousRevision:null,createdReadyStatus:null,createdReadyReason:null,alreadyServing:false,promotionIssued:false,promotionApplied:false,servingRevision:null,lastCommandFailure:null,missingInvokers:null,healedInvokers:[]};
  const tracedRun=args=>{
   try{return run(args);}
   catch(error){
@@ -132,19 +132,34 @@ export async function deployCpuPool({pool,run=google,pollIntervalMs=10000,readin
   const annotations=resource.spec?.template?.metadata?.annotations??{};
   if(Number(annotations['autoscaling.knative.dev/minScale']??0)!==profile.minInstances)fail('MIN_SCALE_READBACK_FAILED');
   if(Number(annotations['autoscaling.knative.dev/maxScale']??0)!==profile.maxInstances)fail('MAX_SCALE_READBACK_FAILED');
-  // Mirror the house invoker set onto the fresh service (a new Cloud
-  // Run service starts IAM-private with no invokers at all).
-  if(!exists){
-   for(const member of houseInvokers){
+  // Mirror the house invoker set onto the pool service: a new Cloud
+  // Run service starts IAM-private with no invokers at all (the
+  // fresh-service case), and an existing service can DRIFT from the
+  // house set when the house policy gains a direct invoker the pool
+  // never received — the Dec 29, 2026 warm-on-arrival activation run
+  // proved the drift case, failing this check on the customer
+  // service hours after stage 1 had mirrored it cleanly. The mirror
+  // therefore ENSURES the set: grant whatever is missing (additive,
+  // run.invoker only, members copied from the house's own direct
+  // set), re-read, and only then let the completeness check judge.
+  // Healed members are named on the trace and the report — a heal
+  // is a reported fact, not a silent patch.
+  const readPolicy=()=>JSON.parse(tracedRun(['run','services','get-iam-policy',service,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
+  const invokersOf=policy=>(policy.bindings??[]).filter(binding=>binding.role==='roles/run.invoker'&&!binding.condition).flatMap(binding=>binding.members??[]);
+  let policy=readPolicy();
+  let missingInvokers=houseInvokers.filter(member=>!invokersOf(policy).includes(member));
+  if(missingInvokers.length){
+   trace.missingInvokers=[...missingInvokers];
+   for(const member of missingInvokers){
     tracedRun(['run','services','add-iam-policy-binding',service,'--project',PROJECT,'--region',CPU_REGION,`--member=${member}`,'--role=roles/run.invoker','--condition=None','--quiet']);
+    trace.healedInvokers.push(member);
    }
+   policy=readPolicy();
+   missingInvokers=houseInvokers.filter(member=>!invokersOf(policy).includes(member));
   }
-  const policy=JSON.parse(tracedRun(['run','services','get-iam-policy',service,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
   const admin=JSON.parse(tracedRun(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--format=json']));
   const adminIdentity=admin.spec?.template?.spec?.serviceAccountName;
   const invocation=reviewPrivateModelPolicy(policy,adminIdentity);
-  const poolInvokers=(policy.bindings??[]).filter(binding=>binding.role==='roles/run.invoker'&&!binding.condition).flatMap(binding=>binding.members??[]);
-  const missingInvokers=houseInvokers.filter(member=>!poolInvokers.includes(member));
   if(missingInvokers.length)fail('INVOKER_MIRROR_INCOMPLETE');
 
   const createdRevision=resource.status?.latestCreatedRevisionName??null;
@@ -182,7 +197,7 @@ export async function deployCpuPool({pool,run=google,pollIntervalMs=10000,readin
   trace.servingRevision=servingRevision??null;
   const routed=(resource.status?.traffic??[]).filter(item=>item.percent>0);
   if(!createdRevision||servingRevision!==createdRevision||(previousReadyRevision&&createdRevision===previousReadyRevision)||routed.length!==1||routed[0]?.revisionName!==servingRevision||routed[0]?.percent!==100)fail('REVISION_NOT_SERVING');
-  return {pool,service,region:CPU_REGION,url:base,revision:servingRevision,previousRevision:previousReadyRevision,imageDigest:digest,houseServingRevision:houseServingName,minInstances:profile.minInstances,maxInstances:profile.maxInstances,concurrency:profile.concurrency,promotionRequired:!alreadyServing,promotionApplied,createdRevision,createdReadyStatus:trace.createdReadyStatus,createdReadyReason:trace.createdReadyReason,promotionTrace:trace,...invocation,mirroredInvokers:houseInvokers.length,productionEndpointChanged:false};
+  return {pool,service,region:CPU_REGION,url:base,revision:servingRevision,previousRevision:previousReadyRevision,imageDigest:digest,houseServingRevision:houseServingName,minInstances:profile.minInstances,maxInstances:profile.maxInstances,concurrency:profile.concurrency,promotionRequired:!alreadyServing,promotionApplied,createdRevision,createdReadyStatus:trace.createdReadyStatus,createdReadyReason:trace.createdReadyReason,promotionTrace:trace,...invocation,mirroredInvokers:houseInvokers.length,healedInvokers:trace.healedInvokers,productionEndpointChanged:false};
  }catch(error){
   if(!error.promotionTrace)error.promotionTrace=trace;
   throw error;

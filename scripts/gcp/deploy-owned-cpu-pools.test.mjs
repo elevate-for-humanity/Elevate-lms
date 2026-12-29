@@ -55,7 +55,7 @@ function poolServiceResource({service,url,latestReady,latestCreated,traffic,minS
  return {status:{url,latestReadyRevisionName:latestReady,latestCreatedRevisionName:latestCreated,traffic},
   spec:{template:{metadata:{annotations:{'autoscaling.knative.dev/minScale':String(minScale),'autoscaling.knative.dev/maxScale':String(maxScale)}},spec:{serviceAccountName:modelIdentity,containers:[{resources:{limits:{cpu:'8',memory:'16Gi'}}}]}}}};
 }
-function fakeRun({pool,created,createdReady=true,preexisting=false,invokers=houseInvokers}){
+function fakeRun({pool,created,createdReady=true,preexisting=false,invokers=houseInvokers,poolInvokers=null}){
  const service=CPU_POOLS[pool].service;
  const url=`https://${service}-aabnh2y32a-ue.a.run.app`;
  const oldRevision=`${service}-00001-aaa`;
@@ -63,6 +63,7 @@ function fakeRun({pool,created,createdReady=true,preexisting=false,invokers=hous
   ? poolServiceResource({service,url,latestReady:oldRevision,latestCreated:oldRevision,traffic:[{revisionName:oldRevision,percent:100}],minScale:CPU_POOLS[pool].minInstances,maxScale:CPU_POOLS[pool].maxInstances})
   : null;
  const calls=[];
+ const poolMembers=new Set(poolInvokers??(preexisting?invokers:[]));
  const run=args=>{
   calls.push(args);
   const joined=args.join(' ');
@@ -88,9 +89,13 @@ function fakeRun({pool,created,createdReady=true,preexisting=false,invokers=hous
    if(!state)throw Object.assign(Error('not found'),{code:'not_found'});
    return JSON.stringify(state);
   }
-  if(args[1]==='services'&&args[2]==='add-iam-policy-binding'&&args[3]===service)return '';
+  if(args[1]==='services'&&args[2]==='add-iam-policy-binding'&&args[3]===service){
+   const memberArg=args.find(arg=>arg.startsWith('--member='));
+   if(memberArg)poolMembers.add(memberArg.slice('--member='.length));
+   return '';
+  }
   if(args[1]==='services'&&args[2]==='get-iam-policy'&&args[3]===service){
-   return JSON.stringify({bindings:[{role:'roles/run.invoker',members:invokers}]});
+   return JSON.stringify({bindings:[{role:'roles/run.invoker',members:[...poolMembers]}]});
   }
   if(args[1]==='revisions'&&args[2]==='describe'&&args[3]===created){
    return JSON.stringify({status:{conditions:[{type:'Ready',...(createdReady?{status:'True'}:{status:'False',reason:'ContainerMissing'})}]}});
@@ -125,6 +130,17 @@ test('pool deploy proceeds when the house policy has no direct invokers (access 
  assert.equal(report.revision,created);
  assert.equal(report.mirroredInvokers,0);
  assert.equal(calls.filter(args=>args[2]==='add-iam-policy-binding').length,0);
+});
+
+test('pool deploy heals invoker drift on an existing service and names the healed member',async()=>{
+ const created='elevate-owned-cpu-llm-customer-00002-bbb';
+ const {run,calls}=fakeRun({pool:'customer',created,createdReady:true,preexisting:true,poolInvokers:[deployIdentity]});
+ const report=await deployCpuPool({pool:'customer',run,pollIntervalMs:1,readinessTimeoutMs:1000,servingTimeoutMs:1000});
+ assert.equal(report.revision,created);
+ assert.deepEqual(report.healedInvokers,[componentIdentity]);
+ const grants=calls.filter(args=>args[2]==='add-iam-policy-binding');
+ assert.equal(grants.length,1);
+ assert.ok(grants[0].some(arg=>arg===`--member=${componentIdentity}`));
 });
 
 test('pool deploy refuses success when the created revision never readies',async()=>{

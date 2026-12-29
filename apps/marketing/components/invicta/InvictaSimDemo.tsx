@@ -29,6 +29,17 @@
  * as their first trial job (the same trial_job wiring the
  * studio page already reads — verified at both ends).
  *
+ * Two hosts render this component: the Elevate product page and
+ * the joininvicta.com tenant homepage (mounted natively by the
+ * tenant renderer). The studio lives ONLY on the Elevate host —
+ * on joininvicta.com the tenant catch-all answers every
+ * non-tenant path with the tenant homepage, so a relative
+ * /apps/invicta href resolves there and the carried task is
+ * lost (the demo→trial break verified Dec 29, 2026). Every
+ * outbound Invicta-app link below is therefore ABSOLUTE to the
+ * canonical host — the same convention the tenant site's own
+ * buttons already use for signup / start-trial.
+ *
  * Performance / accessibility: this component is plain 2D —
  * no WebGL, no three.js bundle, no video. It IS the 2D fallback.
  * prefers-reduced-motion (or the on-panel toggle) turns off the
@@ -510,7 +521,7 @@ export function InvictaSimDemo() {
   }, [task, elapsed, reduceMotion]);
 
   const trialJobText = `${task.label} (From my demo replay — ${task.result.summary})`;
-  const trialHref = `/apps/invicta/studio?trial_job=${encodeURIComponent(trialJobText)}&source=sim`;
+  const trialHref = `https://www.elevateforhumanity.org/apps/invicta/studio?trial_job=${encodeURIComponent(trialJobText)}&source=sim`;
   const currentStage = derived.current?.stage ?? 'Ready';
   const stageIndex = STAGES.findIndex(
     (s) =>
@@ -709,7 +720,7 @@ export function InvictaSimDemo() {
           <a href={trialHref} className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-3.5 text-base font-black text-slate-950 hover:bg-amber-400">
             Try it out for free — start my 14-day trial <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </a>
-          <a href="/apps/invicta#get-the-app" className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-slate-500 px-5 py-3 text-sm font-black text-white hover:bg-slate-800">
+          <a href="https://www.elevateforhumanity.org/apps/invicta#get-the-app" className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-slate-500 px-5 py-3 text-sm font-black text-white hover:bg-slate-800">
             <Download className="h-4 w-4" aria-hidden="true" /> Download the app
           </a>
         </div>

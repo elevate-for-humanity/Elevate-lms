@@ -1,6 +1,11 @@
 import { createServer } from 'http';
 import { parse } from 'url';
 import next from 'next';
+import { createRequire } from 'module';
+
+const require = createRequire(import.meta.url);
+const { isBenignConnectionError, registerConnectionGuards } = require('../../lib/server/register-connection-guards.cjs');
+registerConnectionGuards();
 
 const dev = process.env.NODE_ENV !== 'production';
 const hostname = process.env.HOSTNAME || '0.0.0.0';
@@ -10,12 +15,7 @@ const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 
 function isBenignDisconnect(error) {
-  return error?.code === 'ECONNRESET'
-    || error?.code === 'EPIPE'
-    || error?.code === 'ECONNABORTED'
-    || error?.name === 'AbortError'
-    || error?.name === 'CancelledError'
-    || error?.message === 'aborted';
+  return isBenignConnectionError(error);
 }
 
 function reportServerError(prefix, error) {

@@ -150,6 +150,25 @@ export async function runParisQueueDetector(now = Date.now()) {
  let tickResult: any = null;
  const phaseWork: any[] = [];
  const drives: any[] = [];
+ // Undispatched sweep (Dec 28, 2026): the durable guarantee that no
+ // queued row sits past the bounded age unnamed. Runs EVERY pass, not
+ // only when the tick fires below — the tick's early returns
+ // (at-capacity, owned-model readiness, one claim per pass) are
+ // exactly the conditions under which rows used to sit indefinitely.
+ // Dispatch goes through the normal platform tick; every row the tick
+ // does not claim is escalated on its own record with a named reason
+ // (lib/ai/runtime/queue-sweep.mjs).
+ // Ordering (Dec 29, 2026 stall audit): the sweep runs BEFORE the
+ // tick/phase/drive block below. This route shares one 300-second
+ // budget, and the drive block can spend up to 3 x 120s of it; when
+ // the sweep ran last, a consumed budget meant the sweep — the one
+ // pass that names every stale queued row — never executed at all.
+ let sweep: any = null;
+ try {
+  sweep = await applyQueuedSweep(db, {now, dispatch: async () => tickParisCodeRepairs({platformOwned: true})});
+ } catch (sweepError) {
+  sweep = {error: String((sweepError as Error)?.message ?? sweepError).slice(0, 200)};
+ }
  if (graceExpired || tickStale || regenerated.length > 0) {
   action = 'fired-claim-and-work';
   tickResult = await tickParisCodeRepairs({platformOwned: true});
@@ -167,20 +186,6 @@ export async function runParisQueueDetector(now = Date.now()) {
    drives.push({repairId: active.repairId, runId: active.runId,
     result: await driveParisRepairExecution({repairId: active.repairId, runId: active.runId, budgetMs: 120000})});
   }
- }
- // Undispatched sweep (Dec 28, 2026): the durable guarantee that no
- // queued row sits past the bounded age unnamed. Runs EVERY pass, not
- // only when the tick fired above — the tick's early returns
- // (at-capacity, owned-model readiness, one claim per pass) are
- // exactly the conditions under which rows used to sit indefinitely.
- // Dispatch goes through the normal platform tick; every row the tick
- // does not claim is escalated on its own record with a named reason
- // (lib/ai/runtime/queue-sweep.mjs).
- let sweep: any = null;
- try {
-  sweep = await applyQueuedSweep(db, {now, dispatch: async () => tickParisCodeRepairs({platformOwned: true})});
- } catch (sweepError) {
-  sweep = {error: String((sweepError as Error)?.message ?? sweepError).slice(0, 200)};
  }
  const {count: queuedAfter} = await db.from('paris_code_repairs')
   .select('id', {count: 'exact', head: true}).eq('status', 'queued');

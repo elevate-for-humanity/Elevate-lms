@@ -201,6 +201,11 @@ jobs:
 
   queue-processors:
     name: Queue processors (every 5 min)
+    # Stall fix (Dec 29, 2026): this job previously had no timeout, so
+    # a hung step could hold it for the GitHub default of 360 minutes,
+    # silently stretching the PARIS tick/detector cadence it carries
+    # from 5 minutes to hours. Bound it at 60 minutes.
+    timeout-minutes: 60
     runs-on: ubuntu-latest
     if: >
       github.event_name == 'schedule' && github.event.schedule == '*/5 * * * *'

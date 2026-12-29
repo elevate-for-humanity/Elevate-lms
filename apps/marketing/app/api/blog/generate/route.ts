@@ -78,6 +78,7 @@ async function _POST(request: NextRequest) {
     }
 
     const completion = await aiChat({
+      actorId: user.id,
       signal: longJobDeadlineSignal(),
       messages: [
         {
@@ -100,6 +101,7 @@ async function _POST(request: NextRequest) {
 
     // Generate title and excerpt
     const metaCompletion = await aiChat({
+      actorId: user.id,
       signal: longJobDeadlineSignal(),
       messages: [
         {

@@ -17,7 +17,7 @@ type GenerateBody = {
 };
 
 const _POST = withAuth(
-  async (req: NextRequest) => {
+  async (req: NextRequest, _context, user) => {
     const body = (await req.json().catch(() => ({}))) as GenerateBody;
     const contentSource = body.contentSource ?? 'blog';
     const count = Math.max(1, Math.min(Number(body.count) || 12, 90));
@@ -34,6 +34,7 @@ const _POST = withAuth(
     if (contentSource === 'ai') {
       try {
         const result = await aiChat({
+          actorId: user.id,
           signal: longJobDeadlineSignal(),
           messages: [
             { role: 'system', content: 'You write short, professional social media posts for a workforce training institute. Return one post per line, no numbering, no markdown.' },

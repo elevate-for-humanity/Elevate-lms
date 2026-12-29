@@ -14,10 +14,18 @@
 -- migrations (e.g. 20261228190000_record_can_access_lesson_function.sql).
 -- It is not part of the reviewed release set, and applying it to
 -- production changes nothing there: the version is already applied.
+--
+-- Reconciliation (2026-12-28): production's ledger holds this version as
+-- the applied record; the same body also exists in this directory under
+-- 20261010071559, a local-only file whose version appears in neither the
+-- production nor the QA ledger. So the directory replayed in version
+-- order declared this table twice. Without deleting either file, this
+-- record's re-declarations now carry idempotence guards (IF NOT EXISTS /
+-- DROP POLICY IF EXISTS). Every object definition below is unchanged.
 
 -- Phone notifications are independent attempts. Provider acceptance is distinct
 -- from recipient delivery; ambiguous attempts require review rather than retries.
-create table public.phone_notification_deliveries (
+create table if not exists public.phone_notification_deliveries (
   id uuid primary key default gen_random_uuid(),
   task_id uuid not null references public.phone_callback_tasks(id),
   recipient_profile_id uuid not null references public.profiles(id),
@@ -31,11 +39,12 @@ create table public.phone_notification_deliveries (
   finished_at timestamptz,
   unique(task_id,recipient_profile_id,message_kind,channel)
 );
-create index phone_notification_recipient_idx on public.phone_notification_deliveries(recipient_profile_id,started_at desc);
+create index if not exists phone_notification_recipient_idx on public.phone_notification_deliveries(recipient_profile_id,started_at desc);
 alter table public.phone_notification_deliveries enable row level security;
 revoke all on public.phone_notification_deliveries from anon, authenticated;
 grant select on public.phone_notification_deliveries to authenticated;
 grant all on public.phone_notification_deliveries to service_role;
+drop policy if exists "recipient reads own phone notification evidence" on public.phone_notification_deliveries;
 create policy "recipient reads own phone notification evidence" on public.phone_notification_deliveries
   for select to authenticated using (recipient_profile_id = (select auth.uid()));
 comment on table public.phone_notification_deliveries is

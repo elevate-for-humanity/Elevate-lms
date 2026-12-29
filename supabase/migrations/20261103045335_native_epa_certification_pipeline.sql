@@ -14,35 +14,44 @@
 -- migrations (e.g. 20261228190000_record_can_access_lesson_function.sql).
 -- It is not part of the reviewed release set, and applying it to
 -- production changes nothing there: the version is already applied.
+--
+-- Reconciliation (2026-12-28): production's ledger holds this version as
+-- the applied record; the same body also exists in this directory under
+-- 20261103043526, a local-only file whose version appears in neither the
+-- production nor the QA ledger. So the directory replayed in version
+-- order re-declared this pipeline's objects. Without deleting either
+-- file, this record's re-declarations now carry idempotence guards
+-- (IF NOT EXISTS / CREATE OR REPLACE / DROP POLICY IF EXISTS /
+-- ON CONFLICT DO NOTHING). Every object definition below is unchanged.
 
 -- Independent certifying-program infrastructure. No EPA approval or official questions are seeded.
 create schema if not exists testing_private;
 revoke all on schema testing_private from public, anon, authenticated;
 grant usage on schema testing_private to service_role;
 
-create table public.epa_certification_authority (
+create table if not exists public.epa_certification_authority (
  id text primary key check(id='elevate'), legal_name text not null,
  status text not null default 'pending' check(status in ('pending','approved','suspended')),
  approved_at date, approval_evidence_key text, allowed_delivery text[] not null default '{in_person}',
  check(status <> 'approved' or (approved_at is not null and length(approval_evidence_key)>0))
 );
-insert into public.epa_certification_authority(id,legal_name) values ('elevate','Elevate for Humanity');
-create table public.epa_proctor_registrations (
+insert into public.epa_certification_authority(id,legal_name) values ('elevate','Elevate for Humanity') on conflict (id) do nothing;
+create table if not exists public.epa_proctor_registrations (
  id uuid primary key default gen_random_uuid(), user_id uuid not null references public.profiles(id),
  site_name text not null, site_address text not null, status text not null default 'pending' check(status in ('pending','active','suspended')),
  training_verified_at timestamptz, approved_by uuid references public.profiles(id), approved_at timestamptz,
  created_at timestamptz not null default now(), unique(user_id,site_name),
  check(status <> 'active' or (training_verified_at is not null and approved_by is not null and approved_at is not null))
 );
-create index epa_proctor_user_idx on public.epa_proctor_registrations(user_id);
-create table testing_private.epa_questions (
+create index if not exists epa_proctor_user_idx on public.epa_proctor_registrations(user_id);
+create table if not exists testing_private.epa_questions (
  id uuid primary key default gen_random_uuid(), bank_version text not null, source_reference text not null,
  section text not null check(section in ('core','type_i','type_ii','type_iii')),
  prompt text not null, choices jsonb not null check(jsonb_typeof(choices)='array' and jsonb_array_length(choices)>=2),
  correct_index integer not null check(correct_index>=0), active boolean not null default true,
  check(correct_index<jsonb_array_length(choices)), unique(bank_version,source_reference)
 );
-create table public.epa_native_attempts (
+create table if not exists public.epa_native_attempts (
  id uuid primary key default gen_random_uuid(), session_id uuid not null unique references public.exam_sessions(id),
  candidate_id uuid not null references public.profiles(id), proctor_registration_id uuid not null references public.epa_proctor_registrations(id),
  exam_type text not null check(exam_type in ('type_i','type_ii','type_iii','universal')),
@@ -51,10 +60,10 @@ create table public.epa_native_attempts (
  started_at timestamptz not null default now(), expires_at timestamptz not null,
  submitted_at timestamptz, section_results jsonb, passed boolean, certificate_number text unique, certificate_issued_at timestamptz
 );
-create index epa_attempt_candidate_idx on public.epa_native_attempts(candidate_id);
-create index epa_attempt_report_idx on public.epa_native_attempts(submitted_at);
-create index epa_attempt_proctor_idx on public.epa_native_attempts(proctor_registration_id);
-create table testing_private.epa_attempt_items (
+create index if not exists epa_attempt_candidate_idx on public.epa_native_attempts(candidate_id);
+create index if not exists epa_attempt_report_idx on public.epa_native_attempts(submitted_at);
+create index if not exists epa_attempt_proctor_idx on public.epa_native_attempts(proctor_registration_id);
+create table if not exists testing_private.epa_attempt_items (
  attempt_id uuid not null references public.epa_native_attempts(id), position integer not null,
  question_id uuid not null references testing_private.epa_questions(id), section text not null,
  prompt text not null, choices jsonb not null, correct_index integer not null, answer_index integer,
@@ -70,7 +79,7 @@ grant all on public.epa_certification_authority,public.epa_proctor_registrations
 grant all on all tables in schema testing_private to service_role;
 
 -- All session mutations now create audit evidence atomically, including browser-originated vendor records.
-create function testing_private.audit_exam_session() returns trigger language plpgsql security definer set search_path='' as $$
+create or replace function testing_private.audit_exam_session() returns trigger language plpgsql security definer set search_path='' as $$
 declare actor uuid := coalesce(auth.uid(),nullif(current_setting('app.exam_actor',true),'')::uuid); event text;
 begin
  event := case when tg_op='INSERT' then 'session_created' else 'session_updated' end;
@@ -82,18 +91,18 @@ begin
  return new;
 end $$;
 revoke all on function testing_private.audit_exam_session() from public,anon,authenticated;
-create trigger native_exam_session_audit after insert or update on public.exam_sessions for each row execute function testing_private.audit_exam_session();
-create function testing_private.retain_exam_evidence() returns trigger language plpgsql set search_path='' as $$
+create or replace trigger native_exam_session_audit after insert or update on public.exam_sessions for each row execute function testing_private.audit_exam_session();
+create or replace function testing_private.retain_exam_evidence() returns trigger language plpgsql set search_path='' as $$
 begin raise exception 'Exam records are permanent; void or invalidate the session instead'; end $$;
 revoke all on function testing_private.retain_exam_evidence() from public,anon,authenticated;
-create trigger retain_exam_sessions before delete on public.exam_sessions for each row execute function testing_private.retain_exam_evidence();
-create trigger retain_exam_session_events before update or delete on public.exam_session_events for each row execute function testing_private.retain_exam_evidence();
-create trigger retain_exam_events before update or delete on public.exam_events for each row execute function testing_private.retain_exam_evidence();
+create or replace trigger retain_exam_sessions before delete on public.exam_sessions for each row execute function testing_private.retain_exam_evidence();
+create or replace trigger retain_exam_session_events before update or delete on public.exam_session_events for each row execute function testing_private.retain_exam_evidence();
+create or replace trigger retain_exam_events before update or delete on public.exam_events for each row execute function testing_private.retain_exam_evidence();
 -- Deny direct event fabrication; authoritative session transitions use the database trigger.
 revoke insert,update,delete on public.exam_session_events from anon,authenticated;
 revoke insert,update,delete on public.exam_events from anon,authenticated;
 
-create function public.epa_start_native_exam(p_actor uuid,p_session uuid,p_exam_type text,p_bank_version text,p_candidate_address text,p_candidate_city text,p_opt_out boolean default true)
+create or replace function public.epa_start_native_exam(p_actor uuid,p_session uuid,p_exam_type text,p_bank_version text,p_candidate_address text,p_candidate_city text,p_opt_out boolean default true)
 returns jsonb language plpgsql security invoker set search_path='' as $$
 declare s public.exam_sessions; r public.epa_proctor_registrations; a public.epa_certification_authority;
  attempt uuid; section_key text; sections text[]; question_count int; payload jsonb;
@@ -127,7 +136,7 @@ begin
  return jsonb_build_object('attemptId',attempt,'sessionId',s.id,'candidateId',s.student_id);
 end $$;
 
-create function public.epa_native_exam_payload(p_actor uuid,p_attempt uuid) returns jsonb language plpgsql security invoker set search_path='' as $$
+create or replace function public.epa_native_exam_payload(p_actor uuid,p_attempt uuid) returns jsonb language plpgsql security invoker set search_path='' as $$
 declare a public.epa_native_attempts; s public.exam_sessions;
 begin
  select * into a from public.epa_native_attempts where id=p_attempt;
@@ -139,7 +148,7 @@ begin
  'questions',case when a.submitted_at is null and now()<=a.expires_at then (select jsonb_agg(jsonb_build_object('position',position,'section',section,'prompt',prompt,'choices',choices) order by position) from testing_private.epa_attempt_items where attempt_id=a.id) else '[]'::jsonb end);
 end $$;
 
-create function public.epa_submit_native_exam(p_actor uuid,p_attempt uuid,p_answers jsonb) returns jsonb language plpgsql security invoker set search_path='' as $$
+create or replace function public.epa_submit_native_exam(p_actor uuid,p_attempt uuid,p_answers jsonb) returns jsonb language plpgsql security invoker set search_path='' as $$
 declare a public.epa_native_attempts; s public.exam_sessions; results jsonb; all_passed boolean;
 begin
  select * into a from public.epa_native_attempts where id=p_attempt for update;
@@ -166,7 +175,7 @@ begin
  return jsonb_build_object('passed',all_passed,'sections',results);
 end $$;
 
-create function public.epa_issue_native_certificate(p_actor uuid,p_attempt uuid) returns jsonb language plpgsql security invoker set search_path='' as $$
+create or replace function public.epa_issue_native_certificate(p_actor uuid,p_attempt uuid) returns jsonb language plpgsql security invoker set search_path='' as $$
 declare a public.epa_native_attempts; s public.exam_sessions; authority public.epa_certification_authority;
 begin
  if not exists(select 1 from public.profiles where id=p_actor and role in ('admin','super_admin','test_admin') and is_active is distinct from false and suspended is distinct from true) then raise exception 'Certification administrator required'; end if;
@@ -186,7 +195,7 @@ revoke all on function public.epa_start_native_exam(uuid,uuid,text,text,text,tex
 grant execute on function public.epa_start_native_exam(uuid,uuid,text,text,text,text,boolean), public.epa_native_exam_payload(uuid,uuid),public.epa_submit_native_exam(uuid,uuid,jsonb),public.epa_issue_native_certificate(uuid,uuid) to service_role;
 
 -- Manual result entry cannot overwrite native, machine-scored attempts.
-create function testing_private.protect_native_exam_result() returns trigger language plpgsql set search_path='' as $$
+create or replace function testing_private.protect_native_exam_result() returns trigger language plpgsql set search_path='' as $$
 begin
  if exists(select 1 from public.epa_native_attempts where session_id=old.id) and
  (new.score is distinct from old.score or new.result is distinct from old.result or new.student_id is distinct from old.student_id or new.proctor_id is distinct from old.proctor_id or new.student_name is distinct from old.student_name or new.tenant_id is distinct from old.tenant_id)
@@ -196,11 +205,11 @@ end $$;
 revoke all on function testing_private.protect_native_exam_result() from public,anon,authenticated;
 -- Invoker trigger must read protected attempts for browser updates: use definer only for this narrow guard.
 alter function testing_private.protect_native_exam_result() security definer;
-create trigger protect_native_exam_result before update on public.exam_sessions for each row execute function testing_private.protect_native_exam_result();
+create or replace trigger protect_native_exam_result before update on public.exam_sessions for each row execute function testing_private.protect_native_exam_result();
 -- Submit is service-role only and owns the same transaction's grading flag.
 -- The flag is set inside the submission function below, never by a separate PostgREST request.
 
-create function public.epa_import_question_bank(p_actor uuid,p_version text,p_questions jsonb) returns integer language plpgsql security invoker set search_path='' as $$
+create or replace function public.epa_import_question_bank(p_actor uuid,p_version text,p_questions jsonb) returns integer language plpgsql security invoker set search_path='' as $$
 declare imported int;
 begin
  if not exists(select 1 from public.profiles where id=p_actor and role in ('admin','super_admin') and is_active is distinct from false and suspended is distinct from true) then raise exception 'Platform administrator required'; end if;
@@ -214,7 +223,7 @@ begin
  get diagnostics imported=row_count;
  return imported;
 end $$;
-create function public.epa_native_readiness() returns jsonb language sql security invoker set search_path='' as $$
+create or replace function public.epa_native_readiness() returns jsonb language sql security invoker set search_path='' as $$
  select jsonb_build_object('authority',(select to_jsonb(a) from public.epa_certification_authority a where id='elevate'),
  'banks',(select coalesce(jsonb_agg(b),'[]'::jsonb) from (select bank_version,section,count(*) as questions from testing_private.epa_questions where active group by bank_version,section) b),
  'proctors',(select coalesce(jsonb_agg(r),'[]'::jsonb) from public.epa_proctor_registrations r));
@@ -228,7 +237,7 @@ values('exam-evidence','exam-evidence',false,104857600,array['video/webm','video
 on conflict(id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 
 -- A single statement provides a consistent report snapshot across all records.
-create function public.epa_native_activity_report(p_start timestamptz,p_end timestamptz) returns jsonb language sql security invoker set search_path='' as $$
+create or replace function public.epa_native_activity_report(p_start timestamptz,p_end timestamptz) returns jsonb language sql security invoker set search_path='' as $$
  select coalesce(jsonb_agg(jsonb_build_object('exam_type',t.exam_type,
  'attempts',(select count(*) from public.epa_native_attempts a where a.exam_type=t.exam_type and a.submitted_at>=p_start and a.submitted_at<p_end),
  'passed',(select count(*) from public.epa_native_attempts a where a.exam_type=t.exam_type and a.submitted_at>=p_start and a.submitted_at<p_end and a.passed),
@@ -240,21 +249,25 @@ revoke all on function public.epa_native_activity_report(timestamptz,timestamptz
 grant execute on function public.epa_native_activity_report(timestamptz,timestamptz) to service_role;
 
 -- No cross-tenant edits, including through legacy permissive policies.
+drop policy if exists exam_sessions_scope_guard on public.exam_sessions;
 create policy exam_sessions_scope_guard on public.exam_sessions as restrictive for all to authenticated
  using (exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active is distinct from false and p.suspended is distinct from true and
  (p.role in ('admin','super_admin') or (p.tenant_id=exam_sessions.tenant_id and p.role in ('staff','test_admin','instructor')) or (p.id=exam_sessions.proctor_id and p.role='proctor'))))
  with check (exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active is distinct from false and p.suspended is distinct from true and
  (p.role in ('admin','super_admin') or (p.tenant_id=exam_sessions.tenant_id and p.role in ('staff','test_admin','instructor')) or (p.id=exam_sessions.proctor_id and p.role='proctor'))));
+drop policy if exists assigned_proctor_sessions on public.exam_sessions;
 create policy assigned_proctor_sessions on public.exam_sessions for all to authenticated
  using (proctor_id=(select auth.uid()) and exists(select 1 from public.profiles where id=(select auth.uid()) and role in ('proctor','test_admin')))
  with check (proctor_id=(select auth.uid()) and exists(select 1 from public.profiles where id=(select auth.uid()) and role in ('proctor','test_admin')));
 
+drop policy if exists session_event_scope_guard on public.exam_session_events;
 create policy session_event_scope_guard on public.exam_session_events as restrictive for select to authenticated
  using(exists(select 1 from public.exam_sessions s where s.id=exam_session_events.session_id));
+drop policy if exists monitoring_event_scope_guard on public.exam_events;
 create policy monitoring_event_scope_guard on public.exam_events as restrictive for select to authenticated
  using(exists(select 1 from public.exam_sessions s where s.id=exam_events.exam_session_id));
 
-create function public.attach_private_exam_evidence(p_actor uuid,p_session uuid,p_key text,p_hash text) returns boolean language plpgsql security invoker set search_path='' as $$
+create or replace function public.attach_private_exam_evidence(p_actor uuid,p_session uuid,p_key text,p_hash text) returns boolean language plpgsql security invoker set search_path='' as $$
 declare s public.exam_sessions; p public.profiles;
 begin
  select * into s from public.exam_sessions where id=p_session for update;
@@ -271,21 +284,21 @@ end $$;
 revoke all on function public.attach_private_exam_evidence(uuid,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.attach_private_exam_evidence(uuid,uuid,text,text) to service_role;
 
-create table testing_private.epa_program_events (
+create table if not exists testing_private.epa_program_events (
  id uuid primary key default gen_random_uuid(),created_at timestamptz not null default now(),
  actor_id uuid,entity_type text not null,entity_id text not null,before_state jsonb,after_state jsonb
 );
 alter table testing_private.epa_program_events enable row level security;
 grant all on testing_private.epa_program_events to service_role;
-create function testing_private.audit_epa_program_configuration() returns trigger language plpgsql security definer set search_path='' as $$
+create or replace function testing_private.audit_epa_program_configuration() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  insert into testing_private.epa_program_events(actor_id,entity_type,entity_id,before_state,after_state)
  values(auth.uid(),tg_table_name,new.id::text,case when tg_op='UPDATE' then to_jsonb(old) else null end,to_jsonb(new));
  return new;
 end $$;
 revoke all on function testing_private.audit_epa_program_configuration() from public,anon,authenticated;
-create trigger audit_epa_authority after insert or update on public.epa_certification_authority for each row execute function testing_private.audit_epa_program_configuration();
-create trigger audit_epa_proctors after insert or update on public.epa_proctor_registrations for each row execute function testing_private.audit_epa_program_configuration();
-create trigger retain_epa_program_events before update or delete on testing_private.epa_program_events for each row execute function testing_private.retain_exam_evidence();
-create trigger retain_epa_native_attempts before delete on public.epa_native_attempts for each row execute function testing_private.retain_exam_evidence();
-create trigger retain_epa_proctors before delete on public.epa_proctor_registrations for each row execute function testing_private.retain_exam_evidence();
+create or replace trigger audit_epa_authority after insert or update on public.epa_certification_authority for each row execute function testing_private.audit_epa_program_configuration();
+create or replace trigger audit_epa_proctors after insert or update on public.epa_proctor_registrations for each row execute function testing_private.audit_epa_program_configuration();
+create or replace trigger retain_epa_program_events before update or delete on testing_private.epa_program_events for each row execute function testing_private.retain_exam_evidence();
+create or replace trigger retain_epa_native_attempts before delete on public.epa_native_attempts for each row execute function testing_private.retain_exam_evidence();
+create or replace trigger retain_epa_proctors before delete on public.epa_proctor_registrations for each row execute function testing_private.retain_exam_evidence();

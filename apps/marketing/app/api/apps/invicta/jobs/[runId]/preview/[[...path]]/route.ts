@@ -57,6 +57,6 @@ export async function GET(
   const { runId, path } = await params;
   const db = await requireAdminClient();
   return serveInvictaPreviewFile({
-    db, userId: user.id, runId, path, requestUrl: _request.url, viaBackup: false,
+    db, userId: user.id, runId, path, viaBackup: false,
   });
 }

@@ -5,6 +5,7 @@ import {
   assemblePreviewDocument,
   buildReplayStages,
   extractHeadline,
+  replayFurthestReadyStageIndex,
   replayRevealedText,
   replayStageComplete,
   type HandsOnEdit,
@@ -92,8 +93,18 @@ export function InvictaReplayView({
     stages.findIndex((s) => s.id === stageId),
   );
   const stage = stages[stageIndex] ?? null;
-  // When the customer skips ahead, the panes show the final stage.
-  const shownStage = skipped && stages.length > 0 ? stages[stages.length - 1] : stage;
+  // Skipping is a fast-forward through work that EXISTS, never a
+  // claim about work that does not: the panes may jump only as far
+  // as the furthest stage whose underlying work has actually
+  // happened. Before this bound, "Skip to the finished page"
+  // presented the finished-page stage — every step marked complete,
+  // "Your job is finished" — while the job was still planning
+  // (Dec 28, 2026 walk). A stage beyond the furthest ready one is
+  // never shown, never marked done, and the finished page is
+  // presented only when the result stage itself is ready.
+  const furthestReadyIndex = replayFurthestReadyStageIndex(stages);
+  const viewIndex = skipped ? Math.max(stageIndex, furthestReadyIndex) : stageIndex;
+  const shownStage = stages[viewIndex] ?? stage;
   const elapsed = stage ? now - stageStartedAt - pauseAccumRef.current : 0;
   const stageComplete = stage ? replayStageComplete(stage, elapsed) : false;
   const presenting = !skipped && Boolean(stage) && !(stageIndex >= stages.length - 1 && stageComplete);
@@ -158,7 +169,11 @@ export function InvictaReplayView({
 
   const landedPaths = new Set<string>();
   stages.forEach((s, i) => {
-    if (s.kind === 'file' && s.filePath && (skipped || i < stageIndex || (i === stageIndex && stageComplete))) {
+    if (
+      s.kind === 'file' &&
+      s.filePath &&
+      (i < viewIndex || (i === viewIndex && (skipped ? s.ready : stageComplete)))
+    ) {
       landedPaths.add(s.filePath);
     }
   });
@@ -169,7 +184,12 @@ export function InvictaReplayView({
   const handsOnDoc = entryPath ? assemblePreviewDocument(feed.files, entryPath, undefined, edit) : null;
   const assemblingDoc =
     entryPath && landedPaths.size > 0 ? assemblePreviewDocument(feed.files, entryPath, landedPaths) : null;
-  const showFinal = skipped || stage.kind === 'result';
+  // The finished page is presented only when the view stands on
+  // the result stage AND that stage is ready — the job has staged
+  // or completed and a real preview exists. Standing on the result
+  // stage any earlier (the old skip behavior) presented a finished
+  // product the job had not produced.
+  const showFinal = Boolean(shownStage && shownStage.kind === 'result' && shownStage.ready);
   const currentHeadline = entryPath
     ? extractHeadline(feed.files.find((f) => f.path === entryPath)?.content ?? '')
     : null;
@@ -188,13 +208,13 @@ export function InvictaReplayView({
               {paused ? 'Keep going' : 'Pause'}
             </button>
           ) : null}
-          {!skipped && stages.length > 1 ? (
+          {!skipped && furthestReadyIndex > stageIndex ? (
             <button
               type="button"
               onClick={() => setSkipped(true)}
               className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-[12px] font-semibold text-[var(--foreground)]"
             >
-              Skip to the finished page
+              {stages[stages.length - 1]?.ready ? 'Skip to the finished page' : 'Skip ahead'}
             </button>
           ) : null}
           {skipped || (stageIndex >= stages.length - 1 && stageComplete) ? (
@@ -212,9 +232,14 @@ export function InvictaReplayView({
       {/* The steps, landing one at a time. */}
       <ol className="mt-3 flex flex-wrap gap-1.5" aria-label="Steps of the build">
         {stages.map((s, i) => {
-          const state = skipped || i < stageIndex || (i === stageIndex && stageComplete)
+          // A step reads 'done' only when the view has genuinely
+          // passed it (or it is the current stage and its reveal
+          // has landed). A skip never marks a step done — the steps
+          // beyond the furthest ready stage stay 'next' on screen,
+          // exactly as they stand in the job.
+          const state = i < viewIndex || (i === viewIndex && !skipped && stageComplete)
             ? 'done'
-            : i === stageIndex
+            : i === viewIndex
               ? 'now'
               : 'next';
           return (
@@ -246,7 +271,7 @@ export function InvictaReplayView({
             <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">{shownStage?.caption}</p>
             {shownStage?.kind === 'goal' ? (
               <blockquote className="mt-3 rounded-lg bg-[var(--surface-2)] p-3 text-sm leading-relaxed text-[var(--foreground)]">
-                “{shownStage ? replayRevealedText(shownStage, elapsed) : ''}”
+                “{shownStage ? (skipped ? shownStage.revealText ?? '' : replayRevealedText(shownStage, elapsed)) : ''}”
               </blockquote>
             ) : null}
             {shownStage?.kind === 'file' ? (

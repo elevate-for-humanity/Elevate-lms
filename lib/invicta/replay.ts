@@ -173,6 +173,24 @@ export function buildReplayStages(feed: ReplayFeedData): ReplayStage[] {
   return stages;
 }
 
+/**
+ * The furthest stage whose underlying work actually exists. A
+ * presenter may fast-forward through ready stages, but it may
+ * never land on — or report as done — a stage whose work has not
+ * happened yet: a skip is a fast-forward through what exists,
+ * never a claim about what does not. (Dec 28, 2026 walk: the
+ * "Skip to the finished page" control presented the finished-page
+ * stage, with every step marked complete, while the job was still
+ * planning — a false completion report to the customer.)
+ */
+export function replayFurthestReadyStageIndex(stages: readonly ReplayStage[]): number {
+  let furthest = 0;
+  for (let i = 0; i < stages.length; i++) {
+    if (stages[i].ready) furthest = i;
+  }
+  return furthest;
+}
+
 /* ------------------------------------------------------------------ */
 /* Pacing — the demonstration clock. Each stage lands before the next */
 /* begins: a stage is complete only when its reveal has finished AND  */

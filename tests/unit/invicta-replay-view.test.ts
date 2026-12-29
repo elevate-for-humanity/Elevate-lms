@@ -34,6 +34,7 @@ import {
   buildReplayStages,
   extractHeadline,
   friendlyFileLabel,
+  replayFurthestReadyStageIndex,
   replayRevealedText,
   replayRevealedUnits,
   replayStageComplete,
@@ -805,5 +806,100 @@ describe('7. the design-output fix — design contract, phantom assets, planning
     ).rejects.toThrow('INVICTA_PLATFORM_PHANTOM_ASSET_DELIVERY');
     expect(staged).toEqual([]);
     expect(invictaFailureFault('INVICTA_PLATFORM_PHANTOM_ASSET_DELIVERY')).toBe('invicta');
+  });
+});
+
+describe('8. the skip bound — a fast-forward through what exists, never a claim about what does not', () => {
+  // The Dec 28, 2026 customer-path walk: with the job still at
+  // planning 0/3, "Skip to the finished page" presented the
+  // finished-page stage with every step marked complete. The bound
+  // below is what the presenter may jump to — and no further.
+  const baseFeed: ReplayFeedData = {
+    run: { id: RUN_ID, goal: 'Build a one-page site for my bakery', status: 'running', previewUrl: null, createdAt: PLATFORM_RUN.created_at, completedAt: null },
+    kind: 'studio',
+    lane: 'platform',
+    staged: false,
+    previewFile: null,
+    failure: null,
+    terminal: false,
+    steps: [
+      { id: 's1', ordinal: 0, name: 'Plan the build', status: 'running' },
+      { id: 's2', ordinal: 1, name: 'Write the page', status: 'pending' },
+      { id: 's3', ordinal: 2, name: 'Check the work', status: 'pending' },
+    ],
+    files: [],
+  };
+
+  it('a job still planning: the furthest ready stage is the plan — never the finished page', () => {
+    const stages = buildReplayStages(baseFeed);
+    expect(stages.map((s) => [s.kind, s.ready])).toEqual([
+      ['goal', true],
+      ['plan', true],
+      ['verify', false],
+      ['result', false],
+    ]);
+    const furthest = replayFurthestReadyStageIndex(stages);
+    expect(stages[furthest].kind).toBe('plan');
+    expect(stages[furthest].kind).not.toBe('result');
+  });
+
+  it('mid-build: written parts are skippable, unwritten parts and the finish are not', () => {
+    const feed: ReplayFeedData = {
+      ...baseFeed,
+      previewFile: 'index.html',
+      files: [
+        { path: 'index.html', label: friendlyFileLabel('index.html'), content: INDEX_HTML, contentTruncated: false, state: 'written' },
+        { path: 'style.css', label: friendlyFileLabel('style.css'), content: null, contentTruncated: false, state: 'planned' },
+      ],
+    };
+    const stages = buildReplayStages(feed);
+    const furthest = replayFurthestReadyStageIndex(stages);
+    expect(stages[furthest].filePath).toBe('index.html');
+    expect(stages[furthest + 1].filePath).toBe('style.css');
+    expect(stages[stages.length - 1].kind).toBe('result');
+    expect(stages[stages.length - 1].ready).toBe(false);
+  });
+
+  it('a staged job: every stage is ready and the bound is the finished page itself', () => {
+    const feed: ReplayFeedData = {
+      ...baseFeed,
+      run: { ...baseFeed.run, status: 'completed', previewUrl: `/api/apps/invicta/jobs/${RUN_ID}/preview`, completedAt: PLATFORM_RUN.completed_at },
+      staged: true,
+      terminal: true,
+      previewFile: 'index.html',
+      files: [
+        { path: 'index.html', label: friendlyFileLabel('index.html'), content: INDEX_HTML, contentTruncated: false, state: 'verified' },
+      ],
+    };
+    const stages = buildReplayStages(feed);
+    expect(stages.every((s) => s.ready)).toBe(true);
+    expect(replayFurthestReadyStageIndex(stages)).toBe(stages.length - 1);
+    expect(stages[replayFurthestReadyStageIndex(stages)].kind).toBe('result');
+  });
+});
+
+describe('9. the preview entry redirect — relative, so no internal origin can reach the browser', () => {
+  // Defect B of the Dec 28, 2026 walk: "Open your page" opened
+  // https://0.0.0.0:3000/api/apps/invicta/jobs/<id>/preview/index.html
+  // — the preview route built its entry-file redirect from the
+  // request URL, which behind the proxy hop carries the internal
+  // bind origin. The serving core now answers with a relative
+  // Location the browser resolves against the public origin it
+  // actually used (the same host — primary stays primary, the LMS
+  // backup stays the backup).
+  it('the no-path preview request redirects to the entry file at a relative Location', async () => {
+    const { serveInvictaPreviewFile } = await import('@/lib/invicta/preview-serving');
+    const db = fakeDb(platformTables(), platformBucket());
+    const response = await serveInvictaPreviewFile({
+      db: db as never,
+      userId: OWNER,
+      runId: RUN_ID,
+      viaBackup: false,
+    });
+    expect(response.status).toBe(307);
+    const location = response.headers.get('location') ?? '';
+    expect(location).toBe(`/api/apps/invicta/jobs/${RUN_ID}/preview/index.html`);
+    expect(location).not.toMatch(/^https?:\/\//);
+    expect(location).not.toContain('0.0.0.0');
   });
 });

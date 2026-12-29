@@ -34,10 +34,9 @@ export async function serveInvictaPreviewFile(args: {
   userId: string;
   runId: string;
   path?: string[];
-  requestUrl: string;
   viaBackup: boolean;
 }): Promise<NextResponse> {
-  const { db, userId, runId, requestUrl, viaBackup } = args;
+  const { db, userId, runId, viaBackup } = args;
 
   const { data: run } = await db
     .from('studio_runs')
@@ -62,12 +61,24 @@ export async function serveInvictaPreviewFile(args: {
   const requested = (args.path ?? []).map((segment) => decodeURIComponent(segment)).join('/');
   if (!requested) {
     // Land on the job's entry file, at its real path, so the page's
-    // own relative assets resolve inside this same route (on this
-    // same host — the backup keeps the customer on the backup path
-    // for the page's assets too).
-    return NextResponse.redirect(
-      new URL(`/api/apps/invicta/jobs/${runId}/preview/${result.previewFile}`, requestUrl),
-    );
+    // own relative assets resolve inside this same route. The
+    // Location is RELATIVE — deliberately, and this is a root fix,
+    // not a style choice: every app runs behind the proxy hop under
+    // a server bound to 0.0.0.0:3000, so an absolute URL built from
+    // the request URL carries the internal bind origin
+    // (https://0.0.0.0:3000) and strands the customer's browser on
+    // an unreachable address — the Dec 28, 2026 customer-path walk
+    // watched "Open your page" open exactly that address and fail
+    // with ERR_CONNECTION_REFUSED. A relative Location is resolved
+    // by the browser against the public origin it actually used, so
+    // it is correct on every host this route serves from — and it
+    // keeps the customer on THIS host: the backup keeps the
+    // customer on the backup path for the page's assets too.
+    const entryPath = result.previewFile.split('/').map(encodeURIComponent).join('/');
+    return new NextResponse(null, {
+      status: 307,
+      headers: { Location: `/api/apps/invicta/jobs/${runId}/preview/${entryPath}` },
+    });
   }
   if (!result.files.some((file) => file.path === requested)) {
     return NextResponse.json({ error: 'That file is not part of this job.' }, { status: 404 });

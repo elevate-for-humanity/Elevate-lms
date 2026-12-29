@@ -845,6 +845,27 @@ const parisDissentReengagementGuardMigrations = Object.freeze([
   Object.freeze({version:'20261229040000',name:'paris_dissent_reengagement_guard',sha256:'57e72d0bfe17fe4f886d49565bd836cca0b5e95d6c580e79e2b0e5a73d3d189c'}),
 ]);
 
+// Registered Dec 29, 2026 for the guard proof diagnostics fix (owner
+// ruling Dec 29, 2026: "Fix the guard so it doesn't reject").
+// Migration 20261229140000 re-creates guard_paris_execution identical
+// to the dissent body except the one combined stale check is split
+// into per-element checks: every rejection still raises exactly
+// PARIS_STALE_EXECUTION, but the error DETAIL now names the element
+// (proof / revision / from / id / run) with the expected and supplied
+// values, and spellings of the same value (JSON number vs string for
+// the bigint elements, either uuid case for the id) are accepted.
+// The Dec 29 close-and-link was rejected twice -- no proof, then a
+// proof missing 'run' -- with no way to tell which element failed.
+// This landing also updates the execution-guard body pin in
+// verifyExecutionGuard above in the same pass, keyed on this version
+// and on 20261229040000 (whose landing left the pin on the
+// lease-window body). It carries the highest version in the reviewed
+// set, so the flat list appends it last (the ordering contract
+// requires version order).
+const parisGuardProofDiagnosticsMigrations = Object.freeze([
+  Object.freeze({version:'20261229140000',name:'paris_guard_proof_diagnostics',sha256:'aa6769abd7e1c49b8cd104fc70c90b2dd107653d184163227f33f7d676501559'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -947,6 +968,7 @@ export const reviewedMigrations = Object.freeze([
   ...parisRepairDuplicateLinkMigrations,
   ...invictaUsageTierAndInternalUsageMigrations,
   ...parisDissentReengagementGuardMigrations,
+  ...parisGuardProofDiagnosticsMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -1671,11 +1693,17 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const verifyExecutionGuard = async () => {
     const coreDispatchInstalled=history.some(row=>row.version==='20261226151000');
     const leaseWindowInstalled=history.some(row=>row.version==='20261226210000');
-    const guardDigest=leaseWindowInstalled
-      ? '693c998dbda6ff4d9a667c44e52920b4c2f58f4234173dad486dd60667c59716'
-      : coreDispatchInstalled
-        ? '261b576db1197814f46a5d03407af15fbd59364afea66cf3488f2b13bdb60edc'
-        : 'd4d9186e6e229cf1ca5ea4c4274b2ad2c35221b193a7a777134c0838c7621e34';
+    const dissentGuardInstalled=history.some(row=>row.version==='20261229040000');
+    const proofDiagnosticsInstalled=history.some(row=>row.version==='20261229140000');
+    const guardDigest=proofDiagnosticsInstalled
+      ? '52b399fa7eee1abb714475a8c267163d4c418bdfb9dac8be4f4059c96b8e06a3'
+      : dissentGuardInstalled
+        ? 'e892f53a12f87f0cf956740bf115ee46baaa8e25ef50b5492e5731fa5776dd5a'
+        : leaseWindowInstalled
+          ? '693c998dbda6ff4d9a667c44e52920b4c2f58f4234173dad486dd60667c59716'
+          : coreDispatchInstalled
+            ? '261b576db1197814f46a5d03407af15fbd59364afea66cf3488f2b13bdb60edc'
+            : 'd4d9186e6e229cf1ca5ea4c4274b2ad2c35221b193a7a777134c0838c7621e34';
     const [state] = await query(`select (
       exists(select from pg_trigger where tgrelid='public.paris_code_repairs'::regclass
         and tgname='paris_execution_guard' and tgenabled in ('O','A') and tgtype=23

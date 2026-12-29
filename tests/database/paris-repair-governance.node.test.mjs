@@ -33,6 +33,7 @@ async function setupLedger(db){
  await db.exec(migration('20261226151000_paris_atomic_core_dispatch'));
  await db.exec(migration('20261226190000_paris_no_attempt_ceiling'));
  await db.exec(migration('20261227090000_paris_claim_reconciles_orphaned_runs'));
+ await db.exec(migration('20261229140000_paris_guard_proof_diagnostics'));
  await db.exec(`create trigger paris_execution_guard before insert or update on public.paris_code_repairs
    for each row execute function public.guard_paris_execution()`);
 }
@@ -147,5 +148,85 @@ test('lease-expiry reconciliation: an orphaned run on an expired, lease-free rep
    [repairA,'PARIS','coordination','claim',JSON.stringify({runId:second.runId,reconciledPriorRun:first.runId})]);
   const {rows:events}=await db.query('select event from public.read_paris_repair_events($1)',[repairA]);
   assert.deepEqual(events.map(r=>r.event),['claim']);
+ }finally{await db.close()}
+});
+
+test('guard proof diagnostics: a complete packet passes first try, and every rejection names its element',async()=>{
+ const db=new PGlite();
+ try{
+  await setupLedger(db);
+  await db.exec(migration('20261229020000_paris_repair_duplicate_link'));
+  const survivor='00000000-0000-4000-8000-000000000201';
+  const duplicate='00000000-0000-4000-8000-000000000202';
+  await db.query('insert into paris_code_repairs(id,actor_id) values($1,$2),($3,$2)',[survivor,owner,duplicate]);
+  // Model the rows the Dec 29, 2026 close-and-link wrote against:
+  // both verified, both carrying the run that verified them
+  // (isolated database only — the guard trigger is disabled to
+  // model the state, exactly as the lease-expiry test above
+  // models expiry).
+  await db.exec('alter table paris_code_repairs disable trigger paris_execution_guard');
+  await db.query(`update paris_code_repairs set status='verified',workflow_run_id=424242 where id in ($1,$2)`,[survivor,duplicate]);
+  await db.exec('alter table paris_code_repairs enable trigger paris_execution_guard');
+  const read=async id=>(await db.query('select * from paris_code_repairs where id=$1',[id])).rows[0];
+  const revisionOf=row=>Number(row.ledger_revision);
+  // One guarded close-and-link write per call; the probe reports
+  // the guard's verdict instead of throwing, so a rejection's
+  // message and DETAIL can both be asserted.
+  await db.exec(`create or replace function pg_temp.probe_guard(p_id uuid,p_proof jsonb,p_survivor uuid)
+   returns table(message text,detail text) language plpgsql as $probe$
+   declare v_message text; v_detail text;
+   begin
+    begin
+     update public.paris_code_repairs
+        set duplicate_of_repair_id=p_survivor,transition_guard=p_proof
+      where id=p_id;
+     return query select 'OK'::text,null::text;
+    exception when raise_exception then
+     get stacked diagnostics v_message=message_text, v_detail=pg_exception_detail;
+     return query select v_message,v_detail;
+    end;
+   end $probe$`);
+  const attempt=async proof=>(await db.query(
+   'select message,detail from pg_temp.probe_guard($1,$2::jsonb,$3)',
+   [duplicate,proof===null?null:JSON.stringify(proof),survivor])).rows[0];
+  const row=await read(duplicate);
+  // The complete packet — the one the close-and-link's third
+  // attempt built — is accepted on the first try.
+  const proof={id:duplicate,revision:revisionOf(row),from:'verified',run:424242,kind:'monitor'};
+  assert.deepEqual(await attempt(proof),{message:'OK',detail:null});
+  const linked=await read(duplicate);
+  assert.equal(linked.duplicate_of_repair_id,survivor);
+  assert.equal(linked.status,'verified');
+  assert.equal(linked.transition_guard,null);
+  // The same values in other spellings — string revision, string
+  // run, upper-case id — are the same packet and still pass.
+  const respelled={id:duplicate.toUpperCase(),revision:String(revisionOf(linked)),from:'verified',run:'424242',kind:'monitor'};
+  assert.equal((await attempt(respelled)).message,'OK');
+  const fresh=await read(duplicate);
+  // The second close-and-link attempt replayed: the packet that
+  // omitted 'run' is still refused — but now the refusal names
+  // the missing element and the run it expected.
+  const refusedRun=await attempt({id:duplicate,revision:revisionOf(fresh),from:'verified',kind:'monitor'});
+  assert.equal(refusedRun.message,'PARIS_STALE_EXECUTION');
+  assert.match(refusedRun.detail,/element=run expected=424242 supplied=<missing>/);
+  // A genuinely stale revision still refuses, and names itself —
+  // including in the tolerated numeric spelling, because the
+  // tolerance is about the value, not the form.
+  const refusedRevision=await attempt({id:duplicate,revision:revisionOf(fresh)-1,from:'verified',run:424242,kind:'monitor'});
+  assert.equal(refusedRevision.message,'PARIS_STALE_EXECUTION');
+  assert.match(refusedRevision.detail,new RegExp(`element=revision expected=${revisionOf(fresh)} supplied=${revisionOf(fresh)-1}`));
+  const refusedSpelled=await attempt({id:duplicate,revision:`${revisionOf(fresh)-1}.0`,from:'verified',run:424242,kind:'monitor'});
+  assert.equal(refusedSpelled.message,'PARIS_STALE_EXECUTION');
+  // The first close-and-link attempt replayed: no proof at all
+  // is refused as a missing proof, not mistaken for a stale one.
+  const refusedNone=await attempt(null);
+  assert.equal(refusedNone.message,'PARIS_STALE_EXECUTION');
+  assert.match(refusedNone.detail,/element=proof supplied=<missing>/);
+  // Every refusal left the row exactly as the accepted writes
+  // left it: same revision, same link, still verified.
+  const after=await read(duplicate);
+  assert.equal(revisionOf(after),revisionOf(fresh));
+  assert.equal(after.duplicate_of_repair_id,survivor);
+  assert.equal(after.status,'verified');
  }finally{await db.close()}
 });

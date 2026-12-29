@@ -11,7 +11,9 @@ import { PGlite } from '@electric-sql/pglite';
 // canonical program_enrollments table:
 //   D1 - flashcards_enrolled_read, practice_activities_enrolled_read,
 //        course_module_settings_enrolled_read, and "Enrolled learners
-//        can read lesson learning objects" (20261229190000)
+//        can read lesson learning objects" (20261229190000, restated
+//        from Rio's verbatim production readback by the correction
+//        20261229194000)
 //   D2 - public.can_edit_digital_workbook + workbook_assigned_read,
 //        whose HVAC slug branch additionally required a legacy row on
 //        the exact published course version (20261229191000)
@@ -28,6 +30,13 @@ import { PGlite } from '@electric-sql/pglite';
 const migrationD1 = await readFile(
   new URL(
     '../../supabase/migrations/20261229190000_wrong_deny_enrolled_read_policies_program_enrollments.sql',
+    import.meta.url,
+  ),
+  'utf8',
+);
+const migrationD1Correction = await readFile(
+  new URL(
+    '../../supabase/migrations/20261229194000_wrong_deny_enrolled_read_admin_check_correction.sql',
     import.meta.url,
   ),
   'utf8',
@@ -85,6 +94,12 @@ async function fixtureD1() {
     CREATE FUNCTION public.is_admin() RETURNS boolean LANGUAGE sql STABLE AS $$
       SELECT coalesce(nullif(current_setting('test.is_admin', true), ''), 'false')::boolean
     $$;
+    -- Production's admin check in these four policies is
+    -- rpc_private.is_admin() (Rio readback Q3); stubbed under that name.
+    CREATE SCHEMA rpc_private;
+    CREATE FUNCTION rpc_private.is_admin() RETURNS boolean LANGUAGE sql STABLE AS $$
+      SELECT coalesce(nullif(current_setting('test.is_admin', true), ''), 'false')::boolean
+    $$;
 
     CREATE TABLE public.courses(id uuid PRIMARY KEY, program_id uuid);
     CREATE TABLE public.program_courses(program_id uuid, course_id uuid);
@@ -98,52 +113,41 @@ async function fixtureD1() {
     CREATE TABLE public.course_module_settings(id uuid PRIMARY KEY, course_id uuid);
     CREATE TABLE public.lesson_learning_objects(id uuid PRIMARY KEY, lesson_id uuid, course_id uuid);
 
-    -- The production policies BEFORE this fix (20260819212904, the
-    -- ledger-recorded production statements, and 20260915095848).
+    -- The production policies BEFORE this fix: the VERBATIM expressions
+    -- from Rio's Q3 readback (pg_policies deparse, Dec 29, 2026, run
+    -- twice, agreed) - rpc_private.is_admin() and the wrapped
+    -- ( SELECT auth.uid() AS uid ) form.
     ALTER TABLE public.flashcards ENABLE ROW LEVEL SECURITY;
     CREATE POLICY flashcards_enrolled_read ON public.flashcards
     FOR SELECT TO authenticated
     USING (
-      public.is_admin()
-      OR EXISTS (
-        SELECT 1 FROM public.course_enrollments ce
-        WHERE ce.student_id = auth.uid()
-          AND ce.course_id = flashcards.course_id
-          AND ce.status = 'active'
-      )
+      (rpc_private.is_admin() OR (EXISTS ( SELECT 1
+         FROM course_enrollments ce
+        WHERE ((ce.student_id = ( SELECT auth.uid() AS uid)) AND (ce.course_id = flashcards.course_id) AND (ce.status = 'active'::text)))))
     );
     ALTER TABLE public.practice_activities ENABLE ROW LEVEL SECURITY;
     CREATE POLICY practice_activities_enrolled_read ON public.practice_activities
     FOR SELECT TO authenticated
     USING (
-      public.is_admin()
-      OR EXISTS (
-        SELECT 1 FROM public.course_enrollments ce
-        WHERE ce.student_id = auth.uid()
-          AND ce.course_id = practice_activities.course_id
-          AND ce.status = 'active'
-      )
+      (rpc_private.is_admin() OR (EXISTS ( SELECT 1
+         FROM course_enrollments ce
+        WHERE ((ce.student_id = ( SELECT auth.uid() AS uid)) AND (ce.course_id = practice_activities.course_id) AND (ce.status = 'active'::text)))))
     );
     ALTER TABLE public.course_module_settings ENABLE ROW LEVEL SECURITY;
     CREATE POLICY course_module_settings_enrolled_read ON public.course_module_settings
     FOR SELECT TO authenticated
     USING (
-      public.is_admin()
-      OR EXISTS (
-        SELECT 1 FROM public.course_enrollments ce
-        WHERE ce.student_id = auth.uid()
-          AND ce.course_id = course_module_settings.course_id
-          AND ce.status = 'active'
-      )
+      (rpc_private.is_admin() OR (EXISTS ( SELECT 1
+         FROM course_enrollments ce
+        WHERE ((ce.student_id = ( SELECT auth.uid() AS uid)) AND (ce.course_id = course_module_settings.course_id) AND (ce.status = 'active'::text)))))
     );
     ALTER TABLE public.lesson_learning_objects ENABLE ROW LEVEL SECURITY;
     CREATE POLICY "Enrolled learners can read lesson learning objects"
     ON public.lesson_learning_objects FOR SELECT TO authenticated
     USING (
-      exists (
-        select 1 from public.course_enrollments e
-        where e.course_id = lesson_learning_objects.course_id and e.student_id = (select auth.uid())
-      )
+      (EXISTS ( SELECT 1
+         FROM course_enrollments e
+        WHERE ((e.course_id = lesson_learning_objects.course_id) AND (e.student_id = ( SELECT auth.uid() AS uid)))))
     );
     GRANT SELECT ON public.flashcards, public.practice_activities,
       public.course_module_settings, public.lesson_learning_objects TO authenticated;
@@ -193,7 +197,15 @@ test('D1 before the fix, canonical-only learners are denied all four enrolled re
 test('D1 after the fix, canonical learners read; nobody else gains access', async () => {
   const db = await fixtureD1();
   try {
+    // The shipped sequence: 20261229190000, then the Q3-verbatim
+    // correction 20261229194000 (admin check spelled as production
+    // stores it). The final stored expression must be the corrected one.
     await db.exec(migrationD1);
+    await db.exec(migrationD1Correction);
+    const { rows: qualRows } = await db.query(
+      "SELECT qual FROM pg_policies WHERE policyname = 'flashcards_enrolled_read'",
+    );
+    assert.match(qualRows[0].qual, /rpc_private\.is_admin\(\)/);
     for (const table of d1Tables) {
       assert.equal(await visibleRows(db, canonicalDirect, table), 1, `${table}: direct canonical`);
       assert.equal(await visibleRows(db, canonicalProgramOnly, table), 1, `${table}: program-only canonical`);

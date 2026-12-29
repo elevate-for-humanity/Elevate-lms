@@ -974,6 +974,19 @@ const canAccessCourseLessonRevokedRestoreMigrations = Object.freeze([
   Object.freeze({version:'20261229193000',name:'restore_course_enrollments_revoked_gate',sha256:'a1c9fb0d56ee731cf11247e2038ea4958ae71388fd7f5a136a66908908d3ba2b'}),
 ]);
 
+// D1 correction: 20261229190000 spelled the four enrolled-read
+// policies' admin check from the ledger-reconstruction file
+// (public.is_admin(), unwrapped auth.uid()); Rio's direct production
+// readback (Q3, pg_policies, twice, agreed) shows production stores
+// rpc_private.is_admin() and the wrapped ( SELECT auth.uid() AS uid )
+// form. This migration restates the four policies from the
+// readback-verbatim legacy text; the canonical branch is unchanged
+// from 20261229190000. Highest version in the reviewed set; appended
+// last in the flat list (version order).
+const wrongDenyEnrolledReadCorrectionMigrations = Object.freeze([
+  Object.freeze({version:'20261229194000',name:'wrong_deny_enrolled_read_admin_check_correction',sha256:'59d3d26fe00434d00c3af2927f8e212e0e2e20aaa8ff5c46f8b77a10c7eca3aa'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1084,6 +1097,7 @@ export const reviewedMigrations = Object.freeze([
   ...wrongDenyHvacWorkbookMigrations,
   ...wrongDenyHolderLessonMigrations,
   ...canAccessCourseLessonRevokedRestoreMigrations,
+  ...wrongDenyEnrolledReadCorrectionMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

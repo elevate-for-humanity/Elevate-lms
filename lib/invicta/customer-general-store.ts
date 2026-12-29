@@ -51,7 +51,35 @@ export function createCustomerGeneralStore(db: SupabaseClient<any>): GeneralJobS
     },
     async beginInference(job) { const r = await transition(job.runId, job.ownerId, 'begin_inference'); return typeof r?.dispatch_id === 'string' ? r.dispatch_id : null; },
     async savePlan(job, checkpoint: GeneralCheckpoint) { return (await transition(job.runId, job.ownerId, 'record_plan', checkpoint))?.ok === true; },
-    async loadCheckpoint(runId, ownerId) { const j = await row(runId, ownerId); return (j?.checkpoint as GeneralCheckpoint | null) ?? null; },
+    async loadCheckpoint(runId, ownerId) {
+      // The plan is read back from the staging table, not from a
+      // dictionary on the job row: the header from the job's own
+      // columns (base_sha, branch, model_receipt) and one entry per
+      // file row in invicta_general_job_files, in ordinal order,
+      // each carrying its recorded source. The rebuilt key set and
+      // file order are exactly what the executor's canonical
+      // comparison expects, so a plan read from the table is
+      // identical to the plan that was written to it.
+      const j = await row(runId, ownerId);
+      if (!j || !j.base_sha || !j.branch || !j.model_receipt) return null;
+      const { data, error } = await db.from('invicta_general_job_files')
+        .select('path,action,source,original_blob_sha,new_blob_sha,content_digest')
+        .eq('run_id', runId).order('ordinal', { ascending: true });
+      if (error) throw new Error('INVICTA_GENERAL_LEDGER_UNAVAILABLE');
+      const files = (data ?? []) as Array<Record<string, unknown>>;
+      if (!files.length) return null;
+      return {
+        runId: j.run_id, ownerId: j.owner_id, repo: j.scope?.repo, projectRef: j.scope?.project_ref,
+        baseSha: j.base_sha, branch: j.branch,
+        files: files.map((f) => ({
+          path: f.path as string, action: f.action as 'create' | 'modify',
+          source: f.source as 'model' | 'provisioned',
+          originalBlobSha: (f.original_blob_sha as string | null) ?? null,
+          newBlobSha: f.new_blob_sha as string, contentDigest: f.content_digest as string,
+        })),
+        inference: j.model_receipt, creditReceiptId: j.credit_receipt_id,
+      } as GeneralCheckpoint;
+    },
     async recordStaged(job, result: GeneralResult) { return (await transition(job.runId, job.ownerId, 'staged', result))?.ok === true; },
     async refund(job, dispatchId) { return (await transition(job.runId, job.ownerId, 'refund', { dispatchId }))?.ok === true; },
     async fail(job, reason) { return (await transition(job.runId, job.ownerId, 'fail', { reason }))?.ok === true; },

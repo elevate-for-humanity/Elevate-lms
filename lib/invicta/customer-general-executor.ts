@@ -62,6 +62,11 @@ export type GeneralJob = {
 };
 export type GeneralPlanFile = {
   path: string; action: 'create' | 'modify';
+  // Where this plan entry came from: 'model' for a file the model
+  // delivered, 'provisioned' for a picture the platform created
+  // inside the job. Persisted per row in invicta_general_job_files
+  // (migration 20261229200000) -- the staging table, not a dictionary.
+  source?: 'model' | 'provisioned';
   originalBlobSha: string | null; newBlobSha: string; contentDigest: string;
 };
 export type GeneralCheckpoint = {
@@ -375,7 +380,7 @@ export async function prepareCustomerGeneralJob(deps: GeneralDeps, runId: string
     if (created?.sha !== blobSha) fail('BLOB_UNVERIFIED');
     const readback = bytesFromGit(await repo.call('/git/blobs/' + blobSha), blobSha);
     if (digest(readback) !== digest(bytes)) fail('BLOB_UNVERIFIED');
-    planned.push({ path: entry.path, action, originalBlobSha, newBlobSha: blobSha, contentDigest: digest(bytes) });
+    planned.push({ path: entry.path, action, source: 'model', originalBlobSha, newBlobSha: blobSha, contentDigest: digest(bytes) });
   }
   // Phantom-asset fence + self-provisioning (Dec 28, 2026, the
   // platform lane's hero.jpg defect — the same bare prompt lived
@@ -427,7 +432,7 @@ export async function prepareCustomerGeneralJob(deps: GeneralDeps, runId: string
         if (createdBlob?.sha !== blobSha) fail('BLOB_UNVERIFIED');
         const readback = bytesFromGitBinary(await repo.call('/git/blobs/' + blobSha), blobSha, GENERAL_JOB_CAPS.maxImageBytes);
         if (digest(readback) !== digest(asset.bytes)) fail('BLOB_UNVERIFIED');
-        planned.push({ path: asset.path, action: 'create', originalBlobSha: null, newBlobSha: blobSha, contentDigest: digest(asset.bytes) });
+        planned.push({ path: asset.path, action: 'create', source: 'provisioned', originalBlobSha: null, newBlobSha: blobSha, contentDigest: digest(asset.bytes) });
         resolvable.push({ path: asset.path, content: '' });
         createdAssets.push({ path: asset.path, creditsCharged: asset.creditsCharged, standIn: asset.standIn });
       }
@@ -472,6 +477,7 @@ function assertCheckpoint(job: GeneralJob, c: GeneralCheckpoint) {
   for (const f of c.files) {
     assertGeneralPath(f.path);
     if (seen.has(f.path) || !shaPattern.test(f.newBlobSha) || !hashPattern.test(f.contentDigest) ||
+        (f.source !== undefined && f.source !== 'model' && f.source !== 'provisioned') ||
         (f.action === 'modify' ? !shaPattern.test(f.originalBlobSha ?? '') : f.action !== 'create' || f.originalBlobSha !== null)) fail('CHECKPOINT_MISMATCH');
     seen.add(f.path);
   }

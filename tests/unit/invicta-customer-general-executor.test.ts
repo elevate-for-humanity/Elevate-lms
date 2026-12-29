@@ -304,3 +304,40 @@ test('denied credit receipt blocks every provider call', async (t) => {
   assert.equal(f.stats.calls.length, 0);
   assert.equal(f.stats.model, 0);
 });
+
+test('page referencing a photo: the job creates it, stages it as a provisioned plan row, and publishes it', async (t) => {
+  const f = fixture(t), a = f.makeJob('alice');
+  f.flags.setFiles([
+    { path: 'index.html', content: '<!doctype html>\n<h1>Mabel\'s Hearth Bakery</h1>\n<img src="hero.jpg" alt="Fresh sourdough on the counter">\n<ul><li>Sourdough loaf</li></ul>\n' },
+    { path: 'styles.css', content: 'body { font-family: Georgia, serif; }\n' },
+  ]);
+  const recorded: Array<Array<{ path: string; creditsCharged: number; standIn: boolean }>> = [];
+  const deps = {
+    ...f.deps,
+    createImage: async (_prompt: string) => ({ bytes: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]), contentType: 'image/jpeg', creditsCharged: 1 }),
+    recordAssets: async (assets: Array<{ path: string; creditsCharged: number; standIn: boolean }>) => { recorded.push(assets); },
+  };
+  const checkpoint = await prepareCustomerGeneralJob(deps as never, a.runId, a.ownerId);
+  const hero = checkpoint.files.find((x) => x.path === 'hero.jpg');
+  assert.ok(hero, 'the referenced photo is in the plan');
+  assert.equal(hero.action, 'create');
+  assert.equal(hero.source, 'provisioned');
+  assert.equal(checkpoint.files.find((x) => x.path === 'index.html')?.source, 'model');
+  assert.equal(checkpoint.files.find((x) => x.path === 'styles.css')?.source, 'model');
+  assert.deepEqual(recorded.flat().map((x) => x.path), ['hero.jpg']);
+  const result = await publishCustomerGeneralJob(deps as never, a.runId, a.ownerId);
+  assert.equal(result.status, 'general_staged');
+  assert.ok(result.files.some((x) => x.path === 'hero.jpg'), 'the provisioned photo is in the staged result');
+  assert.equal(f.jobs.get(a.runId).state, 'staged');
+  assert.equal(f.ref(f.owners.alice, 'main'), f.owners.alice.base);
+});
+
+test('page referencing a photo with no creation seam fails honestly with the true reason and saves no plan', async (t) => {
+  const f = fixture(t), a = f.makeJob('alice');
+  f.flags.setFiles([
+    { path: 'index.html', content: '<!doctype html>\n<h1>Mabel\'s Hearth Bakery</h1>\n<img src="hero.jpg" alt="Fresh sourdough on the counter">\n' },
+  ]);
+  await assert.rejects(prepareCustomerGeneralJob(f.deps as never, a.runId, a.ownerId), /INVICTA_GENERAL_INVALID_MODEL_OUTPUT/);
+  assert.equal(f.checkpoints.has(a.runId), false);
+  assert.equal(f.jobs.get(a.runId).state, 'planning');
+});

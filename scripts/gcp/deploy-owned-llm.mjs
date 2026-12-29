@@ -27,19 +27,23 @@ export function deploymentArguments(digest) {
     '--image',`us-central1-docker.pkg.dev/${PROJECT}/elevate/owned-llm@${digest}`,
     '--service-account',IDENTITY,'--port','8080','--gpu','1','--gpu-type','nvidia-l4',
     // Instance headroom (owner order, Dec 28, 2026, 10:25 PM ET:
-    // "We need to have more than one person to take a job. Someone
-    // should always be available to take a job so we don't have
-    // that timeout or that stacking up."). At max-instances 1 every
-    // waited-on job shared ONE taker: while that instance was waking
-    // from scale-to-zero or busy, all GPU work queued behind it.
-    // Three instances give parallel jobs independent takers while
-    // demand exists. Min stays 0 — scale-to-zero when idle is
-    // unchanged and there is no idle billing; extra instances bill
-    // only while they serve (about $1.65 per active instance-hour
-    // at published Cloud Run rates for this 8 vCPU / 32 GiB / L4
-    // shape), and Cloud Run scales them back to zero when demand
-    // ends.
-    '--no-gpu-zonal-redundancy','--cpu','8','--memory','32Gi','--min-instances','0','--max-instances','3',
+    // "We need to have more than one person to take a job."). This
+    // was set to 3 on Dec 29, 2026 — and the deploy FAILED on it:
+    // the project's Cloud Run GPU quota is 1 instance ("Max
+    // instances must be set to 1 or fewer in order to set GPU
+    // requirements. Quota violated", gcloud, Dec 29, 2026; quota
+    // requests: g.co/cloudrun/gpu-quota). Until Google grants the
+    // increase, max-instances MUST stay 1 or every deploy of this
+    // service fails. The single instance is not a single slot: it
+    // runs vLLM with container concurrency 8 and continuous
+    // batching, so parallel calls are served together inside the
+    // instance (measured Dec 29, 2026: four parallel chats, all
+    // answered in <=154ms warm) rather than stacking at the door.
+    // When the quota increase lands, raise this to 3 in the same
+    // change as the deploy test's expectation: min stays 0 (no
+    // idle billing; extra instances bill only while serving,
+    // about $1.65 per active instance-hour at published rates).
+    '--no-gpu-zonal-redundancy','--cpu','8','--memory','32Gi','--min-instances','0','--max-instances','1',
     '--concurrency','8','--timeout','900s','--no-cpu-throttling',
     '--startup-probe','httpGet.path=/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=5,failureThreshold=120',
     '--set-secrets',`LLM_WORKER_SECRET=${SECRET}:latest`,

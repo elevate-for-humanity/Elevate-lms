@@ -93,6 +93,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Builds', href: '/studio/builds' },
       { label: 'Logs', href: '/studio/logs' },
       { label: 'Deployments', href: '/studio/deployments' },
+      { label: 'Engineering', href: '/studio/engineering' },
       { label: 'Runtime Configuration', href: '/studio/containers' },
       { label: 'Evaluation Center', href: '/studio/evaluations' },
       { label: 'Claims & Evidence', href: '/studio/claims' },

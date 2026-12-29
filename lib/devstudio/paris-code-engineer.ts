@@ -10,7 +10,7 @@ import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalParts
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection,restoreInspectionHistory,invalidateInspectionPath} from './paris-inspection-budget.mjs';
-import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,plannerWriteOnlyMode,writeOnlyActionConstraint,recordVerifiedReadPath,verifiedApplicationReadCount,PARIS_PLANNER_NO_WRITE_PROGRESS,plannerDeliverableGate,plannerDeliverableMode,deliverableActionConstraint,PARIS_PLANNER_DELIVERABLE_INCOMPLETE} from './paris-action-loop.mjs';
+import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,plannerWriteOnlyMode,writeOnlyActionConstraint,recordVerifiedReadPath,verifiedApplicationReadCount,PARIS_PLANNER_NO_WRITE_PROGRESS,plannerDeliverableGate,plannerDeliverableMode,deliverableActionConstraint,PARIS_PLANNER_DELIVERABLE_INCOMPLETE,plannerProgressMarkers,turnMadeProgress,nextNoProgressStreak,plannerNoProgressGate,PARIS_PLANNER_NO_PROGRESS} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory,isMissingWorkflowApiError} from './paris-workflow-target.mjs';
 import {normalizeAttemptLedger,recordRefusedAttempt,refusedAttemptDecision,summarizeRefusedAttempts} from './paris-attempt-ledger.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -20,7 +20,9 @@ import {retryRepairInference} from './repair-inference-retry.mjs';
 import { probeOwnedModel } from '@/lib/ai/providers/owned-model-health.mjs';
 import { ownedContextTokensForTier } from '@/lib/ai/providers/elevate';
 import { NextResponse } from 'next/server';
-import { aiChat } from '@/lib/ai/ai-service';
+import { aiChat, firstAvailableRepairFallbackProvider } from '@/lib/ai/ai-service';
+import { classifyOwnedModelFailure } from '@/lib/ai/runtime/repair-inference-fallback.mjs';
+import { createSupabaseRepairEventStore, recordRepairEvent } from '@/lib/ai/runtime/repair-governance';
 import type { ChatCompletionResult } from '@/lib/ai/types';
 import {requireAdminClient} from '@/lib/supabase/admin';
 import {executePaidInference,recordProviderUsage,reservePaidInference,paidArtifactFingerprint,usageFromChatResult} from '@/lib/ai/paid-inference-gateway';
@@ -428,7 +430,7 @@ export type ParisRepairCheckpoint = {
   forcedDeliverableTurns?: number; deliverableExtensionTurns?: number; deliverableCorrectionUsed?: boolean;
   surfaceDiscoverySha?: string;
   attemptLedger?: {entries:{key:string;kind:string;path:string;reason:string;reasonClass:string;at?:string}[]};
-  inferenceStrikes?: number; forcedWriteTurns?: number;
+  inferenceStrikes?: number; forcedWriteTurns?: number; noProgressTurns?: number;
   verifiedReadPaths?: string[];
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
   commits: string[]; writes: number; summary: string; complete: boolean;
@@ -443,6 +445,11 @@ type RepairContinuation = {
    * with a fresh forced-deliverable allowance instead of inheriting the
    * exhausted counter that settled the previous attempt. */
   deliverableResume?: boolean;
+  /** Set by the caller when the owned model was classified not-ready
+   * (or its retry budget was exhausted) before this staging call: the
+   * turns below run on the first available configured fallback
+   * provider, with the engagement recorded (Item 7, Dec 28, 2026). */
+  providerFallback?: boolean;
   save: (checkpoint: ParisRepairCheckpoint) => Promise<void>;
 };
 
@@ -462,7 +469,27 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   const owner=await db.from('profiles').select('role').eq('id',actorId).maybeSingle();
   if(owner.error||!['admin','super_admin'].includes(owner.data?.role??''))
     return NextResponse.json({error:'PARIS_AUTOPILOT_OWNER_AUTHORITY_REQUIRED'},{status:403});
-  const provider=(process.env.AI_PROVIDER??'elevate').trim().toLowerCase();
+  let provider=(process.env.AI_PROVIDER??'elevate').trim().toLowerCase();
+  // Repair-path fallback engagement (Item 7, Dec 28, 2026): when the
+  // owned model is NOT READY in the configuration sense — or a prior
+  // attempt exhausted its retry budget and the caller flagged this
+  // staging call — the repair's turns run on the first available
+  // provider from the configured chain (AI_PROVIDER_ORDER) instead of
+  // dying as OWNED_MODEL_NOT_READY. The engagement is recorded on the
+  // repair's governance log below (event 'inference-fallback', naming
+  // the provider used) and in the checkpoint observations. Transient
+  // verdicts never engage: busy is not dead, those keep deferring.
+  let fallbackEngagement:{provider:string,kind:string,reason:string}|null=null;
+  const engageFallback=(kind:string,reason:string):boolean=>{
+    const fallback=firstAvailableRepairFallbackProvider();
+    if(!fallback)return false;
+    fallbackEngagement={provider:fallback,kind,reason};
+    provider=fallback;
+    return true;
+  };
+  if(provider==='elevate' && continuation?.providerFallback){
+    engageFallback('not-ready','caller-classified-owned-model-not-ready');
+  }
   // The cold-start readiness probe is only needed before the first turn. On a
   // planner continuation the owned model just served the previous turn, so
   // probing again spends 55s of the Admin route's 300s request budget and can
@@ -477,11 +504,23 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     // of the first turn it gates.
     const owned = await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true,tier:'gpu'});
     if (!owned.verified) {
-      const transient = owned.status === 'request_failed' || [408, 429, 500, 502, 503, 504].includes(owned.httpStatus ?? 0);
-      return NextResponse.json({error: (transient ? 'OWNED_MODEL_TEMPORARILY_UNAVAILABLE:' : 'OWNED_MODEL_NOT_READY:') + owned.status}, {status:503});
+      const classification=classifyOwnedModelFailure(owned);
+      if(classification.engage && engageFallback(classification.kind,classification.reason)){
+        // Fall through: the turns below run on the fallback provider.
+      }else{
+        const transient = classification.kind==='transient';
+        return NextResponse.json({error: (transient ? 'OWNED_MODEL_TEMPORARILY_UNAVAILABLE:' : 'OWNED_MODEL_NOT_READY:') + owned.status}, {status:503});
+      }
     }
   }
   const taskId = repairId ?? crypto.randomUUID();
+  if(fallbackEngagement && repairId){
+    // The engagement record lands BEFORE the first fallback turn runs,
+    // on the repair's one governance log — never a parallel record.
+    // Evidence only: a log failure never blocks the repair.
+    await recordRepairEvent(createSupabaseRepairEventStore(db),{repairId,actor:'PARIS',event:'inference-fallback',
+      payload:{provider:fallbackEngagement.provider,from:'elevate',kind:fallbackEngagement.kind,reason:fallbackEngagement.reason,phase:'engaged'}}).catch(()=>undefined);
+  }
   const saved = continuation?.checkpoint;
   let startedAt = saved?.startedAt ?? new Date().toISOString();
   let startedMs = Date.parse(startedAt);
@@ -525,6 +564,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   const observations: string[] = saved?.observations ?? [
     `Repository: ${REPOSITORY}`, `Base: ${BASE_BRANCH}@${baseSha}`, `Working branch: ${branch}`,
   ];
+  if(fallbackEngagement) observations.push(`INFERENCE_FALLBACK: owned model not ready (${fallbackEngagement.kind}: ${fallbackEngagement.reason}); this staging run's turns are served by ${fallbackEngagement.provider}.`);
   const sourceEvidence = continuation?.sourceEvidence ?? saved?.sourceEvidence;
   const evidenceChanged = JSON.stringify(sourceEvidence) !== JSON.stringify(saved?.sourceEvidence);
   const changedFiles = new Set<string>(saved?.changedFiles ?? []);
@@ -617,6 +657,10 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   // larger safety reserve than the attempt that failed (2026-12-11).
   let inferenceStrikes = Number.isSafeInteger(saved?.inferenceStrikes) && saved.inferenceStrikes > 0 ? saved.inferenceStrikes : 0;
   let forcedWriteTurns = Number.isSafeInteger(saved?.forcedWriteTurns) && saved.forcedWriteTurns > 0 ? saved.forcedWriteTurns : 0;
+  // Consecutive no-progress streak (Item 5, 2026-12-28): persisted in
+  // the checkpoint like forcedWriteTurns, so a continuation cannot
+  // reset it. See plannerNoProgressGate in paris-action-loop.mjs.
+  let noProgressTurns = Number.isSafeInteger(saved?.noProgressTurns) && saved.noProgressTurns > 0 ? saved.noProgressTurns : 0;
   // Deliverable-gate state (2026-12-27): forced turns spent under the
   // deliverable gate, extension turns spent past MAX_TURNS, and the one
   // corrective turn granted after a completion that still owed the test.
@@ -647,7 +691,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,budgetRunId:continuation?.runId ?? saved?.budgetRunId,branch,baseSha,headSha,nextTurn,surfaceDiscoverySha,
-      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],
+      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],noProgressTurns,
       verifiedReadPaths,newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns,forcedDeliverableTurns,deliverableExtensionTurns,deliverableCorrectionUsed});
   };
 
@@ -662,6 +706,21 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         return NextResponse.json({error:'PARIS_REPAIR_PLANNING_DEADLINE_REACHED',
           branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
       }
+      // No-progress cutoff (Item 5, 2026-12-28): the specific gates
+      // (inspection budget, write-progress, deliverable, strategy
+      // breaker) each count only their own turn shape; heterogeneous
+      // non-progress turns were counted by nothing and burned the whole
+      // MAX_TURNS budget into a generic prose settle. When the durable
+      // streak has already reached the bound, settle BEFORE another
+      // inference turn is spent, under the distinct code, with the
+      // checkpoint preserved (mirrors PARIS_PLANNER_REPEATED_INSPECTION).
+      if (plannerNoProgressGate({noProgressTurns}).decision === 'settle') {
+        observations.push(`NO_PROGRESS: ${noProgressTurns} consecutive turns produced no committed write, no new verified application source read and no newly addressed goal part. Settling blocked instead of burning the remaining turn budget.`);
+        await checkpoint();
+        return NextResponse.json({error:PARIS_PLANNER_NO_PROGRESS,no_progress_turns:noProgressTurns,branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
+      }
+      const turnProgressBefore = plannerProgressMarkers({writes, changedFiles, verifiedSourceExcerpts, verifiedReadPaths, goalPartsAddressed});
+      let turnDeferredToInfrastructure = false;
       try {
       const outstanding = outstandingGoalTurn(goalParts, goalPartsAddressed, lastIncompleteGoal, writes, MAX_WRITES);
       // Write-only mode (inspection closed): show only the write/complete
@@ -729,6 +788,14 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         maxTokens: repairCompletionTokens(ownedTier, observations, verifiedSourceRead),
         jsonMode: true,
       } as Parameters<typeof aiChat>[0];
+      if (fallbackEngagement) {
+        // Pin this turn to the engaged fallback provider under the
+        // repair-fallback policy: aiChat serves exactly this provider
+        // (never a silent substitution) and the paid-inference wrapper
+        // below meters it under its real name.
+        inferenceOptions.provider = fallbackEngagement.provider;
+        inferenceOptions.providerPolicy = 'repair-fallback';
+      }
       if (provider === 'elevate') {
         // Dispatch with the same GPU preference the budgets assumed:
         // without the option on the call itself the provider resolves
@@ -745,6 +812,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         const turnBudget = budgetRepairTurn({messages: inferenceOptions.messages,
           maxTokens: inferenceOptions.maxTokens, deadlineMs: REPAIR_INFERENCE_TIMEOUT_MS, tier: ownedTier, reserveMs});
         if (!turnBudget.fits) {
+          turnDeferredToInfrastructure = true;
           inferenceStrikes += 1;
           observations.push(`INFERENCE_DEFERRED: turn ${turn + 1} estimated ${turnBudget.estimatedMs}ms for ${turnBudget.promptTokens} prompt tokens; exceeds the 210s CPU budget. No inference call was made. Inference strike ${inferenceStrikes}; safety reserve now ${parisTurnReserveMs(inferenceStrikes)}ms.`);
           await checkpoint();
@@ -761,6 +829,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       const inferenceTimeoutMs = Math.min(REPAIR_INFERENCE_TIMEOUT_MS,
         (repairRequestDeadline.getStore() ?? Infinity) - Date.now() - 30_000);
       if (inferenceTimeoutMs <= 0) {
+        turnDeferredToInfrastructure = true;
         await checkpoint();
         return NextResponse.json({error:'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE'}, {status:503});
       }
@@ -791,6 +860,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         // abort left no reason in the ledger, so the next attempt was
         // budgeted identically to the one that died. The strike makes
         // the next attempt's reserve strictly larger.
+        turnDeferredToInfrastructure = true;
         inferenceStrikes += 1;
         const failureReason = 'reason' in error && typeof error.reason === 'string' ? error.reason : 'unknown';
         observations.push(`INFERENCE_UNAVAILABLE: turn ${turn + 1} failed (${failureReason}). Inference strike ${inferenceStrikes}; safety reserve now ${parisTurnReserveMs(inferenceStrikes)}ms.`);
@@ -1359,6 +1429,16 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         // persisted by the checkpoint below, so the extension cannot be
         // re-earned inside this checkpoint lineage.
         if (turn >= MAX_TURNS) deliverableExtensionTurns += 1;
+        // No-progress accounting (Item 5): a turn that grew no durable
+        // progress marker extends the streak; a progress turn resets
+        // it; an infrastructure deferral (no planner action was ever
+        // taken) leaves it unchanged. Persisted by the checkpoint
+        // below, so the streak survives continuations.
+        noProgressTurns = nextNoProgressStreak(noProgressTurns, {
+          madeProgress: turnMadeProgress(turnProgressBefore,
+            plannerProgressMarkers({writes, changedFiles, verifiedSourceExcerpts, verifiedReadPaths, goalPartsAddressed})),
+          deferred: turnDeferredToInfrastructure,
+        });
         nextTurn = turn + 1;
         await checkpoint();
       }

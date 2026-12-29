@@ -135,6 +135,7 @@ export type RepairEventType =
   | 'test-gate-result'
   | 'deploy-claimed'
   | 'deploy-refused'
+  | 'inference-fallback'
   | 'role-refused';
 
 export interface RepairEventInput {

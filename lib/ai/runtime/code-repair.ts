@@ -41,6 +41,8 @@ import {getAppVersion} from '@/lib/version/getAppVersion';
 import {readRecentRepairEvents} from './repair-events';
 import {createSupabaseRepairEventStore,recordRepairEvent,claimRepairDeployment,RepairGovernanceError} from './repair-governance';
 import {modelReadinessObservation} from './model-readiness.mjs';
+import {classifyOwnedModelFailure} from './repair-inference-fallback.mjs';
+import {buildVerifiedWrite,resolveCertificationReleaseSha} from './repair-certification-write.mjs';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
 import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,canResumeDeliverableGateRepair,PLANNER_DELIVERABLE_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,maxConcurrentParisRepairs,PARIS_REPAIR_AT_CAPACITY,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
@@ -511,7 +513,27 @@ export async function certifyVerifiedRepair(snapshot:any,verification:Record<str
   return {certified:false,missing};
  }
  verified.releaseAcceptance=acceptance;
- const gate=evaluateRepairCompletion(snapshot,verified,acceptedSha);
+ // RELEASE-SHA WRITE (Item 8, Dec 28, 2026): certification never
+ // wrote the release_sha column — it only read it back through
+ // certifiedRepairSha, so any repair reaching this point without the
+ // deploying transition's earlier write threw
+ // PARIS_ACCEPTED_SHA_EVIDENCE_REQUIRED after the gate passed and
+ // its evaluated completionEvidence never landed. Resolve the SHA
+ // from the record that already exists: the column itself, else this
+ // repair's deploy-claim event in paris_repair_events (the claim the
+ // publish driver recorded before advancing to 'deploying'),
+ // cross-checked against the protected merge receipt. An unavailable
+ // event log degrades to the column-only resolution, exactly like
+ // the deploy claim itself does.
+ let releaseResolution=resolveCertificationReleaseSha({snapshot,verification:verified,events:[]});
+ if(!releaseResolution.releaseSha){
+  try{
+   const events=await createSupabaseRepairEventStore(await requireAdminClient()).list(snapshot.id);
+   releaseResolution=resolveCertificationReleaseSha({snapshot,verification:verified,events});
+  }catch{/* event log not wired here — column-only resolution stands */}
+ }
+ const effectiveSnapshot=releaseResolution.releaseSha?{...snapshot,release_sha:releaseResolution.releaseSha}:snapshot;
+ const gate=evaluateRepairCompletion(effectiveSnapshot,verified,acceptedSha);
  verified.completionEvidence=gate.evidence;
  if(!gate.complete){
   verified.completionBlocked=gate.missing;
@@ -561,9 +583,23 @@ export async function certifyVerifiedRepair(snapshot:any,verification:Record<str
   secret:await zoraSigningSecret()});
  verified.zoraGate={allowed:zoraGate.allowed,code:zoraGate.code,reasons:zoraGate.reasons,
   checkedAt:new Date().toISOString()};
- if(certifiedRepairSha({...snapshot,status:'verified',verification:verified})!==acceptedSha)
+ if(certifiedRepairSha({...effectiveSnapshot,status:'verified',verification:verified})!==acceptedSha)
   throw Error('PARIS_ACCEPTED_SHA_EVIDENCE_REQUIRED');
- await update(snapshot,{status:'verified',verification:verified});
+ // The verified write itself carries release_sha (when the column
+ // did not already) and the gate's evaluated completionEvidence —
+ // built by buildVerifiedWrite from the evaluated gate, never
+ // asserted. A refusal here (gate incomplete at write time, or no
+ // resolvable release SHA) persists as a named completion block and
+ // the repair stays 'verifying' for the next tick, exactly like a
+ // gate refusal above.
+ const verifiedWrite=buildVerifiedWrite({snapshot:effectiveSnapshot,verification:verified,gate,releaseSha:releaseResolution.releaseSha});
+ if(!verifiedWrite.ok){
+  verified.completionBlocked=verifiedWrite.missing;
+  verified.completionCheckedAt=gate.evidence.checkedAt;
+  await update(snapshot,{verification:verified});
+  return {certified:false,missing:verifiedWrite.missing};
+ }
+ await update(snapshot,verifiedWrite.values);
  const db=await requireAdminClient();
  const {data,error}=await db.from('paris_code_repairs')
   .select('id,status,release_sha,verification,source_job_id,ledger_revision')
@@ -701,7 +737,7 @@ function parisBlockedRecoveryClass(
  * read. The single exception is the deploy claim in the publish
  * driver, which must prove single-claim + test gate from the log
  * before a repair may advance to 'deploying'. */
-async function appendRepairGovernanceEvent(db:any,input:{repairId:string;actor:'PARIS'|'ELLIE'|'LIZZY'|'ZORA';event:'intake'|'claim'|'lane-assignment'|'lane-verdict'|'test-gate-result';payload?:Record<string,unknown>}){
+async function appendRepairGovernanceEvent(db:any,input:{repairId:string;actor:'PARIS'|'ELLIE'|'LIZZY'|'ZORA';event:'intake'|'claim'|'lane-assignment'|'lane-verdict'|'test-gate-result'|'inference-fallback';payload?:Record<string,unknown>}){
  try{await recordRepairEvent(createSupabaseRepairEventStore(db),input);}catch{/* evidence only — never block the repair */}
 }
 /** Transitions originating at enqueue: a repair enters the ledger in
@@ -982,6 +1018,7 @@ export async function prepareParisRepair(id:string,runId:number){
    }
    const provider=(process.env.AI_PROVIDER??'elevate').trim().toLowerCase();
    const prior=candidate?.kind==='planner-checkpoint'?candidate.checkpoint:null;
+   let prepareProviderFallback=false;
    // The workflow cools down before making a new signed request. Check
    // provider health once before resuming with the larger safety reserve.
    if(provider==='elevate' && prior?.inferenceStrikes===1 &&
@@ -1009,7 +1046,24 @@ export async function prepareParisRepair(id:string,runId:number){
      // OWNED_MODEL_NOT_READY — those are configuration truth, not load.
      const transient=health.status==='request_failed'||[408,429,500,502,503,504].includes(health.httpStatus??0);
      if(transient){deferredInference=Error('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE');throw deferredInference;}
-     throw Error('PARIS_PATCH_FAILED: OWNED_MODEL_NOT_READY');
+     // Fallback engagement (Item 7, Dec 28, 2026): a NON-transient
+     // verdict is configuration truth — deferring can never heal it,
+     // and failing loudly killed the repair. When a configured
+     // fallback provider is available, staging proceeds on it (the
+     // staging call below carries providerFallback and records the
+     // engagement on the governance log); only when NO fallback is
+     // available does the loud failure stand.
+     const classification=classifyOwnedModelFailure(health);
+     if(classification.engage){
+      const {firstAvailableRepairFallbackProvider}=await import('@/lib/ai/ai-service');
+      const fallbackProvider=firstAvailableRepairFallbackProvider();
+      if(fallbackProvider){
+       prepareProviderFallback=true;
+       await appendRepairGovernanceEvent(db,{repairId:id,actor:'PARIS',event:'inference-fallback',
+        payload:{provider:fallbackProvider,from:'elevate',kind:classification.kind,reason:classification.reason,phase:'engaged'}});
+      }
+     }
+     if(!prepareProviderFallback)throw Error('PARIS_PATCH_FAILED: OWNED_MODEL_NOT_READY');
     }
    }
    let savedCheckpoint:unknown;
@@ -1021,22 +1075,52 @@ export async function prepareParisRepair(id:string,runId:number){
    // checkpoint never inherits the allowance.
    const deliverableResume=Boolean(prior) &&
     (claimed.verification as any)?.deliverableRecoveryPreflight?.checkpointHeadSha===prior.headSha;
-   const response=await stageParisCodeRepair(claimed.goal,id,claimed.actor_id,{
+   const stagingOptions={
     checkpoint:candidate?.kind==='planner-checkpoint'?candidate.checkpoint:undefined,
     runId,
     deliverableResume,
+    providerFallback:prepareProviderFallback||undefined,
     getRebasedBarredEdits:!candidate?(baseSha:string)=>barredEditsForAdmittedRebase(generationHistory,claimed.attempt_count,baseSha):undefined,
     sourceEvidence,
-    save:async checkpoint=>{
+    save:async (checkpoint:any)=>{
      const saved=await db.from('paris_code_repairs').update({transition_guard:executionGuard(claimed,'worker'),candidate:{kind:'planner-checkpoint',checkpoint},updated_at:new Date().toISOString()}).eq('id',id).eq('workflow_run_id',runId).eq('status','patching').eq('ledger_revision',claimed.ledger_revision).select('id,ledger_revision').maybeSingle();
      if(saved.error)throw saved.error;
      if(!saved.data)throw Error('PARIS_REPAIR_CHECKPOINT_OWNERSHIP_LOST');
      claimed.ledger_revision=saved.data.ledger_revision;
      savedCheckpoint=checkpoint;
     },
-   });candidate=await response.json();
+   };
+   const response=await stageParisCodeRepair(claimed.goal,id,claimed.actor_id,stagingOptions);candidate=await response.json();
    if(response.status===202 && candidate.pending===true)return {pending:true,provider:'internal',turn:candidate.turn};
-   if(canDeferOwnedInference({status:response.status,body:candidate,checkpoint:savedCheckpoint,provider})){
+   // Fallback engagement on an exhausted owned-model retry budget
+   // (Item 7, Dec 28, 2026): a first-strike deferral below still owns
+   // the transient case, but when staging reports
+   // PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE with
+   // reason=transient_retries_exhausted the owned model has had its
+   // retries — the repair re-stages ONCE on the first available
+   // configured fallback provider instead of settling blocked/failed.
+   // The engagement is recorded on the repair's governance log before
+   // the re-stage runs. canDeferOwnedInference is checked first, so a
+   // deferrable first strike never reaches this block.
+   let fallbackRecovered=false;
+   if(response.status===503 && candidate?.error==='PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE' &&
+      !canDeferOwnedInference({status:response.status,body:candidate,checkpoint:savedCheckpoint,provider})){
+    const classification=classifyOwnedModelFailure(candidate);
+    if(classification.engage){
+     const {firstAvailableRepairFallbackProvider}=await import('@/lib/ai/ai-service');
+     const fallbackProvider=firstAvailableRepairFallbackProvider();
+     if(fallbackProvider){
+      await appendRepairGovernanceEvent(db,{repairId:id,actor:'PARIS',event:'inference-fallback',
+       payload:{provider:fallbackProvider,from:'elevate',kind:classification.kind,reason:classification.reason,phase:'engaged'}});
+      const retryResponse=await stageParisCodeRepair(claimed.goal,id,claimed.actor_id,{...stagingOptions,checkpoint:savedCheckpoint as any,providerFallback:true});
+      candidate=await retryResponse.json();
+      if(retryResponse.status===202 && candidate.pending===true)return {pending:true,provider:'internal',turn:candidate.turn};
+      if(!retryResponse.ok)throw Error('PARIS_PATCH_FAILED: '+String(candidate.error??'no patch').slice(0,300));
+      fallbackRecovered=true;
+     }
+    }
+   }
+   if(!fallbackRecovered && canDeferOwnedInference({status:response.status,body:candidate,checkpoint:savedCheckpoint,provider})){
     deferredInference=Error('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE');
     throw deferredInference;
    }
@@ -1053,11 +1137,11 @@ export async function prepareParisRepair(id:string,runId:number){
    // repairs 016a94ce and 06d79803 while the model was simply busy.
    // Non-transient verdicts (OWNED_MODEL_NOT_READY: not configured,
    // authentication failed, model unavailable) keep failing loudly.
-   if(response.status===503&&typeof candidate.error==='string'&&candidate.error.startsWith('OWNED_MODEL_TEMPORARILY_UNAVAILABLE:')){
+   if(!fallbackRecovered && response.status===503&&typeof candidate.error==='string'&&candidate.error.startsWith('OWNED_MODEL_TEMPORARILY_UNAVAILABLE:')){
     deferredInference=Error('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE');
     throw deferredInference;
    }
-   if(!response.ok)throw Error('PARIS_PATCH_FAILED: '+String(candidate.error??'no patch').slice(0,300));
+   if(!fallbackRecovered && !response.ok)throw Error('PARIS_PATCH_FAILED: '+String(candidate.error??'no patch').slice(0,300));
   }
   if(!/^[a-f0-9]{40}$/.test(candidate.branch?.sha??'')||!/^[a-f0-9]{40}$/.test(candidate.base_sha??''))throw Error('REPAIR_CANDIDATE_EVIDENCE_REQUIRED');
   const comparison=await gh(`/compare/${candidate.base_sha}...${candidate.branch.sha}`);
@@ -2660,8 +2744,21 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   const probeStartedAt=Date.now();
   const health=ownedProviderReadiness??await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true,tier:'gpu'}).catch(()=>({verified:false,status:'request_failed'}));
   await recordModelReadiness(health,probeStartedAt);
-  if(!health.verified)return {enabled:true,dispatched:0,awaitingProvider:true,
-   reason:'OWNED_MODEL_READINESS_UNVERIFIED',providerStatus:health.status??'request_failed'};
+  if(!health.verified){
+   // Fallback admission (Item 7, Dec 28, 2026): a NOT-READY verdict
+   // (configuration truth) no longer freezes dispatch when a
+   // configured fallback provider can serve — the claimed repair's
+   // prepare/staging path engages and records the fallback. Transient
+   // verdicts keep the existing wait: busy is not dead.
+   const classification=classifyOwnedModelFailure(health);
+   let fallbackReady=false;
+   if(classification.engage){
+    const {firstAvailableRepairFallbackProvider}=await import('@/lib/ai/ai-service');
+    fallbackReady=Boolean(firstAvailableRepairFallbackProvider());
+   }
+   if(!fallbackReady)return {enabled:true,dispatched:0,awaitingProvider:true,
+    reason:'OWNED_MODEL_READINESS_UNVERIFIED',providerStatus:health.status??'request_failed'};
+  }
  }
  // New active owners could have appeared during evidence reconciliation.
  // Bounded parallelism (Dec 24, 2026): the recheck is a count against

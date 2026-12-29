@@ -1,4 +1,5 @@
 import { recordParisObservation } from './runtime/supervision';
+import { repairFallbackProviders } from './runtime/repair-inference-fallback.mjs';
 import { withLaminarSpan, withLaminarStream } from '@/lib/observability/laminar';
 import { logger } from '@/lib/logger';
 import { requirePaidInferenceContext } from './paid-inference-context';
@@ -161,6 +162,29 @@ function resolveChatProvider(): AIProvider {
 }
 
 function resolveConfiguredChatProvider(options: ChatCompletionOptions): AIProvider {
+  if (options.providerPolicy === 'repair-fallback') {
+    // PARIS repair-path fallback (Item 7, Dec 28, 2026): the repair
+    // machinery explicitly opted into the configured fallback chain
+    // after the owned model was classified not-ready (see
+    // lib/ai/runtime/repair-inference-fallback.mjs). The caller names
+    // the exact fallback provider and records the engagement; this
+    // resolver only honors that explicit, recorded pin. Every other
+    // policy keeps the single-authority rule below untouched.
+    const requested = options.provider?.trim().toLowerCase();
+    if (requested === 'elevate' || !requested) {
+      const provider = new ElevateProvider();
+      if (provider.isAvailable()) return provider;
+      throw new Error('Elevate-owned AI is unavailable; repair ELEVATE_LLM_URL / ELEVATE_LLM_SECRET before retrying');
+    }
+    const createProvider = chatProviders[requested];
+    if (!createProvider) throw new Error(`Unknown AI repair-fallback provider: ${requested}`);
+    if (disabledChatProviders.has(requested)) {
+      throw new Error(`Repair-fallback provider "${requested}" is quarantined after a terminal failure`);
+    }
+    const provider = createProvider();
+    if (!provider.isAvailable()) throw new Error(`Repair-fallback provider "${requested}" is not configured`);
+    return provider;
+  }
   if (options.providerPolicy === 'owned-only') {
     const provider = new ElevateProvider();
     if (provider.isAvailable()) return provider;
@@ -466,6 +490,26 @@ Passing threshold is 80%. Be specific in feedback. Return ONLY JSON.`,
       passed: false,
     };
   }
+}
+
+/**
+ * Repair-path fallback availability (Item 7, Dec 28, 2026): the
+ * configured fallback chain (AI_PROVIDER_ORDER minus the owned
+ * primary) with each provider's configuration check, so the repair
+ * machinery can name the first fallback that can actually serve
+ * before engaging it. Read-only; engages nothing by itself.
+ */
+export function repairFallbackAvailability(): Array<{ provider: string; available: boolean }> {
+  return repairFallbackProviders(process.env).map((name) => {
+    const createProvider = chatProviders[name];
+    let available = false;
+    try { available = Boolean(createProvider && !disabledChatProviders.has(name) && createProvider().isAvailable()); } catch { available = false; }
+    return { provider: name, available };
+  });
+}
+
+export function firstAvailableRepairFallbackProvider(): string | null {
+  return repairFallbackAvailability().find((entry) => entry.available)?.provider ?? null;
 }
 
 export function getActiveProviderName(): string {

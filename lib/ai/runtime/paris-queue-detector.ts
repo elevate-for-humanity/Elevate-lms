@@ -1,5 +1,6 @@
 import {requireAdminClient} from '@/lib/supabase/admin';
 import {tickParisCodeRepairs,findActiveParisInProcessRepairs,enqueueParisRepair} from './code-repair';
+import {applyQueuedSweep} from './queue-sweep.mjs';
 import {driveParisRepairExecution,runParisRepairPhaseJob} from './repair-phase-worker';
 import {REPAIR_PHASE_LEASE_MS} from './repair-phase-queue.mjs';
 
@@ -167,13 +168,31 @@ export async function runParisQueueDetector(now = Date.now()) {
     result: await driveParisRepairExecution({repairId: active.repairId, runId: active.runId, budgetMs: 120000})});
   }
  }
+ // Undispatched sweep (Dec 28, 2026): the durable guarantee that no
+ // queued row sits past the bounded age unnamed. Runs EVERY pass, not
+ // only when the tick fired above — the tick's early returns
+ // (at-capacity, owned-model readiness, one claim per pass) are
+ // exactly the conditions under which rows used to sit indefinitely.
+ // Dispatch goes through the normal platform tick; every row the tick
+ // does not claim is escalated on its own record with a named reason
+ // (lib/ai/runtime/queue-sweep.mjs).
+ let sweep: any = null;
+ try {
+  sweep = await applyQueuedSweep(db, {now, dispatch: async () => tickParisCodeRepairs({platformOwned: true})});
+ } catch (sweepError) {
+  sweep = {error: String((sweepError as Error)?.message ?? sweepError).slice(0, 200)};
+ }
  const {count: queuedAfter} = await db.from('paris_code_repairs')
   .select('id', {count: 'exact', head: true}).eq('status', 'queued');
  const {data: runsAfter} = await db.from('paris_inprocess_runs')
   .select('run_id,repair_id,status,created_at').gte('created_at', startedAt)
   .order('created_at', {ascending: true});
  const result = {
-  detected, action, queuedBefore, queuedAfter: queuedAfter ?? null, regenerated,
+  detected: detected || Boolean(sweep?.dispatchedIds?.length || sweep?.escalated?.length),
+  action, queuedBefore, queuedAfter: queuedAfter ?? null, regenerated,
+  sweep: sweep ? {counts: sweep.counts ?? null, dispatchedIds: sweep.dispatchedIds ?? [],
+   escalated: sweep.escalated ?? [], dispatchAttempts: sweep.dispatchAttempts ?? 0,
+   ...(sweep.error ? {error: sweep.error} : {})} : null,
   oldestQueuedAt, lastTickAt, tickAgeMs, reconciledRuns,
   claimedRuns: (runsAfter ?? []).map((r: any) => ({runId: Number(r.run_id), repairId: r.repair_id, status: r.status})),
   tick: tickResult ? {enabled: (tickResult as any).enabled ?? null, inProcess: (tickResult as any).inProcess ?? null} : null,

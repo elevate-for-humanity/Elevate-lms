@@ -21,6 +21,7 @@ export type StudioWorkspaceId =
   | 'builds'
   | 'logs'
   | 'deployments'
+  | 'engineering'
   | 'containers'
   | 'evaluations'
   | 'claims'
@@ -146,6 +147,15 @@ export const STUDIO_WORKSPACES: StudioWorkspaceDefinition[] = [
     permission: 'studio.deployments.manage',
     route: '/studio/deployments',
     healthEndpoint: '/api/admin/dev-studio/deployments/health',
+  },
+  {
+    id: 'engineering',
+    label: 'Engineering',
+    description:
+      'File PARIS code repairs and follow execution and release status. Uses the one Dev Studio engineering intake.',
+    permission: 'studio.deployments.manage',
+    route: '/studio/engineering',
+    healthEndpoint: '/api/admin/dev-studio/engineering',
   },
   {
     id: 'containers',

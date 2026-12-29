@@ -291,7 +291,7 @@ export interface ChatCompletionOptions {
   maxTokens?: number;
   provider?: AIProviderName | string;
   /** Restrict inference to infrastructure owned and operated by Elevate. */
-  providerPolicy?: 'canonical' | 'owned-only';
+  providerPolicy?: 'canonical' | 'owned-only' | 'repair-fallback';
   /** Require provider-native JSON output when supported. */
   jsonMode?: boolean;
   /** Preferred owned-model serving tier for this call. Waited-on interactive

@@ -1,5 +1,6 @@
 import { isOwnedStudioProviderRequest, OWNED_STUDIO_PROVIDER } from '@/lib/devstudio/owned-provider-policy';
 import { isOwnedTeamReviewRequest } from '@/lib/devstudio/owned-team-intent';
+import { extractEngineeringRepairGoal } from '@/lib/devstudio/engineering-intent';
 import { admitStudioTeamReview } from '@/lib/devstudio/studio-team-review-admission';
 import { appendStudioRunEvent } from '@/lib/devstudio/studio-run';
 import { studioTextStreamResponse } from '@/lib/devstudio/studio-text-stream';
@@ -1323,6 +1324,79 @@ async function _POST(req: NextRequest) {
     }
     const lastUserMessage =
       messages.findLast((m: { role: string }) => m.role === 'user')?.content ?? '';
+    // Engineering-repair filing is a durable queue write, not a model
+    // answer. It is handled BEFORE the owned-engine availability probe:
+    // a filing attempt must never evaporate with only an "engine
+    // unavailable" error when the engine is degraded (Dec 28, 2026:
+    // two Studio chat filings were lost this way — no repair row, no
+    // governance event). Filing goes through the ONE intake
+    // (enqueueEngineeringRepair → enqueueParisRepair, which records the
+    // governance 'intake' event), exactly like POST
+    // /api/admin/dev-studio/engineering. No second intake is created.
+    const structuredGoal =
+      typeof body.engineeringTask === 'string' ? body.engineeringTask.trim() : '';
+    const engineeringGoal = structuredGoal || extractEngineeringRepairGoal(lastUserMessage);
+    if (engineeringGoal) {
+      if (engineeringGoal.length > 12000) {
+        return NextResponse.json(
+          { error: 'Repair task exceeds 12000 characters.' },
+          { status: 400 },
+        );
+      }
+      const idempotencyKey = req.headers.get('idempotency-key');
+      if (idempotencyKey && !/^[a-f0-9-]{36}$/.test(idempotencyKey)) {
+        return NextResponse.json({ error: 'Invalid repair request key.' }, { status: 400 });
+      }
+      const fingerprint = idempotencyKey ? `studio-chat:${auth.id}:${idempotencyKey}` : undefined;
+      let repair: { id?: string } | null = null;
+      try {
+        const { enqueueEngineeringRepair } = await import('@/lib/devstudio/engineering-execution');
+        repair = await enqueueEngineeringRepair({
+          actorId: auth.id,
+          goal: engineeringGoal,
+          ...(fingerprint ? { fingerprint } : {}),
+        });
+      } catch (error) {
+        logger.error('[devstudio/chat] engineering filing failed', normalizeError(error));
+        return NextResponse.json(
+          {
+            error:
+              'The repair could not be saved, so nothing was queued. Retry, or file it on the Engineering page (/studio/engineering).',
+            code: 'ENGINEERING_INTAKE_FAILED',
+          },
+          { status: 503 },
+        );
+      }
+      if (!repair?.id) {
+        return NextResponse.json(
+          {
+            error:
+              'The repair could not be confirmed, so nothing was queued. Check the Engineering page before retrying.',
+            code: 'ENGINEERING_INTAKE_UNCONFIRMED',
+          },
+          { status: 503 },
+        );
+      }
+      const confirmation =
+        `Repair ${repair.id} saved and queued for PARIS (status: queued). ` +
+        'Filing a repair does not need the AI engine — PARIS picks it up from the queue. ' +
+        'Track it on the Engineering page (/studio/engineering).';
+      const event = {
+        token: confirmation,
+        done: true,
+        provider: 'elevate',
+        model: 'elevate-admin-runtime',
+        capabilitiesUsed: [],
+        toolCalls: [],
+        repairId: repair.id,
+        repairStatus: 'queued',
+        engineeringRepairFiled: true,
+      };
+      return new Response('data: ' + JSON.stringify(event) + '\n\n', {
+        status: 202,
+        headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'private, no-store' },
+      });
+    }
     const teamReviewRequested = isOwnedTeamReviewRequest(lastUserMessage);
     if (!teamReviewRequested) {
       const owned = await ownedModelReachable();

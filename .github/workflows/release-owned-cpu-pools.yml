@@ -2,17 +2,20 @@ name: Release owned CPU pools
 # Engine separation (owner order, Dec 29, 2026): deploy the customer
 # and build CPU capacity pools from the house service's currently
 # serving image, stamp the pools that stage 1 activates (house
-# naming + build routing), and run the contention exercise. The
-# customer pool's ROUTING is deliberately not activated by this
-# workflow: its warm floor is an owner spend decision (built, not
-# enabled — see scripts/gcp/deploy-owned-cpu-pools.mjs). Customer
-# routing activation runs this same workflow's activate step with
-# pools=customer once the owner approves the warm floor.
+# naming + build routing), and run the contention exercise.
+# Customer routing was held at stage 1 pending an owner spend
+# decision on the pool's warm floor. The owner ruled on Dec 29, 2026,
+# 5:50 p.m. ET: "Warm-on-arrival only — $0 added." The warm floor is
+# NOT enabled (the customer profile's min stays 0 in
+# scripts/gcp/deploy-owned-cpu-pools.mjs); instead the pool warms on
+# customer arrival (lib/invicta/customer-pool-warmup.ts), and customer
+# routing activation with pools=customer is approved under that
+# ruling. This workflow's activate step performs it.
 on:
   workflow_dispatch:
     inputs:
       pools:
-        description: 'Pools to activate routing for (comma list of house,build — customer only on owner warm-floor approval)'
+        description: 'Pools to activate routing for (comma list of house,build — customer approved under the owner warm-on-arrival ruling, Dec 29, 2026)'
         required: false
         default: 'house,build'
       stage:

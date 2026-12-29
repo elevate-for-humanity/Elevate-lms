@@ -5,6 +5,7 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { getInvictaAccess } from '@/lib/invicta/access';
 import { syncIndividualAppSubscription } from '@/lib/apps/sync-subscription';
 import { INVICTA_APP_SLUG } from '@/lib/invicta/plans';
+import { warmCustomerPoolOnArrival } from '@/lib/invicta/customer-pool-warmup';
 import { InvictaHubApp } from '@/apps/marketing/components/invicta/InvictaHubApp';
 
 export const dynamic = 'force-dynamic';
@@ -41,6 +42,13 @@ export default async function InvictaStudioPage({
 }: {
   searchParams: Promise<{ trial_job?: string | string[]; source?: string | string[] }>;
 }) {
+  // Warm-on-arrival (owner ruling, Dec 29, 2026 — "Warm-on-arrival
+  // only — $0 added"): a customer reaching the studio starts their
+  // CPU pool warming in the background. It fires before the auth
+  // redirect on purpose, so even a sign-in-bound arrival pays the
+  // pool's cold load while they sign in and compose, not on their
+  // first call. Fire-and-forget: it cannot delay or fail this page.
+  warmCustomerPoolOnArrival();
   const carried = (await searchParams)?.trial_job;
   const trialJob = (typeof carried === 'string' ? carried : '').slice(0, 600);
   const supabase = await createClient();

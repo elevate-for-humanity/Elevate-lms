@@ -1729,7 +1729,67 @@ export async function runReviewedMigrations({ env = process.env, root = process.
        and (table_name,column_name,udt_name) in (('paris_autopilot_policy','pilot_repair_id','uuid'),
         ('paris_code_repairs','worker_lease_until','timestamptz'),('paris_code_repairs','transition_guard','jsonb')))
     ) as execution_guard_ready`);
-    if (state?.execution_guard_ready!==true) throw Error('PARIS_EXECUTION_GUARD_READBACK_FAILED');
+    if (state?.execution_guard_ready!==true) {
+      // Name the failing component instead of failing mute (Dec 29,
+      // 2026: release run 52537091077, pinned at pre-fix 8f4fe106,
+      // died at this readback with cause_none — the aggregate boolean
+      // could not say that the live guard body had moved to the
+      // dissent generation while the pinned digest selection still
+      // named the lease-window body). The aggregate query above
+      // stays the contract; this second read only partitions the
+      // same conditions so the thrown error names the first one
+      // that does not hold. Nothing is re-checked more loosely:
+      // the release still fails unless every component holds.
+      const [diag] = await query(`select (
+        exists(select from pg_trigger where tgrelid='public.paris_code_repairs'::regclass
+          and tgname='paris_execution_guard' and tgenabled in ('O','A') and tgtype=23
+          and tgfoid=to_regprocedure('public.guard_paris_execution()'))
+      ) as trigger_ok, (
+        select count(*)=1 from (values
+          ('public.guard_paris_execution()', '${guardDigest}')
+        ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
+          where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest
+            and not has_function_privilege('anon',p.oid,'execute')
+            and not has_function_privilege('authenticated',p.oid,'execute')
+      ) as guard_digest_ok, (
+        select count(*)=1 from (values
+          ('public.claim_exact_paris_merge_owner_v3(uuid,bigint,bigint,text,bigint,integer,text)', '892628164a34cd6e4a0a82f975af7b0653402786ffd99ecf08223fd2eae800c3')
+        ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
+          where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest
+            and not has_function_privilege('anon',p.oid,'execute')
+            and not has_function_privilege('authenticated',p.oid,'execute')
+      ) as merge_owner_digest_ok, (
+        select count(*)=1 from (values
+          ('public.record_exact_paris_merge_receipt_v3(uuid,bigint,bigint,text,bigint,integer,text,jsonb)', '51318e6e8e378e448e9d197b6a028f8f9882498d2244ec5f01393dea554de341')
+        ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
+          where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest
+            and not has_function_privilege('anon',p.oid,'execute')
+            and not has_function_privilege('authenticated',p.oid,'execute')
+      ) as merge_receipt_digest_ok
+      ${coreDispatchInstalled?`, (
+        select count(*)=2 from (values
+          ('public.claim_paris_core_dispatch(uuid,bigint,integer,integer,jsonb,jsonb,jsonb)','${parisCoreClaimDigest(history)}'),
+          ('public.reconcile_paris_unbound_dispatch(uuid,bigint,integer,timestamp with time zone,boolean)','fb062ba2390dea0b0cae320b4734e71b3ed08ef4589d39e1a2ff00aa7cffbc9d')
+        ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
+          where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest
+            and not has_function_privilege('anon',p.oid,'execute')
+            and not has_function_privilege('authenticated',p.oid,'execute')
+            and has_function_privilege('service_role',p.oid,'execute')
+      ) as core_dispatch_ok`:', true as core_dispatch_ok'}, (
+        exists(select from pg_class where oid=to_regclass('public.paris_execution_runs') and relrowsecurity)
+      ) as execution_runs_ok, (
+        select count(*)=3 from information_schema.columns where table_schema='public'
+         and (table_name,column_name,udt_name) in (('paris_autopilot_policy','pilot_repair_id','uuid'),
+          ('paris_code_repairs','worker_lease_until','timestamptz'),('paris_code_repairs','transition_guard','jsonb'))
+      ) as schema_columns_ok`).catch(()=>[]);
+      const component = diag ? [
+        ['trigger',diag.trigger_ok],['guard_digest',diag.guard_digest_ok],
+        ['merge_owner_digest',diag.merge_owner_digest_ok],['merge_receipt_digest',diag.merge_receipt_digest_ok],
+        ['core_dispatch_digest',diag.core_dispatch_ok],['execution_runs',diag.execution_runs_ok],
+        ['schema_columns',diag.schema_columns_ok],
+      ].find(([,ok])=>ok!==true)?.[0] : undefined;
+      throw Error('PARIS_EXECUTION_GUARD_READBACK_FAILED' + (component ? `:${component}` : ''));
+    }
   };
   const verifyCnaCdlWiring = async () => {
     const [row] = await query(cnaCdlWiringQuery);

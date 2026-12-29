@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
 
@@ -156,6 +157,15 @@ test('guard proof diagnostics: a complete packet passes first try, and every rej
  try{
   await setupLedger(db);
   await db.exec(migration('20261229020000_paris_repair_duplicate_link'));
+  // The reviewed registry pins the guard body this migration
+  // installs by the sha256 of pg_proc.prosrc (verifyExecutionGuard
+  // in reviewed-stabilization-migrations.mjs). Assert the installed
+  // body hashes to the pinned digest, so a pin/body mismatch fails
+  // here in CI instead of at the release's final verification.
+  const {rows:[installed]}=await db.query(
+   `select prosrc from pg_proc where oid=to_regprocedure('public.guard_paris_execution()')`);
+  assert.equal(createHash('sha256').update(installed.prosrc,'utf8').digest('hex'),
+   '52b399fa7eee1abb714475a8c267163d4c418bdfb9dac8be4f4059c96b8e06a3');
   const survivor='00000000-0000-4000-8000-000000000201';
   const duplicate='00000000-0000-4000-8000-000000000202';
   await db.query('insert into paris_code_repairs(id,actor_id) values($1,$2),($3,$2)',[survivor,owner,duplicate]);

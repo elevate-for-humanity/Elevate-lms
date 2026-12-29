@@ -77,13 +77,18 @@ test('public startup stays visible without reloads, client exceptions or competi
     }));
     await page.waitForTimeout(500);
   }
-  // Zero playing voices is not proof of working narration. Narration is
-  // gesture-gated by design: audible playback cannot begin until the
-  // visitor's first interaction, and until that moment the toggle reads
-  // 'Play narration for this section' (the 'Stop page narration' state only
-  // exists once narration is actually running). Start the guide the way a
-  // visitor does — one click on the toggle in its gesture state — then
-  // scroll while its audio is active.
+  // Zero playing voices is not proof of working narration. The narrator
+  // is enabled by default, so on an untouched page the toggle sits in its
+  // 'Stop page narration' state; the 'Play narration for this section'
+  // state exists only after the visitor turns narration off (or after a
+  // narration attempt has raised the gesture notice). Start the guide the
+  // way a visitor does — toggle off, then on; the clicks are the visitor
+  // gesture that lets audible playback begin — then scroll while its
+  // audio is active. (The blocked-storage test below drives the same
+  // control through the same two states.)
+  const stopNarration = page.getByRole('button', { name: 'Stop page narration', exact: true });
+  await expect(stopNarration).toBeVisible({ timeout: 15_000 });
+  await stopNarration.click();
   const playNarration = page.getByRole('button', { name: 'Play narration for this section', exact: true });
   await expect(playNarration).toBeVisible({ timeout: 15_000 });
   await playNarration.click();

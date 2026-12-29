@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { INVICTA_CREDIT_COSTS, INVICTA_WORK_CREDITS_BUY_CTA } from '@/lib/invicta/credit-policy';
+import { INVICTA_CREDIT_COSTS, INVICTA_WORK_CREDITS_BUY_CTA, invictaInsufficientCreditsCta } from '@/lib/invicta/credit-policy';
 import { INVICTA_ADDENDUM_VERSION, INVICTA_GRADES } from '@/lib/invicta/addendum';
 import {
   INVICTA_INTENSITIES,
@@ -1041,13 +1041,20 @@ export function InvictaStudioApp({
               : { href: '#workspace', label: 'Verify my workspace (free)' },
           );
         } else if (data?.code === 'INSUFFICIENT_CREDITS') {
-          // The zero-work-credit prompt (owner ruling, Dec 28, 2026):
-          // a Browser attempt on an empty work purse answers with the
-          // buy call to action — the pack surface — not a dead end.
-          setSubmitErrorTarget({
-            href: typeof data?.upgradeUrl === 'string' ? data.upgradeUrl : INVICTA_WORK_CREDITS_BUY_CTA.url,
-            label: INVICTA_WORK_CREDITS_BUY_CTA.label,
-          });
+          // Two purses (owner ruling, Dec 28, 2026): the refusal
+          // names the purse that is actually exhausted and the buy
+          // call to action follows it — a Browser attempt on an
+          // empty work purse offers work credits; a Studio attempt
+          // on an empty regular purse offers regular credit packs.
+          // Defaulting every refusal to work credits sent
+          // regular-purse customers to the wrong shelf (trial-wall
+          // defect, Dec 28, 2026).
+          setSubmitErrorTarget(
+            invictaInsufficientCreditsCta({
+              purse: typeof data?.purse === 'string' ? data.purse : null,
+              upgradeUrl: typeof data?.upgradeUrl === 'string' ? data.upgradeUrl : null,
+            }),
+          );
         } else {
           setSubmitErrorTarget({ href: '/store/apps/invicta', label: 'View plans and credits' });
         }

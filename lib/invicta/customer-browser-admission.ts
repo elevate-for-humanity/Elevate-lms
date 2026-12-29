@@ -104,6 +104,7 @@ export async function admitCustomerBrowserJob(db: SupabaseClient<any>, userId: s
       error:
         'Your work credits cannot cover this job. The Browser spends work credits only — your regular credits stay in their own purse. Buy more work credits to keep using the Browser.',
       upgradeUrl: INVICTA_WORK_CREDITS_BUY_CTA.url,
+      purse: 'work',
     };
   }
   if (receipt?.status === 'access_denied') return refuse('Active access is required. No credits were charged.', 'ACCESS_DENIED', 403);

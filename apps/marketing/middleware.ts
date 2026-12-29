@@ -158,7 +158,18 @@ function handleStoreOnlyRuntime(req: NextRequest, pathname: string): NextRespons
   // These handlers are called by Store's trial form and PARIS advisor. A
   // cross-origin POST redirect loses the same-origin response/cookie boundary.
   const storeExperienceEndpoints = ['/api/trial/start-managed', '/api/ai-chat', '/api/voice/natural'];
-  const appCheckoutEndpoints = ['/api/apps/upgrade', '/api/apps/course-builder/checkout'];
+  // The Invicta store page's own purchase actions belong here too:
+  // its Subscribe and trial buttons POST to these endpoints from the
+  // store origin, and the 307 cross-origin redirect below makes the
+  // browser drop the response — the buttons answered only "Failed to
+  // fetch" and the upgrade door could not restore the ability to
+  // work (trial-wall defect, Dec 28, 2026).
+  const appCheckoutEndpoints = [
+    '/api/apps/upgrade',
+    '/api/apps/course-builder/checkout',
+    '/api/apps/invicta/checkout',
+    '/api/apps/invicta/start-trial',
+  ];
   if (commerceCallbacks.includes(pathname) || storeExperienceEndpoints.includes(pathname) || appCheckoutEndpoints.includes(pathname) || isStoreRuntimeAllowed(pathname)) return NextResponse.next();
   return NextResponse.redirect(new URL(`https://www.elevateforhumanity.org${pathname}${req.nextUrl.search}`), 307);
 }

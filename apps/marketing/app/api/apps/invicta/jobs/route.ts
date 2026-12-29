@@ -448,6 +448,7 @@ export async function POST(request: NextRequest) {
           workspaceStatus: failure.workspaceStatus,
           connectUrl: failure.connectUrl,
           upgradeUrl: failure.upgradeUrl,
+          purse: failure.purse,
           activeSessions: failure.activeSessions,
           sessionLimit: failure.sessionLimit,
           waiting: failure.waiting ?? false,

@@ -73,7 +73,11 @@ export async function PATCH(request: NextRequest) {
 
   const { error } = await db.from('internal_usage_limits').upsert(patch, { onConflict: 'actor_id' });
   if (error) {
-    return NextResponse.json({ error: `The allowance could not be saved: ${error.message}` }, { status: 502 });
+    // The raw database error stays in the server log; the client gets
+    // the plain sentence, as every admin route answers (the auth-gaps
+    // audit's LEAKS rule: no internal error details in responses).
+    console.error('[admin/internal-usage] allowance save failed', error);
+    return NextResponse.json({ error: 'The allowance could not be saved. Please retry.' }, { status: 502 });
   }
   return NextResponse.json({ ok: true, actorId, dailyCallCap: dailyCallCap ?? undefined, dailyCostCapMicros: dailyCostCapMicros ?? undefined });
 }

@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { canExecuteStep, type Plan, type PlanStep } from '@/lib/platform/planner';
+import { readExecutionStop } from '@/lib/platform/execution-stop';
 import {
   appendStudioRunEvent,
   ensureCanonicalStudioRun,
@@ -399,6 +400,22 @@ export async function drainStudioSteps(
   db: SupabaseClient,
   runLimit = 3,
 ): Promise<StudioStepDrainSummary> {
+  // Emergency stop (Dec 29, 2026): while the 'invicta' scope (or
+  // 'global') is stopped, the drain starts NO new step. A step
+  // already executing inside an earlier pass finishes its current
+  // bounded operation; queued runs stay queued — never failed,
+  // never settled by the stop — and resume on the first pass
+  // after release. An unreadable control also holds the drain
+  // (fail-closed, mirroring the job gate's posture).
+  const stop = await readExecutionStop(db, 'invicta');
+  if (stop.stopped || stop.readFailed) {
+    console.warn(
+      stop.readFailed
+        ? 'STUDIO_STEP_DRAIN_HELD: execution control unreadable'
+        : `STUDIO_STEP_DRAIN_HELD: execution stopped (scope=${stop.scope ?? 'unknown'})`,
+    );
+    return { runsExamined: 0, outcomes: [] };
+  }
   // Selection lives in SQL (select_studio_drain_runs_v1, migration
   // 20261225230000), beside the admit/claim RPCs that write and consume
   // these runs. The previous PostgREST jsonb-expression filters —

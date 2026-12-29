@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getInvictaAccess } from './access';
+import { readExecutionStop } from '@/lib/platform/execution-stop';
 import { evaluateInvictaGradeUpgrade } from './grade-upgrade';
 import { INVICTA_APP_SLUG } from './plans';
 import { INVICTA_WORK_CREDIT_APP_SLUG } from './credits';
@@ -39,7 +40,9 @@ export type InvictaJobGateResult =
         | 'billing_verification_unavailable'
         | 'trial_scheduled'
         | 'insufficient_credits'
-        | 'credit_service_unavailable';
+        | 'credit_service_unavailable'
+        | 'execution_stopped'
+        | 'execution_stop_unavailable';
       error: string;
       upgradeUrl?: string;
       /**
@@ -84,6 +87,35 @@ export async function authorizeInvictaStudioJob(
    */
   creditCostOverride?: number,
 ): Promise<InvictaJobGateResult> {
+  // The emergency stop is the FIRST gate (Dec 29, 2026): while the
+  // 'invicta' scope (or 'global') is stopped, no job is admitted
+  // and — critically — no credit moves. The stop binds every
+  // caller on this path, admins included: it is the operator's
+  // brake, not an entitlement rule. An unreadable control denies
+  // the same way an unavailable credit service does (the gate
+  // never starts work on an unverified gate).
+  const stop = await readExecutionStop(db, 'invicta');
+  if (stop.readFailed) {
+    return {
+      allowed: false,
+      charged: 0,
+      balance: null,
+      isTrial: false,
+      reason: 'execution_stop_unavailable',
+      error: 'Invicta job control is temporarily unavailable. No work was started and no credits were charged.',
+    };
+  }
+  if (stop.stopped) {
+    return {
+      allowed: false,
+      charged: 0,
+      balance: null,
+      isTrial: false,
+      reason: 'execution_stopped',
+      error: 'Invicta job execution is stopped right now by the platform operator. No credits were charged and your job was not started — try again once execution resumes.',
+    };
+  }
+
   const access = await getInvictaAccess(userId, db);
 
   if (access.isAdmin) {

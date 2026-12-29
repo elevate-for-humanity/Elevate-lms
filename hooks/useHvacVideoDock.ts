@@ -7,9 +7,11 @@ import { usePathname } from 'next/navigation';
 export function useHvacVideoDock(enabled = true) {
   const pathname = usePathname();
   const [dock, setDock] = useState<HTMLElement | null>(null);
+  const [filmVisible, setFilmVisible] = useState(false);
 
   useEffect(() => {
     setDock(null);
+    setFilmVisible(false);
     if (!enabled || pathname !== '/programs/hvac-technician') return;
     let active = true;
     let observer: IntersectionObserver | undefined;
@@ -29,6 +31,7 @@ export function useHvacVideoDock(enabled = true) {
       observer?.disconnect();
       video = nextVideo;
       visible = false;
+      setFilmVisible(false);
       setDock(null);
       if (!video) return;
       const observedVideo = video;
@@ -37,6 +40,7 @@ export function useHvacVideoDock(enabled = true) {
         for (const entry of entries) {
           if (entry.target !== observedVideo) continue;
           visible = entry.isIntersecting;
+          setFilmVisible(visible);
           setDock(visible && target?.isConnected ? target : null);
         }
       });
@@ -57,5 +61,5 @@ export function useHvacVideoDock(enabled = true) {
     };
   }, [enabled, pathname]);
 
-  return dock;
+  return { dock, pending: enabled && pathname === '/programs/hvac-technician' && filmVisible && !dock };
 }

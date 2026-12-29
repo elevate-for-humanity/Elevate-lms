@@ -5,7 +5,7 @@ import { tenantSectionNarration } from '@/components/tenant/tenant-scroll-narrat
 
 const voice = vi.hoisted(() => ({ play: vi.fn(), prepare: vi.fn(), stop: vi.fn() }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/sites/paul' }));
-vi.mock('@/hooks/useHvacVideoDock', () => ({ useHvacVideoDock: () => null }));
+vi.mock('@/hooks/useHvacVideoDock', () => ({ useHvacVideoDock: () => ({ dock: null, pending: false }) }));
 vi.mock('@/components/voice/useNaturalVoice', () => ({
   useNaturalVoice: () => ({ ...voice, isLoading: false, isPlaying: false }),
   stopAllNaturalVoicePlayback: vi.fn(),

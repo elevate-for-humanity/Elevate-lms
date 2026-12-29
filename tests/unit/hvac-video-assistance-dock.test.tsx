@@ -130,13 +130,20 @@ describe('public assistance around the HVAC film', () => {
   it('remembers film visibility while the assistance container hydrates', async () => {
     const dock = filmPage();
     dock.removeAttribute('data-hvac-video-assistance');
-    render(<ParisFloatingButton />);
+    render(<><ScrollNarrator /><ParisFloatingButton /></>);
     await showFilm(true);
     expect(dock.children).toHaveLength(0);
+    expect(document.querySelectorAll('[data-public-video-overlay]')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Open PARIS Career Assistant' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Stop page narration' })).toBeNull();
     await act(async () => { dock.setAttribute('data-hvac-video-assistance', 'ready'); });
     expect(dock.contains(screen.getByRole('button', { name: 'Open PARIS Career Assistant' }))).toBe(true);
+    expect(dock.contains(screen.getByRole('button', { name: 'Stop page narration' }))).toBe(true);
+    await act(async () => { dock.removeAttribute('data-hvac-video-assistance'); });
+    expect(document.querySelectorAll('[data-public-video-overlay]')).toHaveLength(0);
     await showFilm(false);
     expect(dock.children).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Open PARIS Career Assistant' })).toBeTruthy();
   });
 
   it('restores a native jump lost during hydration while retaining the visitor’s focus', async () => {

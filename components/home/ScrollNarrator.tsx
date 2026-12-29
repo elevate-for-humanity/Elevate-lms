@@ -80,7 +80,7 @@ function mostVisiblePageSection() {
 
 export function ScrollNarrator() {
   const pathname = usePathname();
-  const videoDock = useHvacVideoDock();
+  const { dock: videoDock, pending: videoDockPending } = useHvacVideoDock();
   // The public site is a guided, narrated experience by default. Browsers may
   // still require one tap before allowing audible playback; an explicit "off"
   // choice is persisted so accessibility and visitor preference remain authoritative.
@@ -494,5 +494,5 @@ export function ScrollNarrator() {
       ) : null}
     </div>
   );
-  return videoDock ? createPortal(controls, videoDock) : controls;
+  return videoDockPending ? null : videoDock ? createPortal(controls, videoDock) : controls;
 }

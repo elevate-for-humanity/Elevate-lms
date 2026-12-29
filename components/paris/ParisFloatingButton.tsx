@@ -30,7 +30,7 @@ export function ParisFloatingButton({
   const reportingSequence = useRef(0);
   const dirtyDocument = useRef(false);
   const pathname = usePathname();
-  const videoDock = useHvacVideoDock(surface === 'public');
+  const { dock: videoDock, pending: videoDockPending } = useHvacVideoDock(surface === 'public');
 
   const open = useCallback(() => setIsOpen(true), []);
   const setDocumentDirty = useCallback((dirty: boolean) => { dirtyDocument.current = dirty; }, []);
@@ -110,7 +110,7 @@ export function ParisFloatingButton({
     return null;
   }
 
-  const renderLauncher = (content: ReactNode) => videoDock ? createPortal(content, videoDock) : content;
+  const renderLauncher = (content: ReactNode) => videoDockPending ? null : videoDock ? createPortal(content, videoDock) : content;
 
   return (
     <>

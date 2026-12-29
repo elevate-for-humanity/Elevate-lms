@@ -1,5 +1,5 @@
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { completeParisInProcessRun, enqueueParisCrewReopen, prepareParisRepair, publishParisRepair, readParisCrewConvergence, recordParisCheckpoint1, recordParisCrewConvergence, validateParisRepairInProcess } from './code-repair';
+import { completeParisInProcessRun, enqueueParisCrewRejudgment, handleParisCrewDissent, prepareParisRepair, publishParisRepair, readParisCrewConvergence, recordParisCheckpoint1, recordParisCrewConvergence, validateParisRepairInProcess } from './code-repair';
 import {
   REPAIR_PHASE_LEASE_MS,
   REPAIR_PHASE_MAX_ATTEMPTS,
@@ -92,6 +92,44 @@ export async function getParisRepairPhaseJob({
     .select('*').eq('idempotency_key', key).maybeSingle();
   if (error) throw error;
   return data ?? null;
+}
+
+/** Return a COMPLETED phase job to 'queued' so the same run executes
+ * the phase again. Used by the verdict fold's corrective pass (owner
+ * ruling, Dec 28, 2026): a signed crew dissent sends the work back to
+ * the planner inside the same run, so the run's prepare job — already
+ * completed for the superseded candidate — must run once more against
+ * the dissent-corrected checkpoint. Only a completed job requeues;
+ * anything else is left exactly as it stands. */
+export async function requeueCompletedParisRepairPhaseJob({
+  repairId,
+  phase,
+  runId,
+  db,
+}: {
+  repairId: string;
+  phase: RepairPhase;
+  runId?: number | null;
+  db?: Db;
+}): Promise<boolean> {
+  const client = db ?? await requireAdminClient();
+  const key = repairPhaseIdempotencyKey(repairId, phase, String(runId ?? 'manual'));
+  const at = new Date().toISOString();
+  const { data, error } = await client.from('paris_repair_phase_jobs')
+    .update({
+      status: 'queued',
+      result: null,
+      completed_at: null,
+      lease_owner: null,
+      lease_expires_at: null,
+      last_error: null,
+      error_code: null,
+      updated_at: at,
+    })
+    .eq('idempotency_key', key).eq('status', 'completed')
+    .select('id').maybeSingle();
+  if (error) throw error;
+  return Boolean(data);
 }
 
 /** The repair row's dispatch state, read for the entry route's refusal
@@ -497,6 +535,15 @@ export async function driveParisRepairExecution({
     // (Checkpoint 2, inside certification).
     if (phase === 'prepare' && outcome?.status === 'completed') {
       if (row?.status !== 'validating') return { status: 'prepare-completed', rowStatus: row?.status ?? null, steps };
+      // A corrective planner pass (signed crew dissent, below) changed
+      // the candidate: before any checkpoint records the crew's view,
+      // the lanes must hold fresh tasks against the NEW head — their
+      // earlier verdicts judged the superseded candidate and sign
+      // nothing now. Enqueue the re-judgment first so Checkpoint 1
+      // records the pieces actually working the current head.
+      if ((row as any)?.verification?.crewDissent?.awaitingRejudge) {
+        await enqueueParisCrewRejudgment(repairId, runId);
+      }
       // Checkpoint 1 (protocol Step 3): the four pieces met at root
       // cause before the fix finished drafting; prepare completing is
       // that moment in the drive. recordParisCheckpoint1 has existed
@@ -521,15 +568,38 @@ export async function driveParisRepairExecution({
       const convergence = await readParisCrewConvergence(client, repairId, runId);
       steps.push({ crew: convergence.pieces.map((p: any) => ({ lane: p.lane, status: p.status, verdict: p.verdict })) });
       if (!convergence.landed) {
-        // A dissent reopens that lane's piece inside this same run
-        // (protocol Step 6); a piece that ended blocked or failed is
-        // a named stop; a piece still working is a wait. None of the
-        // three is silently skipped, and none counts as landed.
-        if (convergence.dissented.length) {
-          for (const p of convergence.dissented) {
-            await enqueueParisCrewReopen(client, repairId, p.lane, `Publish-checkpoint dissent — verdict ${p.verdictLine ?? 'BLOCKING'}: ${p.result ?? ''}`, runId).catch(() => null);
-          }
-          return { status: 'crew-dissent', crew: convergence, steps };
+        // Dissent routing (protocol Step 6, root-fixed Dec 28, 2026 —
+        // the owner's ruling the same night). The pre-fix drive
+        // reopened only the dissenting lane, with that lane's own
+        // prior verdict as the reopen's only new input: the candidate
+        // never changed, the planner was never re-engaged, and no
+        // round counter existed anywhere — enqueueParisCrewReopen
+        // minted round N+1 whenever the previous reopen reached a
+        // terminal state and the lane's latest verdict was still
+        // BLOCKING, which it always was, since nothing the lane was
+        // asked to judge had changed. One repair reached 14 rounds;
+        // 37102c30 passed round 10 with the queue growing behind it.
+        // The law now (crew-dissent.mjs, applied by
+        // handleParisCrewDissent): a BLOCKING with no named blocker
+        // is not a signed dissent — the lane is re-asked to name it, a
+        // bounded number of times; a signed dissent goes back to the
+        // PLANNER as a corrective instruction and the prepare phase
+        // runs again on the same branch; rounds on an unchanged
+        // candidate are bounded per head and in total, and the bound
+        // ends in a named terminal disposition, never another reopen.
+        const dissent = await handleParisCrewDissent(repairId, runId, convergence);
+        steps.push({ crewDissent: dissent.action });
+        if (dissent.action === 'reengage-planner') {
+          await requeueCompletedParisRepairPhaseJob({ repairId, phase: 'prepare', runId, db: client });
+          phase = 'prepare';
+          continue;
+        }
+        if (dissent.action === 'settle-unresolved' || dissent.action === 'settle-unspecified') {
+          await completeParisInProcessRun(runId, 'failed').catch(() => null);
+          return { status: dissent.action === 'settle-unresolved' ? 'crew-dissent-unresolved' : 'crew-blocking-unspecified', crew: convergence, steps };
+        }
+        if (dissent.action === 'reask-unnamed') {
+          return { status: 'crew-blocker-unnamed', crew: convergence, steps };
         }
         const stuck = convergence.pieces.filter((p: any) => ['failed', 'blocked', 'cancelled', 'missing'].includes(p.status));
         return { status: stuck.length ? 'crew-blocked' : 'crew-pending', crew: convergence, steps };

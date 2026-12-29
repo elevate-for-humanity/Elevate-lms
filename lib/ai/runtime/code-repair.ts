@@ -215,10 +215,38 @@ export async function completeParisInProcessRun(runId:number,status:'completed'|
  * CLEAR or BLOCKING) remain how each lane signs the run record; they
  * are recorded signals, not write permissions. */
 export const PARIS_CREW_LANES=['ZORA','ELLIE','LIZZY'] as const;
+/** The candidate evidence a crew piece judges alongside the goal.
+ * The repair row carries the candidate in one of two shapes: a
+ * completed candidate (branch object {name, sha} + base_sha) or a
+ * resumable planner checkpoint (candidate.checkpoint {branch,
+ * baseSha, headSha, changedFiles, summary}). Until this line was
+ * composed into the crew tasks, every panel judged a goal with no
+ * candidate in view and blocked on the absence itself ("no concrete
+ * code changes provided in the candidate", "cannot confirm whether
+ * the proposed fix addresses the root cause") — a CLEAR convergence
+ * was unreachable by construction, so no repair could ever reach
+ * publish. The checkpoint standard in parisCrewTaskSpecs states the
+ * proceed-gate the verdict lines were always defined as:
+ * implementation and test evidence are produced by the planner and
+ * verified at the independent validation step after this checkpoint,
+ * never here. */
+export function parisCandidateEvidenceLine(repair:any):string{
+ const candidate=repair?.candidate??null;
+ if(!candidate||typeof candidate!=='object')return '';
+ const checkpoint=(candidate as any)?.kind==='planner-checkpoint'?(candidate as any).checkpoint:null;
+ const branch=checkpoint?String(checkpoint.branch??''):(typeof (candidate as any)?.branch==='string'?String((candidate as any).branch):String((candidate as any)?.branch?.name??''));
+ const head=checkpoint?String(checkpoint.headSha??''):String((candidate as any)?.branch?.sha??'');
+ const base=checkpoint?String(checkpoint.baseSha??''):String((candidate as any)?.base_sha??'');
+ const filesRaw=checkpoint?(checkpoint.changedFiles??[]):((candidate as any)?.changedFiles??[]);
+ const files=Array.isArray(filesRaw)?filesRaw.map((f:any)=>String(f)).filter(Boolean).slice(0,12):[];
+ const summary=checkpoint?String(checkpoint.summary??'').slice(0,300):'';
+ if(!branch&&!head)return '';
+ return ` Candidate on record: branch ${branch||'unknown'}, head ${head||'unknown'}${base?`, base ${base}`:''}.${files.length?` Changed files: ${files.join(', ')}.` : ''}${summary?` Planner summary: ${summary}`:''} Judge the candidate on record together with the goal and the diagnostics.`;
+}
 export function parisCrewTaskSpecs(repair:any){
  const goal=String(repair?.goal??'').slice(0,900);
  const repairId=String(repair?.id??'');
- const shared=`This is one lane-owned piece of a single synchronized PARIS repair job (repair ${repairId}). The whole crew works this one job together; your piece runs concurrently with the others, not after them. Repair goal: ${goal}`;
+ const shared=`This is one lane-owned piece of a single synchronized PARIS repair job (repair ${repairId}). The whole crew works this one job together; your piece runs concurrently with the others, not after them. Repair goal: ${goal}.${parisCandidateEvidenceLine(repair)} Checkpoint standard: this piece is a proceed-gate — judge the goal, the diagnostics, your lane's requirements, and the candidate on record when one is shown. Implementation and test evidence are produced by the planner and verified at the independent validation step that follows this checkpoint; do not block solely because that later evidence does not exist yet. Block only for a specific named defect in the goal, the diagnostics, your lane's requirements, or the candidate on record.`;
  return [
   {lane:'ZORA',title:`[paris-crew ${repairId.slice(0,8)}] ZORA rules and security review`,
    command:`${shared} Assess the actual defect and affected paths against existing security, tenant isolation, data integrity, authorization, privacy and publish requirements. Identify the concrete safeguards and regression evidence the candidate must preserve. When this is a website repair, also check image provenance, brand identity, substantive page content and a legitimate next step. Read-only: do not change, send, publish or delete anything. Report RULES CLEAR when the proposed repair can proceed under these requirements, or RULES BLOCKING with the specific unresolved issue. Do not attest that a candidate passed a test you have not verified.`},
@@ -296,7 +324,7 @@ export async function enqueueParisCrewReopen(db:any,repairId:string,lane:string,
   .like('correlation_id',`${prefix}%`).order('created_at',{ascending:false}).limit(1);
  const open=existing?.[0];
  if(open&&!['completed','failed','blocked','cancelled'].includes(open.status))return open.id;
- const {data:repair}=await db.from('paris_code_repairs').select('id,goal,actor_id').eq('id',repairId).maybeSingle();
+ const {data:repair}=await db.from('paris_code_repairs').select('id,goal,actor_id,candidate').eq('id',repairId).maybeSingle();
  const spec=parisCrewTaskSpecs(repair??{id:repairId,goal:''}).find(s=>s.lane===lane);
  if(!spec)throw Error('PARIS_CREW_LANE_UNKNOWN');
  const round=open?Number(String(open.correlation_id).slice(prefix.length))+1:1;
@@ -434,7 +462,9 @@ export async function enqueueParisCrewRejudgment(id:string,runId:number){
  if(!fresh||fresh.status!=='validating'||!head||!state.awaitingRejudge)return {enqueued:false};
  const lastReengagement=[...state.history].reverse().find((entry:any)=>entry?.action==='planner-reengaged');
  const dissents:Array<any>=Array.isArray(lastReengagement?.dissents)?lastReengagement.dissents:[];
- const note=`The candidate changed in response to your crew's signed dissent: new head ${head}. The dissent that drove the correction: ${dissents.map((d:any)=>`${d.lane} ${d.verdictLine??'BLOCKING'}: ${d.blocker??''}`).join(' | ').slice(0,560)||'see the repair record'}. Re-judge the CURRENT candidate from your lane and issue a fresh verdict line first — CLEAR, or BLOCKING with the specific blocker named.`;
+ const correctedFilesRaw=(fresh.candidate as any)?.kind==='planner-checkpoint'?(fresh.candidate as any)?.checkpoint?.changedFiles??[]:((fresh.candidate as any)?.changedFiles??[]);
+ const correctedFiles=Array.isArray(correctedFilesRaw)?correctedFilesRaw.map((f:any)=>String(f)).filter(Boolean).slice(0,12):[];
+ const note=`The candidate changed in response to your crew's signed dissent: new head ${head}. The dissent that drove the correction: ${dissents.map((d:any)=>`${d.lane} ${d.verdictLine??'BLOCKING'}: ${d.blocker??''}`).join(' | ').slice(0,560)||'see the repair record'}.${correctedFiles.length?` Changed files in the corrected candidate: ${correctedFiles.join(', ')}.`:''} Re-judge the CURRENT candidate from your lane and issue a fresh verdict line first — CLEAR, or BLOCKING with the specific blocker named.`;
  for(const lane of PARIS_CREW_LANES){
   await enqueueParisCrewReopen(db,id,lane,note,runId).catch(()=>null);
  }

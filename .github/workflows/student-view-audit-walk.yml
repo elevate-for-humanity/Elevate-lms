@@ -115,7 +115,7 @@ jobs:
           # the runtime pin in the deploy step still applies.
           QA_URL="$(gcloud run services describe "$GCP_SERVICE" --project "$GCP_PROJECT" --region "$GCP_REGION" --format='value(status.url)' 2>/dev/null || true)"
           LMS_URL_ARG=()
-          if [ -n "$QA_URL" ]; then LMS_URL_ARG=(--build-arg "NEXT_PUBLIC_LMS_URL=${QA_URL}"); fi
+          if [ -n "$QA_URL" ]; then LMS_URL_ARG=(--build-arg "NEXT_PUBLIC_LMS_URL=${QA_URL}" --build-arg "NEXT_PUBLIC_APP_URL=${QA_URL}"); fi
           docker build \
             --file "${{ steps.dockerfile.outputs.path }}" \
             --build-arg APPLICATION_SERVICE=lms \
@@ -172,7 +172,7 @@ jobs:
           gcloud run services update "$GCP_SERVICE" \
             --project "$GCP_PROJECT" \
             --region "$GCP_REGION" \
-            --update-env-vars "NEXT_PUBLIC_LMS_URL=${URL}"
+            --update-env-vars "NEXT_PUBLIC_LMS_URL=${URL},NEXT_PUBLIC_APP_URL=${URL}"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           echo "QA LMS deployed at $URL (revision commit $GITHUB_SHA)"

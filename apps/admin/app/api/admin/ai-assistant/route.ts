@@ -762,7 +762,7 @@ export async function POST(request: NextRequest) {
     workObject: ellieWorkObject,
     operation: 'admin_ai_assistant',
   });
-  if (!usageGate.allowed) {
+  if (usageGate.allowed === false) {
     return NextResponse.json(
       { error: usageGate.notice, code: usageGate.reason },
       { status: usageGate.reason === 'quota_exceeded' ? 429 : 403 },

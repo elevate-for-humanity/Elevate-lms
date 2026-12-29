@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     query: typeof body.query === 'string' ? body.query : null,
   });
 
-  if (!result.ok) {
+  if (result.ok === false) {
     return NextResponse.json(
       { error: result.notice, code: result.reason },
       { status: result.reason === 'quota_exceeded' ? 429 : 403 },

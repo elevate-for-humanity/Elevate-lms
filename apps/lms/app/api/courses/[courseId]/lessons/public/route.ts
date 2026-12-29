@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { resolveCourseEnrollment } from '@/lib/enrollment/resolve-course-enrollment';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
@@ -48,6 +49,17 @@ async function _GET(request: NextRequest, { params }: { params: Promise<{ course
       .maybeSingle();
 
     isEnrolled = Boolean(enrollment);
+    if (!isEnrolled) {
+      // Wrong-deny sweep (Dec 29, 2026): the legacy course_enrollments lookup
+      // above is unchanged, but a learner enrolled only through the canonical
+      // program_enrollments table was reported as not enrolled. Consult the
+      // canonical resolver as a fallback before reporting enrolled: false.
+      const canonical = await resolveCourseEnrollment(user.id, courseId).catch(() => null);
+      const canonicalStatus = String(canonical?.status ?? '').toLowerCase();
+      isEnrolled =
+        Boolean(canonical) &&
+        ['active', 'enrolled', 'in_progress', 'completed', 'confirmed'].includes(canonicalStatus);
+    }
   }
 
   const { data: course, error: courseError } = await supabase

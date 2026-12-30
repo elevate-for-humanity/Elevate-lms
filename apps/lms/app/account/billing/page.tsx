@@ -49,7 +49,7 @@ export default function BillingPage() {
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select(
-          'stripe_customer_id, subscription_status, subscription_plan, trial_ends_at, current_period_end',
+          'provider_customer_id, billing_customer_id, subscription_status, subscription_plan, trial_ends_at, current_period_end',
         )
         .eq('id', user.id)
         .maybeSingle();
@@ -66,7 +66,10 @@ export default function BillingPage() {
           currentPeriodEnd: profile.current_period_end
             ? new Date(profile.current_period_end)
             : null,
-          providerCustomerId: profile.stripe_customer_id,
+          // Canonical provider identity only (QuickBooks / PayPal).
+          // The retired provider's legacy identifier column must never
+          // feed a live billing surface.
+          providerCustomerId: profile.provider_customer_id ?? profile.billing_customer_id ?? null,
         });
       } else {
         // No subscription data yet - show default state

@@ -32,7 +32,7 @@ jobs:
           import { assertNoActiveExecutions } from './scripts/gcp/execute-course-job.mjs';
           const cloud=args=>JSON.parse(execFileSync('gcloud',[...args,'--project=elegant-racer-299721','--region=us-central1','--format=json'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
           assertNoActiveExecutions(cloud(['run','jobs','executions','list','--job=elevate-course-builder']));
-          const SERVICE_NAMES={marketing:'elevate-marketing',admin:'elevate-admin-migration',lms:'elevate-lms-migration'};
+          const SERVICE_NAMES={marketing:'elevate-marketing',admin:'elevate-admin-migration',lms:'elevate-lms'};
           for(const component of ['marketing','admin','lms']) {
             const s=cloud(['run','services','describe',SERVICE_NAMES[component]]);
             const t=s.spec.template;
@@ -69,6 +69,7 @@ jobs:
         run: |
           case "$COMPONENT" in
             marketing) SERVICE="elevate-marketing" ;;
+            lms) SERVICE="elevate-lms" ;;
             *) SERVICE="elevate-$COMPONENT-migration" ;;
           esac
           gcloud run services update "$SERVICE" --project=elegant-racer-299721 --region=us-central1 --startup-probe='httpGet.path=/api/ping,httpGet.port=3000,failureThreshold=24,periodSeconds=5,timeoutSeconds=5' --liveness-probe='httpGet.path=/api/ping,httpGet.port=3000,failureThreshold=3,periodSeconds=30,timeoutSeconds=5' --quiet

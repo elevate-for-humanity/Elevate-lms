@@ -29,7 +29,7 @@ export const REGISTRY_SIZE_CAP_GIB = 4885;
 export const SURGE_RATIO = 1.25;
 export const SURGE_FLOOR_SECONDS = 3600;
 export const KNOWN_SERVICES = new Set([
-  'elevate-admin-migration', 'elevate-admin-paris-qa', 'elevate-lms-migration',
+  'elevate-admin-migration', 'elevate-admin-paris-qa', 'elevate-lms',
   'elevate-marketing', 'elevate-store-migration', 'elevate-studio-browser',
   'elevate-owned-cpu-llm', 'runner-waker',
 ]);

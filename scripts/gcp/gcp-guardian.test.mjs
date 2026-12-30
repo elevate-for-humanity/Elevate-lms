@@ -14,9 +14,9 @@ const now = Date.parse('2026-12-26T00:00:00Z');
 const daysAgo = n => new Date(now - n * 86400000).toISOString();
 
 test('warmth: cold service is ok', () => {
-  const v = evaluateWarmth([{name: 'elevate-lms-migration', region: 'us-central1', serviceMin: '0', templateMin: '0', revisions: []}]);
+  const v = evaluateWarmth([{name: 'elevate-lms', region: 'us-central1', serviceMin: '0', templateMin: '0', revisions: []}]);
   assert.equal(v.violations.length, 0);
-  assert.deepEqual(v.ok, ['elevate-lms-migration@us-central1']);
+  assert.deepEqual(v.ok, ['elevate-lms@us-central1']);
 });
 
 test('warmth: owner-ordered LLM warmth is an allowed exception, not a violation', () => {

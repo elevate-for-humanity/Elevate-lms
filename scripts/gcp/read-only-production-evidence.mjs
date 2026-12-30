@@ -13,7 +13,7 @@ async function get(url) {
   if(!r.ok)throw Error(`HTTP ${r.status}: ${JSON.stringify(body).slice(0,500)}`);
   return body;
 }
-const services=['elevate-marketing','elevate-lms-migration','elevate-admin-migration','elevate-store-migration','elevate-studio-browser'];
+const services=['elevate-marketing','elevate-lms','elevate-admin-migration','elevate-store-migration','elevate-studio-browser'];
 const main=process.env.GITHUB_SHA||'unknown';
 console.log(JSON.stringify({type:'source',main,project,region}));
 let possibleCpu=0, possibleMemoryGi=0, errors=0;

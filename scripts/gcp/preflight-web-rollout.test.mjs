@@ -23,7 +23,7 @@ test('unapproved target or allocation fails before any Google read',async()=>{
 });
 test('image-only releases reserve the existing allocation instead of assuming a profile',async()=>{
  const service={spec:{template:{spec:{containers:[{resources:{limits:{cpu:'4000m',memory:'8Gi'}}}]}}},status:{latestCreatedRevisionName:'serving',traffic:[]}};
- const result=await preflightWebRollout({service:'elevate-lms-migration',run:()=>JSON.stringify(service),inspect:async({task})=>{
+ const result=await preflightWebRollout({service:'elevate-lms',run:()=>JSON.stringify(service),inspect:async({task})=>{
   assert.deepEqual(task.containers[0].resources.limits,{cpu:'4',memory:'8Gi'});return {fits:true};
  }});
  assert.deepEqual(result.candidate,{cpu:'4',memory:'8Gi'});

@@ -73,7 +73,7 @@ test('split traffic is rejected before a writer read or tag mutation', async () 
 });
 
 test('the serving revision must prove its marker, exact commit and Cloud Run identity', async () => {
-  for (const publicVersion of [{holderMouWriter:null},{commitSha:previousSha},{revision:'elevate-lms-migration-different'}]) {
+  for (const publicVersion of [{holderMouWriter:null},{commitSha:previousSha},{revision:'elevate-lms-different'}]) {
     const f=fixture('lms',{publicVersion});
     await assert.rejects(pinHolderRollback('lms',sha,f.run,f.request),/INCOMPATIBLE|identity disagree/);
     assert.deepEqual(f.commands.map(args=>args[2]),['describe']);
@@ -84,7 +84,7 @@ test('the serving revision must prove its marker, exact commit and Cloud Run ide
 test('an older incompatible, foreign, or mismatched tag blocks release without overwriting it', async () => {
   for (const options of [
     {tagVersion:{holderMouWriter:null}},
-    {tagVersion:{revision:'elevate-lms-migration-other'}},
+    {tagVersion:{revision:'elevate-lms-other'}},
     {tagUrl:'https://elsewhere.invalid'},
   ]) {
     const f=fixture('lms',{existing:true,...options});

@@ -53,7 +53,7 @@ function assertTrafficUnchanged(before, after) {
 export async function cleanupUnusedCandidateTags({
   service, read = gcloud,
 }) {
-  if (!/^elevate-(?:(?:admin|lms|store)-migration|marketing)$/.test(service || '')) {
+  if (!/^elevate-(?:(?:admin|store)-migration|marketing|lms)$/.test(service || '')) {
     throw Error('Exact managed Cloud Run service required');
   }
   const describe = () => read(['run', 'services', 'describe', service, '--region=' + region]);
@@ -135,7 +135,7 @@ export async function activateTestedRevision({
     'elevate-marketing': 'marketing',
     'elevate-store-migration': 'store',
     'elevate-admin-migration': 'admin',
-    'elevate-lms-migration': 'lms',
+    'elevate-lms': 'lms',
   };
   if (!Object.hasOwn(services, service) || !new RegExp('^' + service + '-[a-z0-9-]+$').test(revision || '') || !/^[a-f0-9]{40}$/.test(commit || '')) {
     throw Error('Exact service, revision and immutable commit required');

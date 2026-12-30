@@ -36,7 +36,7 @@ export const WARM_ALLOWLIST = [
 // this set: their warmth is reported, not enforced.
 export const ENFORCEABLE = new Set([
   'elevate-admin-paris-qa',
-  'elevate-lms-migration',
+  'elevate-lms',
   'elevate-store-migration',
   'elevate-admin-migration',
   'runner-waker',

@@ -95,7 +95,7 @@
       ]
     },
     "lms": {
-      "service": "elevate-lms-migration",
+      "service": "elevate-lms",
       "identity": "elevate-lms-runtime@elegant-racer-299721.iam.gserviceaccount.com",
       "keys": [
         "CLOUDFLARE_ACCOUNT_ID",

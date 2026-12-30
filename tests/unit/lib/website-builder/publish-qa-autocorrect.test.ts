@@ -222,3 +222,39 @@ describe('PROOF — the cure’s fallbacks', () => {
     expect(result.errors.map((issue) => issue.code)).not.toContain('stock_presented_as_own_people');
   });
 });
+
+describe('PROOF — a picture’s size findings are noted, never a publish block (hard-gate audit, Dec 29, 2026)', () => {
+  it('converts an unverifiable image size to a noted correction and keeps every dimension finding out of the blocking errors', async () => {
+    const base = buildDefaultSiteConfig({ organizationName: 'Acme Training' });
+    const own = `https://cuxzzpsyufcewtmicszk.supabase.co/storage/v1/object/public/website-assets/${USER}/${SITE}/hero/does-not-exist.jpg`;
+    const page = (slug: string, sections: TenantSitePage['sections']): TenantSitePage =>
+      ({ id: `p-${slug}`, slug, title: slug === '/' ? 'Home' : slug.slice(1), showInNavigation: true, sections });
+    const hero = { id: 'hero', type: 'hero' as const, visible: true, content: { title: 'Welcome', text: 'Real copy.', buttonText: 'Start', buttonHref: '/about', image: own }, settings: { layout: 'split' } };
+    const cta = { id: 'cta', type: 'cta' as const, visible: true, content: { title: 'Next step', text: 'Talk to us.', buttonText: 'Apply', buttonHref: '/services' }, settings: {} };
+    const config: TenantSiteConfig = {
+      ...base,
+      branding: {
+        logoText: 'Acme Training', tagline: '',
+        primaryColor: '#123729', secondaryColor: '#9d783a', accentColor: '#9d783a',
+        backgroundColor: '#fffdf7', textColor: '#17251c',
+      },
+      meta: { ...base.meta, designQuality: 'premium', generatedBy: 'paris-autonomous-website-builder' },
+      pages: [page('/', [hero, cta])],
+    };
+
+    // Dimensions probed (the runPublishQa default): the own-upload URL
+    // does not resolve to a readable image, so the size probe cannot
+    // verify it and validatePublishDimensions reports the finding.
+    const result = await runPublishQa(config, CTX);
+
+    // The finding is on the record as a noted correction…
+    const noted = result.corrections.find((entry) => entry.code === 'image_size_unverified');
+    expect(noted?.action).toBe('noted');
+    // …and no dimension finding survives as a blocking error: a publish
+    // is never blocked over a picture, including its size or shape.
+    const errorCodes = result.errors.map((issue) => issue.code);
+    expect(errorCodes).not.toContain('image_size_unverified');
+    expect(errorCodes).not.toContain('image_orientation_mismatch');
+    expect(errorCodes).not.toContain('image_too_small_for_frame');
+  });
+});

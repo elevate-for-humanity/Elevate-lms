@@ -209,9 +209,9 @@ jobs:
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
           test "$DIGEST" = "$IMAGE_DIGEST"
           SUFFIX="r${RELEASE_PINNED_SHA:0:8}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          CANDIDATE_SERVICE=elevate-store-migration node scripts/gcp/cleanup-unused-candidate-tags.mjs
-          CANDIDATE_SERVICE=elevate-store-migration CANDIDATE_CPU=4 CANDIDATE_MEMORY=8Gi node scripts/gcp/preflight-web-rollout.mjs
-          echo "revision=elevate-store-migration-$SUFFIX" >> "$GITHUB_OUTPUT"
+          CANDIDATE_SERVICE=elevate-store node scripts/gcp/cleanup-unused-candidate-tags.mjs
+          CANDIDATE_SERVICE=elevate-store CANDIDATE_CPU=4 CANDIDATE_MEMORY=8Gi node scripts/gcp/preflight-web-rollout.mjs
+          echo "revision=elevate-store-$SUFFIX" >> "$GITHUB_OUTPUT"
           # Candidate creation goes through the commit-stamping script: one
           # control-plane template update carrying the image digest, the
           # commit/component labels, and these exact flags as template
@@ -220,7 +220,7 @@ jobs:
             --no-cpu-boost --update-env-vars=STORE_ONLY_RUNTIME=true --cpu=4 --memory=8Gi --min=0 --min-instances=0 --max-instances=1 \
             '--startup-probe=httpGet.path=/api/ping,httpGet.port=3000,failureThreshold=24,periodSeconds=5,timeoutSeconds=5' \
             '--liveness-probe=httpGet.path=/api/ping,httpGet.port=3000,failureThreshold=3,periodSeconds=30,timeoutSeconds=5')
-          CANDIDATE_SERVICE=elevate-store-migration \
+          CANDIDATE_SERVICE=elevate-store \
           CANDIDATE_IMAGE="$IMAGE@$DIGEST" \
           CANDIDATE_COMMIT="$RELEASE_PINNED_SHA" \
           CANDIDATE_REVISION_SUFFIX="$SUFFIX" \
@@ -229,7 +229,7 @@ jobs:
       - name: Verify and activate the exact Store candidate
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_SERVICE: elevate-store-migration
+          CANDIDATE_SERVICE: elevate-store
           CANDIDATE_REVISION: ${{ steps.deploy.outputs.revision }}
           IMAGE_SHA: ${{ inputs.requested_sha }}
         run: |

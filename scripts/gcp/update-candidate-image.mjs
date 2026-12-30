@@ -15,16 +15,33 @@
  * stamp is impossible (revision labels are immutable after creation). One
  * PATCH, one revision, correct image, correct label.
  *
+ * The deploy workflows used to create candidates with
+ * `gcloud run services update ... --no-traffic` plus a per-app flag set
+ * (cpu/memory, scaling, timeout, env-var updates/removals, secret bindings,
+ * probes, execution environment). Those flag sets are re-asserted on every
+ * deploy, so this script accepts them verbatim (CANDIDATE_GCLOUD_FLAGS, a
+ * JSON array of flag strings) and translates them into template mutations
+ * on top of the service's current template. The translation is strict:
+ * any flag outside the known forms fails closed, so a swapped workflow can
+ * never silently drop or alter a template field. The mutation set each
+ * workflow passes was diffed field-by-field against the live serving
+ * template before the swap landed (see
+ * ~/workspace/gate-train/app-services-cloud-run-20261229.md).
+ *
  * This script changes NO traffic. Activation stays with
  * activate-tested-public-revision.mjs, which pins and verifies the exact
  * candidate before any public traffic moves.
  *
  * Env inputs:
- *   CANDIDATE_SERVICE          exact service name (elevate-<app>-migration,
- *                              or elevate-admin-paris-qa for rehearsal)
+ *   CANDIDATE_SERVICE          exact service name (elevate-<app>,
+ *                              elevate-<app>-migration, or
+ *                              elevate-admin-paris-qa for rehearsal)
  *   CANDIDATE_IMAGE            <repo>@sha256:<64 hex> (immutable digest form)
  *   CANDIDATE_COMMIT           full 40-char lowercase git SHA
  *   CANDIDATE_REVISION_SUFFIX  optional revision suffix (e.g. r<sha8>-<run>-<attempt>)
+ *   CANDIDATE_GCLOUD_FLAGS     optional JSON array of gcloud flag strings
+ *                              (the template-affecting subset of the old
+ *                              `gcloud run services update` invocation)
  *   CANDIDATE_REGION           default us-central1 (us-east1 also supported)
  *   CANDIDATE_PROJECT          default elegant-racer-299721
  */
@@ -32,7 +49,11 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 export const PROJECT_DEFAULT = 'elegant-racer-299721';
-const SERVICE_PATTERN = /^elevate-(admin|lms|marketing|store)(-migration|-paris-qa)$/;
+const SERVICE_PATTERN = /^(?:elevate-(?:admin|lms|marketing|store)(?:-migration)?|elevate-admin-paris-qa)$/;
+
+function componentOf(service) {
+  return service.replace(/^elevate-/, '').replace(/-(migration|paris-qa)$/, '');
+}
 
 export function parseInputs(env = process.env) {
   const service = env.CANDIDATE_SERVICE || '';
@@ -48,17 +69,197 @@ export function parseInputs(env = process.env) {
   if (!/^[a-f0-9]{40}$/.test(commit)) throw Error('Candidate commit must be a full immutable SHA');
   if (!['us-central1', 'us-east1'].includes(region)) throw Error('Unsupported public runtime region');
   if (suffix && !/^[a-z0-9][a-z0-9-]{0,40}$/.test(suffix)) throw Error('Invalid revision suffix');
-  const component = service.replace(/^elevate-/, '').replace(/-(migration|paris-qa)$/, '');
-  return { service, image, commit, region, project, suffix, component };
+  let flags = [];
+  if (env.CANDIDATE_GCLOUD_FLAGS) {
+    try { flags = JSON.parse(env.CANDIDATE_GCLOUD_FLAGS); } catch { throw Error('CANDIDATE_GCLOUD_FLAGS must be a JSON array of flag strings'); }
+    if (!Array.isArray(flags) || flags.some((flag) => typeof flag !== 'string' || !flag.startsWith('--'))) {
+      throw Error('CANDIDATE_GCLOUD_FLAGS must be a JSON array of flag strings');
+    }
+  }
+  const mutations = parseGcloudFlags(flags);
+  if (mutations.suffix && suffix && mutations.suffix !== suffix) throw Error('Conflicting revision suffix inputs');
+  return { service, image, commit, region, project, suffix: suffix || mutations.suffix || '', mutations, component: componentOf(service) };
 }
 
-/** Pure template mutation: image + identity labels (+ optional revision name). */
-export function stampTemplate(template, { service, image, commit, component, suffix }) {
+function splitCsv(value, what) {
+  if (value.startsWith('^')) throw Error(`Custom-delimiter ${what} form is unsupported`);
+  return value.split(',').filter((part) => part.length > 0);
+}
+
+function parsePairs(value, what) {
+  return splitCsv(value, what).map((pair) => {
+    const eq = pair.indexOf('=');
+    if (eq <= 0) throw Error(`Malformed ${what} entry: ${pair}`);
+    return [pair.slice(0, eq), pair.slice(eq + 1)];
+  });
+}
+
+function parseProbe(spec, what) {
+  const probe = {};
+  for (const [key, raw] of parsePairsLoose(spec, what)) {
+    if (key === 'httpGet.path' || key === 'httpGet.host') {
+      probe.httpGet = { ...(probe.httpGet || {}), [key.slice('httpGet.'.length)]: raw };
+    } else if (key === 'httpGet.port') {
+      probe.httpGet = { ...(probe.httpGet || {}), port: parseCount(raw, what) };
+    } else if (['failureThreshold', 'periodSeconds', 'timeoutSeconds', 'initialDelaySeconds'].includes(key)) {
+      probe[key] = parseCount(raw, what);
+    } else {
+      throw Error(`Unsupported ${what} key: ${key}`);
+    }
+  }
+  if (!probe.httpGet) throw Error(`${what} must carry an httpGet probe`);
+  return probe;
+}
+
+function parsePairsLoose(spec, what) {
+  return spec.split(',').filter(Boolean).map((pair) => {
+    const eq = pair.indexOf('=');
+    if (eq <= 0) throw Error(`Malformed ${what} entry: ${pair}`);
+    return [pair.slice(0, eq), pair.slice(eq + 1)];
+  });
+}
+
+function parseCount(raw, what) {
+  if (!/^\d+$/.test(raw)) throw Error(`Malformed ${what} count: ${raw}`);
+  return Number(raw);
+}
+
+function cpuLimit(raw) {
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) throw Error(`Malformed cpu limit: ${raw}`);
+  return value >= 1 ? String(Math.trunc(value) === value ? Math.trunc(value) : value) : `${Math.round(value * 1000)}m`;
+}
+
+/**
+ * Translate the template-affecting subset of a `gcloud run services update`
+ * flag set into declarative template mutations. Strict: unknown flags throw.
+ * `--no-traffic`/`--quiet`/`--async` are invocation behaviors, not template
+ * fields; they are accepted as no-ops because this script never moves
+ * traffic and always waits for the candidate revision to appear.
+ */
+export function parseGcloudFlags(flags = []) {
+  const mutations = {
+    envUpdates: [], envRemovals: [], secretUpdates: [], secretRemovals: [],
+  };
+  for (const flag of flags) {
+    const eq = flag.indexOf('=');
+    const name = eq === -1 ? flag : flag.slice(0, eq);
+    const value = eq === -1 ? '' : flag.slice(eq + 1);
+    switch (name) {
+      case '--no-traffic': case '--quiet': case '--async': break;
+      case '--cpu-boost': mutations.startupCpuBoost = true; break;
+      case '--no-cpu-boost': mutations.startupCpuBoost = false; break;
+      case '--cpu-throttling': mutations.cpuIdle = true; break;
+      case '--no-cpu-throttling': mutations.cpuIdle = false; break;
+      case '--cpu': mutations.cpu = cpuLimit(value); break;
+      case '--memory':
+        if (!/^\d+(?:\.\d+)?(?:Ki|Mi|Gi|Ti|k|M|G)?$/.test(value)) throw Error(`Malformed memory limit: ${value}`);
+        mutations.memory = value; break;
+      case '--min': case '--min-instances': mutations.minInstanceCount = parseCount(value, name); break;
+      case '--max': case '--max-instances': mutations.maxInstanceCount = parseCount(value, name); break;
+      case '--timeout': mutations.timeoutSeconds = parseCount(value.replace(/s$/, ''), name); break;
+      case '--execution-environment':
+        if (value !== 'gen1' && value !== 'gen2') throw Error(`Unsupported execution environment: ${value}`);
+        mutations.executionEnvironment = value === 'gen2' ? 'EXECUTION_ENVIRONMENT_GEN2' : 'EXECUTION_ENVIRONMENT_GEN1';
+        break;
+      case '--update-env-vars':
+        for (const [key, val] of parsePairs(value, '--update-env-vars')) mutations.envUpdates.push({ name: key, value: val });
+        break;
+      case '--remove-env-vars':
+        for (const key of splitCsv(value, '--remove-env-vars')) mutations.envRemovals.push(key);
+        break;
+      case '--update-secrets':
+        for (const entry of splitCsv(value, '--update-secrets')) {
+          const entryEq = entry.indexOf('=');
+          if (entryEq <= 0) throw Error(`Unsupported --update-secrets entry (env-var form required): ${entry}`);
+          const envName = entry.slice(0, entryEq);
+          if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(envName)) throw Error(`Unsupported --update-secrets entry (env-var form required): ${entry}`);
+          const rest = entry.slice(entryEq + 1);
+          const colon = rest.lastIndexOf(':');
+          const secret = colon === -1 ? rest : rest.slice(0, colon);
+          const version = colon === -1 ? 'latest' : rest.slice(colon + 1);
+          if (!secret || !/^(?:\d+|latest)$/.test(version)) throw Error(`Malformed --update-secrets entry: ${entry}`);
+          mutations.secretUpdates.push({ name: envName, secret, version });
+        }
+        break;
+      case '--remove-secrets':
+        for (const key of splitCsv(value, '--remove-secrets')) mutations.secretRemovals.push(key);
+        break;
+      case '--startup-probe': mutations.startupProbe = parseProbe(value, '--startup-probe'); break;
+      case '--liveness-probe': mutations.livenessProbe = parseProbe(value, '--liveness-probe'); break;
+      case '--revision-suffix':
+        if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(value)) throw Error('Invalid revision suffix');
+        mutations.suffix = value; break;
+      default: throw Error(`Unsupported gcloud flag for candidate stamping: ${name}`);
+    }
+  }
+  return mutations;
+}
+
+function applyEnvMutations(container, mutations) {
+  let env = Array.isArray(container.env) ? [...container.env] : [];
+  for (const name of mutations.envRemovals) env = env.filter((entry) => entry.name !== name);
+  for (const name of mutations.secretRemovals) {
+    const existing = env.find((entry) => entry.name === name);
+    if (!existing) throw Error(`--remove-secrets target is not set: ${name}`);
+    if (!existing.valueSource?.secretKeyRef) throw Error(`--remove-secrets target is not secret-backed: ${name}`);
+    env = env.filter((entry) => entry.name !== name);
+  }
+  for (const update of mutations.envUpdates) {
+    const entry = { name: update.name, value: update.value };
+    const index = env.findIndex((candidate) => candidate.name === update.name);
+    if (index === -1) env.push(entry); else env[index] = entry;
+  }
+  for (const update of mutations.secretUpdates) {
+    const entry = { name: update.name, valueSource: { secretKeyRef: { secret: update.secret, version: update.version } } };
+    const index = env.findIndex((candidate) => candidate.name === update.name);
+    if (index === -1) env.push(entry); else env[index] = entry;
+  }
+  container.env = env;
+}
+
+/** Apply declarative mutations (from parseGcloudFlags) to a template clone. */
+export function applyMutations(template, mutations = {}) {
+  const next = template;
+  if (!Array.isArray(next.containers) || !next.containers[0]) throw Error('Service template has no container');
+  const container = next.containers[0];
+  if (mutations.cpu !== undefined || mutations.memory !== undefined || mutations.cpuIdle !== undefined || mutations.startupCpuBoost !== undefined) {
+    container.resources = { ...(container.resources || {}) };
+    if (mutations.cpu !== undefined || mutations.memory !== undefined) {
+      container.resources.limits = { ...(container.resources.limits || {}) };
+      if (mutations.cpu !== undefined) container.resources.limits.cpu = mutations.cpu;
+      if (mutations.memory !== undefined) container.resources.limits.memory = mutations.memory;
+    }
+    if (mutations.cpuIdle !== undefined) container.resources.cpuIdle = mutations.cpuIdle;
+    if (mutations.startupCpuBoost !== undefined) container.resources.startupCpuBoost = mutations.startupCpuBoost;
+  }
+  if (mutations.minInstanceCount !== undefined || mutations.maxInstanceCount !== undefined) {
+    next.scaling = { ...(next.scaling || {}) };
+    if (mutations.minInstanceCount !== undefined) next.scaling.minInstanceCount = mutations.minInstanceCount;
+    if (mutations.maxInstanceCount !== undefined) next.scaling.maxInstanceCount = mutations.maxInstanceCount;
+  }
+  if (mutations.timeoutSeconds !== undefined) next.timeout = `${mutations.timeoutSeconds}s`;
+  if (mutations.executionEnvironment !== undefined) next.executionEnvironment = mutations.executionEnvironment;
+  if (mutations.startupProbe !== undefined) container.startupProbe = mutations.startupProbe;
+  if (mutations.livenessProbe !== undefined) container.livenessProbe = mutations.livenessProbe;
+  if ((mutations.envUpdates || []).length || (mutations.envRemovals || []).length ||
+      (mutations.secretUpdates || []).length || (mutations.secretRemovals || []).length) {
+    applyEnvMutations(container, {
+      envUpdates: mutations.envUpdates || [], envRemovals: mutations.envRemovals || [],
+      secretUpdates: mutations.secretUpdates || [], secretRemovals: mutations.secretRemovals || [],
+    });
+  }
+  return next;
+}
+
+/** Pure template mutation: image + identity labels (+ optional revision name, + flag mutations). */
+export function stampTemplate(template, { service, image, commit, component, suffix, mutations }) {
   const next = structuredClone(template);
   if (!Array.isArray(next.containers) || !next.containers[0]) throw Error('Service template has no container');
   next.containers[0] = { ...next.containers[0], image };
   next.labels = { ...(next.labels || {}), commit, component };
   if (suffix) next.revision = `${service}-${suffix}`;
+  if (mutations) applyMutations(next, mutations);
   return next;
 }
 

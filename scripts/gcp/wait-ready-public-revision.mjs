@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 
 export async function waitForReadyRevision({ revision, read = google, attempts = 40,
   pause = () => new Promise(resolve => setTimeout(resolve, 15000)) }) {
-  if (!/^elevate-marketing-[a-z0-9-]+$/.test(revision || '')) {
+  if (!/^elevate-marketing-migration-[a-z0-9-]+$/.test(revision || '')) {
     throw new Error('Exact Marketing revision required');
   }
   let state = 'not_created';

@@ -11,7 +11,7 @@ export const targets = {
   'elevate-marketing': ['service', 'elevate-marketing'],
   'elevate-admin': ['service', 'elevate-admin-migration'],
   'elevate-lms': ['service', 'elevate-lms'],
-  'elevate-store': ['service', 'elevate-store-migration', 'elevate-store'],
+  'elevate-store': ['service', 'elevate-store', 'elevate-store'],
   'elevate-studio-browser': ['service', 'elevate-studio-browser-migration', 'elevate-studio-browser'],
   'elevate-ultimate-worker': ['job', 'elevate-course-builder'],
 };

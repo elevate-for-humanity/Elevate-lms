@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const revision = process.env.FAILED_REVISION;
 const service = process.env.FAILED_SERVICE || 'elevate-marketing';
-if (!['elevate-marketing','elevate-store-migration'].includes(service) ||
+if (!['elevate-marketing','elevate-store'].includes(service) ||
     !new RegExp('^'+service+'-[a-z0-9-]+$').test(revision || '')) throw new Error('Missing exact attempted revision');
 const project = 'elegant-racer-299721';
 const region = process.env.CANDIDATE_REGION || 'us-central1';

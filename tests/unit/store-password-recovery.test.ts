@@ -8,7 +8,7 @@ vi.mock('@/lib/supabase/server',()=>({createClient:async()=>({auth:{verifyOtp:mo
 vi.mock('@/lib/email',()=>({sendEmail:mocks.email}));
 import {POST} from '@/apps/marketing/app/api/auth/password-reset/route';
 import {GET} from '@/apps/marketing/app/api/auth/recovery-callback/route';
-beforeEach(()=>{vi.stubEnv('K_SERVICE','elevate-store-migration');mocks.rateLimit.mockResolvedValue(null);mocks.generateLink.mockResolvedValue({data:{properties:{hashed_token:'fixture-recovery-token'}},error:null});mocks.email.mockResolvedValue({success:true});mocks.verify.mockResolvedValue({error:null});mocks.exchange.mockResolvedValue({error:null});});
+beforeEach(()=>{vi.stubEnv('K_SERVICE','elevate-store');mocks.rateLimit.mockResolvedValue(null);mocks.generateLink.mockResolvedValue({data:{properties:{hashed_token:'fixture-recovery-token'}},error:null});mocks.email.mockResolvedValue({success:true});mocks.verify.mockResolvedValue({error:null});mocks.exchange.mockResolvedValue({error:null});});
 afterEach(()=>{vi.unstubAllEnvs();vi.resetAllMocks();});
 function request(body:unknown){return new NextRequest('https://attacker.example/api/auth/password-reset',{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'application/json'}});}
 it('issues Store recovery links using the fixed Store origin and never LMS',async()=>{

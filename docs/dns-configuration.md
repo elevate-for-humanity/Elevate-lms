@@ -12,7 +12,7 @@ The October 10, 2026 recursive DNS audit returned `ns1.systemdns.com`, `ns2.syst
 | www.elevateforhumanity.org | A 34.110.235.233 | elevate-marketing |
 | app.elevateforhumanity.org | CNAME www.elevateforhumanity.org | elevate-lms |
 | admin.elevateforhumanity.org | CNAME www.elevateforhumanity.org | elevate-admin-migration |
-| store.elevateforhumanity.org | CNAME www.elevateforhumanity.org | elevate-store-migration |
+| store.elevateforhumanity.org | CNAME www.elevateforhumanity.org | elevate-store |
 | lms.elevateforhumanity.org | CNAME www.elevateforhumanity.org | elevate-lms |
 | phone.elevateforhumanity.org | A 107.178.216.162 | elevate-pbx, us-central1-a |
 

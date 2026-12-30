@@ -37,7 +37,7 @@ export const WARM_ALLOWLIST = [
 export const ENFORCEABLE = new Set([
   'elevate-admin-paris-qa',
   'elevate-lms',
-  'elevate-store-migration',
+  'elevate-store',
   'elevate-admin-migration',
   'runner-waker',
 ]);

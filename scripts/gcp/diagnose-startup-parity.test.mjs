@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startupRevisionPair } from './diagnose-startup-parity.mjs';
-const name='elevate-store-migration';
+const name='elevate-store';
 const state=()=>({status:{latestReadyRevisionName:name+'-failed-candidate',latestCreatedRevisionName:name+'-failed-candidate',traffic:[{revisionName:name+'-healthy',percent:100},{revisionName:name+'-failed-candidate',tag:'candidate'}]}});
 test('startup comparison uses the actual serving revision when latest-ready is an unhealthy zero-traffic candidate',()=>{
  assert.deepEqual(startupRevisionPair(state(),name),{serving:name+'-healthy',created:name+'-failed-candidate'});

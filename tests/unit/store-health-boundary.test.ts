@@ -2,7 +2,7 @@
 import {afterEach, expect, it, vi} from 'vitest';
 import {checkSupabaseHealth} from '@/lib/health/service-health';
 afterEach(()=>vi.unstubAllEnvs());
-it.each([['elevate-store-migration','products'],['elevate-marketing','programs']])('checks the %s owned catalog rather than another application table',async(service,table)=>{
+it.each([['elevate-store','products'],['elevate-marketing','programs']])('checks the %s owned catalog rather than another application table',async(service,table)=>{
  vi.stubEnv('K_SERVICE',service);
  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL','https://test.supabase.co');
  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY','test-anon');

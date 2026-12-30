@@ -209,9 +209,9 @@ jobs:
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
           test "$DIGEST" = "$IMAGE_DIGEST"
           SUFFIX="r${RELEASE_PINNED_SHA:0:8}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          CANDIDATE_SERVICE=elevate-store-migration node scripts/gcp/cleanup-unused-candidate-tags.mjs
-          CANDIDATE_SERVICE=elevate-store-migration CANDIDATE_CPU=4 CANDIDATE_MEMORY=8Gi node scripts/gcp/preflight-web-rollout.mjs
-          echo "revision=elevate-store-migration-$SUFFIX" >> "$GITHUB_OUTPUT"
+          CANDIDATE_SERVICE=elevate-store node scripts/gcp/cleanup-unused-candidate-tags.mjs
+          CANDIDATE_SERVICE=elevate-store CANDIDATE_CPU=4 CANDIDATE_MEMORY=8Gi node scripts/gcp/preflight-web-rollout.mjs
+          echo "revision=elevate-store-$SUFFIX" >> "$GITHUB_OUTPUT"
           # Candidate creation goes through the commit-stamping script: one
           # control-plane template update carrying the image digest, the
           # commit/component labels, and these exact flags as template
@@ -220,7 +220,7 @@ jobs:
             --no-cpu-boost --update-env-vars=STORE_ONLY_RUNTIME=true --cpu=4 --memory=8Gi --min=0 --min-instances=0 --max-instances=1 \
             '--startup-probe=httpGet.path=/api/ping,httpGet.port=3000,failureThreshold=24,periodSeconds=5,timeoutSeconds=5' \
             '--liveness-probe=httpGet.path=/api/ping,httpGet.port=3000,failureThreshold=3,periodSeconds=30,timeoutSeconds=5')
-          CANDIDATE_SERVICE=elevate-store-migration \
+          CANDIDATE_SERVICE=elevate-store \
           CANDIDATE_IMAGE="$IMAGE@$DIGEST" \
           CANDIDATE_COMMIT="$RELEASE_PINNED_SHA" \
           CANDIDATE_REVISION_SUFFIX="$SUFFIX" \
@@ -229,7 +229,7 @@ jobs:
       - name: Verify and activate the exact Store candidate
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_SERVICE: elevate-store-migration
+          CANDIDATE_SERVICE: elevate-store
           CANDIDATE_REVISION: ${{ steps.deploy.outputs.revision }}
           IMAGE_SHA: ${{ inputs.requested_sha }}
         run: |
@@ -244,7 +244,7 @@ jobs:
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import {execFileSync} from 'node:child_process';
-          const base='https://elevate-store-migration-aabnh2y32a-uc.a.run.app';
+          const base='https://elevate-store-aabnh2y32a-uc.a.run.app';
           for(let sample=0;sample<3;sample++) {
             for(const path of ['/api/ping','/api/ready','/api/health','/api/version']) {
               const r=await fetch(base+path,{signal:AbortSignal.timeout(20000)});
@@ -258,7 +258,7 @@ jobs:
           }
           const page=await fetch(base+'/store',{signal:AbortSignal.timeout(30000)});
           assert.equal(page.status,200);
-          const service=JSON.parse(execFileSync('gcloud',['run','services','describe','elevate-store-migration','--project=elegant-racer-299721','--region=us-central1','--format=json'],{encoding:'utf8',timeout:20000}));
+          const service=JSON.parse(execFileSync('gcloud',['run','services','describe','elevate-store','--project=elegant-racer-299721','--region=us-central1','--format=json'],{encoding:'utf8',timeout:20000}));
           const latest=service.status.latestReadyRevisionName;
           assert.ok(process.env.EXPECTED_REVISION, 'Expected Store candidate revision is missing');
           assert.equal(latest, process.env.EXPECTED_REVISION);
@@ -275,7 +275,7 @@ jobs:
         if: ${{ failure() && steps.deploy.outputs.revision != '' }}
         timeout-minutes: 3
         env:
-          FAILED_SERVICE: elevate-store-migration
+          FAILED_SERVICE: elevate-store
           FAILED_REVISION: ${{ steps.deploy.outputs.revision }}
         run: node scripts/gcp/collect-marketing-revision-diagnostics.mjs
       - uses: actions/upload-artifact@v7

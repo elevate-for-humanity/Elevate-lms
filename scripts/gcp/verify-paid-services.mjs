@@ -48,7 +48,7 @@ for(const region of ['us-central1','us-east1']){
   for(const service of services){
    const name=service.metadata?.name;
    rows.push({name,ready:service.status?.conditions?.some(x=>x.type==='Ready'&&x.status==='True'),revision:service.status?.latestReadyRevisionName,minimumInstances:service.metadata?.annotations?.['run.googleapis.com/minScale']||0,revisionMinimum:service.spec?.template?.metadata?.annotations?.['autoscaling.knative.dev/minScale']||0,limits:service.spec?.template?.spec?.containers?.[0]?.resources?.limits,
-    functionalAcceptance:['elevate-marketing','elevate-admin-migration','elevate-lms','elevate-store-migration'].includes(name)?'see public probes':'authenticated work sample still required'});
+    functionalAcceptance:['elevate-marketing','elevate-admin-migration','elevate-lms','elevate-store'].includes(name)?'see public probes':'authenticated work sample still required'});
    if(/studio-browser/.test(name||'')&&service.status?.url){
     await check(name+' browser and persistent storage',async()=>{
      const response=await request(service.status.url+'/health'),body=await response.json();

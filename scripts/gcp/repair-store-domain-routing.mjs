@@ -10,7 +10,7 @@ const read=args=>JSON.parse(cli(args));
 function existing(args){try{return read(args);}catch(error){if(error.code==='not_found')return null;throw error;}}
 const before=read(['compute','url-maps','describe','elevate-public-routes','--global']);
 assert.ok(before.defaultService.endsWith('/elevate-marketing-backend'));
-const store=read(['run','services','describe','elevate-store-migration','--region='+region]);
+const store=read(['run','services','describe','elevate-store','--region='+region]);
 assert.ok(store.status.conditions.some(x=>x.type==='Ready'&&x.status==='True'));
 const template=read(['compute','backend-services','describe','elevate-marketing-backend','--global']);
 const access=execFileSync('gcloud',['auth','print-access-token'],{encoding:'utf8',timeout:20000,stdio:['ignore','pipe','pipe']}).trim();
@@ -26,10 +26,10 @@ try {
 }catch{console.log(JSON.stringify({registryRead:'unavailable'}));}
 let neg=existing(['compute','network-endpoint-groups','describe','elevate-store-neg','--region='+region]);
 if(!neg) {
- cli(['compute','network-endpoint-groups','create','elevate-store-neg','--region='+region,'--network-endpoint-type=serverless','--cloud-run-service=elevate-store-migration']);
+ cli(['compute','network-endpoint-groups','create','elevate-store-neg','--region='+region,'--network-endpoint-type=serverless','--cloud-run-service=elevate-store']);
  neg=read(['compute','network-endpoint-groups','describe','elevate-store-neg','--region='+region]);
 }
-assert.equal(neg.cloudRun.service,'elevate-store-migration');
+assert.equal(neg.cloudRun.service,'elevate-store');
 let backend=existing(['compute','backend-services','describe','elevate-store-backend','--global']);
 if(!backend) {
  cli(['compute','backend-services','create','elevate-store-backend','--global','--protocol=HTTP','--load-balancing-scheme='+template.loadBalancingScheme,'--enable-logging','--logging-sample-rate=1']);

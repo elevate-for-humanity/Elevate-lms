@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {preflightWebRollout} from './preflight-web-rollout.mjs';
-const options=()=>({service:'elevate-store-migration',cpu:'4',memory:'8Gi',run:()=>JSON.stringify({status:{latestCreatedRevisionName:'serving',traffic:[{revisionName:'serving',percent:100}]}})});
+const options=()=>({service:'elevate-store',cpu:'4',memory:'8Gi',run:()=>JSON.stringify({status:{latestCreatedRevisionName:'serving',traffic:[{revisionName:'serving',percent:100}]}})});
 test('replacement reserves one additional candidate without any mutation',async()=>{
  const calls=[];const o=options();const read=o.run;
  const result=await preflightWebRollout({...o,run:args=>{calls.push(args);return read();},inspect:async input=>{
   assert.deepEqual(input.task.containers[0].resources.limits,{cpu:'4',memory:'8Gi'});assert.equal(input.taskCount,1);return {fits:true};
  }});
- assert.equal(result.service,'elevate-store-migration');assert.equal(calls.length,2);
+ assert.equal(result.service,'elevate-store');assert.equal(calls.length,2);
  assert.ok(calls.every(args=>args.slice(0,3).join(' ')==='run services describe'));
 });
 test('insufficient capacity and unreadable quota reject the rollout',async()=>{
@@ -37,7 +37,7 @@ test('capacity rejection retains bounded allocation evidence without service sec
  const calls=[];
  await assert.rejects(preflightWebRollout({...options(),run:args=>{calls.push(args);return JSON.stringify({spec:{template:{spec:{containers:[{env:[{name:'PRIVATE_KEY',value:'fixture-secret'}]}]}}}});},inspect:async()=>capacity}),error=>{
   assert.equal(error.code,'WEB_ROLLOUT_REGIONAL_CAPACITY_UNAVAILABLE');
-  assert.deepEqual(error.diagnostic,{service:'elevate-store-migration',region:'us-central1',candidate:{cpu:'4',memory:'8Gi'},capacity});
+  assert.deepEqual(error.diagnostic,{service:'elevate-store',region:'us-central1',candidate:{cpu:'4',memory:'8Gi'},capacity});
   assert.equal(JSON.stringify(error).includes('fixture-secret'),false);
   return true;
  });

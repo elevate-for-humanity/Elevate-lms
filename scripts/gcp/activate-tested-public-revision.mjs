@@ -53,7 +53,7 @@ function assertTrafficUnchanged(before, after) {
 export async function cleanupUnusedCandidateTags({
   service, read = gcloud,
 }) {
-  if (!/^elevate-(?:(?:admin|store)-migration|marketing|lms)$/.test(service || '')) {
+  if (!/^elevate-(?:admin-migration|marketing|lms|store)$/.test(service || '')) {
     throw Error('Exact managed Cloud Run service required');
   }
   const describe = () => read(['run', 'services', 'describe', service, '--region=' + region]);
@@ -133,7 +133,7 @@ export async function activateTestedRevision({
 }) {
   const services = {
     'elevate-marketing': 'marketing',
-    'elevate-store-migration': 'store',
+    'elevate-store': 'store',
     'elevate-admin-migration': 'admin',
     'elevate-lms': 'lms',
   };

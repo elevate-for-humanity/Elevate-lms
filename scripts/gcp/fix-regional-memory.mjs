@@ -7,7 +7,7 @@ const state=name=>read(['run','services','describe',name]);
 const serving=s=>(s.status.traffic||[]).filter(t=>t.percent>0).map(t=>[t.revisionName,t.percent]).sort();
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 async function main() {
-  for(const name of ['elevate-admin-migration','elevate-studio-browser','elevate-marketing','elevate-lms','elevate-store-migration']) {
+  for(const name of ['elevate-admin-migration','elevate-studio-browser','elevate-marketing','elevate-lms','elevate-store']) {
     const before=state(name);
     const stale=(before.status.traffic||[]).filter(t=>t.tag&&!t.percent&&t.revisionName!==before.status.latestCreatedRevisionName&&(/^(c-[a-f0-9]{12}|runtime-check|host-shop-verify)$/.test(t.tag)));
     if(stale.length) {
@@ -23,7 +23,7 @@ async function main() {
   if(Number(afterJob.spec.template.spec.taskCount)!==1||Number(afterJob.spec.template.spec.parallelism)!==1||afterJob.spec.template.spec.template.spec.containers[0].image!==job.spec.template.spec.template.spec.containers[0].image)throw Error('Worker concurrency readback failed');
   console.log(JSON.stringify({job:'elevate-course-builder',tasks:1,parallelism:1,imagePreserved:true}));
   for(const [component,name,origin,heap] of [
-    ['store','elevate-store-migration','https://store.elevateforhumanity.org',3072],
+    ['store','elevate-store','https://store.elevateforhumanity.org',3072],
     ['lms','elevate-lms','https://app.elevateforhumanity.org',6144]]) {
     const before=state(name),live=(before.status.traffic||[]).find(t=>t.percent===100);
     if(!live)throw Error('Single serving revision required');

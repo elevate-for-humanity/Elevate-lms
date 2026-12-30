@@ -214,7 +214,7 @@
       ]
     },
     "store": {
-      "service": "elevate-store-migration",
+      "service": "elevate-store",
       "identity": "elevate-store-runtime@elegant-racer-299721.iam.gserviceaccount.com",
       "keys": [
         "CRON_SECRET",

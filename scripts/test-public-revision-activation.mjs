@@ -231,7 +231,7 @@ test('Store deployment creates a zero-traffic revision before verified activatio
 });
 
 test('failed Store readiness emits only safe probe flags and preserves the serving revision', async () => {
-  const f = fixture({ ...healthy, revision: 'elevate-store-migration-candidate-a', service: 'store',
+  const f = fixture({ ...healthy, revision: 'elevate-store-candidate-a', service: 'store',
     ready: false, configuration: { ok: false, secret: 'private-configuration' },
     dependencies: { supabase: { ok: false, status: 403, error: 'private-provider-body',
       checks: { auth: { ok: true, status: 200 }, database: { ok: false, status: 403, error: 'private-database-error' } } } },
@@ -239,7 +239,7 @@ test('failed Store readiness emits only safe probe flags and preserves the servi
   const reports = []; f.options.report = value => reports.push(value);
   await assert.rejects(activateTestedRevision(f.options), /failed runtime health/);
   assert.equal(f.promoted(), false);
-  assert.deepEqual(f.traffic, [{ revisionName: 'elevate-store-migration-old', percent: 100 }]);
+  assert.deepEqual(f.traffic, [{ revisionName: 'elevate-store-old', percent: 100 }]);
   assert.deepEqual(reports[0].lastProbe, { attempt: 1, responseParsed: true, httpStatus: 503,
     responseOk: false, correctCommit: true, correctRevision: true, correctService: true,
     healthy: true, ready: false, configurationReady: false, supabaseReady: false,

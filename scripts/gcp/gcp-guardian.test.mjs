@@ -155,7 +155,7 @@ test('tripwire: surge, new biller, registry over cap, and stray instance each fi
   const ex = evaluateTripwire({
     warmth: {violations: [{service: 'x', region: 'us-central1', findings: ['template minScale 1 > allowed 0']}]},
     billable: [
-      {service: 'elevate-store-migration', dailySeconds: [1000, 1000, 1000, 1000, 1000, 1000, 90000]},
+      {service: 'elevate-store', dailySeconds: [1000, 1000, 1000, 1000, 1000, 1000, 90000]},
       {service: 'mystery-svc', dailySeconds: [0, 0, 0, 0, 0, 0, 500]},
     ],
     registryGiB: 9900,

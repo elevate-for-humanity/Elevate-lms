@@ -7,12 +7,12 @@ import {StoreSignIn} from '../../components/store/StoreSignIn';
 afterEach(()=>{vi.unstubAllEnvs();vi.clearAllMocks();});
 describe('Store-owned sign-in',()=>{
  it('renders Store sign-in locally with a safe commerce return',async()=>{
-  vi.stubEnv('K_SERVICE','elevate-store-migration');
+  vi.stubEnv('K_SERVICE','elevate-store');
   const page=await LoginPage({searchParams:Promise.resolve({redirect:'https://store.elevateforhumanity.org/store/cart?plan=team'})});
   expect(page.type).toBe(StoreSignIn);expect(page.props.returnPath).toBe('/store/cart?plan=team');expect(mocks.redirect).not.toHaveBeenCalled();
  });
  it('cannot redirect Store authentication outside Store',async()=>{
-  vi.stubEnv('K_SERVICE','elevate-store-migration');
+  vi.stubEnv('K_SERVICE','elevate-store');
   const page=await LoginPage({searchParams:Promise.resolve({next:'https://outside.example/collect'})});
   expect(page.props.returnPath).toBe('/store');expect(mocks.redirect).not.toHaveBeenCalled();
  });

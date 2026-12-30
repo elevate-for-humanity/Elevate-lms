@@ -19,9 +19,8 @@ async function getIndividualWebsiteImportAccess(userId: string) {
   const supabase = await createClient();
   const access = await getWebsiteBuilderAccess(userId, supabase);
   if (!access.allowed) return { allowed: false, access, supabase };
-  // URL import is part of the actual 14-day evaluation path. Paid accounts
-  // retain the existing Professional/Enterprise entitlement rule.
-  const allowed = access.isAdmin || access.status === 'trial' || ['professional', 'enterprise'].includes(access.plan || '');
+  // URL import is now available to all paid plans including Starter.
+  const allowed = access.isAdmin || access.status === 'trial' || ['starter', 'professional', 'enterprise'].includes(access.plan || '');
   return { allowed, access, supabase };
 }
 

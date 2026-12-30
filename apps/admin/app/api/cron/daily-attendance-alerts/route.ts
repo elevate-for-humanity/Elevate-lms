@@ -101,7 +101,7 @@ async function _POST(request: NextRequest) {
                 submitted_at: h.submitted_at,
               })),
             },
-            is_resolved: false,
+            resolved: false,
           });
         }
       }

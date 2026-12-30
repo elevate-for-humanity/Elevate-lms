@@ -19,7 +19,7 @@ import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} 
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
 import {applyOwnedParisRepairTransition,recordOwnedParisPrepareFailure,canDeferOwnedInference} from './paris-owned-transition.mjs';
 import {advanceCrewDissentState,crewBlockerText,crewCorrectiveInstruction,crewDissentDecision,normalizeCrewDissentState,reconstructPlannerCheckpoint} from './crew-dissent.mjs';
-import {applyBlockedRepairDispositions,automaticBacklogDispositionAuthorization,backlogRetryCheckpoint,dispatchOrder,parisRepairAutoAdvanceGate,queuedWorkExists} from './repair-backlog-disposition.mjs';
+import {applyBlockedRepairDispositions,archiveCandidateSettle,automaticBacklogDispositionAuthorization,backlogRetryCheckpoint,dispatchOrder,parisRepairAutoAdvanceGate,queuedWorkExists} from './repair-backlog-disposition.mjs';
 import {readActiveRepairInventory,countActiveRepairs,PARIS_ACTIVE_REPAIR_STATUSES} from './active-repair-inventory.mjs';
 import {parisActiveIndexViolation} from './repair-phase-queue.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
@@ -947,11 +947,14 @@ async function enqueueParisRepairRow({actorId,goal,candidate,fingerprint,sourceJ
  // reporting no justified edit exists. The row is still recorded —
  // under its deterministic fingerprint, so resubmissions dedupe to the
  // same receipt — but it enters as a named terminal disposition
- // (blocked, PARIS_INTAKE_DATA_RECONCILIATION) routed to the Course
- // Builder data path, and is never queued for the planner.
+ // (blocked, PARIS_INTAKE_DATA_RECONCILIATION), is never queued for
+ // the planner, and is settled terminally by the tick's remainder
+ // pass on its first pass — the Course Builder data path named as
+ // its owner — instead of resting blocked behind the auto-advance
+ // gate under a home no consumer exists for (audit 4.2, Dec 29).
  const intakeClass=classifyParisGoalIntake(goal);
  const admission=intakeClass==='data-reconciliation'
-  ?{actor_id:actorId,goal:goal.slice(0,12000),fingerprint:key,status:'blocked',error_code:PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,candidate:candidate??null,source_job_id:sourceJobId??null,verification:{intake:{class:'data-reconciliation',home:'course-builder-data-reconciliation',at:new Date().toISOString()}}}
+  ?{actor_id:actorId,goal:goal.slice(0,12000),fingerprint:key,status:'blocked',error_code:PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,candidate:candidate??null,source_job_id:sourceJobId??null,verification:{intake:{class:'data-reconciliation',disposition:'terminal-write-off-on-first-tick',owner:'course-builder-data-path',at:new Date().toISOString()}}}
   :{actor_id:actorId,goal:goal.slice(0,12000),fingerprint:key,status:'queued',candidate:candidate??null,source_job_id:sourceJobId??null};
  const {data,error}=await db.from('paris_code_repairs').upsert(admission,{onConflict:'fingerprint',ignoreDuplicates:true}).select('id').maybeSingle();
  if(error)throw error;
@@ -2105,6 +2108,32 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
      .eq('ledger_revision',repair.ledger_revision).eq('updated_at',repair.updated_at).select('id').maybeSingle();
     if(noted.error)throw noted.error;
    }
+   continue;
+  }
+  // Archive-candidate settle (hard-gate audit 4.1, Dec 29, 2026): a
+  // superseded row whose recorded successor succeeded is terminal —
+  // its work is done by the replacement. The gate below would park it
+  // forever (the archive RPC refuses unverified rows and no retention
+  // path exists), so it settles here through the same terminal writer
+  // as every other write-off, successor evidence preserved on the row.
+  const archiveSettle=archiveCandidateSettle(repair);
+  if(archiveSettle){
+   await failRepairTerminal(repair,{errorCode:archiveSettle.errorCode,
+    reason:archiveSettle.reason,retryPath:archiveSettle.retryPath,
+    verificationPatch:{archiveCandidate:{...archiveSettle.evidence,at:new Date().toISOString()}}});
+   continue;
+  }
+  // Intake data-reconciliation settle (hard-gate audit 4.2, Dec 29,
+  // 2026): a goal the intake guard classified as database lesson state
+  // is not code work and must never rest blocked. Its owner is the
+  // Course Builder data path, whose publish/alignment round-trip is
+  // the reconciliation mechanism; the row settles terminally on this
+  // pass with that path named, instead of parking behind the gate
+  // under a home no consumer exists for.
+  if(repair.error_code===PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE){
+   await failRepairTerminal(repair,{errorCode:PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,
+    reason:'Intake classified this goal as database lesson state, not a code defect: no source edit reconciles published-course flags. The Course Builder data path owns it — re-publishing or re-aligning the course (persistBuilderAlignment) writes the canonical builder state onto the learner-visible records.',
+    retryPath:'Re-publish or re-align the cited course through the Course Builder; a fresh audit of the course re-derives any remaining mismatch as a new finding.'});
    continue;
   }
   // Auto-advance gate (Dec 24, 2026): a row a human or a recorded

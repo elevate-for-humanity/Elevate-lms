@@ -58,9 +58,6 @@ jobs:
           set -euo pipefail
           PROJECT=elegant-racer-299721
           case "$COMPONENT" in
-            marketing) SERVICE="elevate-marketing" ;;
-            lms) SERVICE="elevate-lms" ;;
-            store) SERVICE="elevate-store" ;;
             *) SERVICE="elevate-$COMPONENT-migration" ;;
           esac
           IMAGE="us-central1-docker.pkg.dev/$PROJECT/elevate/$COMPONENT"

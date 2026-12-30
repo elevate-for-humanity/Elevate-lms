@@ -2999,6 +2999,15 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
  if(queued.data?.length===1000)throw Error('PARIS_QUEUED_REPAIR_SCAN_LIMIT');
  if(queued.error)throw queued.error;
  let pending: {id:string;ledger_revision:number;attempt_count:number;source_job_id:string|null;attempt_history:unknown;workflow_run_id:number|null;candidate:unknown}|null=null;
+ // Claim rounds (Dec 30, 2026): the scan collects EVERY claimable
+ // candidate, not only the first, so one tick can fill every free
+ // slot up to the concurrency cap instead of claiming a single
+ // repair per tick and leaving the other slots for later ticks.
+ const pendingCandidates: NonNullable<typeof pending>[]=[];
+ const collectPending=(candidate: NonNullable<typeof pending>)=>{
+  pendingCandidates.push(candidate);
+  if(candidate.source_job_id)activeSourceIds.add(candidate.source_job_id);
+ };
  const queueScan={scanned:0,attemptBudgetExhausted:0,replayForbidden:0,workflowEvidenceRejected:0,courseEvidenceRejected:0,targetOccupied:0};
  // Targets already under repair, from the stall pass's inventory (its
  // local status mutations reflect this tick's dispositions): a queued
@@ -3069,7 +3078,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
        .select('id,ledger_revision').maybeSingle();
       if(rebound.error)throw rebound.error;
       if(!rebound.data){awaitingCurrentWorkflowEvidence++;continue;}
-      pending={...candidate,ledger_revision:rebound.data.ledger_revision};break;
+      collectPending({...candidate,ledger_revision:rebound.data.ledger_revision});continue;
      }
      // A listing/direct-read disagreement must not turn the original row into
      // a permanent block before the provider has settled on the real attempt.
@@ -3092,7 +3101,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
      continue;
     }
    }
-   pending=candidate;break;
+   collectPending(candidate);continue;
   }
   const source=await db.from('ultimate_build_jobs').select('id,build_id,job_type,status,last_error').eq('id',candidate.source_job_id).single();
   if(source.error)throw source.error;
@@ -3109,7 +3118,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   // fell through to courseDefectDisposition — whose failed-latest rule
   // never examines the error text — and were claimed again.
   const disposition=(isCourseDependencyFailure(source.data.last_error)||isCourseDependencyFailure(candidate.goal))?'dependency':courseDefectDisposition({source:source.data,latest:latest.data,build:build.data});
-  if(disposition==='repair'){pending=candidate;break;}
+  if(disposition==='repair'){collectPending(candidate);continue;}
   // Owner cure (Dec 23, 2026): a course repair whose source is not in a
   // repairable state is genuinely waiting on its source — it STAYS
   // QUEUED with the disposition and the named input recorded on the
@@ -3154,7 +3163,8 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   }
   queueScan.courseEvidenceRejected++;
  }
- if(!pending)return {enabled:true,dispatched:0,reason:awaitingCurrentWorkflowEvidence?'CURRENT_WORKFLOW_EVIDENCE_PENDING':'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE',awaitingCurrentWorkflowEvidence,queueScan};
+ if(pendingCandidates.length===0)return {enabled:true,dispatched:0,reason:awaitingCurrentWorkflowEvidence?'CURRENT_WORKFLOW_EVIDENCE_PENDING':'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE',awaitingCurrentWorkflowEvidence,queueScan};
+ pending=pendingCandidates[0];
  // OpenHands has been removed: every repair — new, planner checkpoint or
  // historical OpenHands checkpoint — is admitted on the owned internal
  // engine. No OpenHands readiness probe gates admission; the only
@@ -3192,40 +3202,78 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   LIZZY:'logistics — landing map, release sequencing, version read-back (landed clean)',
   ZORA:'compliance — the rules check before landing and the run-record audit (rules clean)',
  };
- const claim=await db.rpc('claim_paris_core_dispatch',{
-  p_repair_id:pending.id,p_revision:pending.ledger_revision,p_attempt:pending.attempt_count,
-  p_capacity:maxConcurrentParisRepairs(),p_specs:parisCrewTaskSpecs(pending),
-  p_division:division,p_signing:CREW_SIGNING_APPS,
- });
- if(claim.error){
-  if(isParisAttemptConstraintMismatch(claim.error)){
+ // Claim rounds (Dec 30, 2026): claim every collected candidate
+ // until the house is full. Before this, the tick claimed at most
+ // one repair and returned, so at a cap of 3 the extra slots could
+ // only fill on later ticks — and a single 'stale' claim outcome
+ // wasted the whole tick (both ticks after the cap raise to 3,
+ // 20:21Z and 20:31Z on Dec 30, claimed nothing for exactly that
+ // reason). The claim gate now heals its own staleness the same
+ // way the execution writes do: the scan snapshot went stale
+ // because the row advanced legitimately during this tick's own
+ // passes, so the row is re-read and the claim retried once on its
+ // fresh anchors. A row that left 'queued' is never retried.
+ const claimedRepairs:{repairId:string;runId:number}[]=[];
+ for(const candidate of pendingCandidates){
+  if(claimedRepairs.length>0){
+   const nowActive=await countActiveRepairs(db);
+   if(nowActive>=maxConcurrentParisRepairs())break;
+  }
+  const attemptClaim=(pending: NonNullable<typeof pending>)=>db.rpc('claim_paris_core_dispatch',{
+   p_repair_id:pending.id,p_revision:pending.ledger_revision,p_attempt:pending.attempt_count,
+   p_capacity:maxConcurrentParisRepairs(),p_specs:parisCrewTaskSpecs(pending),
+   p_division:division,p_signing:CREW_SIGNING_APPS,
+  });
+  let claim=await attemptClaim(candidate);
+  if(!claim.error&&claim.data?.state==='stale'){
+   const fresh=await db.from('paris_code_repairs').select('id,ledger_revision,attempt_count,status')
+    .eq('id',candidate.id).maybeSingle();
+   if(!fresh.error&&fresh.data?.status==='queued')
+    claim=await attemptClaim({...candidate,ledger_revision:fresh.data.ledger_revision,attempt_count:fresh.data.attempt_count});
+  }
+  if(claim.error){
+   if(isParisAttemptConstraintMismatch(claim.error)){
+    if(claimedRepairs.length>0)break;
     return {enabled:true,dispatched:0,reason:'PARIS_SCHEMA_MIGRATION_REQUIRED',retryAuthorized:false};
+   }
+   // The scan's same-target exclusion is a snapshot; a target claimed
+   // since is a named wait, never a raw SQLSTATE out of the tick.
+   const claimConflict=parisActiveIndexViolation(claim.error);
+   if(claimConflict==='target'){
+    if(claimedRepairs.length>0)continue;
+    return {enabled:true,dispatched:0,reason:'PARIS_ACTIVE_REPAIR_TARGET_OCCUPIED',repairId:candidate.id,queueScan};
+   }
+   if(claimConflict==='slot'){
+    if(claimedRepairs.length>0)continue;
+    return {enabled:true,dispatched:0,reason:'PARIS_ACTIVE_REPAIR_SLOT_OCCUPIED',repairId:candidate.id,queueScan};
+   }
+   throw claim.error;
   }
-  // The scan's same-target exclusion is a snapshot; a target claimed
-  // since is a named wait, never a raw SQLSTATE out of the tick.
-  const claimConflict=parisActiveIndexViolation(claim.error);
-  if(claimConflict==='target'){
-   return {enabled:true,dispatched:0,reason:'PARIS_ACTIVE_REPAIR_TARGET_OCCUPIED',repairId:pending.id,queueScan};
+  if(claim.data?.state==='capacity'){
+   if(claimedRepairs.length>0)break;
+   return {enabled:true,dispatched:0,active:true,atCapacity:true,activeCount:claim.data.activeCount,reason:PARIS_REPAIR_AT_CAPACITY,queueScan};
   }
-  if(claimConflict==='slot'){
-   return {enabled:true,dispatched:0,reason:'PARIS_ACTIVE_REPAIR_SLOT_OCCUPIED',repairId:pending.id,queueScan};
+  if(claim.data?.state==='stale'){
+   if(claimedRepairs.length>0)continue;
+   return {enabled:true,dispatched:0};
   }
-  throw claim.error;
+  if(claim.data?.state!=='claimed'||claim.data.repairId!==candidate.id||!isParisInProcessRunId(claim.data.runId))
+   throw Error('PARIS_CORE_DISPATCH_RECEIPT_INVALID');
+  // Governed event log: the joint claim and each lane's assignment are
+  // recorded under the repair's one ID, so the team's shared record
+  // shows who holds which lane from the moment of the claim.
+  await appendRepairGovernanceEvent(db,{repairId:candidate.id,actor:'PARIS',event:'claim',
+   payload:{runId:claim.data.runId,coordinator:'PARIS'}});
+  for(const spec of parisCrewTaskSpecs(candidate)){
+   await appendRepairGovernanceEvent(db,{repairId:candidate.id,actor:spec.lane as 'ZORA'|'ELLIE'|'LIZZY',event:'lane-assignment',
+    payload:{lane:spec.lane,runId:claim.data.runId,title:spec.title}});
+  }
+  claimedRepairs.push({repairId:claim.data.repairId,runId:claim.data.runId});
  }
- if(claim.data?.state==='capacity')return {enabled:true,dispatched:0,active:true,atCapacity:true,activeCount:claim.data.activeCount,reason:PARIS_REPAIR_AT_CAPACITY,queueScan};
- if(claim.data?.state==='stale')return {enabled:true,dispatched:0};
- if(claim.data?.state!=='claimed'||claim.data.repairId!==pending.id||!isParisInProcessRunId(claim.data.runId))
-  throw Error('PARIS_CORE_DISPATCH_RECEIPT_INVALID');
- // Governed event log: the joint claim and each lane's assignment are
- // recorded under the repair's one ID, so the team's shared record
- // shows who holds which lane from the moment of the claim.
- await appendRepairGovernanceEvent(db,{repairId:pending.id,actor:'PARIS',event:'claim',
-  payload:{runId:claim.data.runId,coordinator:'PARIS'}});
- for(const spec of parisCrewTaskSpecs(pending)){
-  await appendRepairGovernanceEvent(db,{repairId:pending.id,actor:spec.lane as 'ZORA'|'ELLIE'|'LIZZY',event:'lane-assignment',
-   payload:{lane:spec.lane,runId:claim.data.runId,title:spec.title}});
- }
- return {enabled:true,dispatched:0,inProcess:true,repairId:claim.data.repairId,runId:claim.data.runId};
+ if(claimedRepairs.length===0)return {enabled:true,dispatched:0};
+ const firstClaim=claimedRepairs[0];
+ return {enabled:true,dispatched:0,inProcess:true,repairId:firstClaim.repairId,runId:firstClaim.runId,
+  ...(claimedRepairs.length>1?{claimedRepairIds:claimedRepairs.map(claimed=>claimed.repairId)}:{})};
 }
 
 

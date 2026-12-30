@@ -8,6 +8,23 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
   const query: any = {
     select: () => query, eq: (key: string, v: any) => { filters[key] = v; return query; },
     is: () => query, in: () => query,
+    // Model the actual enrollment-keyed billing schedule lookups and insert.
+    limit: async (count: number) => {
+      if (table !== 'billing_schedules') throw new Error(`Unexpected limited query: ${table}`);
+      const rows = (fixture.rows.billing_schedules as any[]).filter(row =>
+        Object.entries(filters).every(([key, expected]) => {
+          const actual = key === 'fulfillment_payload->>enrollment_id'
+            ? row.fulfillment_payload?.enrollment_id : row[key];
+          return actual === expected;
+        }));
+      return { data: rows.slice(0, count), error: null };
+    },
+    insert: async (v: any) => {
+      if (table !== 'billing_schedules') throw new Error(`Unexpected insert: ${table}`);
+      fixture.writes.push({ table, value: v, filters });
+      fixture.rows.billing_schedules.push({ id: 'new-schedule', ...v });
+      return { data: null, error: null };
+    },
     update: (v: any) => { value = v; return query; },
     maybeSingle: async () => ({ data: fixture.rows[table], error: null }),
     single: async () => { fixture.writes.push({ table, value, filters }); return { data: { id: filters.id }, error: null }; },
@@ -25,6 +42,7 @@ beforeEach(() => {
   fixture.user = { id: 'u', email: 'learner@example.org' };
   fixture.writes = [];
   fixture.rows = {
+    billing_schedules: [],
     programs: { id: 'p', slug: 'nail-technician-apprenticeship', price: 6000 },
     program_enrollments: { id: 'e', status: 'pending', student_id: 'u', program_id: 'p' },
     billing_invoices: { id: 'i', status: 'paid', paid_at: '2026-11-09T10:00:00Z', total_cents: 60000,
@@ -45,9 +63,13 @@ describe('paid full application gate', () => {
       approved_at: '2026-11-09T11:00:00Z', approved_by: 'admin',
       access_granted_at: '2026-11-09T11:00:00Z', access_status: 'active',
     });
+    const existingSchedule = { id: 'paused-schedule', enrollment_id: 'e', status: 'paused' };
+    fixture.rows.billing_schedules.push(existingSchedule);
     const proof = await verifyPaidApplication('nail-technician-apprenticeship', 'i');
     expect(await activatePaidApplication(proof!, 'original-application')).toBe('https://app.elevateforhumanity.org/lms/dashboard');
     expect(fixture.writes.map(write => write.table)).not.toContain('program_enrollments');
+    expect(fixture.writes.map(write => write.table)).not.toContain('billing_schedules');
+    expect(fixture.rows.billing_schedules).toEqual([existingSchedule]);
   });
   it('never relinks an active enrollment to a different invoice', async () => {
     Object.assign(fixture.rows.program_enrollments, { status: 'active', payment_reference: 'other-invoice' });
@@ -84,6 +106,16 @@ describe('paid full application gate', () => {
     expect(fixture.writes[0]).toMatchObject({ table: 'profiles', filters: { id: 'u', is_active: true }, value: { enrollment_status: 'active', portal_type: 'apprentice' } });
     expect(fixture.writes[1]).toMatchObject({ table: 'program_enrollments', filters: { id: 'e', student_id: 'u' }, value: { status: 'active' } });
     expect(fixture.writes[2]).toMatchObject({ table: 'applications', filters: { id: 'original-application' }, value: { enrollment_id: 'e', payment_status: 'paid', status: 'enrolled' } });
+    expect(fixture.rows.billing_schedules).toHaveLength(1);
+    expect(fixture.rows.billing_schedules[0]).toMatchObject({
+      enrollment_id: 'e', customer_external_key: 'user:u', provider: 'quickbooks',
+      collection_mode: 'manual_invoice', status: 'active', cadence: 'weekly',
+      amount_cents: 10000, remaining_invoices: 54,
+      fulfillment_payload: { enrollment_id: 'e', initial_invoice_id: 'i', remaining_tuition_cents: 540000 },
+    });
+    // A second activation must discover the persisted schedule, not insert it again.
+    await activatePaidApplication(proof!, 'original-application');
+    expect(fixture.rows.billing_schedules).toHaveLength(1);
   });
 
   it('stores tuition summary from the paid invoice snapshot instead of requiring recurring billing after full payment', async () => {
@@ -93,6 +125,7 @@ describe('paid full application gate', () => {
     await activatePaidApplication(proof!, 'original-application');
     expect(fixture.writes.find(write => write.table === 'program_enrollments').value)
       .toMatchObject({ total_program_fee: 4980, amount_paid: 4980, balance_remaining: 0 });
+    expect(fixture.rows.billing_schedules).toHaveLength(0);
   });
 });
 describe('standard deposit and validated promotional deposit', () => {

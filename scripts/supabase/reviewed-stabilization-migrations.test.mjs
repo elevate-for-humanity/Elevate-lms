@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { parisCoreClaimDigest,reviewedMigrations,recoveryPrerequisitesQuery,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern,hvacInstructorReadQuery } from './reviewed-stabilization-migrations.mjs';
+import { parisCoreClaimDigest,parisExecutionGuardDigest,parisReconcileDigest,parisWorkbookEditDigest,hvacInstructorReadQueryFor,reviewedMigrations,recoveryPrerequisitesQuery,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern,hvacInstructorReadQuery } from './reviewed-stabilization-migrations.mjs';
 import { invictaExecutionMigrations, invictaCandidateReceiptUpgrade } from './invicta-execution-schema.mjs';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
@@ -914,4 +914,67 @@ for (const [version,name] of generations) {
 }
 test('an unknown migration name cannot authorize the newer claim body',()=>{
   assert.equal(parisCoreClaimDigest([{version:'20261227090000',name:'unreviewed'}]),parisCoreClaimDigest([]));
+});
+
+// Every installed generation of a pinned function must be the digest
+// the readback selects for a history ending at that generation —
+// the recurrence stopper for the stale-pin failures (Dec 30, 2026:
+// guard prefixes 20261213112000 / 20261223120000 / 20261226151000 and
+// the unconditional reconcile pin selected SUCCESSOR bodies, so
+// correctly-applied releases failed their own readback).
+const pinnedFunctionBody=(sql,fn)=>{
+  const esc=fn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const match=sql.match(new RegExp('function '+esc+'\\([\\s\\S]*?as \\$(function)?\\$([\\s\\S]*?)\\$\\1?\\$;','i'));
+  assert.ok(match,`body extractable for ${fn}`);
+  return match[2];
+};
+const guardGenerations=[
+  ['20261213112000','paris_execution_lease'],
+  ['20261223120000','paris_terminal_failed_status'],
+  ['20261225210000','paris_lease_heartbeat'],
+  ['20261226151000','paris_atomic_core_dispatch'],
+  ['20261226170000','paris_priority_redrive_guard'],
+  ['20261226210000','paris_claim_lease_window'],
+  ['20261229040000','paris_dissent_reengagement_guard'],
+  ['20261229140000','paris_guard_proof_diagnostics'],
+];
+for (const [version,name] of guardGenerations) {
+  test(`guard verification pins the exact SQL body for ${name}`,()=>{
+    const sql=readFileSync(new URL(`../../supabase/migrations/${version}_${name}.sql`,import.meta.url),'utf8');
+    const body=pinnedFunctionBody(sql,'public.guard_paris_execution');
+    const history=guardGenerations.filter(([v])=>v<=version).map(([version,name])=>({version,name}));
+    assert.equal(parisExecutionGuardDigest(history),createHash('sha256').update(body).digest('hex'));
+  });
+}
+const reconcileGenerations=[
+  ['20261226151000','paris_atomic_core_dispatch'],
+  ['20261226190000','paris_no_attempt_ceiling'],
+];
+for (const [version,name] of reconcileGenerations) {
+  test(`reconcile verification pins the exact SQL body for ${name}`,()=>{
+    const sql=readFileSync(new URL(`../../supabase/migrations/${version}_${name}.sql`,import.meta.url),'utf8');
+    const body=pinnedFunctionBody(sql,'public.reconcile_paris_unbound_dispatch');
+    const history=reconcileGenerations.filter(([v])=>v<=version).map(([version,name])=>({version,name}));
+    assert.equal(parisReconcileDigest(history),createHash('sha256').update(body).digest('hex'));
+  });
+}
+const workbookGenerations=[
+  ['20261228143500','hvac_workbook_course_version_continuity'],
+  ['20261229191000','wrong_deny_hvac_workbook_program_enrollments'],
+  ['20261230134500','workbook_edit_access_course_enrollments'],
+];
+for (const [version,name] of workbookGenerations) {
+  test(`workbook verification pins the exact SQL body for ${name}`,()=>{
+    const sql=readFileSync(new URL(`../../supabase/migrations/${version}_${name}.sql`,import.meta.url),'utf8');
+    const body=pinnedFunctionBody(sql,'public.can_edit_digital_workbook');
+    const history=workbookGenerations.filter(([v])=>v<=version).map(([version,name])=>({version,name}));
+    assert.equal(parisWorkbookEditDigest(history),createHash('md5').update(body).digest('hex'));
+  });
+}
+test('the instructor read query follows the installed workbook generation',()=>{
+  const intermediate=workbookGenerations.slice(0,2).map(([version,name])=>({version,name}));
+  assert.match(hvacInstructorReadQueryFor(intermediate),/md5\(p\.prosrc\)='49c88a2b05b3830b10be9116e801477f'/);
+  assert.doesNotMatch(hvacInstructorReadQueryFor(intermediate),/31d6bda7e3ab1617a971f9c18309fac9/);
+  const full=workbookGenerations.map(([version,name])=>({version,name}));
+  assert.equal(hvacInstructorReadQueryFor(full),hvacInstructorReadQuery);
 });

@@ -140,9 +140,14 @@ for (const file of [
   requireText(file, 'environment: production', 'Google release must use protected production environment.');
   requireText(file, 'google-github-actions/auth@v3', 'Google workload identity is required.');
   requireText(file, 'elegant-racer-299721', 'Google release must use the approved production project.');
-  requireText(file, 'gcloud run services update', 'Release must update Google Cloud Run.');
+  requireText(file, 'node scripts/gcp/update-candidate-image.mjs', 'Release must create its Google Cloud Run candidate through the commit-stamping script.');
   forbidText(file, 'api.northflank.com', 'Never trigger Northflank from a Google release.');
 }
+// Candidate creation is one Cloud Run v2 template PATCH through the
+// commit-stamping script (the gcloud update was translated into it by the
+// deploy-routing rework); the update itself must stay on Google Cloud Run.
+requireText('scripts/gcp/update-candidate-image.mjs', 'run.googleapis.com/v2', 'Candidate creation must update Google Cloud Run.');
+requireText('scripts/gcp/update-candidate-image.mjs', 'updateMask=template', 'Candidate creation must be one template update.');
 requireText('.github/workflows/deploy-admin.yml', 'node scripts/gcp/verify-admin-revision.mjs', 'Admin release must execute the live exact revision verifier.');
 requireText('scripts/gcp/verify-admin-revision.mjs', 'verifyAdminRevision(process.env.GOOGLE_ADMIN_URL, process.env.GITHUB_SHA)', 'Admin verifier must receive the Google URL and exact release SHA.');
 requireText('scripts/gcp/verify-admin-revision.mjs', "response.status === 200 && body.service === 'admin' && body.commit === commit && body.healthy === true && body.dependencies?.supabase?.ok === true", 'Admin verifier must require the exact commit, Admin identity and healthy Supabase.');

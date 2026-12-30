@@ -5,7 +5,7 @@ import {probeOpenHandsReadiness} from '@/lib/devstudio/paris-openhands-readiness
 import {readParisRepairWorker,authorizeParisWorkflow,authorizeParisDeploymentAppDiagnostic,readParisProtectedMergeWorkflow} from '@/lib/paris-workflow-identity';
 import {NextRequest,NextResponse} from 'next/server';
 import {isAuthorizedCronRequest} from '@/lib/server/cron-auth';
-import {tickParisCodeRepairs,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge,findActiveParisInProcessRepairs} from '@/lib/ai/runtime/code-repair';
+import {tickParisCodeRepairs,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge,findActiveParisInProcessRepairs,settleParisDriveError} from '@/lib/ai/runtime/code-repair';
 import {REPAIR_PHASE_LEASE_MS} from '@/lib/ai/runtime/repair-phase-queue.mjs';
 import {driveParisRepairExecution,runParisRepairPhaseJob} from '@/lib/ai/runtime/repair-phase-worker';
 export const runtime='nodejs';
@@ -89,28 +89,44 @@ export async function POST(request:NextRequest){
    // dispatch, no runner: claim to execution stays in-platform, and
    // the drive resumes from the durable checkpoints on later ticks.
    let inProcess=null;
+   // The workflow caller allows 120s end to end for a tick
+   // (PARIS_TICK_TIMEOUT_SECONDS). The claim pass and the phase job
+   // above run first, so the drives share ONE deadline set inside
+   // that window instead of each taking a fresh 120s budget: three
+   // sequential 120s drives overran the caller's window on every
+   // tick, the caller timed out and reported the monitor as failed
+   // while the service was still mid-drive, and the abandoned
+   // drives left runs unsettled. A repair whose slice does not fit
+   // is deferred by name and resumes from its durable checkpoint on
+   // the next tick, which is how the drive is designed to continue.
+   const DRIVE_DEADLINE_MS=100000;
+   const MIN_DRIVE_SLICE_MS=20000;
+   const drives=[];
+   const deferred=[];
    try{
     const actives=(result as any)?.inProcess
      ? [{repairId:(result as any).repairId,runId:(result as any).runId}]
      : await findActiveParisInProcessRepairs(3);
-    // The workflow caller allows 120s end to end for a tick
-    // (PARIS_TICK_TIMEOUT_SECONDS). The claim pass and the phase job
-    // above run first, so the drives share ONE deadline set inside
-    // that window instead of each taking a fresh 120s budget: three
-    // sequential 120s drives overran the caller's window on every
-    // tick, the caller timed out and reported the monitor as failed
-    // while the service was still mid-drive, and the abandoned
-    // drives left runs unsettled. A repair whose slice does not fit
-    // is deferred by name and resumes from its durable checkpoint on
-    // the next tick, which is how the drive is designed to continue.
-    const DRIVE_DEADLINE_MS=100000;
-    const MIN_DRIVE_SLICE_MS=20000;
-    const drives=[];
-    const deferred=[];
     for(const active of actives){
      const remainingMs=DRIVE_DEADLINE_MS-(Date.now()-tickStartedAt);
      if(remainingMs<MIN_DRIVE_SLICE_MS){deferred.push({repairId:active.repairId,runId:active.runId});continue;}
-     drives.push({repairId:active.repairId,runId:active.runId,result:await driveParisRepairExecution({repairId:active.repairId,runId:active.runId,budgetMs:remainingMs})});
+     try{
+      const driven=await driveParisRepairExecution({repairId:active.repairId,runId:active.runId,budgetMs:remainingMs});
+      drives.push({repairId:active.repairId,runId:active.runId,result:driven});
+     }catch(error){
+      // An errored drive releases its slot in the same tick (Dec 30,
+      // 2026): the row is settled to 'blocked' with the drive's
+      // error code via settleParisDriveError, and the drive is
+      // reported BY NAME. Before this, the catch below formatted
+      // the error and touched nothing — the row kept its active
+      // status, the run stayed open, and the same repair was
+      // re-driven into the same throw on every later tick while
+      // its slot stayed held. One bad drive also no longer aborts
+      // the remaining actives' drives.
+      const errorCode=String((error as Error)?.message??'DRIVE_FAILED').slice(0,160);
+      const settled=await settleParisDriveError({repairId:active.repairId,runId:active.runId,errorCode}).catch(()=> 'noop' as const);
+      drives.push({repairId:active.repairId,runId:active.runId,result:{status:'drive-error',errorCode,settled}});
+     }
     }
     const driven=drives.length===1?drives[0].result:{drives};
     inProcess=deferred.length?{...(driven as any),deferred}:driven;

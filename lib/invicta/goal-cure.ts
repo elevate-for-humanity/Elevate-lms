@@ -29,13 +29,17 @@ import { referencedLocalTargets, visibleBodyText } from './rendered-content';
  *     in the page;
  *   - photo: a picture the page references but nothing delivered
  *     is provisioned through the lanes' asset provisioning (the
- *     callers' step, before this cure runs); when creation cannot
- *     produce it — or the page never references the picture the
- *     goal asks for at all — the cure places drawn art in the
- *     page at the hero position (the design contract's standing
- *     cure for a picture that cannot be created), and when the
- *     page references nothing, the caller first tries to create
- *     the real picture for the path this module names.
+ *     callers' step, before this cure runs); when the page never
+ *     references the picture the goal asks for at all, the caller
+ *     first tries to create the real picture for the path this
+ *     module names. Inside the creation seam the order is
+ *     generation, then licensed stock (the owner's fallback
+ *     order, Dec 30, 2026). Drawn art is placed ONLY when the
+ *     job has no creation capability to fail: when creation was
+ *     tried and genuinely failed, the reference is left standing
+ *     and the failure becomes a named defect
+ *     (imageCreationFailureDefects) — never a silent cure into a
+ *     pass.
  *
  * Every cure is recorded on the job's own record, quoting the
  * goal's words, so the customer and the ledger can see exactly
@@ -78,10 +82,13 @@ export function extractGoalAsks(goal: string): GoalAsks {
  *   - a photo/picture the brief demands must be IN the delivery:
  *     a picture file a delivered page references and that will
  *     exist (delivered, provisioned, or already in the repository),
- *     or — the standing cure when a picture cannot be created —
- *     the scene drawn as inline SVG art in the page. A brief that
- *     asks for a photo and a page that shows neither is a plan
- *     that ignored its brief.
+ *     or — only in a job with no creation capability — the scene
+ *     drawn as inline SVG art in the page. (In a job WITH creation,
+ *     the executors never let art close this ask on a failure:
+ *     cureGoalPage names the hero path for a real creation
+ *     attempt, and a failed attempt is a defect, below.) A brief
+ *     that asks for a photo and a page that shows neither is a
+ *     plan that ignored its brief.
  *   - a phone number the brief names must appear as VISIBLE text
  *     (visibleBodyText: tags and attributes stripped, so the
  *     target of a tel: link — which no visitor ever reads — does
@@ -119,6 +126,36 @@ export function goalConformanceDefects(
     if (!normalize(visibleText).includes(normalize(asks.address))) {
       defects.push('the address ' + asks.address + ' named in the goal does not appear in the delivered page — print the address in the page where a visitor can read it');
     }
+  }
+  return defects;
+}
+
+/** The named defects for genuine image-creation failures on a
+ * photo-ask goal (owner's rule, Dec 30, 2026): when the goal
+ * explicitly asks for a photo, creation was attempted, and it
+ * failed — with the creation seam's own fallback (licensed stock)
+ * already exhausted inside the seam — the failure is a DEFECT,
+ * never a cure. The correction loop retries creation on the next
+ * turn; at the turn bound the job fails with this defect in its
+ * failure detail, and the owner's fault-based refund law treats
+ * it as what it is: a platform-side failure, not a delivered
+ * page. Drawn art remains the cure only for a job with NO
+ * creation capability at all (no failure map is passed then, and
+ * this function returns nothing). */
+export function imageCreationFailureDefects(
+  goal: string,
+  creationFailures: ReadonlyMap<string, string> | undefined,
+  deliveredPaths: ReadonlySet<string>,
+): string[] {
+  const asks = extractGoalAsks(goal);
+  if (!asks.photoAsk || !creationFailures) return [];
+  const defects: string[] = [];
+  for (const [path, reason] of creationFailures) {
+    if (!isImagePath(path) || deliveredPaths.has(path)) continue;
+    defects.push(
+      'image creation failed for ' + path + ': ' + reason +
+      ' — the goal asks for a photo ("' + asks.photoAsk.slice(0, 90) + '") and no photograph could be created or supplied for it; drawn artwork is not a substitute for a photograph the goal explicitly asks for',
+    );
   }
   return defects;
 }
@@ -209,6 +246,18 @@ export type GoalCureInput = {
   deliveredPaths: ReadonlySet<string>;
   /** Image paths referenced by the delivery that provisioning could NOT create this turn. */
   uncreatedImagePaths: ReadonlySet<string>;
+  /** Why picture creation failed this turn, by image path —
+   * present ONLY when the job has a creation capability and it
+   * was actually tried (the executors pass their provisioning
+   * failure map; a job with no creation seam passes nothing).
+   * A path with a recorded creation failure is NEVER art-swapped
+   * and its absence is never cured over: the failure surfaces as
+   * a named defect (imageCreationFailureDefects, below) so the
+   * job fails visibly instead of passing with drawn art in a
+   * photograph's place (owner's rule, Dec 30, 2026, after proof
+   * job f5d34f7a passed with drawn art while the image provider
+   * was refusing every call). */
+  creationFailures?: ReadonlyMap<string, string>;
 };
 
 export type GoalCureResult = {
@@ -220,9 +269,10 @@ export type GoalCureResult = {
    * reference exists to cure in place: the caller provisions a
    * real picture for this path (through the same provisioning
    * path declared assets use) and re-runs the cure with the path
-   * delivered; when creation fails, the caller re-runs the cure
-   * with the path among the uncreated, and drawn art is placed
-   * instead. Null when no such insert is needed. */
+   * delivered; when creation fails, the caller records the
+   * failure as a named defect and places NO art (art is placed
+   * only when the job has no creation capability at all). Null
+   * when no such insert is needed. */
   heroInsertPath: string | null;
   /** The alt text for the hero insert, from the goal's own ask. */
   heroAlt: string;
@@ -293,15 +343,27 @@ export function cureGoalPage(input: GoalCureInput): GoalCureResult {
       .filter((target) => isImagePath(target));
     const shownImages = referencedImages.filter((target) => input.deliveredPaths.has(target));
     const inlineArt = /<svg\b/i.test(html);
-    if (!shownImages.length && !inlineArt) {
+    // Drawn art satisfies the photo ask only when this job has no
+    // creation capability to fail (no creationFailures map was
+    // passed). When creation exists, art alone never closes the
+    // ask: the cure names the hero path so the caller attempts a
+    // real creation for it on this very turn.
+    const artSatisfies = inlineArt && !input.creationFailures;
+    if (!shownImages.length && !artSatisfies) {
       const dangling = referencedImages.filter((target) => !input.deliveredPaths.has(target));
       if (dangling.length) {
-        // The page points at a picture that could not be created:
+        // The page points at a picture that is not delivered:
         // drawn art takes its place — an <img> to that path becomes
         // the art block itself; a stylesheet url() to that path
         // becomes a drawn-art data URI. No reference is left
-        // pointing at a file that will not exist.
+        // pointing at a file that will not exist. EXCEPT a path
+        // whose creation was tried and FAILED: that reference is
+        // left exactly as it stands, so the unresolved-reference
+        // gate and the image-creation defect both name it — the
+        // failure stays visible instead of being cured into a
+        // pass with art in the photograph's place.
         for (const target of dangling) {
+          if (input.creationFailures?.has(target)) continue;
           const inHtml = new RegExp('<img\\b[^>]*src\\s*=\\s*(["\'])' + escapeRegExp(target) + '\\1[^>]*>', 'i');
           if (inHtml.test(html)) {
             html = html.replace(inHtml, drawnHeroArt(input.goal, heroAlt));

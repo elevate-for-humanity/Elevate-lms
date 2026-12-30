@@ -163,28 +163,29 @@ test('an off-shape file answer is a correctable turn defect and the job stages o
   assert.equal(result.status, 'platform_staged');
 });
 
-test('cure: the Mabel shape with picture creation down stages complete in one turn with the swaps recorded', async () => {
+test('cure: the Mabel shape with picture creation down — phone and address cure, but the job fails naming the image-creation failure', async () => {
   const h = harness(mabelHandler(defectiveMabelHtml));
   const deps = {
     ...h.deps,
     createImage: async (_prompt: string) => { throw new Error('No AI image provider available'); },
   };
   h.job.goal = MABEL_GOAL;
-  const checkpoint = await prepareCustomerPlatformJob(deps as never, h.job.runId, h.job.ownerId);
-  assert.equal(h.calls.manifest, 1, 'one turn: the executor cures what the gate can name');
-  assert.deepEqual(h.turns[0].defects, []);
-  assert.ok(h.turns[0].cures.length >= 3, 'phone, address and photo cures recorded: ' + h.turns[0].cures.join(' | '));
-  assert.ok(h.turns[0].cures.some((c) => /phone number \(317\) 314-3757/.test(c)));
-  assert.ok(h.turns[0].cures.some((c) => /address 214 West Main Street/.test(c)));
-  assert.ok(h.turns[0].cures.some((c) => /placed drawn artwork/.test(c)));
-  assert.ok(!checkpoint.files.some((f) => f.path === 'hero.jpg'), 'no phantom hero.jpg is planned');
-  const result = await publishCustomerPlatformJob(deps as never, h.job.runId, h.job.ownerId);
-  assert.equal(result.status, 'platform_staged');
-  const staged = (h.files.get('index.html') as Buffer).toString('utf8');
-  assert.match(staged, />Call to Order \(317\) 314-3757<\/a>/, 'the phone number is visible text');
-  assert.match(staged, /214 West Main Street/, 'the address is visible text');
-  assert.match(staged, /Drawn artwork/, 'the asked-for picture shows as drawn art');
-  assert.doesNotMatch(staged, /src="hero\.jpg"/, 'no dangling reference remains');
+  // Under the Dec 30, 2026 failure-visibility rule (proof job
+  // f5d34f7a passed with drawn art while creation was refused), a
+  // genuine creation failure on a photo-ask goal is a named
+  // defect: the phone and address cures still fire, creation is
+  // retried across the loop, and at the bound the job fails with
+  // the failure in its failure detail — never a staged pass.
+  let caught: any = null;
+  try { await prepareCustomerPlatformJob(deps as never, h.job.runId, h.job.ownerId); } catch (e) { caught = e; }
+  assert.ok(caught, 'prepare must reject — the demanded picture was never created');
+  assert.match(caught.message, /INVICTA_PLATFORM_INVALID_MODEL_OUTPUT/);
+  assert.equal(h.calls.manifest, 4, 'the bound is exhausted retrying creation');
+  assert.ok(h.turns[0].cures.some((c) => /phone number \(317\) 314-3757/.test(c)), 'the phone cure still fires');
+  assert.ok(h.turns[0].cures.some((c) => /address 214 West Main Street/.test(c)), 'the address cure still fires');
+  assert.ok(!h.turns[0].cures.some((c) => /placed drawn artwork/.test(c)), 'no drawn-art cure is claimed for the failed picture');
+  assert.match(h.turns[0].defects.join(' '), /image creation failed for hero\.jpg: No AI image provider available/, 'the failure is named on the turn record');
+  assert.match(caught.failureDetail?.defects?.join(' ') ?? '', /image creation failed for hero\.jpg/, 'the failure detail names the image-creation failure');
 });
 
 test('cure: the Mabel shape with creation working provisions the declared hero and stages it', async () => {

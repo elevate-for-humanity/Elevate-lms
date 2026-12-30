@@ -204,7 +204,7 @@ async function getLiveDataSnapshot(db: SupabaseClient): Promise<string> {
     db.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
     db.from('program_enrollments').select('amount_paid_cents').eq('payment_status', 'paid').gte('created_at', monthStart),
     db.from('program_enrollments').select('amount_paid_cents').eq('payment_status', 'paid'),
-    db.from('program_completion_certificates').select('id', { count: 'exact', head: true }),
+    db.from('certificates').select('id', { count: 'exact', head: true }),
     db.from('program_enrollments').select('id', { count: 'exact', head: true }).eq('status', 'active').or(`last_accessed.lt.${cutoff7d},last_accessed.is.null`),
     db.from('compliance_alerts').select('id', { count: 'exact', head: true }).neq('status', 'resolved'),
     db.from('wioa_documents').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
@@ -622,14 +622,14 @@ async function resolveIntent(message: string, db: SupabaseClient): Promise<Inten
   // Certificates
   if (lower.includes('certificate') || lower.includes('credential') || lower.includes('certified') || lower.includes('graduated')) {
     const { data } = await db
-      .from('program_completion_certificates')
-      .select('profiles(full_name), programs(name), issued_at, certificate_number')
+      .from('certificates')
+      .select('student_name, program_name, course_title, issued_at, certificate_number')
       .order('issued_at', { ascending: false })
       .limit(20);
     if (data?.length) {
       return {
         text: `CERTIFICATES ISSUED (${data.length}):\n${data.map((c: any) =>
-          `• ${(c.profiles as any)?.full_name ?? 'Unknown'} — ${(c.programs as any)?.name ?? 'Unknown'} — ${c.issued_at ? new Date(c.issued_at).toLocaleDateString() : 'pending'} — #${c.certificate_number ?? 'N/A'}`
+          `• ${c.student_name ?? 'Unknown'} — ${c.program_name ?? c.course_title ?? 'Unknown'} — ${c.issued_at ? new Date(c.issued_at).toLocaleDateString() : 'pending'} — #${c.certificate_number ?? 'N/A'}`
         ).join('\n')}`,
       };
     }

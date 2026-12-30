@@ -64,7 +64,7 @@ export function RealtimeKpiGrid({ kpis: initialKpis }: Props) {
         })
         .on(
           'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'program_completion_certificates' },
+          { event: 'INSERT', schema: 'public', table: 'certificates' },
           () => setKpis((k) => patchKpi(k, 'certificate', (v) => v + 1)),
         )
         .subscribe();

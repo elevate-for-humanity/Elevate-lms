@@ -424,7 +424,7 @@ test('correction loop: an undeliverable favicon reference is a named defect the 
   assert.equal(result.status, 'general_staged');
 });
 
-test('cure: a picture that cannot be created is cured with drawn art in the same turn and the job stages', async (t) => {
+test('regression (f5d34f7a): a picture whose creation genuinely fails is a named failure — the job never passes with drawn art in its place', async (t) => {
   const f = fixture(t);
   const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
   const scripted = scriptedAdapter([mabelPlan(mabelHtml())]);
@@ -432,19 +432,30 @@ test('cure: a picture that cannot be created is cured with drawn art in the same
   let imageCalls = 0;
   const deps = {
     ...f.deps, adapter: scripted.adapter,
-    createImage: async (_prompt: string) => { imageCalls++; throw new Error('fictional image provider outage'); },
+    createImage: async (_prompt: string) => { imageCalls++; throw new Error('429 You have no credits remaining. Add credits to continue using the API.'); },
     recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
   };
-  const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
-  assert.equal(scripted.turns(), 1, 'the executor cures inside the turn instead of spending a correction turn');
-  assert.equal(imageCalls, 1);
-  assert.deepEqual(checkpoint.files.map((x) => x.path), ['index.html']);
-  assert.deepEqual(turns[0].defects, []);
-  assert.ok(turns[0].cures.some((c: string) => /placed drawn artwork/.test(c)), 'the swap is recorded on the job');
-  assert.ok(turns[0].cures.some((c: string) => /picture creation reported for hero\.jpg: fictional image provider outage/.test(c)), 'the creation failure reason is recorded, not swallowed');
-  const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
-  assert.equal(result.status, 'general_staged');
-  assert.match(f.git(f.owners.alice.dir, ['show', result.commit + ':index.html']), /Drawn artwork/);
+  // The Dec 30, 2026 live proof on the fixed-dialect build: the
+  // page referenced hero.jpg, creation WAS attempted, the provider
+  // refused (429, account out of credits), and the job PASSED with
+  // drawn art where the photograph belonged. That pass is the
+  // defect this test pins: creation is retried on every correction
+  // turn, every turn's record names the image-creation failure,
+  // no turn claims a drawn-art cure, and at the bound the job
+  // fails with the failure in its failure detail.
+  let caught: any = null;
+  try { await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId); } catch (e) { caught = e; }
+  assert.ok(caught, 'prepare must reject — a photo the goal demands was never created');
+  assert.match(caught.message, /INVICTA_GENERAL_INVALID_MODEL_OUTPUT/);
+  assert.equal(scripted.turns(), 4, 'creation is retried across the correction loop, then the job fails truthfully');
+  assert.ok(imageCalls >= 4, 'creation was attempted on every turn');
+  for (const turn of turns) {
+    assert.match(turn.defects.join(' '), /image creation failed for hero\.jpg: 429 You have no credits remaining/, 'every turn names the failure: ' + turn.defects.join(' | '));
+    assert.ok(!turn.cures.some((c: string) => /placed drawn artwork/.test(c)), 'no turn cures the failure into drawn art');
+    assert.deepEqual(turn.imagesCreated, [], 'no picture is recorded as created');
+  }
+  assert.match(caught.failureDetail?.defects?.join(' ') ?? '', /image creation failed for hero\.jpg: 429/, 'the failure detail carries the named image-creation failure');
+  assert.equal(f.jobs.get(job.runId).state, 'planning', 'nothing staged — the job did not pass');
 });
 
 test('correction loop: an answer that never conforms exhausts the bound and the failure carries its evidence', async (t) => {
@@ -559,15 +570,19 @@ test('goal gate: a page that would render blank is named back and cured', async 
   assert.equal(checkpoint.inference.phases, 2);
 });
 
-test('cure: the exact f5437b0a shape — undeclared hero reference, tel:-only phone, missing address, creation down — stages complete in one turn', async (t) => {
+test('cure: the exact f5437b0a shape — undeclared hero reference, tel:-only phone, missing address, creation down — phone and address still cure, but the job fails on the picture', async (t) => {
   const f = fixture(t);
   const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
   // The live proof job's shape, scripted identically on every
   // turn: the page references hero.jpg but the plan never declares
   // it, the phone rides only in the tel: target, the address is
   // absent — and picture creation throws, as it did in production
-  // (the provider seam was never hydrated). Before the cure this
-  // exact shape burned four correction turns and refunded.
+  // (the provider seam was never hydrated). The phone and address
+  // cures still fire deterministically on every turn (the morning
+  // proof's passing cures must not regress), but under the Dec 30,
+  // 2026 failure-visibility rule the picture's genuine creation
+  // failure is a named defect, not a drawn-art cure: the job
+  // exhausts the bound and fails with the failure in its record.
   const defectiveHtml = mabelHtml()
     .replace('>Call to Order (317) 314-3757</a>', '>Call to Order</a>')
     .replace('<p>Visit us at 214 West Main Street.</p>', '');
@@ -580,22 +595,17 @@ test('cure: the exact f5437b0a shape — undeclared hero reference, tel:-only ph
     createImage: async (_prompt: string) => { imageCalls++; throw new Error('No AI image provider available'); },
     recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
   };
-  const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
-  assert.equal(scripted.turns(), 1, 'one turn: the executor cures what the gate can name');
+  let caught: any = null;
+  try { await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId); } catch (e) { caught = e; }
+  assert.ok(caught, 'prepare must reject — the demanded picture was never created');
+  assert.match(caught.message, /INVICTA_GENERAL_INVALID_MODEL_OUTPUT/);
+  assert.equal(scripted.turns(), 4, 'the bound is exhausted retrying creation');
   assert.ok(imageCalls >= 1, 'creation was attempted through the provisioning path');
-  assert.deepEqual(turns[0].defects, []);
-  assert.ok(turns[0].cures.length >= 3, 'phone, address and photo cures are all recorded: ' + turns[0].cures.join(' | '));
-  assert.ok(turns[0].cures.some((c: string) => /phone number \(317\) 314-3757/.test(c)));
-  assert.ok(turns[0].cures.some((c: string) => /address 214 West Main Street/.test(c)));
-  assert.ok(turns[0].cures.some((c: string) => /placed drawn artwork/.test(c)));
-  assert.deepEqual(checkpoint.files.map((x) => x.path), ['index.html']);
-  const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
-  assert.equal(result.status, 'general_staged');
-  const staged = f.git(f.owners.alice.dir, ['show', result.commit + ':index.html']);
-  assert.match(staged, />Call to Order \(317\) 314-3757<\/a>/, 'the phone number is visible text');
-  assert.match(staged, /214 West Main Street/, 'the address is visible text');
-  assert.match(staged, /Drawn artwork/, 'the asked-for picture shows as drawn art');
-  assert.doesNotMatch(staged, /src="hero\.jpg"/, 'no dangling reference remains');
+  assert.ok(turns[0].cures.some((c: string) => /phone number \(317\) 314-3757/.test(c)), 'the phone cure still fires');
+  assert.ok(turns[0].cures.some((c: string) => /address 214 West Main Street/.test(c)), 'the address cure still fires');
+  assert.ok(!turns[0].cures.some((c: string) => /placed drawn artwork/.test(c)), 'no drawn-art cure is claimed for the failed picture');
+  assert.match(turns[0].defects.join(' '), /image creation failed for hero\.jpg: No AI image provider available/, 'the failure is named on the turn record');
+  assert.match(caught.failureDetail?.defects?.join(' ') ?? '', /image creation failed for hero\.jpg/, 'the failure detail names the image-creation failure');
 });
 
 test('cure: the f5437b0a shape with creation working provisions the referenced-but-undeclared hero and stages it', async (t) => {

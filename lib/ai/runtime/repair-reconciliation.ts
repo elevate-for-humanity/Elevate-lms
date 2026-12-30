@@ -1,4 +1,5 @@
 import 'server-only';
+import {applyGuardedParisRepairWrite} from './paris-guarded-write.mjs';
 
 /** Historical failures remain evidence. Retirement prevents replay and never
  * substitutes for independent code, deployment or runtime verification. */
@@ -75,24 +76,53 @@ export async function reconcileRecoveredRepairs(db: any, events: any[]) {
     if (sourceEvidence && repair.verification?.sourceCompletion?.sourceJobId !== repair.source_job_id) {
       // Evidence only: do not touch status, error, attempts, candidate, history,
       // or release SHA. Other workers can still complete/publish this course.
-      const saved = await db.from('paris_code_repairs').update({transition_guard:{id:repair.id,revision:repair.ledger_revision,from:repair.status,run:repair.workflow_run_id??null,kind:'monitor'},
-        verification:{...repair.verification,sourceCompletion:sourceEvidence},
-        updated_at:new Date().toISOString(),
-      }).eq('id',repair.id).eq('status',repair.status)
-        .eq('attempt_count',0).eq('updated_at',repair.updated_at)
-        .select('id').maybeSingle();
-      if (saved.error) throw saved.error;
-      if (!saved.data?.id) throw Error('PARIS_SOURCE_COMPLETION_LOST_CAS');
+      // Self-healing guarded write (Dec 30, 2026): a row the system's
+      // own advancement moved since the scan is re-read and the note
+      // re-based onto its fresh verification, instead of the raised
+      // stale error aborting the tick at its head. A refused heal
+      // keeps the historical outcomes: the empty-CAS case throws
+      // PARIS_SOURCE_COMPLETION_LOST_CAS, a raised refusal throws
+      // the guard's own error.
+      await applyGuardedParisRepairWrite(db, {
+        id: repair.id, kind: 'monitor', snapshot: repair,
+        build: (fresh: any) => {
+          if (fresh.attempt_count !== 0) return null;
+          return { toStatus: fresh.status, values: {
+            verification: {...(fresh.verification ?? {}), sourceCompletion: sourceEvidence},
+          }, extraEq: [['attempt_count', 0], ['updated_at', fresh.updated_at]] };
+        },
+        emptyCasCode: 'PARIS_SOURCE_COMPLETION_LOST_CAS', selectColumns: 'id',
+      });
       continue;
     }
     const evidence = recoveredIncident(repair, events);
     if (!evidence || repair.verification?.reconciliation?.replay === false) continue;
-    const result = await db.from('paris_code_repairs').update({transition_guard:{id:repair.id,revision:repair.ledger_revision,from:repair.status,run:repair.workflow_run_id??null,kind:'monitor'},status:'blocked',
-      ...(repair.status === 'queued' ? {error_code:'SOURCE_INCIDENT_RECOVERED'} : {}),
-      verification:{...repair.verification,reconciliation:evidence},updated_at:new Date().toISOString()})
-      .eq('id',repair.id).eq('status',repair.status).eq('updated_at',repair.updated_at).select('id').maybeSingle();
-    if (result.error) throw result.error;
-    if (result.data) retired++;
+    // Self-healing guarded write (Dec 30, 2026), same discipline as
+    // the source-completion note above. The empty-CAS outcome stays
+    // what it was — the row is simply not retired this pass and the
+    // next pass re-reads it fresh; a raised refusal still throws.
+    try {
+      await applyGuardedParisRepairWrite(db, {
+        id: repair.id, kind: 'monitor', snapshot: repair,
+        build: (fresh: any) => {
+          if (fresh.status !== repair.status) return null;
+          // The recovery evidence is a function of the row (its
+          // last-attempt time); recompute it against the fresh row
+          // rather than re-presenting the snapshot's evidence.
+          const freshEvidence = recoveredIncident(fresh, events);
+          if (!freshEvidence) return null;
+          return { toStatus: 'blocked', values: {
+            status: 'blocked',
+            ...(fresh.status === 'queued' ? {error_code: 'SOURCE_INCIDENT_RECOVERED'} : {}),
+            verification: {...(fresh.verification ?? {}), reconciliation: freshEvidence},
+          }, extraEq: [['updated_at', fresh.updated_at]] };
+        },
+        emptyCasCode: 'PARIS_RECONCILIATION_LOST_CAS', selectColumns: 'id',
+      });
+      retired++;
+    } catch (error: any) {
+      if (!(error?.parisHealRefused && error.message === 'PARIS_RECONCILIATION_LOST_CAS')) throw error;
+    }
   }
   return { scanned: rows.length, retired };
 }

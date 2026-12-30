@@ -413,9 +413,10 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       'student count',
     ),
     timeboxDashboardQuery(
-      // Canonical completion table — the same one /certificates reads. The
-      // legacy `certificates` table understated/mismatched the section page.
-      db.from('program_completion_certificates').select('id', { count: 'exact', head: true }),
+      // Canonical certificate store — the table the issuer writes and the
+      // LMS My Certificates page reads. (The parallel
+      // program_completion_certificates store never received a row.)
+      db.from('certificates').select('id', { count: 'exact', head: true }),
       'certificate count',
     ),
     timeboxDashboardQuery(

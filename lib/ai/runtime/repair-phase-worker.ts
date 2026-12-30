@@ -1,6 +1,6 @@
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { runWithOwnedModelPool } from '@/lib/ai/providers/owned-model-config.mjs';
-import { completeParisInProcessRun, enqueueParisCrewRejudgment, handleParisCrewDissent, prepareParisRepair, publishParisRepair, readParisCrewConvergence, recordParisCheckpoint1, recordParisCrewConvergence, validateParisRepairInProcess } from './code-repair';
+import { completeParisInProcessRun, enqueueParisCrewRejudgment, handleParisCrewDissent, prepareParisRepair, publishParisRepair, readParisCrewConvergence, recordParisCheckpoint1, recordParisCrewConvergence, settleParisDriveError, validateParisRepairInProcess } from './code-repair';
 import {
   REPAIR_PHASE_LEASE_MS,
   REPAIR_PHASE_MAX_ATTEMPTS,
@@ -497,7 +497,26 @@ export async function runParisRepairPhaseJob({
  * Returns the last observed state; the repair row and the run ledger
  * are the durable evidence.
  */
-export async function driveParisRepairExecution({
+export async function driveParisRepairExecution(args: {
+  repairId: string;
+  runId: number;
+  budgetMs?: number;
+  db?: Db;
+}): Promise<any> {
+  // A drive that throws must not leave its run open (Dec 30, 2026):
+  // the run is closed failed here, and the tick route settles the
+  // repair row itself via settleParisDriveError, so an errored drive
+  // releases its concurrency slot in the same tick instead of
+  // squatting it across every later tick.
+  try {
+    return await driveParisRepairExecutionUnchecked(args);
+  } catch (error) {
+    await completeParisInProcessRun(args.runId, 'failed').catch(() => null);
+    throw error;
+  }
+}
+
+async function driveParisRepairExecutionUnchecked({
   repairId,
   runId,
   budgetMs = 120000,
@@ -524,6 +543,11 @@ export async function driveParisRepairExecution({
     });
     steps.push({ phase, claimed: outcome?.claimed ?? false, status: outcome?.status ?? null, turn: outcome?.turn ?? null, errorCode: outcome?.errorCode ?? null });
     if (outcome?.status === 'dead_letter' || outcome?.status === 'failed') {
+      // A terminal phase outcome settles the ROW too (Dec 30, 2026),
+      // not just the phase job and the run: leaving the row in its
+      // active status held the concurrency slot for a drive that
+      // will never run again.
+      await settleParisDriveError({ repairId, runId, errorCode: outcome?.errorCode ?? 'PARIS_REPAIR_PHASE_FAILED' }).catch(() => null);
       await completeParisInProcessRun(runId, 'failed').catch(() => null);
       return { status: outcome.status, phase, steps };
     }

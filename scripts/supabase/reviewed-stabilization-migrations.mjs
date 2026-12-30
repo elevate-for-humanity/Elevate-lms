@@ -1311,7 +1311,11 @@ export const hvacInstructorPrerequisitesQuery = `select count(*)=1 and count(*) 
 // that successor body's md5, read back from production; the Dec-29
 // body (49c88a2b05b3830b10be9116e801477f), the Dec-28 body
 // (189d44282ae0ffdbf5976a4ce0bc090c) and the Dec-10 body must now
-// FAIL this readback.
+// FAIL this readback. This const is the newest-generation contract;
+// the final-verification call site instead verifies the installed
+// history's own generation via hvacInstructorReadQueryFor(history)
+// (parisWorkbookEditDigest), so an intermediate history is read back
+// against the body its own migrations installed.
 export const hvacInstructorReadQuery = `select exists (
   select 1 from pg_proc p
   where p.oid=to_regprocedure('rpc_private.assigned_educator_course_read(uuid)')
@@ -1716,6 +1720,68 @@ export function parisCoreClaimDigest(history) {
   return '2ef662c34f14e0dfe0c2fd521eaea1bd798b5e6e22bbd8aa39aeeca4d5d586dc';
 }
 
+// The execution guard has been replaced eight times; every generation
+// is a legitimate installed state for the history that ends at it.
+// The selection below is keyed on EVERY generation, latest first —
+// the previous chain skipped the founding, terminal-status and
+// atomic-core-dispatch generations, so a release read back against
+// any history ending at one of those versions demanded a SUCCESSOR
+// generation's body and failed a correctly-applied release
+// (PARIS_EXECUTION_GUARD_READBACK_FAILED). Exact pins only: a body
+// that matches no generation still fails the readback.
+export function parisExecutionGuardDigest(history) {
+  if (history.some(row=>row.version==='20261229140000'))
+    return '52b399fa7eee1abb714475a8c267163d4c418bdfb9dac8be4f4059c96b8e06a3';
+  if (history.some(row=>row.version==='20261229040000'))
+    return 'e892f53a12f87f0cf956740bf115ee46baaa8e25ef50b5492e5731fa5776dd5a';
+  if (history.some(row=>row.version==='20261226210000'))
+    return '693c998dbda6ff4d9a667c44e52920b4c2f58f4234173dad486dd60667c59716';
+  if (history.some(row=>row.version==='20261226170000'))
+    return '261b576db1197814f46a5d03407af15fbd59364afea66cf3488f2b13bdb60edc';
+  if (history.some(row=>row.version==='20261226151000'))
+    return '85a4127f16da4949f9c79c1144e6d23f98086777b95811085c86645d4c9e7243';
+  if (history.some(row=>row.version==='20261225210000'))
+    return 'd4d9186e6e229cf1ca5ea4c4274b2ad2c35221b193a7a777134c0838c7621e34';
+  if (history.some(row=>row.version==='20261223120000'))
+    return 'a1c8e482fe0c53652b0ec485c3d170785f305808ec4212f21751e3975094b71a';
+  return '585c2e727db4be629701b3bb8c490d59d10b5a1eec7d1d8af402583794c1a165';
+}
+
+// reconcile_paris_unbound_dispatch has two installed generations:
+// the body created by 20261226151000 and the body that replaced it
+// in 20261226190000. The pin was unconditional on the newer body, so
+// a history carrying the first generation without the second failed
+// its own readback. Keyed on the successor's presence, like the
+// claim digest above.
+export function parisReconcileDigest(history) {
+  if (history.some(row=>row.version==='20261226190000'))
+    return 'fb062ba2390dea0b0cae320b4734e71b3ed08ef4589d39e1a2ff00aa7cffbc9d';
+  return '16d5136dfe27ff2e0da47837d6e6843e27e255115c795dc3ed5534d17e23cca0';
+}
+
+// can_edit_digital_workbook has three reviewed generations. The
+// exported hvacInstructorReadQuery const keeps the newest-only pin
+// (its contract: older bodies fail), but the final-verification call
+// site verifies against the history actually installed, so it uses
+// hvacInstructorReadQueryFor(history): a release whose batch ends at
+// an intermediate generation is read back against ITS body, not a
+// successor's. This lag already killed one legitimate release
+// (run 52795838010, REVIEWED_MIGRATION_HVAC_INSTRUCTOR_READBACK_FAILED).
+export function parisWorkbookEditDigest(history) {
+  if (history.some(row=>row.version==='20261230134500'))
+    return '31d6bda7e3ab1617a971f9c18309fac9';
+  if (history.some(row=>row.version==='20261229191000'))
+    return '49c88a2b05b3830b10be9116e801477f';
+  if (history.some(row=>row.version==='20261228143500'))
+    return '189d44282ae0ffdbf5976a4ce0bc090c';
+  return '31d6bda7e3ab1617a971f9c18309fac9';
+}
+export function hvacInstructorReadQueryFor(history) {
+  return hvacInstructorReadQuery.replace(
+    "md5(p.prosrc)='31d6bda7e3ab1617a971f9c18309fac9'",
+    `md5(p.prosrc)='${parisWorkbookEditDigest(history)}'`);
+}
+
 export const reviewedRetryDelaysMs = [1000, 3000, 9000];
 export const isRetryableReviewedHttpStatus = (status) => status === 429 || status >= 500;
 let reviewedStage = 'startup';
@@ -1969,18 +2035,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   };
   const verifyExecutionGuard = async () => {
     const coreDispatchInstalled=history.some(row=>row.version==='20261226151000');
-    const leaseWindowInstalled=history.some(row=>row.version==='20261226210000');
-    const dissentGuardInstalled=history.some(row=>row.version==='20261229040000');
-    const proofDiagnosticsInstalled=history.some(row=>row.version==='20261229140000');
-    const guardDigest=proofDiagnosticsInstalled
-      ? '52b399fa7eee1abb714475a8c267163d4c418bdfb9dac8be4f4059c96b8e06a3'
-      : dissentGuardInstalled
-        ? 'e892f53a12f87f0cf956740bf115ee46baaa8e25ef50b5492e5731fa5776dd5a'
-        : leaseWindowInstalled
-          ? '693c998dbda6ff4d9a667c44e52920b4c2f58f4234173dad486dd60667c59716'
-          : coreDispatchInstalled
-            ? '261b576db1197814f46a5d03407af15fbd59364afea66cf3488f2b13bdb60edc'
-            : 'd4d9186e6e229cf1ca5ea4c4274b2ad2c35221b193a7a777134c0838c7621e34';
+    const guardDigest=parisExecutionGuardDigest(history);
     const [state] = await query(`select (
       exists(select from pg_trigger where tgrelid='public.paris_code_repairs'::regclass
         and tgname='paris_execution_guard' and tgenabled in ('O','A') and tgtype=23
@@ -1995,7 +2050,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
           and not has_function_privilege('authenticated',p.oid,'execute'))
       ${coreDispatchInstalled?`and (select count(*)=2 from (values
         ('public.claim_paris_core_dispatch(uuid,bigint,integer,integer,jsonb,jsonb,jsonb)','${parisCoreClaimDigest(history)}'),
-        ('public.reconcile_paris_unbound_dispatch(uuid,bigint,integer,timestamp with time zone,boolean)','fb062ba2390dea0b0cae320b4734e71b3ed08ef4589d39e1a2ff00aa7cffbc9d')
+        ('public.reconcile_paris_unbound_dispatch(uuid,bigint,integer,timestamp with time zone,boolean)','${parisReconcileDigest(history)}')
       ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
         where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest
           and not has_function_privilege('anon',p.oid,'execute')
@@ -2046,7 +2101,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       ${coreDispatchInstalled?`, (
         select count(*)=2 from (values
           ('public.claim_paris_core_dispatch(uuid,bigint,integer,integer,jsonb,jsonb,jsonb)','${parisCoreClaimDigest(history)}'),
-          ('public.reconcile_paris_unbound_dispatch(uuid,bigint,integer,timestamp with time zone,boolean)','fb062ba2390dea0b0cae320b4734e71b3ed08ef4589d39e1a2ff00aa7cffbc9d')
+          ('public.reconcile_paris_unbound_dispatch(uuid,bigint,integer,timestamp with time zone,boolean)','${parisReconcileDigest(history)}')
         ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
           where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest
             and not has_function_privilege('anon',p.oid,'execute')
@@ -2259,7 +2314,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (hvacInstructorReadPending.length || hvacWrittenPending.length) await verifyHvacPublication();
       const [written] = await query(hvacWrittenQuery);
       if (written?.hvac_written_ready !== true) throw Error('REVIEWED_MIGRATION_HVAC_WRITTEN_READBACK_FAILED');
-      const [instructor] = await query(hvacInstructorReadQuery);
+      const [instructor] = await query(hvacInstructorReadQueryFor(history));
       if (instructor?.hvac_instructor_read_ready !== true) throw Error('REVIEWED_MIGRATION_HVAC_INSTRUCTOR_READBACK_FAILED');
       const [holderCourseRead] = await query(holderProgramCourseReadQuery);
       if (holderCourseRead?.holder_program_course_read_ready !== true) throw Error('REVIEWED_MIGRATION_HOLDER_COURSE_READ_READBACK_FAILED');

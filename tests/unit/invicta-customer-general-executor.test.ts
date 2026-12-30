@@ -352,7 +352,7 @@ test('page referencing a photo with no creation seam fails honestly with the tru
 
 const MABEL_GOAL = "Build a one-page website for Mabel's Oven, a small bakery at 214 West Main Street. The page needs: a hero photo of fresh bread and pastries, the bakery name in big letters, a menu section listing sourdough loaf $8, butter croissant $4.50, cinnamon roll $5, and coffee $3, opening hours Monday to Friday 7 AM to 3 PM and Saturday 8 AM to noon, and a 'Call to Order' button with the phone number (317) 314-3757. Use cream, burgundy, and gold colors and make it look warm and professional.";
 
-const mabelHtml = (extraHead = '') => '<!doctype html>\n<html><head><title>Mabel\'s Oven</title>' + extraHead + '</head><body style="background:#FFF6E9;color:#4A0E18">\n<h1 style="font-size:64px;color:#7A1E2B">Mabel\'s Oven</h1>\n<img src="hero.jpg" alt="Fresh bread and pastries">\n<h2>Menu</h2>\n<ul><li>Sourdough loaf $8</li><li>Butter croissant $4.50</li><li>Cinnamon roll $5</li><li>Coffee $3</li></ul>\n<p>Monday to Friday 7 AM to 3 PM; Saturday 8 AM to noon.</p>\n<a href="tel:+13173143757" style="background:#C9A227;color:#4A0E18">Call to Order (317) 314-3757</a>\n</body></html>\n';
+const mabelHtml = (extraHead = '') => '<!doctype html>\n<html><head><title>Mabel\'s Oven</title>' + extraHead + '</head><body style="background:#FFF6E9;color:#4A0E18">\n<h1 style="font-size:64px;color:#7A1E2B">Mabel\'s Oven</h1>\n<img src="hero.jpg" alt="Fresh bread and pastries">\n<h2>Menu</h2>\n<ul><li>Sourdough loaf $8</li><li>Butter croissant $4.50</li><li>Cinnamon roll $5</li><li>Coffee $3</li></ul>\n<p>Monday to Friday 7 AM to 3 PM; Saturday 8 AM to noon.</p>\n<a href="tel:+13173143757" style="background:#C9A227;color:#4A0E18">Call to Order (317) 314-3757</a>\n<p>Visit us at 214 West Main Street.</p>\n</body></html>\n';
 
 const mabelPlan = (html: string) => JSON.stringify({
   files: [{ path: 'index.html', content: html }],
@@ -422,7 +422,7 @@ test('correction loop: an undeliverable favicon reference is a named defect the 
 test('correction loop: a picture that cannot be created steers the model to inline art and the job still stages', async (t) => {
   const f = fixture(t);
   const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
-  const inlineHtml = '<!doctype html>\n<html><head><title>Mabel\'s Oven</title></head><body>\n<h1>Mabel\'s Oven</h1>\n<svg width="600" height="300"><rect width="600" height="300" fill="#C9A227"/></svg>\n<ul><li>Sourdough loaf $8</li></ul>\n</body></html>\n';
+  const inlineHtml = '<!doctype html>\n<html><head><title>Mabel\'s Oven</title></head><body>\n<h1>Mabel\'s Oven</h1>\n<svg width="600" height="300"><rect width="600" height="300" fill="#C9A227"/></svg>\n<ul><li>Sourdough loaf $8</li></ul>\n<p>Call to Order (317) 314-3757</p>\n<p>Visit us at 214 West Main Street.</p>\n</body></html>\n';
   const scripted = scriptedAdapter([mabelPlan(mabelHtml()), JSON.stringify({ files: [{ path: 'index.html', content: inlineHtml }] })]);
   let imageCalls = 0;
   const deps = {
@@ -451,4 +451,113 @@ test('correction loop: an answer that never conforms exhausts the bound and the 
   assert.ok(caught.failureDetail?.outputExcerpt?.startsWith('```'), 'excerpt shows the fencing');
   assert.match(caught.failureDetail?.defects?.join(' ') ?? '', /not valid JSON in the exact shape asked/);
   assert.equal(f.checkpoints.has(job.runId), false);
+});
+test('goal gate: a page that never mentions the photo the goal demands is named back and cured by declaring it', async (t) => {
+  const f = fixture(t);
+  const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
+  // Turn 1 is the Dec 30, 2026 proof job's shape: a complete-looking
+  // page (visible phone, address, menu, hours) that simply never
+  // mentions the hero photo — no reference, no assets declaration —
+  // so no gate that judges the plan against itself can see the miss.
+  const noPhotoHtml = '<!doctype html>\n<html><head><title>Mabel\'s Oven</title></head><body>\n<h1>Mabel\'s Oven</h1>\n<h2>Menu</h2>\n<ul><li>Sourdough loaf $8</li><li>Butter croissant $4.50</li><li>Cinnamon roll $5</li><li>Coffee $3</li></ul>\n<p>Monday to Friday 7 AM to 3 PM; Saturday 8 AM to noon.</p>\n<p>Call to Order (317) 314-3757</p>\n<p>Visit us at 214 West Main Street.</p>\n</body></html>\n';
+  const scripted = scriptedAdapter([JSON.stringify({ files: [{ path: 'index.html', content: noPhotoHtml }] }), mabelPlan(mabelHtml())]);
+  const turns: any[] = [];
+  const deps = {
+    ...f.deps, adapter: scripted.adapter,
+    createImage: async (_prompt: string) => ({ bytes: jpegBytes, contentType: 'image/jpeg', creditsCharged: 1 }),
+    recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
+  };
+  const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(scripted.turns(), 2);
+  assert.match(turns[0].defects.join(' '), /the goal asks for a photo \("a hero photo of fresh bread and pastries"\)/);
+  assert.doesNotMatch(turns[0].defects.join(' '), /phone number|the address/);
+  assert.match(scripted.prompts[1].instruction, /asks for a photo/);
+  assert.deepEqual(turns[1].defects, []);
+  assert.equal(checkpoint.inference.phases, 2);
+  const hero = checkpoint.files.find((x) => x.path === 'hero.jpg');
+  assert.ok(hero && hero.source === 'provisioned', 'hero.jpg planned as a provisioned file');
+  const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(result.status, 'general_staged');
+});
+
+test('goal gate: a phone number carried only in a tel: link target is named back and cured in visible text', async (t) => {
+  const f = fixture(t);
+  const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
+  // The proof job's second miss: the number exists only inside the
+  // tel: href, which no visitor ever reads.
+  const hrefOnlyHtml = mabelHtml().replace('>Call to Order (317) 314-3757</a>', '>Call to Order</a>');
+  const scripted = scriptedAdapter([mabelPlan(hrefOnlyHtml), mabelPlan(mabelHtml())]);
+  const turns: any[] = [];
+  const deps = {
+    ...f.deps, adapter: scripted.adapter,
+    createImage: async (_prompt: string) => ({ bytes: jpegBytes, contentType: 'image/jpeg', creditsCharged: 1 }),
+    recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
+  };
+  const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(scripted.turns(), 2);
+  assert.match(turns[0].defects.join(' '), /the phone number \(317\) 314-3757 named in the goal does not appear as visible text/);
+  assert.deepEqual(turns[1].defects, []);
+  assert.equal(checkpoint.inference.phases, 2);
+  const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(result.status, 'general_staged');
+});
+
+test('goal gate: a page missing the street address the goal names is named back and cured', async (t) => {
+  const f = fixture(t);
+  const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
+  const noAddressHtml = mabelHtml().replace('<p>Visit us at 214 West Main Street.</p>', '');
+  const scripted = scriptedAdapter([mabelPlan(noAddressHtml), mabelPlan(mabelHtml())]);
+  const turns: any[] = [];
+  const deps = {
+    ...f.deps, adapter: scripted.adapter,
+    createImage: async (_prompt: string) => ({ bytes: jpegBytes, contentType: 'image/jpeg', creditsCharged: 1 }),
+    recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
+  };
+  const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(scripted.turns(), 2);
+  assert.match(turns[0].defects.join(' '), /the address 214 West Main Street named in the goal does not appear in the delivered page/);
+  assert.deepEqual(turns[1].defects, []);
+  assert.equal(checkpoint.inference.phases, 2);
+  const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(result.status, 'general_staged');
+});
+
+test('goal gate: a page that would render blank is named back and cured', async (t) => {
+  const f = fixture(t);
+  const job = f.makeJob('alice');
+  const blankHtml = '<!doctype html>\n<html><head><title>Sample Bakery</title></head><body>\n</body></html>\n';
+  const realHtml = '<!doctype html>\n<html><head><title>Sample Bakery</title></head><body>\n<h1>Sample Bakery</h1>\n<p>Fresh bread every morning, baked on site.</p>\n</body></html>\n';
+  const scripted = scriptedAdapter([
+    JSON.stringify({ files: [{ path: 'index.html', content: blankHtml }] }),
+    JSON.stringify({ files: [{ path: 'index.html', content: realHtml }] }),
+  ]);
+  const turns: any[] = [];
+  const deps = {
+    ...f.deps, adapter: scripted.adapter,
+    recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
+  };
+  const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(scripted.turns(), 2);
+  assert.match(turns[0].defects.join(' '), /the page would render blank/);
+  assert.deepEqual(turns[1].defects, []);
+  assert.equal(checkpoint.inference.phases, 2);
+});
+
+test('goal gate: a goal with no photo, phone or address asks stages in one turn with no defects', async (t) => {
+  const f = fixture(t);
+  const job = f.makeJob('alice');
+  const page = '<!doctype html>\n<html><head><title>Sample Bakery</title></head><body>\n<h1>Sample Bakery</h1>\n<p>Fresh bread every morning, baked on site.</p>\n</body></html>\n';
+  const scripted = scriptedAdapter([JSON.stringify({ files: [{ path: 'index.html', content: page }] })]);
+  const turns: any[] = [];
+  const deps = {
+    ...f.deps, adapter: scripted.adapter,
+    recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
+  };
+  const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(scripted.turns(), 1);
+  assert.equal(turns.length, 1);
+  assert.deepEqual(turns[0].defects, []);
+  assert.equal(checkpoint.inference.phases, 1);
+  const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(result.status, 'general_staged');
 });

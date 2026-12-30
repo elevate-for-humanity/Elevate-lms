@@ -12,7 +12,7 @@ import type {
   ExactModelAdapter,
   InferenceReceipt,
 } from './customer-coding-candidate';
-import { unresolvedLocalReferences } from './rendered-content';
+import { assessStagedPage, referencedLocalTargets, unresolvedLocalReferences, visibleBodyText } from './rendered-content';
 import { PAGE_DESIGN_CONTRACT } from './page-design-contract';
 import {
   deriveImageNeeds, isImagePath, parseDeclaredAssets, provisionAssets,
@@ -493,6 +493,62 @@ type GeneralPlanEvaluation =
   | { kind: 'accepted'; planned: GeneralPlanFile[]; imagesCreated: Array<{ path: string; creditsCharged: number; standIn: boolean }> }
   | { kind: 'defects'; defects: string[]; detail: GeneralFailureDetail; imagesCreated: Array<{ path: string; creditsCharged: number; standIn: boolean }> };
 
+/** The goal's explicit asks, checked against the delivered page —
+ * the goal-conformance gate (Dec 30, 2026, the §5 proof job).
+ * Three asks are extracted from the goal's own words, each checked
+ * against what a visitor would actually see:
+ *   - a photo/picture the brief demands must be IN the delivery:
+ *     a picture file a delivered page references and that will
+ *     exist (delivered, provisioned, or already in the repository),
+ *     or — the correction loop's standing cure when a picture
+ *     cannot be created — the scene drawn as inline SVG art in the
+ *     page. A brief that asks for a photo and a page that shows
+ *     neither is a plan that ignored its brief.
+ *   - a phone number the brief names must appear as VISIBLE text
+ *     (visibleBodyText: tags and attributes stripped, so the
+ *     target of a tel: link — which no visitor ever reads — does
+ *     not count; the number printed in the page does).
+ *   - a street address the brief names must appear in the page's
+ *     visible text, in the brief's own words.
+ * Each miss is a named defect for the caller's correction loop,
+ * quoting the brief's own ask so the re-ask carries the exact
+ * requirement. Asks the goal never makes are never invented here:
+ * a goal with no photo, phone or address in it produces no
+ * defects from this gate. */
+function goalConformanceDefects(
+  goal: string,
+  textFiles: Array<{ path: string; content: string }>,
+  deliveredPaths: ReadonlySet<string>,
+): string[] {
+  const defects: string[] = [];
+  const htmlFiles = textFiles.filter((f) => /\.html?$/i.test(f.path));
+  const visibleText = htmlFiles.map((f) => visibleBodyText(f.content)).join(' ');
+  const photoAsk = /(?:\b(?:a|an|the)\s+)?(?:\bhero\s+)?\b(?:photo|photograph|picture|image)\b[^.,;]*/i.exec(goal);
+  if (photoAsk) {
+    const referencedImages = referencedLocalTargets(textFiles)
+      .filter((target) => isImagePath(target) && deliveredPaths.has(target));
+    const inlineArt = htmlFiles.some((f) => /<svg\b/i.test(f.content));
+    if (!referencedImages.length && !inlineArt) {
+      defects.push('the goal asks for a photo ("' + photoAsk[0].trim().slice(0, 90) + '") but no delivered page shows one — declare the picture in the "assets" manifest and reference that exact path in the page so the platform creates and delivers it, or draw the scene as inline SVG art inside the page');
+    }
+  }
+  const phoneAsk = /\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}/.exec(goal);
+  if (phoneAsk) {
+    const digits = phoneAsk[0].replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+    if (!visibleText.replace(/\D/g, '').includes(digits)) {
+      defects.push('the phone number ' + phoneAsk[0] + ' named in the goal does not appear as visible text in the delivered page — print the number in the page where a visitor can read it (the target of a tel: link is not visible text)');
+    }
+  }
+  const addressAsk = /\b\d{1,6}\s+(?:[A-Za-z0-9.'-]+\s+){1,4}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Court|Ct|Way|Place|Pl)\b/i.exec(goal);
+  if (addressAsk) {
+    const normalize = (s: string) => s.toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!normalize(visibleText).includes(normalize(addressAsk[0]))) {
+      defects.push('the address ' + addressAsk[0] + ' named in the goal does not appear in the delivered page — print the address in the page where a visitor can read it');
+    }
+  }
+  return defects;
+}
+
 /** Evaluate one turn's answer against the plan gates. Correctable
  * defects (an answer that is not the JSON shape asked, a page
  * whose references do not resolve after provisioning, a declared
@@ -620,6 +676,33 @@ async function evaluateGeneralPlanTurn(
     if (!unresolved.some((entry) => entry.endsWith(need.path))) {
       defects.push('a declared picture could not be created (' + need.path + ')');
     }
+  }
+  // Gate validation at full strength, this turn (the platform
+  // lane's standard, which this lane's evaluation skipped): a page
+  // deliverable must render real content — the blank-page verdict
+  // the platform lane applies to its staged pages — and the
+  // delivery must satisfy the GOAL's own explicit specifications.
+  // The goal-conformance half is the Dec 30, 2026 §5 proof job's
+  // defect: the gates above judge the plan against ITSELF
+  // (references resolve, declared pictures created), so a plan
+  // that simply never mentioned the hero photo the brief demanded
+  // — no reference, no declaration — passed every gate and staged
+  // a page with no photo at all, the phone number present only
+  // inside a tel: link's target (invisible to a visitor), and the
+  // street address absent entirely. The design contract has
+  // always said the goal's specifications are requirements; this
+  // is that sentence enforced, as named defects inside the same
+  // correction loop — never a silent acceptance, never an instant
+  // verdict. Scoped to page deliveries (a delivered HTML entry
+  // file), exactly as the design contract itself is scoped.
+  const textFiles = [...outputContents].map(([path, content]) => ({ path, content }));
+  const entryFile = textFiles.find((f) => f.path === 'index.html') ?? textFiles.find((f) => /\.html?$/i.test(f.path));
+  if (entryFile) {
+    const cssContents = textFiles.filter((f) => /\.(?:css|scss)$/i.test(f.path)).map((f) => f.content);
+    const verdict = assessStagedPage(entryFile.content, cssContents);
+    if (!verdict.ok) defects.push('the page would render blank (' + (verdict.reason ?? 'no visible content') + ')');
+    const deliveredPaths = new Set<string>([...treePaths, ...candidates.map((f) => f.path), ...provisionedAssets.map((a) => a.path)]);
+    defects.push(...goalConformanceDefects(job.goal, textFiles, deliveredPaths));
   }
   if (defects.length) {
     return { kind: 'defects', defects, imagesCreated, detail: { stage: 'references', defects, unresolved: unresolved.slice(0, 20) } };

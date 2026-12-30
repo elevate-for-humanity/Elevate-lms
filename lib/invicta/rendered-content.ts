@@ -183,6 +183,27 @@ export function unresolvedLocalReferences(files: readonly DeliverableFile[]): st
 }
 
 /**
+ * Every local file target a set of delivered files references,
+ * normalized to workspace-relative paths — the same classification
+ * the phantom-asset gate applies (absolute URLs, data:/tel:/mailto:
+ * and other schemes, and in-page anchors are not file references),
+ * sorted and de-duplicated. The phantom gate asks which of these do
+ * NOT resolve; the goal-conformance gate in the general lane asks
+ * the complementary question — which of them are pictures the
+ * delivery actually shows.
+ */
+export function referencedLocalTargets(files: readonly DeliverableFile[]): string[] {
+  const targets = new Set<string>();
+  for (const file of files) {
+    for (const ref of referencesIn(file)) {
+      const target = localReferenceTarget(ref, file.path);
+      if (target !== null) targets.add(target);
+    }
+  }
+  return [...targets].sort();
+}
+
+/**
  * Assess the staged page (the job's preview/entry HTML plus every
  * stylesheet in the same delivery). `ok` only when the rendered page
  * verifiably shows real content.

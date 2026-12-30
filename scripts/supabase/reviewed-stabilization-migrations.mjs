@@ -1078,6 +1078,22 @@ const courseVideoSchedulerCleanAdminMigrations = Object.freeze([
   Object.freeze({version:'20261230020000',name:'route_course_video_scheduler_to_clean_admin',sha256:'c86447e85cafa84866eb94644d9b955e1b73f74f5dc52382c3c4dd98843821b6'}),
 ]);
 
+// Invicta general-lane receipt proof + staged preview (Dec 30,
+// 2026 — the §5 proof job). Migration 20261230030000 recreates
+// transition_invicta_general_job_v1 from the production definition
+// with exactly two changes: record_plan REQUIRES the
+// correction-loop receipt's `phases` (a phases-less receipt — the
+// signature of an executor that predates the correction loop — is
+// refused instead of staging silently, as the Dec 30 proof job's
+// stale-build receipt did), and the staged terminal projection
+// sets the run's preview_url, mirroring the platform lane, so a
+// staged general job's Studio page has its preview. Highest
+// version in the reviewed set; appended last in the flat list
+// (version order).
+const invictaGeneralReceiptPhasesPreviewMigrations = Object.freeze([
+  Object.freeze({version:'20261230030000',name:'invicta_general_receipt_phases_and_preview',sha256:'b355dffdc2f7346a4176eb3e392aa4b5ab3b82d2107cea0a61e5c22c300085ad'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1195,6 +1211,7 @@ export const reviewedMigrations = Object.freeze([
   ...executionControlsMigrations,
   ...invictaConvergenceExhaustionFaultMigrations,
   ...courseVideoSchedulerCleanAdminMigrations,
+  ...invictaGeneralReceiptPhasesPreviewMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

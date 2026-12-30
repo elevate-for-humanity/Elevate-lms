@@ -1,11 +1,14 @@
+import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@/lib/supabase';
+import { getConnectionCredentialForUser } from '@/lib/connections/service';
 import {
   INVICTA_PLATFORM_BUCKET,
   contentTypeForPath,
   platformFilePath,
   type PlatformResult,
 } from '@/lib/invicta/customer-platform-executor';
+import type { GeneralResult } from '@/lib/invicta/customer-general-executor';
 
 /**
  * The platform-job preview's serving core (Dec 28, 2026 — the
@@ -44,8 +47,12 @@ export async function serveInvictaPreviewFile(args: {
     .eq('id', runId)
     .eq('user_id', userId)
     .maybeSingle();
-  if (!run || (run.context as Record<string, unknown> | null)?.invicta_execution_kind !== 'platform_job') {
+  const executionKind = (run?.context as Record<string, unknown> | null)?.invicta_execution_kind;
+  if (!run || (executionKind !== 'platform_job' && executionKind !== 'general_job')) {
     return NextResponse.json({ error: 'Studio job not found.' }, { status: 404 });
+  }
+  if (executionKind === 'general_job') {
+    return serveGeneralPreviewFile({ db, userId, runId, path: args.path, viaBackup });
   }
   const { data: job } = await db
     .from('invicta_platform_jobs')
@@ -96,6 +103,125 @@ export async function serveInvictaPreviewFile(args: {
     // Our-side-only engagement record: the fallback served, the
     // primary is presumed unhealthy. Best-effort like every run
     // event — recording never fails the customer's page.
+    console.info(`invicta preview fallback served run=${runId} file=${requested}`);
+    await db.from('studio_run_events').insert({
+      run_id: runId,
+      event_type: 'invicta.preview.fallback_served',
+      level: 'warning',
+      message: 'Preview served through the backup path while the primary preview route was unhealthy',
+      payload: { file: requested, via: 'lms_backup' },
+    }).then(() => undefined, () => undefined);
+  }
+
+  return new NextResponse(bytes, {
+    status: 200,
+    headers: {
+      'Content-Type': contentTypeForPath(requested),
+      'Content-Security-Policy': 'sandbox allow-scripts allow-modals allow-forms',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, no-store',
+    },
+  });
+}
+
+const digestHex = (v: Buffer) => createHash('sha256').update(v).digest('hex');
+const gitBlobSha = (v: Buffer) => createHash('sha1').update('blob ' + v.length + '\0').update(v).digest('hex');
+
+/**
+ * The general-lane preview (Dec 30, 2026 — the §5 proof job's
+ * visible-proof defect). General jobs deliver into the customer's
+ * own GitHub repository, not the platform bucket, so until this
+ * branch existed a staged general job had NO served preview at
+ * all: the transition function never set preview_url, this core
+ * 404'd any non-platform run, and the Studio's "Your finished
+ * page" pane stood empty after a job the ledger called complete.
+ * This branch serves the same delivered bytes the publish path
+ * verified, read back from the customer's repository through the
+ * owner's own GitHub credential: the job's result names the
+ * files, the staged file rows name each file's blob and content
+ * digest, and every byte served is re-verified against BOTH —
+ * the preview can never show anything the job did not deliver.
+ * Same routes, same ownership and staged-state rules, same
+ * sandbox headers as the platform branch.
+ */
+async function serveGeneralPreviewFile(args: {
+  db: SupabaseClient;
+  userId: string;
+  runId: string;
+  path?: string[];
+  viaBackup: boolean;
+}): Promise<NextResponse> {
+  const { db, userId, runId, viaBackup } = args;
+  const { data: job } = await db
+    .from('invicta_general_jobs')
+    .select('state, result')
+    .eq('run_id', runId)
+    .eq('owner_id', userId)
+    .maybeSingle();
+  const result = job?.state === 'staged' ? (job.result as GeneralResult | null) : null;
+  if (!result || !Array.isArray(result.files) || result.files.length === 0 || typeof result.repo !== 'string') {
+    return NextResponse.json({ error: 'This job has no built page to open yet.' }, { status: 404 });
+  }
+  const { data: fileRows } = await db
+    .from('invicta_general_job_files')
+    .select('path, new_blob_sha, content_digest')
+    .eq('run_id', runId)
+    .eq('owner_id', userId)
+    .eq('state', 'staged');
+  const stagedRows = new Map((fileRows ?? []).map((row) => [row.path as string, row]));
+
+  const requested = (args.path ?? []).map((segment) => decodeURIComponent(segment)).join('/');
+  if (!requested) {
+    // Same relative-Location landing as the platform branch (see
+    // its comment): index.html when the job delivered one, else
+    // the first delivered HTML page.
+    const entry = result.files.find((file) => file.path === 'index.html')
+      ?? result.files.find((file) => /\.html?$/i.test(file.path));
+    if (!entry) return NextResponse.json({ error: 'This job has no built page to open yet.' }, { status: 404 });
+    const entryPath = entry.path.split('/').map(encodeURIComponent).join('/');
+    return new NextResponse(null, {
+      status: 307,
+      headers: { Location: `/api/apps/invicta/jobs/${runId}/preview/${entryPath}` },
+    });
+  }
+  const row = stagedRows.get(requested);
+  if (!row || !result.files.some((file) => file.path === requested)) {
+    return NextResponse.json({ error: 'That file is not part of this job.' }, { status: 404 });
+  }
+
+  const credential = await getConnectionCredentialForUser({ userId, provider: 'github' });
+  if (!credential?.token) {
+    return NextResponse.json({ error: 'The built file could not be read back.' }, { status: 404 });
+  }
+  let bytes: Buffer;
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${result.repo}/git/blobs/${row.new_blob_sha}`,
+      {
+        headers: {
+          Authorization: `Bearer ${credential.token}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'User-Agent': 'Elevate-Invicta',
+        },
+        signal: AbortSignal.timeout(20_000),
+      },
+    );
+    if (!response.ok) throw new Error('blob read failed');
+    const payload = (await response.json()) as { content?: string; encoding?: string; sha?: string };
+    if (payload.encoding !== 'base64' || typeof payload.content !== 'string') throw new Error('blob read failed');
+    bytes = Buffer.from(payload.content, 'base64');
+  } catch {
+    return NextResponse.json({ error: 'The built file could not be read back.' }, { status: 404 });
+  }
+  // Serve only bytes that are exactly the verified delivery: the
+  // git blob identity and the content digest recorded on the
+  // staged file row must both match what came back.
+  if (gitBlobSha(bytes) !== row.new_blob_sha || digestHex(bytes) !== row.content_digest) {
+    return NextResponse.json({ error: 'The built file could not be read back.' }, { status: 404 });
+  }
+
+  if (viaBackup) {
     console.info(`invicta preview fallback served run=${runId} file=${requested}`);
     await db.from('studio_run_events').insert({
       run_id: runId,

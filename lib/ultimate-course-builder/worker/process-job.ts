@@ -27,6 +27,7 @@ import { liveCheckpointRepairReader } from './live-checkpoint-repair';
 import { verifyNewCourseAssessmentContract } from '../instructional/new-course-contract.mjs';
 import {coordinateLessonAutopilots, processLessonAutopilot} from './lesson-autopilot';
 import {isTransientCourseFailure,requestFirstFailureRepair} from './first-failure-repair.mjs';
+import {isCourseDependencyFailure} from '../../ai/runtime/course-repair-policy.mjs';
 import {notifyCourseDispatcher} from './dispatch-on-enqueue.mjs';
 import { recoveredSourcePublicationAllowed } from '../release/recovered-source-policy.mjs';
 import { runWithOwnedModelPool } from '../../ai/providers/owned-model-config.mjs';
@@ -75,6 +76,19 @@ async function processUltimateJobInternal(
     throw new Error('ULTIMATE_EXECUTION_GENERATION_REQUIRED');
   const fence = {jobId: job.id, workerId, generation};
   const failOrRepair = async (message:string, findings:any[] = [{code:'COURSE_EXECUTION_FAILED',severity:'error',message}]) => {
+    // Classify at the creation door (Dec 29, 2026): a dependency/state
+    // signal — the autopilot source-revision guard is the proven case —
+    // is not a code defect and must never become a code-repair goal. The
+    // exclusion existed in course-repair-policy.mjs but was consulted
+    // only at claim time, so 32 SOURCE_REVISION repairs were created,
+    // the planner correctly answered "no justified change exists," and
+    // each answer was recorded as a planner failure and re-driven. A
+    // dependency failure takes the same named wait the catch block
+    // below already uses for owner-pause and durable external blockers.
+    if (isCourseDependencyFailure(message)) {
+      await queue.waitForDependency(job.id,workerId,message,generation);
+      return;
+    }
     const retry=isTransientCourseFailure(findings);
     await queue.fail(job.id,workerId,message,generation,retry);
     if(!retry) await requestFirstFailureRepair({db,job,findings,notify:notifyCourseDispatcher});

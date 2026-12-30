@@ -19,7 +19,7 @@ import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} 
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
 import {applyOwnedParisRepairTransition,recordOwnedParisPrepareFailure,canDeferOwnedInference} from './paris-owned-transition.mjs';
 import {advanceCrewDissentState,crewBlockerText,crewCorrectiveInstruction,crewDissentDecision,normalizeCrewDissentState,reconstructPlannerCheckpoint} from './crew-dissent.mjs';
-import {applyBlockedRepairDispositions,archiveCandidateSettle,automaticBacklogDispositionAuthorization,backlogRetryCheckpoint,dispatchOrder,parisRepairAutoAdvanceGate,queuedWorkExists} from './repair-backlog-disposition.mjs';
+import {applyBlockedRepairDispositions,archiveCandidateSettle,automaticBacklogDispositionAuthorization,BACKLOG_DISPOSITION_CLASSIFIER_VERSION,backlogRetryCheckpoint,classifyBlockedRepair,dispatchOrder,parisRepairAutoAdvanceGate,queuedWorkExists} from './repair-backlog-disposition.mjs';
 import {readActiveRepairInventory,countActiveRepairs,PARIS_ACTIVE_REPAIR_STATUSES} from './active-repair-inventory.mjs';
 import {parisActiveIndexViolation} from './repair-phase-queue.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
@@ -2173,6 +2173,27 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
      .eq('ledger_revision',repair.ledger_revision).eq('updated_at',repair.updated_at).select('id').maybeSingle();
     if(noted.error)throw noted.error;
    }
+   continue;
+  }
+  // Backlog write-off settle (Dec 30, 2026): the settled classifier's
+  // write_off verdict is terminal — the row already consumed its one
+  // bounded recovery and failed again the same way, or it carries a
+  // release or a recorded no-replay disposition. The gate above parks
+  // only manual_review and archive_candidate rows, so a write_off row
+  // fell through it into the redrive below: the redrive's own retry
+  // stamps kept re-confirming the write_off classification while the
+  // row looped at the head of the claim queue (6532af0b recorded 292
+  // blocked-redrive cycles under one PARIS_PLANNER_REPEATED_INSPECTION
+  // settle, each cycle claiming the single slot and failing prepare in
+  // seconds). Settle it here, through the same terminal writer as
+  // every other write-off in this pass, with the classifier's reason
+  // and the disposition record preserved on the row.
+  const backlogDecision=classifyBlockedRepair(repair);
+  if(backlogDecision.disposition==='write_off'){
+   await failRepairTerminal(repair,{errorCode:repair.error_code??backlogDecision.reasonCode,
+    reason:backlogDecision.reason,
+    retryPath:'A recurrence of the underlying failure enqueues a fresh repair generation.',
+    verificationPatch:{backlogDisposition:{disposition:backlogDecision.disposition,reasonCode:backlogDecision.reasonCode,reason:backlogDecision.reason,family:backlogDecision.family,errorCode:repair.error_code??null,classifierVersion:BACKLOG_DISPOSITION_CLASSIFIER_VERSION,decidedAt:new Date().toISOString()}}});
    continue;
   }
   if(canDispatchParisRepairAttempt(repair)){

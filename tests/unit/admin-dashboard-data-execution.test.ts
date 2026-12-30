@@ -136,7 +136,7 @@ describe('executed admin dashboard data loader',()=>{
   expect(data.noOutcomeEnrollments.map(row=>row.id)).toEqual(['missing']);
  });
  it('marks failed certificate and document counts unavailable',async()=>{
-  state.fail.add('program_completion_certificates');state.fail.add('documents');
+  state.fail.add('certificates');state.fail.add('documents');
   const data=await getAdminDashboardData();
   expect(data.degradedSections).toContain('dashboard_data');
   expect(data.kpis.find(k=>k.label==='Certificates Issued')?.unavailable).toBe(true);

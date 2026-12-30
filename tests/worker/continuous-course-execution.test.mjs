@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {runWithOwnedModelPool,currentOwnedModelPool} from '../../lib/ai/providers/owned-model-config.mjs';
+import {isCourseDependencyFailure} from '../../lib/ai/runtime/course-repair-policy.mjs';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {continuousCourseLease,checkpointContinuousLesson} from '../../lib/ultimate-course-builder/worker/continuous-course-lease.mjs';
@@ -20,7 +22,7 @@ async function run({pauseAfterAttachment=false,checkpointAccepted=true}={}){
    then:resolve=>{if(values)writes.push(values);return Promise.resolve({data:values?.payload?.nextCompetencyIndex===1&&!checkpointAccepted?[]:values?[{id:'job'}]:[],error:null}).then(resolve);}};
   return q;
  },rpc:async()=>({error:null})};
- const dependencies={continuousCourseLease,checkpointContinuousLesson,createCourseProgressWatch,reportCourseProgress,
+ const dependencies={runWithOwnedModelPool,isCourseDependencyFailure,continuousCourseLease,checkpointContinuousLesson,createCourseProgressWatch,reportCourseProgress,
   initializeLaminar:async service=>{tracing.push(['initialize',service]);},
   withLaminarSpan:async(name,metadata,operation)=>{tracing.push(['span',name]);assert.deepEqual(metadata,{});return operation();},
   attachCompletedLessonMedia:async()=>{if(pauseAfterAttachment)paused=true;},preservedCourseCursor:(_p,p)=>p,
@@ -30,7 +32,7 @@ async function run({pauseAfterAttachment=false,checkpointAccepted=true}={}){
   createLeaseDeadline:()=>({assertActive(){},renew:()=>true,lose(){},dispose(){},race:p=>p}),
   createUltimateRuntime:async(_db,fence)=>{fences.push(fence);return {persistence:{},artifacts:{}};},
   createProductionHandlers:()=>({}),UltimateBuildRunner:class{},
-  runUltimateCourse:async input=>{calls.push(input);return calls.length===1?
+  runUltimateCourse:async input=>{assert.equal(currentOwnedModelPool(),'build');calls.push(input);return calls.length===1?
    {completed:true,hasRemaining:true,nextIndex:1,lessons:[{competencyId:'first'}],findings:[]}:
    {completed:false,lessons:[{competencyId:'second'}],findings:[{code:'external'}]};},
   assertCompleteLesson(){},UltimateReleaseService:class{},

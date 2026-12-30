@@ -431,6 +431,7 @@ export type ParisRepairCheckpoint = {
   surfaceDiscoverySha?: string;
   attemptLedger?: {entries:{key:string;kind:string;path:string;reason:string;reasonClass:string;at?:string}[]};
   inferenceStrikes?: number; forcedWriteTurns?: number; noProgressTurns?: number;
+  crewCorrective?: boolean; noProgressAnswerOffered?: boolean;
   verifiedReadPaths?: string[];
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
   commits: string[]; writes: number; summary: string; complete: boolean;

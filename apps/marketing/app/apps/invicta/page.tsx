@@ -186,7 +186,7 @@ const INVICTA_FAQ_ITEMS = [
   {
     question: 'How is Invicta different from other AI builders?',
     answer:
-      'Invicta works inside accounts you own: you connect your own GitHub repository and Supabase project, and the agent crew plans, writes, and commits real code directly into them. Your project never lives in a hosted sandbox on someone else\u2019s platform, so there is nothing to migrate out of later — your code, database, and history stay in your accounts from the first commit, Invicta works in the GitHub repository and Supabase project you connect — your workspace is provisioned in your own accounts, and completed work is staged on your own branch in your own repository, for your review.',
+      'Invicta works inside accounts you own: you connect your own GitHub repository and Supabase project, and the agent crew plans, writes, and commits real code directly into them. Your project never lives in a hosted sandbox on someone else\u2019s platform, so there is nothing to migrate out of later — your code, database, and history stay in your accounts from the first commit. Invicta works in the GitHub repository and Supabase project you connect — your workspace is provisioned in your own accounts, and completed work is staged on your own branch in your own repository, for your review.',
   },
   {
     question: 'Who owns the code Invicta writes?',

@@ -1,0 +1,221 @@
+// @vitest-environment node
+import { test } from 'vitest';
+import assert from 'node:assert/strict';
+import {
+  prepareCustomerPlatformJob, publishCustomerPlatformJob,
+  type PlatformJob, type PlatformTurnRecord,
+} from '@/lib/invicta/customer-platform-executor';
+
+const uid = (n: number) => '00000000-0000-0000-0000-' + String(n).padStart(12, '0');
+
+const MABEL_GOAL = "Build a one-page website for Mabel's Oven, a small bakery at 214 West Main Street. The page needs: a hero photo of fresh bread and pastries, the bakery name in big letters, a menu section listing sourdough loaf $8, butter croissant $4.50, cinnamon roll $5, and coffee $3, opening hours Monday to Friday 7 AM to 3 PM and Saturday 8 AM to noon, and a 'Call to Order' button with the phone number (317) 314-3757. Use cream, burgundy, and gold colors and make it look warm and professional.";
+
+const PLAIN_GOAL = 'Create a simple one-page website for a sample bakery: a hero section with the bakery name, a short menu list, and a contact section.';
+
+const jpegBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x02, 0xff, 0xd9]);
+
+const manifestJson = (files: Array<{ path: string; brief: string }>, assets?: unknown) =>
+  JSON.stringify({ files, ...(assets ? { assets } : {}) });
+const fileJson = (path: string, content: string) => JSON.stringify({ path, content });
+
+const MABEL_MANIFEST = manifestJson(
+  [
+    { path: 'index.html', brief: 'The bakery one-page site: hero, menu, hours, call to order' },
+    { path: 'styles.css', brief: 'Cream, burgundy and gold styling' },
+  ],
+  [{ path: 'hero.jpg', prompt: 'Fresh bread and pastries on the counter of a small bakery', customerOwn: false }],
+);
+
+const defectiveMabelHtml = '<!doctype html>\n<html><head><title>Mabel\'s Oven</title><link rel="stylesheet" href="styles.css"></head><body style="background:#FFF6E9;color:#4A0E18">\n<h1 style="font-size:64px;color:#7A1E2B">Mabel\'s Oven</h1>\n<img src="hero.jpg" alt="Fresh bread and pastries">\n<h2>Menu</h2>\n<ul><li>Sourdough loaf $8</li><li>Butter croissant $4.50</li><li>Cinnamon roll $5</li><li>Coffee $3</li></ul>\n<p>Monday to Friday 7 AM to 3 PM; Saturday 8 AM to noon.</p>\n<a href="tel:+13173143757" style="background:#C9A227;color:#4A0E18">Call to Order</a>\n</body></html>\n';
+
+const plainHtml = '<!doctype html>\n<html><head><title>Sample Bakery</title></head><body>\n<h1>Sample Bakery</h1>\n<ul><li>Sourdough loaf</li><li>Butter croissant</li></ul>\n<section>Contact us</section>\n</body></html>\n';
+
+/** A scripted platform harness: in-memory job store + file store,
+ * and an adapter whose answers come from the test's handler. The
+ * handler sees the parsed prompt — manifest prompts carry
+ * `files: []` and no `write` key; file prompts carry `write`. */
+function harness(handler: (prompt: any, call: { manifest: number; file: number }) => string) {
+  const ownerId = uid(1), runId = uid(51);
+  const job: PlatformJob = {
+    runId, ownerId,
+    scope: { workspace: 'invicta_platform', user_id: ownerId },
+    goal: PLAIN_GOAL, modelId: 'elevate', intensity: 'standard',
+    creditReceiptId: uid(1001), creditCost: 2, state: 'reserved',
+  } as PlatformJob;
+  let state = 'reserved';
+  let checkpoint: any = null;
+  let result: any = null;
+  const files = new Map<string, Buffer>();
+  const turns: PlatformTurnRecord[] = [];
+  const calls = { manifest: 0, file: 0 };
+  const prompts: any[] = [];
+  const store = {
+    async load(run: string, owner: string) {
+      return run === runId && owner === ownerId && state !== 'refunded'
+        ? { ...job, state, result } as PlatformJob : null;
+    },
+    async verifyCredit() { return true; },
+    async beginInference() {
+      if (state !== 'reserved') return null;
+      state = 'planning';
+      return uid(3001);
+    },
+    async savePlan(_job: PlatformJob, c: any) {
+      if (state !== 'planning') return false;
+      checkpoint = structuredClone(c); state = 'planned'; return true;
+    },
+    async loadCheckpoint() { return checkpoint ? structuredClone(checkpoint) : null; },
+    async recordStaged(_job: PlatformJob, r: any) {
+      if (state !== 'planned') return false;
+      result = structuredClone(r); state = 'staged'; return true;
+    },
+    async refund() { state = 'refunded'; return true; },
+    async fail() { state = 'failed'; return true; },
+  };
+  const fileStore = {
+    async put(owner: string, run: string, path: string, bytes: Buffer) {
+      assert.equal(owner, ownerId); assert.equal(run, runId);
+      files.set(path, Buffer.from(bytes));
+    },
+    async get(_owner: string, _run: string, path: string) {
+      const found = files.get(path);
+      return found ? Buffer.from(found) : null;
+    },
+  };
+  const adapter = async (profile: any) => ({
+    provider: profile.provider, model: profile.model, tier: 'cpu' as const, available: async () => true,
+    invoke: async (input: any) => {
+      const prompt = JSON.parse(input.prompt);
+      prompts.push(prompt);
+      const isFile = Object.hasOwn(prompt, 'write');
+      if (isFile) calls.file++; else calls.manifest++;
+      const content = handler(prompt, { ...calls });
+      return {
+        provider: profile.provider, model: profile.model, content,
+        usage: { promptTokens: 100, completionTokens: 200, totalTokens: 300 },
+      };
+    },
+  });
+  const deps = {
+    store, files: fileStore, adapter,
+    recordTurn: async (record: PlatformTurnRecord) => { turns.push(structuredClone(record)); },
+  };
+  return { deps, job, files, turns, calls, prompts, checkpoint: () => checkpoint, state: () => state };
+}
+
+const mabelHandler = (html: string) => (prompt: any) => {
+  if (!Object.hasOwn(prompt, 'write')) return MABEL_MANIFEST;
+  return prompt.write.path === 'index.html' ? fileJson('index.html', html) : fileJson('styles.css', 'body { font-family: Georgia, serif; }\n');
+};
+
+test('manifest parse failure is a correctable turn defect, not a verdict (b25fbaba shape)', async () => {
+  let manifestCalls = 0;
+  const h = harness((prompt) => {
+    if (!Object.hasOwn(prompt, 'write')) {
+      manifestCalls++;
+      const clean = manifestJson([{ path: 'index.html', brief: 'The bakery one-page site' }]);
+      return manifestCalls === 1 ? '```json\n' + clean + '\n```' : clean;
+    }
+    return fileJson('index.html', plainHtml);
+  });
+  const checkpoint = await prepareCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(manifestCalls, 2, 'the fenced manifest was re-asked inside the same job');
+  assert.equal(h.turns.length, 2);
+  assert.match(h.turns[0].defects.join(' '), /not valid JSON in the exact shapes asked/);
+  assert.deepEqual(h.turns[1].defects, []);
+  assert.match(h.prompts[1].instruction, /CORRECTION/);
+  assert.ok(checkpoint.files.some((f) => f.path === 'index.html'));
+  const result = await publishCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(result.status, 'platform_staged');
+});
+
+test('a fenced manifest on every turn exhausts the bound and the failure carries its evidence', async () => {
+  const clean = manifestJson([{ path: 'index.html', brief: 'The bakery one-page site' }]);
+  const h = harness((prompt) => {
+    if (!Object.hasOwn(prompt, 'write')) return '```json\n' + clean + '\n```';
+    return fileJson('index.html', plainHtml);
+  });
+  let caught: any = null;
+  try { await prepareCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId); } catch (e) { caught = e; }
+  assert.ok(caught, 'prepare must reject');
+  assert.match(caught.message, /INVICTA_PLATFORM_INVALID_MODEL_OUTPUT/);
+  assert.equal(h.calls.manifest, 4, 'four turns, one manifest invoke each');
+  assert.equal(h.calls.file, 0, 'no file invoke is spent on a turn whose manifest failed');
+  assert.equal(caught.failureDetail?.stage, 'manifest');
+  assert.ok(caught.failureDetail?.outputExcerpt?.startsWith('```'), 'the excerpt shows the fencing that killed the Dec 30 jobs');
+  assert.match(caught.failureDetail?.defects?.join(' ') ?? '', /not valid JSON in the exact shapes asked/);
+  assert.equal(h.files.size, 0, 'nothing was written');
+  assert.equal(h.checkpoint(), null, 'no plan was recorded');
+});
+
+test('an off-shape file answer is a correctable turn defect and the job stages on the re-ask', async () => {
+  let fileCalls = 0;
+  const h = harness((prompt) => {
+    if (!Object.hasOwn(prompt, 'write')) return manifestJson([{ path: 'index.html', brief: 'The bakery one-page site' }]);
+    fileCalls++;
+    return fileCalls === 1 ? '```json\n' + fileJson('index.html', plainHtml) + '\n```' : fileJson('index.html', plainHtml);
+  });
+  await prepareCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(h.turns.length, 2);
+  assert.match(h.turns[0].defects.join(' '), /not valid JSON in the exact shapes asked/);
+  assert.deepEqual(h.turns[1].defects, []);
+  const result = await publishCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(result.status, 'platform_staged');
+});
+
+test('cure: the Mabel shape with picture creation down stages complete in one turn with the swaps recorded', async () => {
+  const h = harness(mabelHandler(defectiveMabelHtml));
+  const deps = {
+    ...h.deps,
+    createImage: async (_prompt: string) => { throw new Error('No AI image provider available'); },
+  };
+  h.job.goal = MABEL_GOAL;
+  const checkpoint = await prepareCustomerPlatformJob(deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(h.calls.manifest, 1, 'one turn: the executor cures what the gate can name');
+  assert.deepEqual(h.turns[0].defects, []);
+  assert.ok(h.turns[0].cures.length >= 3, 'phone, address and photo cures recorded: ' + h.turns[0].cures.join(' | '));
+  assert.ok(h.turns[0].cures.some((c) => /phone number \(317\) 314-3757/.test(c)));
+  assert.ok(h.turns[0].cures.some((c) => /address 214 West Main Street/.test(c)));
+  assert.ok(h.turns[0].cures.some((c) => /placed drawn artwork/.test(c)));
+  assert.ok(!checkpoint.files.some((f) => f.path === 'hero.jpg'), 'no phantom hero.jpg is planned');
+  const result = await publishCustomerPlatformJob(deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(result.status, 'platform_staged');
+  const staged = (h.files.get('index.html') as Buffer).toString('utf8');
+  assert.match(staged, />Call to Order \(317\) 314-3757<\/a>/, 'the phone number is visible text');
+  assert.match(staged, /214 West Main Street/, 'the address is visible text');
+  assert.match(staged, /Drawn artwork/, 'the asked-for picture shows as drawn art');
+  assert.doesNotMatch(staged, /src="hero\.jpg"/, 'no dangling reference remains');
+});
+
+test('cure: the Mabel shape with creation working provisions the declared hero and stages it', async () => {
+  const h = harness(mabelHandler(defectiveMabelHtml));
+  const deps = {
+    ...h.deps,
+    createImage: async (_prompt: string) => ({ bytes: jpegBytes, contentType: 'image/jpeg', creditsCharged: 1 }),
+  };
+  h.job.goal = MABEL_GOAL;
+  const checkpoint = await prepareCustomerPlatformJob(deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(h.calls.manifest, 1);
+  assert.deepEqual(h.turns[0].defects, []);
+  assert.ok(checkpoint.files.some((f) => f.path === 'hero.jpg'), 'hero.jpg is in the plan');
+  assert.deepEqual(h.turns[0].imagesCreated.map((x) => x.path), ['hero.jpg']);
+  const result = await publishCustomerPlatformJob(deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(result.status, 'platform_staged');
+  assert.deepEqual(h.files.get('hero.jpg'), jpegBytes);
+  const staged = (h.files.get('index.html') as Buffer).toString('utf8');
+  assert.match(staged, />Call to Order \(317\) 314-3757<\/a>/);
+  assert.match(staged, /214 West Main Street/);
+});
+
+test('a goal with no photo, phone or address asks stages in one turn with no defects and no cures', async () => {
+  const h = harness((prompt) => {
+    if (!Object.hasOwn(prompt, 'write')) return manifestJson([{ path: 'index.html', brief: 'The bakery one-page site' }]);
+    return fileJson('index.html', plainHtml);
+  });
+  await prepareCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(h.turns.length, 1);
+  assert.deepEqual(h.turns[0].defects, []);
+  assert.deepEqual(h.turns[0].cures, []);
+  const result = await publishCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(result.status, 'platform_staged');
+});

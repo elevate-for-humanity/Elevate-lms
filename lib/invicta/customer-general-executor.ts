@@ -15,9 +15,12 @@ import type {
 import { assessStagedPage, referencedLocalTargets, unresolvedLocalReferences, visibleBodyText } from './rendered-content';
 import { PAGE_DESIGN_CONTRACT } from './page-design-contract';
 import {
-  deriveImageNeeds, isImagePath, parseDeclaredAssets, provisionAssets,
+  deriveImageNeeds, isCustomerOwnNeed, isImagePath, parseDeclaredAssets, provisionAssets,
   type AssetNeed, type CreateImageBytes,
 } from './asset-provisioning';
+import {
+  cureGoalPage, drawnHeroArt, extractGoalAsks, goalConformanceDefects, insertHeroIntoPage,
+} from './goal-cure';
 
 /**
  * Invicta's general customer job executor — the multi-file sibling of
@@ -126,6 +129,11 @@ export type GeneralTurnRecord = {
   defects: string[];
   /** Pictures created inside this turn, with their metering. */
   imagesCreated: Array<{ path: string; creditsCharged: number; standIn: boolean }>;
+  /** What the executor supplied deterministically on this turn to
+   * satisfy the goal's own explicit asks (Dec 30, 2026 cure) —
+   * recorded on the job's own record so the customer and the
+   * ledger can see what the system did and why. */
+  cures: string[];
 };
 
 /** Why a general job's model output was finally rejected, in the
@@ -433,12 +441,13 @@ export async function prepareCustomerGeneralJob(deps: GeneralDeps, runId: string
   for (let turn = 1; turn <= GENERAL_CORRECTION_TURN_LIMIT && !accepted; turn++) {
     const result = await adapter.invoke({ dispatchId, prompt: buildPrompt(correction), model: route.model, maxTokens: budget.completionTokens, intensity: job.intensity });
     receipts.push(exactUsage(result, route, budget.completionTokens, dispatchId));
-    const record: GeneralTurnRecord = { turn, defects: [], imagesCreated: [] };
+    const record: GeneralTurnRecord = { turn, defects: [], imagesCreated: [], cures: [] };
     const noteTurn = async () => {
       try { await deps.recordTurn?.(record); } catch { /* the record never fails the job */ }
     };
     const evaluation = await evaluateGeneralPlanTurn(deps, job, repo, treePaths, result.content);
     record.imagesCreated = evaluation.imagesCreated;
+    record.cures = evaluation.cures;
     if (evaluation.kind === 'defects') {
       record.defects = evaluation.defects;
       await noteTurn();
@@ -490,64 +499,8 @@ function combineGeneralReceipts(receipts: InferenceReceipt[], route: { provider:
 }
 
 type GeneralPlanEvaluation =
-  | { kind: 'accepted'; planned: GeneralPlanFile[]; imagesCreated: Array<{ path: string; creditsCharged: number; standIn: boolean }> }
-  | { kind: 'defects'; defects: string[]; detail: GeneralFailureDetail; imagesCreated: Array<{ path: string; creditsCharged: number; standIn: boolean }> };
-
-/** The goal's explicit asks, checked against the delivered page —
- * the goal-conformance gate (Dec 30, 2026, the §5 proof job).
- * Three asks are extracted from the goal's own words, each checked
- * against what a visitor would actually see:
- *   - a photo/picture the brief demands must be IN the delivery:
- *     a picture file a delivered page references and that will
- *     exist (delivered, provisioned, or already in the repository),
- *     or — the correction loop's standing cure when a picture
- *     cannot be created — the scene drawn as inline SVG art in the
- *     page. A brief that asks for a photo and a page that shows
- *     neither is a plan that ignored its brief.
- *   - a phone number the brief names must appear as VISIBLE text
- *     (visibleBodyText: tags and attributes stripped, so the
- *     target of a tel: link — which no visitor ever reads — does
- *     not count; the number printed in the page does).
- *   - a street address the brief names must appear in the page's
- *     visible text, in the brief's own words.
- * Each miss is a named defect for the caller's correction loop,
- * quoting the brief's own ask so the re-ask carries the exact
- * requirement. Asks the goal never makes are never invented here:
- * a goal with no photo, phone or address in it produces no
- * defects from this gate. */
-function goalConformanceDefects(
-  goal: string,
-  textFiles: Array<{ path: string; content: string }>,
-  deliveredPaths: ReadonlySet<string>,
-): string[] {
-  const defects: string[] = [];
-  const htmlFiles = textFiles.filter((f) => /\.html?$/i.test(f.path));
-  const visibleText = htmlFiles.map((f) => visibleBodyText(f.content)).join(' ');
-  const photoAsk = /(?:\b(?:a|an|the)\s+)?(?:\bhero\s+)?\b(?:photo|photograph|picture|image)\b[^.,;]*/i.exec(goal);
-  if (photoAsk) {
-    const referencedImages = referencedLocalTargets(textFiles)
-      .filter((target) => isImagePath(target) && deliveredPaths.has(target));
-    const inlineArt = htmlFiles.some((f) => /<svg\b/i.test(f.content));
-    if (!referencedImages.length && !inlineArt) {
-      defects.push('the goal asks for a photo ("' + photoAsk[0].trim().slice(0, 90) + '") but no delivered page shows one — declare the picture in the "assets" manifest and reference that exact path in the page so the platform creates and delivers it, or draw the scene as inline SVG art inside the page');
-    }
-  }
-  const phoneAsk = /\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}/.exec(goal);
-  if (phoneAsk) {
-    const digits = phoneAsk[0].replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
-    if (!visibleText.replace(/\D/g, '').includes(digits)) {
-      defects.push('the phone number ' + phoneAsk[0] + ' named in the goal does not appear as visible text in the delivered page — print the number in the page where a visitor can read it (the target of a tel: link is not visible text)');
-    }
-  }
-  const addressAsk = /\b\d{1,6}\s+(?:[A-Za-z0-9.'-]+\s+){1,4}(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Court|Ct|Way|Place|Pl)\b/i.exec(goal);
-  if (addressAsk) {
-    const normalize = (s: string) => s.toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!normalize(visibleText).includes(normalize(addressAsk[0]))) {
-      defects.push('the address ' + addressAsk[0] + ' named in the goal does not appear in the delivered page — print the address in the page where a visitor can read it');
-    }
-  }
-  return defects;
-}
+  | { kind: 'accepted'; planned: GeneralPlanFile[]; imagesCreated: Array<{ path: string; creditsCharged: number; standIn: boolean }>; cures: string[] }
+  | { kind: 'defects'; defects: string[]; detail: GeneralFailureDetail; imagesCreated: Array<{ path: string; creditsCharged: number; standIn: boolean }>; cures: string[] };
 
 /** Evaluate one turn's answer against the plan gates. Correctable
  * defects (an answer that is not the JSON shape asked, a page
@@ -557,7 +510,22 @@ function goalConformanceDefects(
  * protect the repository (path scope, plan size, blob integrity)
  * fail immediately with their established codes, exactly as
  * before. A turn that passes writes its files as immutable Git
- * blobs — a rejected turn writes nothing. */
+ * blobs — a rejected turn writes nothing.
+ *
+ * Between provisioning and judgment, the DETERMINISTIC CURE runs
+ * (owner ruling, Dec 30, 2026 — lib/invicta/goal-cure.ts): what
+ * the goal explicitly demands that the system can supply itself
+ * — the visible phone number, the visible street address, the
+ * asked-for picture — the executor supplies inside the job,
+ * recorded as cures on the turn record, instead of spending
+ * correction turns asking the model to volunteer them. The proof
+ * job that forced it (f5437b0a) named all three defects for four
+ * turns while the model cured none of them; a fully specified
+ * job now ends staged and complete in the turn the page arrives.
+ * The gates then judge the CURED delivery at full strength:
+ * anything the cure could not supply is still a named defect,
+ * and a job that is genuinely uncurable still exhausts the loop
+ * and fails truthfully with its evidence attached. */
 async function evaluateGeneralPlanTurn(
   deps: GeneralDeps,
   job: GeneralJob,
@@ -566,19 +534,17 @@ async function evaluateGeneralPlanTurn(
   content: string,
 ): Promise<GeneralPlanEvaluation> {
   const imagesCreated: Array<{ path: string; creditsCharged: number; standIn: boolean }> = [];
+  const cures: string[] = [];
   const shapeDefect = 'an answer was not valid JSON in the exact shape asked: {"files":[{"path":"repository-relative path","content":"complete new file content"}],"assets":[{"path":"hero.jpg","prompt":"what the picture must show","customerOwn":false}]} — every file with its complete content, and image files declared in "assets", never delivered as text.';
   const shapeFailure = (stage: 'parse' | 'shape'): GeneralPlanEvaluation => ({
-    kind: 'defects', defects: [shapeDefect], imagesCreated,
+    kind: 'defects', defects: [shapeDefect], imagesCreated, cures,
     detail: { stage, defects: [shapeDefect], outputExcerpt: content.slice(0, 400) },
   });
   let out: any;
   try { out = JSON.parse(content); } catch { return shapeFailure('parse'); }
   if (!Array.isArray(out?.files) || out.files.length < 1 || out.files.length > GENERAL_JOB_CAPS.maxFiles) return shapeFailure('shape');
-  type Candidate = { path: string; action: 'create' | 'modify'; originalBlobSha: string | null; bytes: Buffer };
-  const candidates: Candidate[] = [];
   const outputContents = new Map<string, string>();
   const seen = new Set<string>();
-  let totalBytes = 0;
   for (const entry of out.files as Array<any>) {
     if (typeof entry?.path !== 'string' || typeof entry?.content !== 'string' || !entry.content.trim() || entry.content.includes('\0')) return shapeFailure('shape');
     assertGeneralPath(entry.path);
@@ -595,21 +561,7 @@ async function evaluateGeneralPlanTurn(
     outputContents.set(entry.path, entry.content);
     if (seen.has(entry.path)) return shapeFailure('shape');
     seen.add(entry.path);
-    const bytes = Buffer.from(entry.content, 'utf8');
-    if (bytes.length > GENERAL_JOB_CAPS.maxFileBytes) fail('PLAN_TOO_LARGE');
-    totalBytes += bytes.length;
-    if (totalBytes > GENERAL_JOB_CAPS.maxTotalBytes) fail('PLAN_TOO_LARGE');
-    const existing = await repo.call('/contents/' + pathUrl(entry.path) + '?ref=' + repo.baseHead, 'GET', undefined, true);
-    let originalBlobSha: string | null = null;
-    let action: 'create' | 'modify' = 'create';
-    if (existing !== null) {
-      if (existing?.type !== 'file' || existing.path !== entry.path) fail('FILE_SCOPE_DENIED');
-      const originalBytes = bytesFromGit(existing);
-      if (originalBytes.compare(bytes) === 0) continue; // already as planned: not a change
-      originalBlobSha = existing.sha as string;
-      action = 'modify';
-    }
-    candidates.push({ path: entry.path, action, originalBlobSha, bytes });
+    if (Buffer.byteLength(entry.content, 'utf8') > GENERAL_JOB_CAPS.maxFileBytes) fail('PLAN_TOO_LARGE');
   }
   // Phantom-asset fence + self-provisioning (Dec 28, 2026, the
   // platform lane's hero.jpg defect — the same bare prompt lived
@@ -632,6 +584,7 @@ async function evaluateGeneralPlanTurn(
   let unresolved = unresolvedLocalReferences(resolvable);
   const provisionedAssets: Array<{ path: string; bytes: Buffer }> = [];
   let uncreated: AssetNeed[] = [];
+  const provisionFailures = new Map<string, string>();
   if (unresolved.length) {
     const textFiles = [...outputContents].map(([path, content]) => ({ path, content }));
     // The needs manifest: assets the plan declared (the shared
@@ -651,11 +604,14 @@ async function evaluateGeneralPlanTurn(
       needs.push(need);
     }
     if (needs.length) {
-      if (candidates.length + needs.length > GENERAL_JOB_CAPS.maxFiles) fail('PLAN_TOO_LARGE');
+      // Candidate count is bounded at plan assembly below; the
+      // file cap is enforced there against the final plan, exactly
+      // as the size caps are.
       if (deps.createImage) {
-        const deliveredPaths = new Set<string>([...treePaths, ...candidates.map((f) => f.path)]);
+        const deliveredPaths = new Set<string>([...treePaths, ...outputContents.keys()]);
         const provisioning = await provisionAssets({ needs, deliveredPaths, createImage: deps.createImage });
         uncreated = provisioning.uncreated;
+        for (const failure of provisioning.failures) provisionFailures.set(failure.path, failure.reason);
         for (const asset of provisioning.provisioned) {
           if (asset.bytes.length > GENERAL_JOB_CAPS.maxImageBytes) { uncreated.push({ path: asset.path, kind: 'image', prompt: asset.prompt, customerOwn: asset.standIn }); continue; }
           provisionedAssets.push({ path: asset.path, bytes: asset.bytes });
@@ -668,33 +624,130 @@ async function evaluateGeneralPlanTurn(
       unresolved = unresolvedLocalReferences(resolvable);
     }
   }
+  // — THE DETERMINISTIC CURE (owner ruling, Dec 30, 2026). The
+  // goal's explicit asks are supplied by the executor itself, on
+  // the delivered page, before any gate judges it: the phone
+  // number and the street address printed as visible text, and
+  // the asked-for picture shown — created for the path the page
+  // references or the hero path the cure names, or drawn art in
+  // its place when creation cannot produce it. Every cure is
+  // recorded on the job's own record in words that quote the
+  // goal (GeneralTurnRecord.cures, carried by the caller).
+  const entryPath = outputContents.has('index.html') ? 'index.html'
+    : [...outputContents.keys()].find((path) => /\.html?$/i.test(path));
+  if (entryPath) {
+    const deliveredNow = new Set<string>([...treePaths, ...outputContents.keys(), ...provisionedAssets.map((a) => a.path)]);
+    const cure = cureGoalPage({
+      goal: job.goal,
+      entryPath,
+      entryHtml: outputContents.get(entryPath) as string,
+      textFiles: [...outputContents].map(([path, content]) => ({ path, content })),
+      deliveredPaths: deliveredNow,
+      uncreatedImagePaths: new Set(uncreated.map((need) => need.path)),
+    });
+    for (const [path, curedContent] of cure.updatedFiles) outputContents.set(path, curedContent);
+    cures.push(...cure.cures);
+    if (cure.heroInsertPath) {
+      assertGeneralPath(cure.heroInsertPath);
+      const heroNeed: AssetNeed = {
+        path: cure.heroInsertPath, kind: 'image',
+        prompt: 'Photograph for a customer\'s page: ' + cure.heroAlt + '. Context from the customer\'s own brief: ' + job.goal.slice(0, 600),
+        customerOwn: isCustomerOwnNeed(cure.heroAlt),
+      };
+      let heroPlaced = false;
+      if (deps.createImage) {
+        const attempt = await provisionAssets({ needs: [heroNeed], deliveredPaths: deliveredNow, createImage: deps.createImage });
+        const asset = attempt.provisioned[0];
+        if (asset && asset.bytes.length <= GENERAL_JOB_CAPS.maxImageBytes) {
+          provisionedAssets.push({ path: asset.path, bytes: asset.bytes });
+          imagesCreated.push({ path: asset.path, creditsCharged: asset.creditsCharged, standIn: asset.standIn });
+          resolvable.push({ path: asset.path, content: '' });
+          const entryDir = entryPath.includes('/') ? entryPath.slice(0, entryPath.lastIndexOf('/') + 1) : '';
+          const src = cure.heroInsertPath.startsWith(entryDir) ? cure.heroInsertPath.slice(entryDir.length) : cure.heroInsertPath;
+          outputContents.set(entryPath, insertHeroIntoPage(outputContents.get(entryPath) as string, { path: src, alt: cure.heroAlt }));
+          cures.push('the goal asks for a photo ("' + (extractGoalAsks(job.goal).photoAsk ?? '').slice(0, 90) + '") and the page showed none; the system created the picture and placed it at the top of the page');
+          heroPlaced = true;
+        } else if (attempt.failures.length) {
+          provisionFailures.set(cure.heroInsertPath, attempt.failures[0].reason);
+        }
+      }
+      if (!heroPlaced) {
+        outputContents.set(entryPath, insertHeroIntoPage(outputContents.get(entryPath) as string, { artHtml: drawnHeroArt(job.goal, cure.heroAlt) }));
+        cures.push('the goal asks for a photo ("' + (extractGoalAsks(job.goal).photoAsk ?? '').slice(0, 90) + '") and the page showed none; picture creation ' +
+          (deps.createImage ? 'could not produce it' : 'is not available in this job') +
+          ', so the system placed drawn artwork at the top of the page so the page is complete, and the job\'s record carries the swap');
+      }
+      // Recompute against the final contents (the inserted
+      // picture reference must resolve to the created file).
+      const fresh: Array<{ path: string; content: string }> = treePaths.map((path) => ({ path, content: '' }));
+      for (const [path, content] of outputContents) fresh.push({ path, content });
+      for (const asset of provisionedAssets) fresh.push({ path: asset.path, content: '' });
+      unresolved = unresolvedLocalReferences(fresh);
+    }
+    // The cure may have removed a dangling reference itself
+    // (drawn art in the picture's place, a data-URI background):
+    // recompute the reference gate against the FINAL contents so
+    // a cured reference is not still judged by its pre-cure shape.
+    const finalFiles: Array<{ path: string; content: string }> = treePaths.map((path) => ({ path, content: '' }));
+    for (const [path, content] of outputContents) finalFiles.push({ path, content });
+    for (const asset of provisionedAssets) finalFiles.push({ path: asset.path, content: '' });
+    unresolved = unresolvedLocalReferences(finalFiles);
+  }
+  for (const need of uncreated) {
+    const reason = provisionFailures.get(need.path);
+    if (reason && cures.some((entry) => entry.includes(need.path))) {
+      cures.push('picture creation reported for ' + need.path + ': ' + reason);
+    }
+  }
+  // Plan assembly: the (possibly cured) contents become the
+  // plan's candidates — repository state is read now, so an
+  // unchanged file is not a change and a cured file is a modify
+  // against the original blob, exactly as an uncured plan's are.
+  type Candidate = { path: string; action: 'create' | 'modify'; originalBlobSha: string | null; bytes: Buffer };
+  const candidates: Candidate[] = [];
+  let totalBytes = 0;
+  for (const [path, content] of outputContents) {
+    const bytes = Buffer.from(content, 'utf8');
+    if (bytes.length > GENERAL_JOB_CAPS.maxFileBytes) fail('PLAN_TOO_LARGE');
+    totalBytes += bytes.length;
+    if (totalBytes > GENERAL_JOB_CAPS.maxTotalBytes) fail('PLAN_TOO_LARGE');
+    const existing = await repo.call('/contents/' + pathUrl(path) + '?ref=' + repo.baseHead, 'GET', undefined, true);
+    let originalBlobSha: string | null = null;
+    let action: 'create' | 'modify' = 'create';
+    if (existing !== null) {
+      if (existing?.type !== 'file' || existing.path !== path) fail('FILE_SCOPE_DENIED');
+      const originalBytes = bytesFromGit(existing);
+      if (originalBytes.compare(bytes) === 0) continue; // already as planned: not a change
+      originalBlobSha = existing.sha as string;
+      action = 'modify';
+    }
+    candidates.push({ path, action, originalBlobSha, bytes });
+  }
+  if (candidates.length + provisionedAssets.length > GENERAL_JOB_CAPS.maxFiles) fail('PLAN_TOO_LARGE');
   const defects: string[] = [];
   if (unresolved.length) {
     defects.push('its pages referenced files that were not delivered (' + unresolved.join('; ') + ')');
   }
   for (const need of uncreated) {
+    // A need the cure already covered — the reference is gone
+    // from the final files because drawn art took the picture's
+    // place — is not a defect: the delivery is complete and the
+    // swap is on the job's record.
+    const stillReferenced = [...outputContents.values()].some((content) => content.includes(need.path));
+    if (!stillReferenced) continue;
     if (!unresolved.some((entry) => entry.endsWith(need.path))) {
       defects.push('a declared picture could not be created (' + need.path + ')');
     }
   }
-  // Gate validation at full strength, this turn (the platform
-  // lane's standard, which this lane's evaluation skipped): a page
-  // deliverable must render real content — the blank-page verdict
-  // the platform lane applies to its staged pages — and the
-  // delivery must satisfy the GOAL's own explicit specifications.
-  // The goal-conformance half is the Dec 30, 2026 §5 proof job's
-  // defect: the gates above judge the plan against ITSELF
-  // (references resolve, declared pictures created), so a plan
-  // that simply never mentioned the hero photo the brief demanded
-  // — no reference, no declaration — passed every gate and staged
-  // a page with no photo at all, the phone number present only
-  // inside a tel: link's target (invisible to a visitor), and the
-  // street address absent entirely. The design contract has
-  // always said the goal's specifications are requirements; this
-  // is that sentence enforced, as named defects inside the same
-  // correction loop — never a silent acceptance, never an instant
-  // verdict. Scoped to page deliveries (a delivered HTML entry
-  // file), exactly as the design contract itself is scoped.
+  // Gate validation at full strength, on the cured delivery (the
+  // platform lane's standard, which this lane's evaluation
+  // skipped): a page deliverable must render real content — the
+  // blank-page verdict the platform lane applies to its staged
+  // pages — and the delivery must satisfy the GOAL's own explicit
+  // specifications (lib/invicta/goal-cure.ts: the gate and the
+  // cure share one extraction, so what the cure supplied is what
+  // the gate checks). Scoped to page deliveries (a delivered HTML
+  // entry file), exactly as the design contract itself is scoped.
   const textFiles = [...outputContents].map(([path, content]) => ({ path, content }));
   const entryFile = textFiles.find((f) => f.path === 'index.html') ?? textFiles.find((f) => /\.html?$/i.test(f.path));
   if (entryFile) {
@@ -705,7 +758,7 @@ async function evaluateGeneralPlanTurn(
     defects.push(...goalConformanceDefects(job.goal, textFiles, deliveredPaths));
   }
   if (defects.length) {
-    return { kind: 'defects', defects, imagesCreated, detail: { stage: 'references', defects, unresolved: unresolved.slice(0, 20) } };
+    return { kind: 'defects', defects, imagesCreated, cures, detail: { stage: 'references', defects, unresolved: unresolved.slice(0, 20) } };
   }
   // An unchanged page may still need a missing image added to its repository.
   if (!candidates.length && !provisionedAssets.length) fail('NO_VALID_CHANGE');
@@ -734,7 +787,7 @@ async function evaluateGeneralPlanTurn(
   if (imagesCreated.length && deps.recordAssets) {
     await deps.recordAssets(imagesCreated).catch(() => undefined);
   }
-  return { kind: 'accepted', planned, imagesCreated };
+  return { kind: 'accepted', planned, imagesCreated, cures };
 }
 
 function assertCheckpoint(job: GeneralJob, c: GeneralCheckpoint) {

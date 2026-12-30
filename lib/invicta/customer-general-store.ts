@@ -168,7 +168,8 @@ export async function runCustomerGeneralJob(db: SupabaseClient<any>, runId: stri
         level: record.defects.length ? 'warning' : 'info',
         message: record.defects.length
           ? `General job turn ${record.turn}: ${record.defects.join(' ')}`
-          : `General job turn ${record.turn}: passed the delivery gates`,
+          : `General job turn ${record.turn}: passed the delivery gates` +
+            (record.cures.length ? ` — the system supplied: ${record.cures.join(' ')}` : ''),
         payload: { lane: 'general_job', ...record },
       }).then(() => undefined, () => undefined);
     },

@@ -9,7 +9,25 @@ import {
   platformFilePath,
   prepareCustomerPlatformJob, publishCustomerPlatformJob,
   type PlatformJob, type PlatformCheckpoint, type PlatformResult, type PlatformJobStore, type PlatformFileStore,
+  type PlatformFailureDetail, type PlatformTurnRecord,
 } from './customer-platform-executor';
+
+/** The rejection evidence the executor attaches to a terminal
+ * model-output failure (PlatformFailureDetail), re-validated and
+ * bounded here before it is recorded — the platform lane's mirror
+ * of the general store's failureDetailOf (Dec 30, 2026: this lane
+ * recorded no detail at all, so two live jobs died as bare
+ * verdicts with the rejected answers nowhere on record). */
+function failureDetailOf(cause: unknown): PlatformFailureDetail | null {
+  const detail = (cause as { failureDetail?: unknown } | null)?.failureDetail as
+    Partial<PlatformFailureDetail> | undefined;
+  if (!detail || typeof detail !== 'object' || typeof detail.stage !== 'string' || !Array.isArray(detail.defects)) return null;
+  return {
+    stage: detail.stage as PlatformFailureDetail['stage'],
+    defects: detail.defects.filter((d): d is string => typeof d === 'string').slice(0, 8).map((d) => d.slice(0, 600)),
+    ...(typeof detail.outputExcerpt === 'string' ? { outputExcerpt: detail.outputExcerpt.slice(0, 400) } : {}),
+  };
+}
 import type { CandidateJob } from './customer-coding-candidate';
 import { createInvictaImageBytes } from './media';
 import { runWithPaidInferenceContext } from '@/lib/ai/paid-inference-context';
@@ -147,14 +165,15 @@ export async function runCustomerPlatformJob(db: SupabaseClient<any>, runId: str
     // The job's own record of its in-job correction turns:
     // defects named, pictures created, stand-ins flagged — on
     // the run's event ledger, where the job's other events live.
-    recordTurn: async (record: { turn: number; defects: string[]; imagesCreated: unknown[]; standInNotes: string[] }) => {
+    recordTurn: async (record: PlatformTurnRecord) => {
       await db.from('studio_run_events').insert({
         run_id: runId,
         event_type: 'invicta.job.correction_turn',
         level: record.defects.length ? 'warning' : 'info',
         message: record.defects.length
           ? `Platform job turn ${record.turn}: ${record.defects.join(' ')}`
-          : `Platform job turn ${record.turn}: passed the delivery gates`,
+          : `Platform job turn ${record.turn}: passed the delivery gates` +
+            (record.cures.length ? ` — the system supplied: ${record.cures.join(' ')}` : ''),
         payload: { lane: 'platform_job', ...record },
       }).then(() => undefined, () => undefined);
     },
@@ -175,12 +194,13 @@ export async function runCustomerPlatformJob(db: SupabaseClient<any>, runId: str
     // generic "not built; credits returned" — on Dec 28, 2026 six
     // refunded jobs left no recorded reason anywhere, and a failure
     // nobody can diagnose cannot be fixed at the root.
+    const detail = failureDetailOf(cause);
     await db.from('studio_run_events').insert({
       run_id: runId,
       event_type: 'invicta.job.failure_cause',
       level: 'warning',
       message: `Platform job failed: ${reason}`,
-      payload: { reason, lane: 'platform_job' },
+      payload: { reason, lane: 'platform_job', ...(detail ? { detail } : {}) },
     }).then(() => undefined, () => undefined);
     // Settle the job truthfully before surfacing the failure. The SQL
     // refund permits only a provably pre-plan failure (no file write

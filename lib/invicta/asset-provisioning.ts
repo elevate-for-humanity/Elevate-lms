@@ -188,15 +188,27 @@ export async function provisionAssets(input: {
   needs: readonly AssetNeed[];
   deliveredPaths: ReadonlySet<string>;
   createImage: CreateImageBytes;
-}): Promise<{ provisioned: ProvisionedAsset[]; uncreated: AssetNeed[] }> {
+}): Promise<{
+  provisioned: ProvisionedAsset[];
+  uncreated: AssetNeed[];
+  /** Why each uncreated need could not be created, in bounded
+   * words (Dec 30, 2026: a Studio job's picture creation failed
+   * on every turn of a live proof and the reason existed nowhere
+   * — this function swallowed it, the job's record showed only
+   * that nothing was created, and the diagnosis had to stop at
+   * the shape. Callers record the reason on the job's own record;
+   * a failure nobody can read cannot be fixed at the root). */
+  failures: Array<{ path: string; reason: string }>;
+}> {
   const provisioned: ProvisionedAsset[] = [];
   const uncreated: AssetNeed[] = [];
+  const failures: Array<{ path: string; reason: string }> = [];
   for (const need of input.needs) {
     if (input.deliveredPaths.has(need.path)) continue;
-    if (need.kind !== 'image') { uncreated.push(need); continue; }
+    if (need.kind !== 'image') { uncreated.push(need); failures.push({ path: need.path, reason: 'kind ' + need.kind + ' is not creatable' }); continue; }
     try {
       const created = await input.createImage(need.prompt);
-      if (!created.bytes.length) { uncreated.push(need); continue; }
+      if (!created.bytes.length) { uncreated.push(need); failures.push({ path: need.path, reason: 'image creation returned no bytes' }); continue; }
       provisioned.push({
         path: need.path,
         bytes: created.bytes,
@@ -205,11 +217,15 @@ export async function provisionAssets(input: {
         creditsCharged: created.creditsCharged,
         standIn: need.customerOwn,
       });
-    } catch {
+    } catch (cause) {
       uncreated.push(need);
+      failures.push({
+        path: need.path,
+        reason: (cause instanceof Error ? cause.message : String(cause)).slice(0, 200),
+      });
     }
   }
-  return { provisioned, uncreated };
+  return { provisioned, uncreated, failures };
 }
 
 /** The swap note recorded for a stand-in, in the customer's words. */

@@ -14,9 +14,12 @@ import { assertGeneralPath, GENERAL_JOB_CAPS } from './customer-general-executor
 import { assessStagedPage, unresolvedLocalReferences } from './rendered-content';
 import { PAGE_DESIGN_CONTRACT } from './page-design-contract';
 import {
-  deriveImageNeeds, imageContentType, isImagePath, parseDeclaredAssets, provisionAssets,
+  deriveImageNeeds, imageContentType, isCustomerOwnNeed, isImagePath, parseDeclaredAssets, provisionAssets,
   standInSwapNote, type AssetNeed, type CreateImageBytes, type ProvisionedAsset,
 } from './asset-provisioning';
+import {
+  cureGoalPage, drawnHeroArt, extractGoalAsks, goalConformanceDefects, insertHeroIntoPage,
+} from './goal-cure';
 
 /**
  * Invicta's platform-workspace job executor — the sibling of the
@@ -121,6 +124,35 @@ export type PlatformTurnRecord = {
   imagesCreated: Array<{ path: string; creditsCharged: number; standIn: boolean }>;
   /** Swap notes for stand-in pictures (customer-own material). */
   standInNotes: string[];
+  /** What the executor supplied deterministically on this turn to
+   * satisfy the goal's own explicit asks (Dec 30, 2026 cure —
+   * shared with the general lane, lib/invicta/goal-cure.ts). */
+  cures: string[];
+};
+
+/** Why a platform job's model output was finally rejected, in the
+ * detail the store records on the run's failure_cause event. This
+ * lane recorded NO such detail before Dec 30, 2026: two live jobs
+ * that morning (b25fbaba, a9bcae64) died as bare
+ * INVICTA_PLATFORM_INVALID_MODEL_OUTPUT after exactly one invoke
+ * each, with no correction turn and no recorded evidence, because
+ * the Dec 28 split-invoke refactor had placed manifest and
+ * per-file parsing OUTSIDE the correction loop — a fenced or
+ * otherwise off-shape manifest answer failed the job outright
+ * instead of being named back for correction. `stage` names which
+ * answer failed ('manifest', 'file', or the assembled 'plan');
+ * `outputExcerpt` is a bounded head of the rejected answer —
+ * enough to see fencing or prose at a glance. */
+export type PlatformFailureDetail = {
+  stage: 'manifest' | 'file' | 'plan';
+  defects: string[];
+  outputExcerpt?: string;
+};
+
+const failWithDetail = (code: string, detail: PlatformFailureDetail): never => {
+  const error = new Error('INVICTA_PLATFORM_' + code) as Error & { failureDetail?: PlatformFailureDetail };
+  error.failureDetail = detail;
+  throw error;
 };
 
 /**
@@ -269,38 +301,50 @@ function filePrompt(job: PlatformJob, budget: { promptBytes: number }, manifest:
 /** Parse one turn's manifest answer: the file plan (paths +
  * briefs) and the declared picture needs. Contents are NOT
  * accepted here — a manifest carrying content is the old
- * whole-page shape this split replaced, and it fails as invalid
- * model output like any other shape violation. */
-function parsePlatformManifest(content: string): {
-  files: Array<{ path: string; brief: string }>;
-  rawAssets: unknown;
-  assets: AssetNeed[];
-} {
+ * whole-page shape this split replaced, and it is invalid model
+ * output like any other shape violation. A shape violation is
+ * RETURNED (ok:false), not thrown: since Dec 30, 2026 the parse
+ * sits INSIDE the correction loop, so an off-shape answer is a
+ * named defect for the corrective re-ask, with the rejected
+ * answer's head kept as the evidence. The repository fences
+ * (assertGeneralPath) still fail immediately — a denied path is
+ * not a correctable defect. */
+function parsePlatformManifest(content: string):
+  | { ok: true; files: Array<{ path: string; brief: string }>; rawAssets: unknown; assets: AssetNeed[] }
+  | { ok: false } {
   let out: any;
-  try { out = JSON.parse(content); } catch { fail('INVALID_MODEL_OUTPUT'); }
-  if (!Array.isArray(out?.files) || out.files.length < 1 || out.files.length > GENERAL_JOB_CAPS.maxFiles) fail('INVALID_MODEL_OUTPUT');
+  try { out = JSON.parse(content); } catch { return { ok: false }; }
+  if (!Array.isArray(out?.files) || out.files.length < 1 || out.files.length > GENERAL_JOB_CAPS.maxFiles) return { ok: false };
   const seen = new Set<string>();
   const files: Array<{ path: string; brief: string }> = [];
   for (const entry of out.files as Array<any>) {
     if (typeof entry?.path !== 'string' || typeof entry?.brief !== 'string' || !entry.brief.trim() || entry.brief.length > 600 ||
-      Object.hasOwn(entry ?? {}, 'content')) fail('INVALID_MODEL_OUTPUT');
+      Object.hasOwn(entry ?? {}, 'content')) return { ok: false };
     assertGeneralPath(entry.path);
-    if (seen.has(entry.path)) fail('INVALID_MODEL_OUTPUT');
+    if (seen.has(entry.path)) return { ok: false };
     seen.add(entry.path);
     files.push({ path: entry.path, brief: entry.brief });
   }
-  return { files, rawAssets: out?.assets, assets: parseDeclaredAssets(out?.assets) };
+  return { ok: true, files, rawAssets: out?.assets, assets: parseDeclaredAssets(out?.assets) };
 }
 
 /** Parse one per-file answer: exactly the requested file, with
- * its complete content. Size and total caps are enforced by
- * parsePlatformPlan on the assembled answer, as before. */
-function parsePlatformFileAnswer(content: string, expectedPath: string): string {
+ * its complete content; null when the answer is off-shape (a
+ * correctable defect for the loop, like the manifest's). Size
+ * and total caps are enforced by parsePlatformPlan on the
+ * assembled answer, as before. */
+function parsePlatformFileAnswer(content: string, expectedPath: string): string | null {
   let out: any;
-  try { out = JSON.parse(content); } catch { fail('INVALID_MODEL_OUTPUT'); }
-  if (out?.path !== expectedPath || typeof out?.content !== 'string' || !out.content.trim() || out.content.includes('\0')) fail('INVALID_MODEL_OUTPUT');
+  try { out = JSON.parse(content); } catch { return null; }
+  if (out?.path !== expectedPath || typeof out?.content !== 'string' || !out.content.trim() || out.content.includes('\0')) return null;
   return out.content as string;
 }
+
+/** The one shape-defect text every parse failure in a turn is
+ * named back with — the same words the assembled-plan backstop
+ * has always used, so a correction reads identically whichever
+ * stage produced it. */
+const PLATFORM_SHAPE_DEFECT = 'an answer was not valid JSON in the exact shapes asked: the manifest {"files":[{"path","brief"}],"assets":[{"path","prompt","customerOwn"}]} without file contents, or one file answer {"path","content"} carrying that file\u2019s complete content';
 
 /**
  * One planning turn's model work, split (owner order, Dec 28,
@@ -329,6 +373,10 @@ function parsePlatformFileAnswer(content: string, expectedPath: string): string 
  * did (that dispatch may still be live server-side; those
  * reconcile, never replay).
  */
+type PlatformTurnOutcome =
+  | { kind: 'answer'; content: string; receipt: InferenceReceipt }
+  | { kind: 'defects'; defects: string[]; detail: PlatformFailureDetail; receipt: InferenceReceipt };
+
 async function invokePlatformTurn(
   adapter: ExactModelAdapter,
   route: { provider: InvictaModelProvider; model: string },
@@ -336,18 +384,11 @@ async function invokePlatformTurn(
   job: PlatformJob,
   dispatchId: string,
   correction?: string,
-): Promise<{ content: string; receipt: InferenceReceipt }> {
+): Promise<PlatformTurnOutcome> {
   const manifestCap = Math.min(PLATFORM_MANIFEST_MAX_TOKENS, budget.completionTokens);
   const manifestResult = await adapter.invoke({ dispatchId, prompt: manifestPrompt(job, budget, correction), model: route.model, maxTokens: manifestCap, intensity: job.intensity });
   const receipts: InferenceReceipt[] = [exactUsage(manifestResult, route, manifestCap, dispatchId)];
-  const manifest = parsePlatformManifest(manifestResult.content);
-  const files: Array<{ path: string; content: string }> = [];
-  for (const entry of manifest.files) {
-    const result = await adapter.invoke({ dispatchId, prompt: filePrompt(job, budget, manifest.files, entry, correction), model: route.model, maxTokens: budget.completionTokens, intensity: job.intensity });
-    receipts.push(exactUsage(result, route, budget.completionTokens, dispatchId));
-    files.push({ path: entry.path, content: parsePlatformFileAnswer(result.content, entry.path) });
-  }
-  const receipt: InferenceReceipt = {
+  const combineReceipt = (): InferenceReceipt => ({
     dispatchId,
     provider: route.provider,
     model: route.model,
@@ -358,8 +399,38 @@ async function invokePlatformTurn(
     ...(receipts.find((r) => r.billingRequestId)?.billingRequestId
       ? { billingRequestId: receipts.find((r) => r.billingRequestId)?.billingRequestId }
       : {}),
-  };
-  return { content: JSON.stringify({ files, assets: manifest.rawAssets ?? [] }), receipt };
+  });
+  // Parse failures are CORRECTABLE TURN DEFECTS (Dec 30, 2026):
+  // the split-invoke refactor (Dec 28) originally called these
+  // parsers on the loop's behalf but let their verdict fail the
+  // job outright — one fenced manifest answer killed two live
+  // jobs (b25fbaba, a9bcae64) after a single invoke, with no
+  // correction turn and no recorded evidence. The turn now
+  // returns the defect like every other gate, the caller names
+  // it back for a whole-turn re-ask, and only exhaustion fails
+  // the job — carrying this detail as its evidence. The receipt
+  // covers exactly the invokes actually made.
+  const manifest = parsePlatformManifest(manifestResult.content);
+  if (!manifest.ok) {
+    return {
+      kind: 'defects', defects: [PLATFORM_SHAPE_DEFECT], receipt: combineReceipt(),
+      detail: { stage: 'manifest', defects: [PLATFORM_SHAPE_DEFECT], outputExcerpt: manifestResult.content.slice(0, 400) },
+    };
+  }
+  const files: Array<{ path: string; content: string }> = [];
+  for (const entry of manifest.files) {
+    const result = await adapter.invoke({ dispatchId, prompt: filePrompt(job, budget, manifest.files, entry, correction), model: route.model, maxTokens: budget.completionTokens, intensity: job.intensity });
+    receipts.push(exactUsage(result, route, budget.completionTokens, dispatchId));
+    const parsedFile = parsePlatformFileAnswer(result.content, entry.path);
+    if (parsedFile === null) {
+      return {
+        kind: 'defects', defects: [PLATFORM_SHAPE_DEFECT], receipt: combineReceipt(),
+        detail: { stage: 'file', defects: [PLATFORM_SHAPE_DEFECT], outputExcerpt: result.content.slice(0, 400) },
+      };
+    }
+    files.push({ path: entry.path, content: parsedFile });
+  }
+  return { kind: 'answer', content: JSON.stringify({ files, assets: manifest.rawAssets ?? [] }), receipt: combineReceipt() };
 }
 
 /** Parse and validate one plan answer. Returns the planned files,
@@ -478,21 +549,37 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
   for (let turn = 1; turn <= PLATFORM_CORRECTION_TURN_LIMIT && !accepted; turn++) {
     const result = await invokePlatformTurn(adapter, route, budget, job, dispatchId, correction);
     inference = result.receipt;
-    const record: PlatformTurnRecord = { turn, defects: [], imagesCreated: [], standInNotes: [] };
+    const record: PlatformTurnRecord = { turn, defects: [], imagesCreated: [], standInNotes: [], cures: [] };
     const noteTurn = async () => {
       try { await deps.recordTurn?.(record); } catch { /* the record never fails the job */ }
     };
+    if (result.kind === 'defects') {
+      // A manifest or per-file answer arrived off-shape: the
+      // defect is named back for a whole-turn re-ask, exactly as
+      // gate defects are — the loop, not a verdict (Dec 30, 2026).
+      record.defects = result.defects;
+      await noteTurn();
+      if (turn === PLATFORM_CORRECTION_TURN_LIMIT) failWithDetail('INVALID_MODEL_OUTPUT', result.detail);
+      correction = result.defects.join(' ') +
+        (deps.createImage
+          ? ' Every picture a page uses must be declared in the "assets" manifest (the platform creates and delivers it) or drawn as inline SVG/CSS art inside the delivered files.'
+          : ' Every file a page uses must be one of the files you deliver; draw pictures as inline SVG or CSS art inside the delivered files instead of referencing an image file.');
+      continue;
+    }
     let parsed: ReturnType<typeof parsePlatformPlan> | null = null;
     try {
       parsed = parsePlatformPlan(result.content);
     } catch (cause) {
       if (cause instanceof Error && cause.message === 'INVICTA_PLATFORM_INVALID_MODEL_OUTPUT') {
-        record.defects.push('an answer was not valid JSON in the exact shapes asked: the manifest {"files":[{"path","brief"}],"assets":[{"path","prompt","customerOwn"}]} without file contents, or one file answer {"path","content"} carrying that file\u2019s complete content');
+        record.defects.push(PLATFORM_SHAPE_DEFECT);
         await noteTurn();
         if (turn < PLATFORM_CORRECTION_TURN_LIMIT) {
-          correction = 'an answer was not valid JSON in the exact shapes asked: the manifest {"files":[{"path","brief"}],"assets":[{"path","prompt","customerOwn"}]} without file contents, or one file answer {"path","content"} carrying that file\u2019s complete content.';
+          correction = PLATFORM_SHAPE_DEFECT + '.';
           continue;
         }
+        failWithDetail('INVALID_MODEL_OUTPUT', {
+          stage: 'plan', defects: [PLATFORM_SHAPE_DEFECT], outputExcerpt: result.content.slice(0, 400),
+        });
       }
       throw cause;
     }
@@ -515,6 +602,7 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
       if (!needs.has(need.path)) needs.set(need.path, need);
     }
     let uncreated: AssetNeed[] = [];
+    const provisionFailures = new Map<string, string>();
     if (needs.size && deps.createImage) {
       const provisioning = await provisionAssets({
         needs: [...needs.values()],
@@ -522,6 +610,7 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
         createImage: deps.createImage,
       });
       uncreated = provisioning.uncreated;
+      for (const failure of provisioning.failures) provisionFailures.set(failure.path, failure.reason);
       for (const asset of provisioning.provisioned as ProvisionedAsset[]) {
         if (asset.bytes.length > PLATFORM_ASSET_MAX_BYTES) { uncreated.push({ path: asset.path, kind: 'image', prompt: asset.prompt, customerOwn: asset.standIn }); continue; }
         parsed.planned.push({ path: asset.path, action: 'create', contentDigest: digest(asset.bytes), bytes: asset.bytes.length });
@@ -534,9 +623,82 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
     } else if (needs.size) {
       uncreated = [...needs.values()];
     }
-    // GATE VALIDATION at full strength, this turn: every local
-    // reference must resolve to a delivered file, and a page
-    // deliverable must render real content.
+    // — THE DETERMINISTIC CURE (owner ruling, Dec 30, 2026 —
+    // shared with the general lane, lib/invicta/goal-cure.ts).
+    // This lane's gates never checked the delivery against the
+    // GOAL at all: a staged page could omit the brief's phone,
+    // address or photo and still pass. The cure supplies the
+    // goal's explicit asks on the delivered page itself — visible
+    // phone, visible address, the asked-for picture created or
+    // drawn — before the gates judge it, and the goal-conformance
+    // gate below then verifies the cured page at full strength.
+    const setTextContent = (path: string, content: string) => {
+      const bytes = Buffer.from(content, 'utf8');
+      if (bytes.length > GENERAL_JOB_CAPS.maxFileBytes) fail('PLAN_TOO_LARGE');
+      parsed.contents.set(path, bytes);
+      const plannedEntry = parsed.planned.find((f) => f.path === path);
+      if (plannedEntry) { plannedEntry.contentDigest = digest(bytes); plannedEntry.bytes = bytes.length; }
+    };
+    const entryPath = parsed.planned.some((f) => f.path === 'index.html') ? 'index.html'
+      : parsed.planned.find((f) => /\.html?$/i.test(f.path))?.path;
+    if (entryPath) {
+      const cureTextFiles = parsed.planned
+        .filter((f) => !isImagePath(f.path))
+        .map((f) => ({ path: f.path, content: (parsed.contents.get(f.path) as Buffer).toString('utf8') }));
+      const cure = cureGoalPage({
+        goal: job.goal,
+        entryPath,
+        entryHtml: (parsed.contents.get(entryPath) as Buffer).toString('utf8'),
+        textFiles: cureTextFiles,
+        deliveredPaths,
+        uncreatedImagePaths: new Set(uncreated.map((need) => need.path)),
+      });
+      for (const [path, curedContent] of cure.updatedFiles) setTextContent(path, curedContent);
+      record.cures.push(...cure.cures);
+      if (cure.heroInsertPath) {
+        const heroNeed: AssetNeed = {
+          path: cure.heroInsertPath, kind: 'image',
+          prompt: 'Photograph for a customer\'s page: ' + cure.heroAlt + '. Context from the customer\'s own brief: ' + job.goal.slice(0, 600),
+          customerOwn: isCustomerOwnNeed(cure.heroAlt),
+        };
+        let heroPlaced = false;
+        if (deps.createImage) {
+          const attempt = await provisionAssets({ needs: [heroNeed], deliveredPaths, createImage: deps.createImage });
+          const asset = attempt.provisioned[0] as ProvisionedAsset | undefined;
+          if (asset && asset.bytes.length <= PLATFORM_ASSET_MAX_BYTES) {
+            parsed.planned.push({ path: asset.path, action: 'create', contentDigest: digest(asset.bytes), bytes: asset.bytes.length });
+            parsed.contents.set(asset.path, asset.bytes);
+            deliveredPaths.add(asset.path);
+            record.imagesCreated.push({ path: asset.path, creditsCharged: asset.creditsCharged, standIn: asset.standIn });
+            if (asset.standIn) record.standInNotes.push(standInSwapNote(asset));
+            const entryDir = entryPath.includes('/') ? entryPath.slice(0, entryPath.lastIndexOf('/') + 1) : '';
+            const src = cure.heroInsertPath.startsWith(entryDir) ? cure.heroInsertPath.slice(entryDir.length) : cure.heroInsertPath;
+            setTextContent(entryPath, insertHeroIntoPage((parsed.contents.get(entryPath) as Buffer).toString('utf8'), { path: src, alt: cure.heroAlt }));
+            record.cures.push('the goal asks for a photo ("' + (extractGoalAsks(job.goal).photoAsk ?? '').slice(0, 90) + '") and the page showed none; the system created the picture and placed it at the top of the page');
+            heroPlaced = true;
+          } else if (attempt.failures.length) {
+            provisionFailures.set(cure.heroInsertPath, attempt.failures[0].reason);
+          }
+        }
+        if (!heroPlaced) {
+          setTextContent(entryPath, insertHeroIntoPage((parsed.contents.get(entryPath) as Buffer).toString('utf8'), { artHtml: drawnHeroArt(job.goal, cure.heroAlt) }));
+          record.cures.push('the goal asks for a photo ("' + (extractGoalAsks(job.goal).photoAsk ?? '').slice(0, 90) + '") and the page showed none; picture creation ' +
+            (deps.createImage ? 'could not produce it' : 'is not available in this job') +
+            ', so the system placed drawn artwork at the top of the page so the page is complete, and the job\'s record carries the swap');
+        }
+        if (parsed.planned.length > GENERAL_JOB_CAPS.maxFiles) fail('PLAN_TOO_LARGE');
+      }
+      for (const need of uncreated) {
+        const reason = provisionFailures.get(need.path);
+        if (reason && record.cures.some((entry) => entry.includes(need.path))) {
+          record.cures.push('picture creation reported for ' + need.path + ': ' + reason);
+        }
+      }
+    }
+    // GATE VALIDATION at full strength, this turn, on the CURED
+    // delivery: every local reference must resolve to a delivered
+    // file, a page deliverable must render real content, and the
+    // delivery must satisfy the goal's own explicit asks.
     const allFiles = parsed.planned.map((f) => ({
       path: f.path,
       content: isImagePath(f.path) ? '' : (parsed.contents.get(f.path) as Buffer).toString('utf8'),
@@ -547,6 +709,11 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
       defects.push('its pages referenced files that were not delivered (' + unresolvedNow.join('; ') + ')');
     }
     for (const need of uncreated) {
+      // A need the cure covered (drawn art took the picture's
+      // place; the reference is gone from the final files) is not
+      // a defect — the swap is on the job's record.
+      const stillReferenced = allFiles.some((f) => f.content.includes(need.path));
+      if (!stillReferenced) continue;
       if (!unresolvedNow.some((entry) => entry.endsWith(need.path))) {
         defects.push('a declared picture could not be created (' + need.path + ')');
       }
@@ -556,11 +723,12 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
       const css = allFiles.filter((f) => f.path.toLowerCase().endsWith('.css')).map((f) => f.content);
       const verdict = assessStagedPage(entryFile.content, css);
       if (!verdict.ok) defects.push('the page would render blank (' + (verdict.reason ?? 'no visible content') + ')');
+      defects.push(...goalConformanceDefects(job.goal, allFiles, new Set(parsed.planned.map((f) => f.path))));
     }
     record.defects = defects;
     await noteTurn();
     if (!defects.length) { accepted = parsed; break; }
-    if (turn === PLATFORM_CORRECTION_TURN_LIMIT) fail('INVALID_MODEL_OUTPUT');
+    if (turn === PLATFORM_CORRECTION_TURN_LIMIT) failWithDetail('INVALID_MODEL_OUTPUT', { stage: 'plan', defects });
     correction = defects.join(' ') +
       (deps.createImage
         ? ' Every picture a page uses must be declared in the "assets" manifest (the platform creates and delivers it) or drawn as inline SVG/CSS art inside the delivered files.'

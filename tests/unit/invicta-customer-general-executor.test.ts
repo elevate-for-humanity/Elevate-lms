@@ -332,14 +332,19 @@ test('page referencing a photo: the job creates it, stages it as a provisioned p
   assert.equal(f.ref(f.owners.alice, 'main'), f.owners.alice.base);
 });
 
-test('page referencing a photo with no creation seam fails honestly with the true reason and saves no plan', async (t) => {
-  const f = fixture(t), a = f.makeJob('alice');
+test('page referencing a photo with no creation seam stages with drawn art in the picture\'s place (cure, Dec 30, 2026)', async (t) => {
+  const f = fixture(t), a = f.makeJob('alice', { goal: MABEL_GOAL });
   f.flags.setFiles([
-    { path: 'index.html', content: '<!doctype html>\n<h1>Mabel\'s Hearth Bakery</h1>\n<img src="hero.jpg" alt="Fresh sourdough on the counter">\n' },
+    { path: 'index.html', content: '<!doctype html>\n<h1>Mabel\'s Oven</h1>\n<img src="hero.jpg" alt="Fresh bread and pastries">\n<p>Call to Order (317) 314-3757</p>\n<p>Visit us at 214 West Main Street.</p>\n' },
   ]);
-  await assert.rejects(prepareCustomerGeneralJob(f.deps as never, a.runId, a.ownerId), /INVICTA_GENERAL_INVALID_MODEL_OUTPUT/);
-  assert.equal(f.checkpoints.has(a.runId), false);
-  assert.equal(f.jobs.get(a.runId).state, 'planning');
+  const checkpoint = await prepareCustomerGeneralJob(f.deps as never, a.runId, a.ownerId);
+  assert.deepEqual(checkpoint.files.map((x) => x.path), ['index.html'], 'no phantom hero.jpg is planned');
+  const result = await publishCustomerGeneralJob(f.deps as never, a.runId, a.ownerId);
+  assert.equal(result.status, 'general_staged');
+  const staged = f.git(f.owners.alice.dir, ['show', result.commit + ':index.html']);
+  assert.match(staged, /<svg/, 'drawn art stands where the picture belongs');
+  assert.match(staged, /Drawn artwork/, 'the art says what it is');
+  assert.doesNotMatch(staged, /src="hero\.jpg"/, 'no reference is left pointing at a file that does not exist');
 });
 
 // ---- In-job correction loop (Dec 29, 2026) ----
@@ -419,22 +424,27 @@ test('correction loop: an undeliverable favicon reference is a named defect the 
   assert.equal(result.status, 'general_staged');
 });
 
-test('correction loop: a picture that cannot be created steers the model to inline art and the job still stages', async (t) => {
+test('cure: a picture that cannot be created is cured with drawn art in the same turn and the job stages', async (t) => {
   const f = fixture(t);
   const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
-  const inlineHtml = '<!doctype html>\n<html><head><title>Mabel\'s Oven</title></head><body>\n<h1>Mabel\'s Oven</h1>\n<svg width="600" height="300"><rect width="600" height="300" fill="#C9A227"/></svg>\n<ul><li>Sourdough loaf $8</li></ul>\n<p>Call to Order (317) 314-3757</p>\n<p>Visit us at 214 West Main Street.</p>\n</body></html>\n';
-  const scripted = scriptedAdapter([mabelPlan(mabelHtml()), JSON.stringify({ files: [{ path: 'index.html', content: inlineHtml }] })]);
+  const scripted = scriptedAdapter([mabelPlan(mabelHtml())]);
+  const turns: any[] = [];
   let imageCalls = 0;
   const deps = {
     ...f.deps, adapter: scripted.adapter,
     createImage: async (_prompt: string) => { imageCalls++; throw new Error('fictional image provider outage'); },
+    recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
   };
   const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
-  assert.equal(scripted.turns(), 2);
+  assert.equal(scripted.turns(), 1, 'the executor cures inside the turn instead of spending a correction turn');
   assert.equal(imageCalls, 1);
   assert.deepEqual(checkpoint.files.map((x) => x.path), ['index.html']);
+  assert.deepEqual(turns[0].defects, []);
+  assert.ok(turns[0].cures.some((c: string) => /placed drawn artwork/.test(c)), 'the swap is recorded on the job');
+  assert.ok(turns[0].cures.some((c: string) => /picture creation reported for hero\.jpg: fictional image provider outage/.test(c)), 'the creation failure reason is recorded, not swallowed');
   const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
   assert.equal(result.status, 'general_staged');
+  assert.match(f.git(f.owners.alice.dir, ['show', result.commit + ':index.html']), /Drawn artwork/);
 });
 
 test('correction loop: an answer that never conforms exhausts the bound and the failure carries its evidence', async (t) => {
@@ -452,15 +462,18 @@ test('correction loop: an answer that never conforms exhausts the bound and the 
   assert.match(caught.failureDetail?.defects?.join(' ') ?? '', /not valid JSON in the exact shape asked/);
   assert.equal(f.checkpoints.has(job.runId), false);
 });
-test('goal gate: a page that never mentions the photo the goal demands is named back and cured by declaring it', async (t) => {
+test('cure: a page that never mentions the photo the goal demands gets the picture created and placed by the executor', async (t) => {
   const f = fixture(t);
   const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
-  // Turn 1 is the Dec 30, 2026 proof job's shape: a complete-looking
+  // The Dec 30, 2026 proof job's turn-1 shape: a complete-looking
   // page (visible phone, address, menu, hours) that simply never
-  // mentions the hero photo — no reference, no assets declaration —
-  // so no gate that judges the plan against itself can see the miss.
+  // mentions the hero photo — no reference, no assets declaration.
+  // Before the cure this was a named defect for the correction
+  // loop; the executor now creates the picture itself, through
+  // the same provisioning path declared assets use, and places
+  // it at the top of the page — in the same turn.
   const noPhotoHtml = '<!doctype html>\n<html><head><title>Mabel\'s Oven</title></head><body>\n<h1>Mabel\'s Oven</h1>\n<h2>Menu</h2>\n<ul><li>Sourdough loaf $8</li><li>Butter croissant $4.50</li><li>Cinnamon roll $5</li><li>Coffee $3</li></ul>\n<p>Monday to Friday 7 AM to 3 PM; Saturday 8 AM to noon.</p>\n<p>Call to Order (317) 314-3757</p>\n<p>Visit us at 214 West Main Street.</p>\n</body></html>\n';
-  const scripted = scriptedAdapter([JSON.stringify({ files: [{ path: 'index.html', content: noPhotoHtml }] }), mabelPlan(mabelHtml())]);
+  const scripted = scriptedAdapter([JSON.stringify({ files: [{ path: 'index.html', content: noPhotoHtml }] })]);
   const turns: any[] = [];
   const deps = {
     ...f.deps, adapter: scripted.adapter,
@@ -468,25 +481,26 @@ test('goal gate: a page that never mentions the photo the goal demands is named 
     recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
   };
   const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
-  assert.equal(scripted.turns(), 2);
-  assert.match(turns[0].defects.join(' '), /the goal asks for a photo \("a hero photo of fresh bread and pastries"\)/);
-  assert.doesNotMatch(turns[0].defects.join(' '), /phone number|the address/);
-  assert.match(scripted.prompts[1].instruction, /asks for a photo/);
-  assert.deepEqual(turns[1].defects, []);
-  assert.equal(checkpoint.inference.phases, 2);
+  assert.equal(scripted.turns(), 1);
+  assert.deepEqual(turns[0].defects, []);
+  assert.ok(turns[0].cures.some((c: string) => /created the picture and placed it at the top of the page/.test(c)), 'the cure is recorded on the job');
+  assert.equal(checkpoint.inference.phases, 1);
   const hero = checkpoint.files.find((x) => x.path === 'hero.jpg');
   assert.ok(hero && hero.source === 'provisioned', 'hero.jpg planned as a provisioned file');
   const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
   assert.equal(result.status, 'general_staged');
+  assert.match(f.git(f.owners.alice.dir, ['show', result.commit + ':index.html']), /<img src="hero\.jpg"/);
 });
 
-test('goal gate: a phone number carried only in a tel: link target is named back and cured in visible text', async (t) => {
+test('cure: a phone number carried only in a tel: link target is printed as visible text by the executor', async (t) => {
   const f = fixture(t);
   const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
   // The proof job's second miss: the number exists only inside the
-  // tel: href, which no visitor ever reads.
+  // tel: href, which no visitor ever reads. The executor prints
+  // the goal's own number in the call-to-action's text — the
+  // button's styling, the number a visitor can read.
   const hrefOnlyHtml = mabelHtml().replace('>Call to Order (317) 314-3757</a>', '>Call to Order</a>');
-  const scripted = scriptedAdapter([mabelPlan(hrefOnlyHtml), mabelPlan(mabelHtml())]);
+  const scripted = scriptedAdapter([mabelPlan(hrefOnlyHtml)]);
   const turns: any[] = [];
   const deps = {
     ...f.deps, adapter: scripted.adapter,
@@ -494,19 +508,20 @@ test('goal gate: a phone number carried only in a tel: link target is named back
     recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
   };
   const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
-  assert.equal(scripted.turns(), 2);
-  assert.match(turns[0].defects.join(' '), /the phone number \(317\) 314-3757 named in the goal does not appear as visible text/);
-  assert.deepEqual(turns[1].defects, []);
-  assert.equal(checkpoint.inference.phases, 2);
+  assert.equal(scripted.turns(), 1);
+  assert.deepEqual(turns[0].defects, []);
+  assert.ok(turns[0].cures.some((c: string) => /printed it in the page's call-to-action/.test(c)), 'the cure is recorded on the job');
+  assert.equal(checkpoint.inference.phases, 1);
   const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
   assert.equal(result.status, 'general_staged');
+  assert.match(f.git(f.owners.alice.dir, ['show', result.commit + ':index.html']), />Call to Order \(317\) 314-3757<\/a>/);
 });
 
-test('goal gate: a page missing the street address the goal names is named back and cured', async (t) => {
+test('cure: a page missing the street address the goal names gets it printed by the executor', async (t) => {
   const f = fixture(t);
   const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
   const noAddressHtml = mabelHtml().replace('<p>Visit us at 214 West Main Street.</p>', '');
-  const scripted = scriptedAdapter([mabelPlan(noAddressHtml), mabelPlan(mabelHtml())]);
+  const scripted = scriptedAdapter([mabelPlan(noAddressHtml)]);
   const turns: any[] = [];
   const deps = {
     ...f.deps, adapter: scripted.adapter,
@@ -514,12 +529,13 @@ test('goal gate: a page missing the street address the goal names is named back 
     recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
   };
   const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
-  assert.equal(scripted.turns(), 2);
-  assert.match(turns[0].defects.join(' '), /the address 214 West Main Street named in the goal does not appear in the delivered page/);
-  assert.deepEqual(turns[1].defects, []);
-  assert.equal(checkpoint.inference.phases, 2);
+  assert.equal(scripted.turns(), 1);
+  assert.deepEqual(turns[0].defects, []);
+  assert.ok(turns[0].cures.some((c: string) => /printed the address in the page/.test(c)), 'the cure is recorded on the job');
+  assert.equal(checkpoint.inference.phases, 1);
   const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
   assert.equal(result.status, 'general_staged');
+  assert.match(f.git(f.owners.alice.dir, ['show', result.commit + ':index.html']), /<p>214 West Main Street<\/p>/);
 });
 
 test('goal gate: a page that would render blank is named back and cured', async (t) => {
@@ -541,6 +557,94 @@ test('goal gate: a page that would render blank is named back and cured', async 
   assert.match(turns[0].defects.join(' '), /the page would render blank/);
   assert.deepEqual(turns[1].defects, []);
   assert.equal(checkpoint.inference.phases, 2);
+});
+
+test('cure: the exact f5437b0a shape — undeclared hero reference, tel:-only phone, missing address, creation down — stages complete in one turn', async (t) => {
+  const f = fixture(t);
+  const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
+  // The live proof job's shape, scripted identically on every
+  // turn: the page references hero.jpg but the plan never declares
+  // it, the phone rides only in the tel: target, the address is
+  // absent — and picture creation throws, as it did in production
+  // (the provider seam was never hydrated). Before the cure this
+  // exact shape burned four correction turns and refunded.
+  const defectiveHtml = mabelHtml()
+    .replace('>Call to Order (317) 314-3757</a>', '>Call to Order</a>')
+    .replace('<p>Visit us at 214 West Main Street.</p>', '');
+  const defectivePlan = JSON.stringify({ files: [{ path: 'index.html', content: defectiveHtml }] });
+  const scripted = scriptedAdapter([defectivePlan]);
+  const turns: any[] = [];
+  let imageCalls = 0;
+  const deps = {
+    ...f.deps, adapter: scripted.adapter,
+    createImage: async (_prompt: string) => { imageCalls++; throw new Error('No AI image provider available'); },
+    recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
+  };
+  const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(scripted.turns(), 1, 'one turn: the executor cures what the gate can name');
+  assert.ok(imageCalls >= 1, 'creation was attempted through the provisioning path');
+  assert.deepEqual(turns[0].defects, []);
+  assert.ok(turns[0].cures.length >= 3, 'phone, address and photo cures are all recorded: ' + turns[0].cures.join(' | '));
+  assert.ok(turns[0].cures.some((c: string) => /phone number \(317\) 314-3757/.test(c)));
+  assert.ok(turns[0].cures.some((c: string) => /address 214 West Main Street/.test(c)));
+  assert.ok(turns[0].cures.some((c: string) => /placed drawn artwork/.test(c)));
+  assert.deepEqual(checkpoint.files.map((x) => x.path), ['index.html']);
+  const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(result.status, 'general_staged');
+  const staged = f.git(f.owners.alice.dir, ['show', result.commit + ':index.html']);
+  assert.match(staged, />Call to Order \(317\) 314-3757<\/a>/, 'the phone number is visible text');
+  assert.match(staged, /214 West Main Street/, 'the address is visible text');
+  assert.match(staged, /Drawn artwork/, 'the asked-for picture shows as drawn art');
+  assert.doesNotMatch(staged, /src="hero\.jpg"/, 'no dangling reference remains');
+});
+
+test('cure: the f5437b0a shape with creation working provisions the referenced-but-undeclared hero and stages it', async (t) => {
+  const f = fixture(t);
+  const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
+  const defectiveHtml = mabelHtml()
+    .replace('>Call to Order (317) 314-3757</a>', '>Call to Order</a>')
+    .replace('<p>Visit us at 214 West Main Street.</p>', '');
+  const defectivePlan = JSON.stringify({ files: [{ path: 'index.html', content: defectiveHtml }] });
+  const scripted = scriptedAdapter([defectivePlan]);
+  const turns: any[] = [];
+  const deps = {
+    ...f.deps, adapter: scripted.adapter,
+    createImage: async (_prompt: string) => ({ bytes: jpegBytes, contentType: 'image/jpeg', creditsCharged: 1 }),
+    recordTurn: async (record: any) => { turns.push(structuredClone(record)); },
+  };
+  const checkpoint = await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(scripted.turns(), 1);
+  assert.deepEqual(turns[0].defects, []);
+  const hero = checkpoint.files.find((x) => x.path === 'hero.jpg');
+  assert.ok(hero && hero.source === 'provisioned', 'the undeclared reference was provisioned through the declared-asset path');
+  const result = await publishCustomerGeneralJob(deps as never, job.runId, job.ownerId);
+  assert.equal(result.status, 'general_staged');
+  assert.deepEqual(execFileSync('git', ['-C', f.owners.alice.dir, 'show', result.commit + ':hero.jpg']), jpegBytes);
+  const staged = f.git(f.owners.alice.dir, ['show', result.commit + ':index.html']);
+  assert.match(staged, />Call to Order \(317\) 314-3757<\/a>/);
+  assert.match(staged, /214 West Main Street/);
+});
+
+test('correction loop: a missing non-image reference on every turn still exhausts the bound and fails truthfully with evidence', async (t) => {
+  const f = fixture(t);
+  const job = f.makeJob('alice', { goal: MABEL_GOAL, intensity: 'deep' });
+  // A favicon is not in the cure's class (the goal never asks for
+  // it and the system does not invent files): the loop names it,
+  // the model never cures it, and the job fails at the bound with
+  // the reference recorded — the truthful-failure path is intact.
+  const scripted = scriptedAdapter([mabelPlan(mabelHtml('<link rel="icon" href="favicon.ico">'))]);
+  const deps = {
+    ...f.deps, adapter: scripted.adapter,
+    createImage: async (_prompt: string) => ({ bytes: jpegBytes, contentType: 'image/jpeg', creditsCharged: 1 }),
+  };
+  let caught: any = null;
+  try { await prepareCustomerGeneralJob(deps as never, job.runId, job.ownerId); } catch (e) { caught = e; }
+  assert.ok(caught, 'prepare must reject');
+  assert.match(caught.message, /INVICTA_GENERAL_INVALID_MODEL_OUTPUT/);
+  assert.equal(scripted.turns(), 4);
+  assert.equal(caught.failureDetail?.stage, 'references');
+  assert.ok((caught.failureDetail?.unresolved ?? []).some((r: string) => r.includes('favicon.ico')));
+  assert.equal(f.checkpoints.has(job.runId), false);
 });
 
 test('goal gate: a goal with no photo, phone or address asks stages in one turn with no defects', async (t) => {

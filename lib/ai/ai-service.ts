@@ -497,6 +497,22 @@ async function* executeConfiguredStream(options: ChatCompletionOptions): AsyncIt
 }
 
 export async function aiGenerateImage(options: ImageGenerationOptions): Promise<GeneratedImage[]> {
+  // The image providers read their keys from process.env, and the
+  // canonical store (platform_secrets) reaches process.env only
+  // through hydration — which nothing in the image call chain
+  // ever triggered. Provider availability therefore depended on
+  // whether some unrelated request had hydrated the instance:
+  // on a fresh instance every image call threw "No AI image
+  // provider available" and the Studio provisioning seam above
+  // swallowed it, so picture creation inside jobs failed
+  // silently on every turn (proven in production, Dec 30, 2026:
+  // proof job f5437b0a — zero images had ever been created
+  // through the job seams). Hydrate first, the way the chat
+  // path's credential self-heal already re-reads the store, so
+  // availability is a fact about the store, not about the
+  // instance's history. Hydration is cached and never rejects.
+  const { hydrateProcessEnv } = await import('@/lib/secrets');
+  await hydrateProcessEnv();
   const provider = resolveImageProvider();
   // The image providers enforce the paid-inference credential gate
   // (OpenAIProvider.getClient). Callers that already run inside a

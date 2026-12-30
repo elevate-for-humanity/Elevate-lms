@@ -11,7 +11,7 @@ const nativeJobNames=[
  'admin / ownership','admin / Build and upload Admin image','admin / Deploy and verify Admin on Google',
  `admin / acceptance / ${portalJob}`,`admin / employer-acceptance / ${portalJob}`,'admin / voicemail-acceptance / verify',
  'lms / ownership','lms / build / image','lms / deploy / deploy (lms)',
- `lms / acceptance / ${portalJob}`,'lms / isolation-acceptance / Authenticated cross-shop isolation (production)',
+ `lms / acceptance / ${portalJob}`,'lms / isolation-acceptance / Authenticated cross-shop isolation (QA stack)',
  'marketing / ownership','marketing / Build and upload Marketing image','marketing / Deploy and verify Marketing on Google',
  `marketing-acceptance / ${portalJob}`,
  ...['desktop-chrome','laptop-chrome','tablet-chrome','iphone-webkit','android-chrome'].map(p=>`marketing-acceptance / Public HVAC playback (${p})`),

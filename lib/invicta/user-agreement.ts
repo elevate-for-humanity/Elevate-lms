@@ -11,7 +11,7 @@
  */
 
 export const INVICTA_USER_AGREEMENT_TYPE = 'invicta_user_agreement';
-export const INVICTA_USER_AGREEMENT_VERSION = '1.0';
+export const INVICTA_USER_AGREEMENT_VERSION = '1.1';
 export const INVICTA_USER_AGREEMENT_URL = '/legal/invicta-user-agreement';
 
 export interface AgreementSection {
@@ -49,13 +49,13 @@ export const INVICTA_USER_AGREEMENT_SECTIONS: AgreementSection[] = [
   {
     heading: '5. Free trial',
     body: [
-      'New accounts may start one 14-day free trial, which includes a trial credit grant recorded in the credit ledger. When the trial ends, access to studio work stops unless you hold a paid subscription. Trial credits do not carry into a paid plan.',
+      'New accounts may start one 14-day free trial, which includes a trial credit grant recorded in the credit ledger. When the trial ends, access to studio work stops unless you hold a paid subscription or a positive balance of purchased credits; if you hold purchased credits, you keep working pay-as-you-go until that balance reaches zero. Trial credits do not carry into a paid plan.',
     ],
   },
   {
-    heading: '6. Payments are non-refundable',
+    heading: '6. Payments and refunds',
     body: [
-      'All Invicta purchases — subscriptions, credit packs, and other digital goods — are non-refundable, as stated in the Invicta Refund Policy, which is part of this agreement. The narrow exceptions in that policy (charges the law requires us to refund, duplicate or erroneous charges, and refunds we approve at our discretion through the refund request process) are the only exceptions.',
+      'If we fail it, you don’t pay for it. When a job fails because of Invicta — our systems, our crew, our error — the credits for that job go back to your ledger, and money paid for a purchase we failed to deliver is refunded to your original payment method, as stated in the Invicta Refund Policy, which is part of this agreement. Duplicate or erroneous charges are always refunded, and so is anything the law requires us to refund. What we do not refund is a change of mind: a purchase is not refundable because you did not use the service, or used only part of a plan or credit balance.',
     ],
   },
   {

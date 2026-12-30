@@ -1067,6 +1067,17 @@ const invictaConvergenceExhaustionFaultMigrations = Object.freeze([
   Object.freeze({version:'20261230010000',name:'invicta_convergence_exhaustion_fault',sha256:'e4366e31c0b4383ce4c9e0c290837bcdf2d257a5f20427e779583686ae0e6fc0'}),
 ]);
 
+// Course-video scheduler route (Dec 30, 2026). Migration
+// 20261230020000 re-points private.wake_course_video_worker from
+// the retiring elevate-admin-migration run.app URL to the clean
+// elevate-admin service (same /api/internal/videos/process-queue
+// route); the every-minute pg_cron job calls the function by name
+// and is unchanged. Highest version in the reviewed set; appended
+// last in the flat list (version order).
+const courseVideoSchedulerCleanAdminMigrations = Object.freeze([
+  Object.freeze({version:'20261230020000',name:'route_course_video_scheduler_to_clean_admin',sha256:'c86447e85cafa84866eb94644d9b955e1b73f74f5dc52382c3c4dd98843821b6'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1183,6 +1194,7 @@ export const reviewedMigrations = Object.freeze([
   ...invictaGeneralCorrectionLoopMigrations,
   ...executionControlsMigrations,
   ...invictaConvergenceExhaustionFaultMigrations,
+  ...courseVideoSchedulerCleanAdminMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

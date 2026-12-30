@@ -52,11 +52,13 @@ async function _POST(request: NextRequest) {
       critical_count: 0,
     };
 
-    // Optional: Send daily digest emails here
-    if (result.alert_count > 0) {
-      // Trigger daily digest email campaign
-      // await sendDailyDigestEmails(supabase, ymd);
-    }
+    // The 7 a.m. ET daily digest itself is delivered by the database
+    // (pg_cron job 'student-progress-daily-digest' →
+    // emit_daily_student_progress_digest() → in-app notifications to
+    // admins with the digest preference on). An earlier placeholder here
+    // suggested an email leg in this route; that was never the delivery
+    // path and the dead comment is removed (fix program A-20,
+    // Dec 30 2026).
 
     // Hour-approval aging (fix program J-06, Dec 30 2026): apprentice hour
     // entries sit in 'submitted' until the host shop approves them — that

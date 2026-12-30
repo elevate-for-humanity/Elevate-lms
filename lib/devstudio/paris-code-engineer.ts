@@ -10,7 +10,7 @@ import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalParts
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection,restoreInspectionHistory,invalidateInspectionPath} from './paris-inspection-budget.mjs';
-import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,plannerWriteOnlyMode,writeOnlyActionConstraint,recordVerifiedReadPath,verifiedApplicationReadCount,PARIS_PLANNER_NO_WRITE_PROGRESS,plannerDeliverableGate,plannerDeliverableMode,deliverableActionConstraint,PARIS_PLANNER_DELIVERABLE_INCOMPLETE,plannerProgressMarkers,turnMadeProgress,nextNoProgressStreak,plannerNoProgressGate,PARIS_PLANNER_NO_PROGRESS} from './paris-action-loop.mjs';
+import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,plannerWriteOnlyMode,writeOnlyActionConstraint,recordVerifiedReadPath,verifiedApplicationReadCount,PARIS_PLANNER_NO_WRITE_PROGRESS,plannerDeliverableGate,plannerDeliverableMode,deliverableActionConstraint,PARIS_PLANNER_DELIVERABLE_INCOMPLETE,plannerProgressMarkers,turnMadeProgress,nextNoProgressStreak,plannerNoProgressGate,plannerSettleRefusal,PARIS_PLANNER_NO_PROGRESS} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory,isMissingWorkflowApiError} from './paris-workflow-target.mjs';
 import {normalizeAttemptLedger,recordRefusedAttempt,refusedAttemptDecision,summarizeRefusedAttempts} from './paris-attempt-ledger.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -661,6 +661,17 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   // the checkpoint like forcedWriteTurns, so a continuation cannot
   // reset it. See plannerNoProgressGate in paris-action-loop.mjs.
   let noProgressTurns = Number.isSafeInteger(saved?.noProgressTurns) && saved.noProgressTurns > 0 ? saved.noProgressTurns : 0;
+  // Corrective-pass state (Dec 29, 2026): a checkpoint rebuilt by the
+  // crew-dissent law (crew-dissent.mjs reconstructPlannerCheckpoint)
+  // carries crewCorrective — the session exists to ANSWER a signed
+  // dissent against the already-staged candidate, so its completion
+  // routes back to crew re-judgment rather than through goal-part
+  // accounting only new writes can satisfy. noProgressAnswerOffered
+  // persists the one no-progress-settle refusal (paris-action-loop.mjs
+  // plannerSettleRefusal) so a continuation cannot re-earn it.
+  const crewCorrectiveSession = saved?.crewCorrective === true;
+  let noProgressAnswerOffered = saved?.noProgressAnswerOffered === true;
+  let dissentAnswered = false;
   // Deliverable-gate state (2026-12-27): forced turns spent under the
   // deliverable gate, extension turns spent past MAX_TURNS, and the one
   // corrective turn granted after a completion that still owed the test.
@@ -691,7 +702,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,budgetRunId:continuation?.runId ?? saved?.budgetRunId,branch,baseSha,headSha,nextTurn,surfaceDiscoverySha,
-      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],noProgressTurns,
+      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],noProgressTurns,crewCorrective:crewCorrectiveSession,noProgressAnswerOffered,
       verifiedReadPaths,newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns,forcedDeliverableTurns,deliverableExtensionTurns,deliverableCorrectionUsed});
   };
 
@@ -714,10 +725,27 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       // streak has already reached the bound, settle BEFORE another
       // inference turn is spent, under the distinct code, with the
       // checkpoint preserved (mirrors PARIS_PLANNER_REPEATED_INSPECTION).
-      if (plannerNoProgressGate({noProgressTurns}).decision === 'settle') {
+      // Record-integrity bound (Dec 29, 2026): plannerSettleRefusal
+      // refuses the settle ONCE when the checkpoint already holds both
+      // deliverables — a no-progress label over a complete staged
+      // candidate misrecords the session. The planner is directed to
+      // answer with its staged candidate; the settle proceeds only if
+      // it still does not answer.
+      const settleRefusal = plannerSettleRefusal({noProgressTurns,
+        deliverablesComplete: !missingRepairDeliverables(changedFiles, newRegressionTests),
+        answerOffered: noProgressAnswerOffered});
+      if (settleRefusal.decision === 'offer-answer') {
+        noProgressAnswerOffered = true;
+        observations.push(`NO-PROGRESS SETTLE REFUSED: this session already holds a staged correction and regression test (${[...changedFiles].join(', ')}), so a no-progress settle would misrecord it. Inspection is closed: answer now with complete — your staged candidate is the answer — or commit a further write.`);
+        await checkpoint();
+      } else if (settleRefusal.decision === 'settle') {
         observations.push(`NO_PROGRESS: ${noProgressTurns} consecutive turns produced no committed write, no new verified application source read and no newly addressed goal part. Settling blocked instead of burning the remaining turn budget.`);
         await checkpoint();
-        return NextResponse.json({error:PARIS_PLANNER_NO_PROGRESS,no_progress_turns:noProgressTurns,branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
+        return NextResponse.json({error:PARIS_PLANNER_NO_PROGRESS,no_progress_turns:noProgressTurns,branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6),
+          settle_evidence:{guard:'plannerNoProgressGate',noProgressTurns,
+            markers:plannerProgressMarkers({writes, changedFiles, verifiedSourceExcerpts, verifiedReadPaths, goalPartsAddressed}),
+            deliverablesComplete:!missingRepairDeliverables(changedFiles, newRegressionTests),
+            answerOffered:noProgressAnswerOffered}}, {status:422});
       }
       const turnProgressBefore = plannerProgressMarkers({writes, changedFiles, verifiedSourceExcerpts, verifiedReadPaths, goalPartsAddressed});
       let turnDeferredToInfrastructure = false;
@@ -1362,6 +1390,28 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         continue;
       }
 
+      // Dissent-answering re-affirmation (Dec 29, 2026): in a session
+      // re-engaged by a signed crew dissent, when the checkpoint
+      // already holds both deliverables, a completion IS the answer
+      // the dissent law asked for — the planner stands by its staged
+      // candidate, and the candidate returns to the crew for fresh
+      // judgment (the phase worker's enqueueParisCrewRejudgment on
+      // prepare completion). Before this, the completion fell into
+      // the goal-part gate below: goal parts are addressable only by
+      // writes, the rebuilt checkpoint carries none of the original
+      // session's addressed parts, so every re-affirmation was
+      // rejected, the session inspected until the no-progress cutoff
+      // settled it, and the ledger stamped PARIS_PLANNER_NO_PROGRESS
+      // on a planner that had staged a complete fix (18 arcs). The
+      // completion counts as progress in the streak accounting below.
+      if (crewCorrectiveSession && !missingRepairDeliverables(changedFiles, newRegressionTests)) {
+        observations.push('CREW DISSENT ANSWERED: the planner re-affirms the staged candidate; routing to crew re-judgment.');
+        dissentAnswered = true;
+        summary = action.summary;
+        complete = true;
+        break;
+      }
+
       if (remainingPartNumbers.length) {
         observations.push('COMPLETE REJECTED: ' + goalPartsDirective(goalParts, goalPartsAddressed));
         // Permit one corrective proposal per outstanding set. A repeated
@@ -1403,6 +1453,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
             base_sha: baseSha,
             changed_files: [],
             observations: observations.slice(-6),
+            settle_evidence: {guard: 'zeroWriteCompletionContract', plannerSummary: reason, zeroWriteCorrectionUsed: true},
           }, { status: 422 });
         }
         // One corrective turn for the partial-deliverable completion
@@ -1435,7 +1486,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         // taken) leaves it unchanged. Persisted by the checkpoint
         // below, so the streak survives continuations.
         noProgressTurns = nextNoProgressStreak(noProgressTurns, {
-          madeProgress: turnMadeProgress(turnProgressBefore,
+          madeProgress: dissentAnswered || turnMadeProgress(turnProgressBefore,
             plannerProgressMarkers({writes, changedFiles, verifiedSourceExcerpts, verifiedReadPaths, goalPartsAddressed})),
           deferred: turnDeferredToInfrastructure,
         });
@@ -1470,7 +1521,13 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       }, { status: 422 });
     }
     const unmetGoalParts = missingGoalParts(goalParts, goalPartsAddressed);
-    if (unmetGoalParts.length) {
+    // A dissent-answering re-affirmation is exempt from goal-part
+    // accounting: the parts were addressed by the ORIGINAL session's
+    // writes that staged this candidate, and the rebuilt corrective
+    // checkpoint carries none of that ledger — the exemption is the
+    // record of that fact, not a relaxation (both deliverables are
+    // verified present above before this point can be reached).
+    if (unmetGoalParts.length && !dissentAnswered) {
       return NextResponse.json({
         error: 'PARIS_REPAIR_GOAL_PARTS_UNADDRESSED',
         repository: REPOSITORY, branch: { name: branch, sha: branchSha }, base_sha: baseSha,

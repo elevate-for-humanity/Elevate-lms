@@ -105,7 +105,7 @@ export function compatibleVisualTask(requirement: string, action: string) {
 }
 
 /** Persisted frame observations establish contextual coverage, not a complete procedure. */
-export function reviewedSceneEvidence(scene: any, asset: any) {
+export t function reviewedSceneEvidence(scene: any, asset: any) {
   const observation = asset.visual_observation;
   if (!observation || observation.method !== 'sampled-frame-inspection') return null;
   if (!/^[a-f0-9]{64}$/i.test(String(asset.content_sha256 ?? ''))) return null;

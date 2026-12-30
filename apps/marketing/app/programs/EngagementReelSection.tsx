@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import UltraVideoPlayer from '@/components/video/UltraVideoPlayer';
 
 interface EngagementReelSectionProps {
@@ -28,6 +30,28 @@ export default function EngagementReelSection({
   caption,
   hashtags,
 }: EngagementReelSectionProps) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [nearViewport, setNearViewport] = useState(false);
+
+  // Optional social reels must not open a competing media request during
+  // initial HTML parsing / hydration of the primary program film.
+  useEffect(() => {
+    const target = frame.current;
+    if (!target) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setNearViewport(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '200px' });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <section
       aria-label={heading}
@@ -37,8 +61,8 @@ export default function EngagementReelSection({
         <h2 className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
           {heading}
         </h2>
-        <div className="mx-auto mt-8 aspect-[9/16] w-full max-w-[360px]">
-          <UltraVideoPlayer
+        <div ref={frame} className="relative mx-auto mt-8 aspect-[9/16] w-full max-w-[360px]">
+          {nearViewport ? <UltraVideoPlayer
             src={src}
             poster={poster}
             title={title}
@@ -49,7 +73,9 @@ export default function EngagementReelSection({
             enableResume={false}
             enablePiP={false}
             enableChapterSkip={false}
-          />
+          /> : (
+            <Image src={poster} alt={title} fill sizes="(max-width: 360px) 100vw, 360px" className="rounded-xl object-contain" loading="lazy" />
+          )}
         </div>
         <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-slate-700">
           {caption}

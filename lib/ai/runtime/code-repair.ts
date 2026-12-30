@@ -2152,6 +2152,40 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
     retryPath:'Re-publish or re-align the cited course through the Course Builder; a fresh audit of the course re-derives any remaining mismatch as a new finding.'});
    continue;
   }
+  // CI-correction re-engagement (Dec 30, 2026): an in-process candidate
+  // that failed independent validation gets exactly one bounded
+  // corrective pass, mirroring the crew-dissent re-engagement. The
+  // validator's settle code (PARIS_INPROCESS_CANDIDATE_CI_FAILED) was
+  // unknown to the backlog classifier, so the gate below parked the
+  // row as an unrecognised code and the candidate never received the
+  // gate's evidence (repair 1d807d2e: its two-file builder change
+  // failed the gate on a stale-base test that is green on current
+  // main — the corrective pass's rebase is the remedy for that class,
+  // and a genuine candidate failure gets the same evidence). The
+  // candidate is rebuilt as a planner checkpoint on the same branch
+  // with the gate receipt named in the corrective instruction; the
+  // landing pull request and validation receipts are cleared because
+  // they belong to the superseded head. The attempt stamp is the
+  // bound: a row already carrying it is not corrected twice — the
+  // classifier writes that row off (INPROCESS_CANDIDATE_CI_CORRECTION_EXHAUSTED).
+  if(repair.error_code==='PARIS_INPROCESS_CANDIDATE_CI_FAILED'&&repair.candidate?.branch?.sha&&
+     !(repair.attempt_history??[]).some((entry:any)=>entry?.retryReason==='candidate-ci-correction')){
+   const ciReceipt=(repair.verification as any)?.inProcessValidation??null;
+   const ciInstruction='CI VALIDATION — CORRECTIVE PASS: independent validation of candidate '+(ciReceipt?.headSha??repair.candidate.branch.sha)+' failed the repository CI Required Gate (CI run '+(ciReceipt?.ciRunId??'recorded on the repair')+'). The failed gate evidence is recorded in the repair record\u2019s validation receipt and the gate run\u2019s jobs. Treat each genuine failure as a defect in the current candidate and CHANGE the code on this branch to resolve it. This pass is claimed on a checkpoint rebased onto current main, so re-verify the repair\u2019s own change on the current base before concluding: a failure inherited from the old base is resolved by the rebase, not by editing unrelated code. A re-vote on an unchanged candidate is not a round: if you conclude a named failure cannot be resolved by a code change on this branch, complete with an explicit summary naming that failure and why no code change resolves it.';
+   const ciCheckpoint=reconstructPlannerCheckpoint(repair.candidate,ciInstruction,repair.workflow_run_id??0,new Date().toISOString());
+   const ciVerification={...((repair.verification??{}) as Record<string,unknown>)};
+   delete ciVerification.inProcessPullRequest;
+   delete ciVerification.inProcessValidation;
+   ciVerification.ciCorrection={fromReceipt:ciReceipt,at:new Date().toISOString()};
+   const corrected=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),
+    status:'queued',error_code:null,candidate:{kind:'planner-checkpoint',checkpoint:ciCheckpoint},verification:ciVerification,
+    attempt_history:[...(repair.attempt_history??[]),{error:'PARIS_INPROCESS_CANDIDATE_CI_FAILED',at:new Date().toISOString(),retryReason:'candidate-ci-correction',ciRunId:ciReceipt?.ciRunId??null,headSha:ciReceipt?.headSha??repair.candidate.branch.sha}],
+    updated_at:new Date().toISOString(),
+   }).eq('id',repair.id).eq('status','blocked').eq('attempt_count',repair.attempt_count)
+    .eq('ledger_revision',repair.ledger_revision).eq('updated_at',repair.updated_at).select('id').maybeSingle();
+   if(corrected.error)throw corrected.error;
+   continue;
+  }
   // Auto-advance gate (Dec 24, 2026): a row a human or a recorded
   // decision owns — manual_review under the settled backlog classifier
   // (canonically REPAIR_DISPATCH_FAILED_UNCONFIRMED), an

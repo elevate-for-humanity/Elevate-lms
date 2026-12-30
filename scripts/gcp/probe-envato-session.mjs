@@ -58,12 +58,36 @@ export async function probeEnvatoSession({ run = google, request = fetch } = {})
   const baseUrl = (env.STUDIO_BROWSER_URL || '').replace(/\/$/, '');
   const secret = env.STUDIO_BROWSER_SECRET || '';
   if (!baseUrl || !secret) throw new Error('STUDIO_BROWSER_BINDING_INCOMPLETE');
-  const base = new URL(baseUrl);
+  let base = new URL(baseUrl);
   if (base.protocol !== 'https:') throw new Error('STUDIO_BROWSER_URL_UNVERIFIED');
 
   const out = { readOnly: true, stateChanged: false, observedAt: new Date().toISOString(), project: PROJECT, configComponent };
-  const healthResponse = await request(new URL('/health', base), { redirect: 'error', signal: AbortSignal.timeout(15000) });
-  if (!healthResponse.ok) throw new Error('STUDIO_HEALTH_UNVERIFIED');
+  out.configUrlHost = base.hostname;
+  let healthResponse = await request(new URL('/health', base), { redirect: 'error', signal: AbortSignal.timeout(15000) }).catch(() => null);
+  out.healthStatus = healthResponse ? healthResponse.status : null;
+  if (!healthResponse || !healthResponse.ok) {
+    // Fall back to the canonical Cloud Run service URL: the runtime config
+    // may point at a retired endpoint while the service itself is healthy.
+    try {
+      const resource = JSON.parse(run(['run', 'services', 'describe', 'elevate-studio-browser', '--region=us-central1', '--project=' + PROJECT, '--format=json']));
+      const canonical = new URL(resource?.status?.url ?? '');
+      if (canonical.protocol === 'https:' && canonical.hostname !== base.hostname) {
+        const alt = await request(new URL('/health', canonical), { redirect: 'error', signal: AbortSignal.timeout(15000) }).catch(() => null);
+        out.canonicalUrlHost = canonical.hostname;
+        out.canonicalHealthStatus = alt ? alt.status : null;
+        if (alt && alt.ok) {
+          base = canonical;
+          healthResponse = alt;
+          out.baseUsed = 'canonical_cloud_run';
+        }
+      }
+    } catch { /* canonical fallback unavailable; the config verdict stands */ }
+  }
+  if (!healthResponse || !healthResponse.ok) {
+    console.log(JSON.stringify(out));
+    throw new Error('STUDIO_HEALTH_UNVERIFIED');
+  }
+  out.baseUsed = out.baseUsed || 'runtime_config';
   const health = await healthResponse.json();
   out.providerAuthStorage = {
     ready: health.providerAuthStorage?.ready === true,

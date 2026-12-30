@@ -142,6 +142,25 @@ test('failed tag command is read back and released without changing public traff
   await assert.rejects(activateTestedRevision(f.options), /CPU quota/);
   assert.equal(f.promoted(), false); assert.deepEqual(f.traffic, [{ revisionName: service + '-old', percent: 100 }]);
 });
+test('transient traffic readback flap does not stop activation', async () => {
+  const f = fixture();
+  const baseRead = f.read;
+  let serviceDescribes = 0;
+  f.options.read = args => {
+    const state = baseRead(args);
+    if (args[1] === 'services') {
+      serviceDescribes++;
+      // The first post-tag read disagrees with the snapshot (an
+      // eventually-consistent status readback); the re-read settles.
+      if (serviceDescribes === 2) {
+        return { ...state, status: { ...state.status, traffic: [{ revisionName: f.options.service + '-flap', percent: 100 }] } };
+      }
+    }
+    return state;
+  };
+  const result = await activateTestedRevision(f.options);
+  assert.equal(result.traffic, 100); assert.equal(f.promoted(), true);
+});
 test('concurrent traffic change stops activation without undoing another release', async () => {
   const f = fixture(); f.options.fetcher = async () => {
     f.traffic[0] = { revisionName: service + '-another-release', percent: 100 };

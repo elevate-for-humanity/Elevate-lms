@@ -292,7 +292,22 @@ export async function updateCandidateImage({
   const beforeRevision = revisionResourceName(before.latestCreatedRevision);
   if (!beforeRevision) throw Error('Service has no created revision to compare against');
   const template = stampTemplate(before.template || {}, input);
-  await call('PATCH', `${base}?updateMask=template`, { template });
+  const patchResponse = await call('PATCH', `${base}?updateMask=template`, { template });
+  // The v2 PATCH returns a long-running operation. A rejected operation
+  // (the template update accepted, then refused while creating the
+  // revision) previously surfaced only as a revision that never appeared;
+  // wait for the operation and name its error instead. Responses without
+  // an operation keep the original behavior.
+  if (patchResponse?.name && patchResponse.done !== true) {
+    let operation = patchResponse;
+    for (let attempt = 0; attempt < attempts && operation && operation.done !== true; attempt++) {
+      await pause(4000);
+      operation = await call('GET', `https://run.googleapis.com/v2/${operation.name}`);
+    }
+    if (operation?.error) {
+      throw Error(`Candidate template update operation failed: ${operation.error.status || operation.error.code || 'unknown'}: ${operation.error.message || 'no message'}`);
+    }
+  }
   let created = '';
   for (let attempt = 0; attempt < attempts; attempt++) {
     const after = await call('GET', base);
@@ -300,7 +315,29 @@ export async function updateCandidateImage({
     if (name && name !== beforeRevision) { created = name; break; }
     if (attempt + 1 < attempts) await pause(4000);
   }
-  if (!created) throw Error('Candidate revision did not appear after template update');
+  if (!created) {
+    // Idempotent re-drive: an earlier attempt may already have stamped
+    // this exact template, in which case the PATCH is a no-op and no new
+    // revision ever appears — the latest created revision IS the
+    // candidate. Accept it only when its image digest and identity
+    // labels match the stamp exactly (the same validation applied to a
+    // fresh candidate below); anything else still fails closed, now
+    // naming the revision that was actually observed.
+    const current = await call('GET', base);
+    const latest = revisionResourceName(current.latestCreatedRevision);
+    if (latest) {
+      const existing = await call('GET', `${base}/revisions/${latest}`);
+      const digest = String(input.image).split('@')[1];
+      if ((existing?.containers?.[0]?.image || '').endsWith('@' + digest) &&
+          existing?.labels?.commit === input.commit &&
+          existing?.labels?.component === input.component) {
+        created = latest;
+      }
+    }
+    if (!created) {
+      throw Error(`Candidate revision did not appear after template update (latestCreatedRevision=${latest || 'none'}, expected a new revision for commit ${input.commit})`);
+    }
+  }
   const revision = await call('GET', `${base}/revisions/${created}`);
   const digest = String(input.image).split('@')[1];
   const servedImage = revision?.containers?.[0]?.image || '';

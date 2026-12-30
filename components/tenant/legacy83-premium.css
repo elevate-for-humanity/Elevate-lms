@@ -107,9 +107,9 @@
 .legacy83-premium .tenant-hero[data-variant=editorial] .tenant-hero-image-frame{aspect-ratio:5/4;border-radius:2px;overflow:hidden;box-shadow:none}
 .legacy83-premium .tenant-hero[data-variant=editorial] .tenant-hero-image-frame:after{display:none}
 .legacy83-premium .tenant-hero[data-variant=editorial] figcaption{color:#dbc58d;font-size:11px;margin-top:15px;text-align:left}
-.legacy83-premium[data-page="/journal"] .tenant-hero[data-variant=editorial] p{color:#526158!important}
-.legacy83-premium[data-page="/journal"] .tenant-hero[data-variant=editorial] p:first-child{color:#916a28!important}
-.legacy83-premium[data-page="/journal"] .tenant-hero[data-variant=editorial] figcaption{color:#916a28}
+.legacy83-premium[data-page="/journal"] .tenant-hero[data-variant=editorial] p{color:#eee6d8!important}
+.legacy83-premium[data-page="/journal"] .tenant-hero[data-variant=editorial] p:first-child{color:#d7b46a!important}
+.legacy83-premium[data-page="/journal"] .tenant-hero[data-variant=editorial] figcaption{color:#d7b46a}
 .legacy83-premium .tenant-cards[data-variant^=photographic] .tenant-section-intro{display:grid;grid-template-columns:1.1fr 1fr;column-gap:100px;align-items:end}
 .legacy83-premium .tenant-cards[data-variant^=photographic] .tenant-section-intro>p:first-child{grid-column:1/-1;position:relative;padding-left:45px;margin-bottom:8px}
 .legacy83-premium .tenant-cards[data-variant^=photographic] .tenant-section-intro>p:first-child:before{content:'';position:absolute;left:0;top:50%;width:30px;border-top:1px solid #a17a37}
@@ -156,9 +156,12 @@
 .legacy83-premium[data-page="/growth-iq"] fieldset label{border-radius:3px;border-color:#ded3bc;align-items:center;cursor:pointer}
 .legacy83-premium[data-page="/growth-iq"] fieldset label:has(input:checked){background:#eef1e7;border-color:#526941}
 .legacy83-premium[data-page="/growth-iq"] input[type=radio]{accent-color:#173729}
-.legacy83-premium[data-page="/journal"] .tenant-hero{background:#eae2d2;color:#19372b}
-.legacy83-premium[data-page="/journal"] .tenant-hero p{color:#526158!important}
-.legacy83-premium[data-page="/journal"] .tenant-hero p:first-child{color:#916a28!important}
+/* Pilot parity (owner ruling, Dec 30, 2026): the pilot's journal hero is a
+   dark-contrast band — #123327 with ivory text and a gold eyebrow — not the
+   tan band the final shipped with. The pilot's presentation governs. */
+.legacy83-premium[data-page="/journal"] .tenant-hero{background:#123327;color:#faf7f0}
+.legacy83-premium[data-page="/journal"] .tenant-hero p{color:#eee6d8!important}
+.legacy83-premium[data-page="/journal"] .tenant-hero p:first-child{color:#d7b46a!important}
 .legacy83-premium[data-page="/journal"] [data-section-id=journal-topics] .tenant-card-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
 .legacy83-premium[data-page="/journal"] [data-section-id=journal-topics] article{border-radius:0;border:0;border-right:1px solid #ded3bc;box-shadow:none;background:none}
 .legacy83-premium[data-page="/events"] .tenant-hero{background:linear-gradient(110deg,#15382a,#263e30)}

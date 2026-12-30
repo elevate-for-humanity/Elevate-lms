@@ -35,7 +35,17 @@ export function produceTeachingVisual(narration: string, stage: string): Teachin
       narrationQuote: value,
     })),
   };
-  validateTeachingVisual(plan, narration);
+  try {
+    validateTeachingVisual(plan, narration);
+  } catch (e) {
+    // If validation fails due to a specific error, re-throw it to prevent silent failures
+    if (e.message.includes('BLUEPRINT_TEACHING_VISUAL_NOT_SCRIPT_BOUND')) {
+      throw e;
+    }
+    // For other validation errors, log and re-throw to ensure the job fails properly
+    console.error('Validation error in teaching visual generation:', e);
+    throw e;
+  }
   return plan;
 }
 export function validateTeachingVisual(plan: TeachingVisual, narration: string) {

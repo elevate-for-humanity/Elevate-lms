@@ -124,6 +124,14 @@ test('HVAC native media supports sound, pause, and resume', async ({ page }, tes
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState), { timeout: 15000 }).toBeGreaterThanOrEqual(1);
   await video.scrollIntoViewIfNeeded();
   await video.click();
+  // A surface click toggles native playback in Chrome engines but not
+  // in WebKit, where only the control-bar play button (or play() under
+  // the click's user activation) starts media — the full-film test
+  // above starts through the visitor's dock link for the same reason.
+  // Start through the media API under the click's activation, exactly
+  // as the resume leg below does; every assertion after this point is
+  // unchanged (iphone-webkit failure, controller 52687617021).
+  await video.evaluate((element: HTMLVideoElement) => element.play());
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime), { timeout: 15000 }).toBeGreaterThan(0.5);
   await video.evaluate((element: HTMLVideoElement) => element.pause());
   expect(await video.evaluate((element: HTMLVideoElement) => element.paused)).toBe(true);

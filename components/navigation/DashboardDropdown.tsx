@@ -65,6 +65,7 @@ const DASHBOARD_DEFINITIONS: DashboardDefinition[] = [
   { id: 'parent', portalKey: 'parent', name: 'Parent Portal', icon: 'Heart', description: 'Student progress and communications', color: 'text-pink-600', order_index: 5 },
   { id: 'workforce', portalKey: 'workforce', name: 'Workforce Portal', icon: 'Wrench', description: 'Workforce development and job training', color: 'text-slate-600', order_index: 6 },
   { id: 'owner-website-builder', portalKey: 'owner', name: 'Website Builder', icon: 'Palette', description: 'Build custom websites for your customers', color: 'text-brand-purple-600', order_index: 7 },
+  { id: 'website-builder', portalKey: 'websitebuilder', name: 'Website Builder', icon: 'Palette', description: 'Build custom websites for customers', color: 'text-brand-purple-600', order_index: 16 },
   { id: 'instructor', portalKey: 'instructor', name: 'Instructor Portal', icon: 'BookOpen', description: 'Students, submissions, and courses', color: 'text-indigo-600', order_index: 7 },
   { id: 'staff', portalKey: 'staff', name: 'Staff Portal', icon: 'Users', description: 'Students, attendance, and operations', color: 'text-brand-green-600', order_index: 8 },
   { id: 'testing', portalKey: 'testing', name: 'Testing Center', icon: 'Shield', description: 'Bookings, sessions, slots, and proctoring', color: 'text-brand-red-600', order_index: 9 },

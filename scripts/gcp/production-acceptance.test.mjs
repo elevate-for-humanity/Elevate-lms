@@ -345,12 +345,13 @@ const runOwner=123;
 const nativeSource={...source,path:'.github/workflows/release-approved-google-web.yml',head_repository:{full_name:env.GITHUB_REPOSITORY},run_attempt:2,status:'in_progress',conclusion:null};
 const nativeNames={admin:'admin / Deploy and verify Admin on Google',marketing:'marketing / Deploy and verify Marketing on Google',lms:'lms / deploy / deploy (lms)',store:'store / Deploy and verify Store on Google'};
 const nestedJob=(component,overrides={})=>({name:nativeNames[component],id:811,run_id:runOwner,run_attempt:2,status:'completed',conclusion:'success',...overrides});
-function nativeFixture(component,{run=nativeSource,owner=runOwner,jobs=[nestedJob(component)],inventoryCount=jobs.length,live={...health,service:component}}={}) {
+function nativeFixture(component,{run=nativeSource,owner=runOwner,jobs=[nestedJob(component)],inventoryCount=jobs.length,live={...health,service:component},compareStatus='diverged'}={}) {
  const calls=[];
  const witness=markerWitnessFixture({sha:env.ACCEPTANCE_SHA,tagObjectSha:claimObject,runId:owner,currentAttempt:2});
  return {calls,async request(url,options) {
   calls.push({url,options});
   const evidence=witness.request(url);if(evidence)return evidence;
+  if(url.includes('/compare/'))return Response.json({status:compareStatus});
   if(url.endsWith('/runs/123'))return Response.json(run);
   if(url.includes('/runs/123/jobs?filter=all&per_page=100'))return Response.json({total_count:inventoryCount,jobs});
   if(url.includes('/api/health'))return Response.json(live);
@@ -376,6 +377,19 @@ test('native acceptance dispatch validates deployment provenance before live and
  assert.equal(result.acceptanceDispatched,true);
  assert.ok(f.calls.findIndex(call=>call.url.includes('/jobs?'))<f.calls.findIndex(call=>call.options.method==='POST'));
  assert.equal(f.calls.filter(call=>call.options.method==='POST').length,2);
+});
+test('a controller dispatched at a tip ahead of the pin attests when the pin is its ancestor, and only then',async()=>{
+ const descendant={...nativeSource,head_sha:'d'.repeat(40)};
+ const f=nativeFixture('admin',{run:descendant,compareStatus:'ahead'});
+ const result=await verifyAcceptance(env,f.request,async()=>{});
+ assert.equal(result.sourceVerified,true);
+ assert.equal(result.deploymentJobId,811);
+ assert.ok(f.calls.some(call=>call.url.includes('/compare/'+env.ACCEPTANCE_SHA+'...'+'d'.repeat(40))));
+ for(const compareStatus of ['behind','diverged']){
+  const g=nativeFixture('admin',{run:descendant,compareStatus});
+  await assert.rejects(verifyAcceptance(env,g.request,async()=>{}),/ACCEPTANCE_DEPLOYMENT_SOURCE_MISMATCH/);
+  assert.equal(g.calls.some(call=>call.url.includes('/api/health')),false);
+ }
 });
 test('a native claim cannot attest a different run, stale SHA, or unrelated workflow',async()=>{
  for(const options of [{owner:124},{run:{...nativeSource,id:124}},{run:{...nativeSource,head_sha:'c'.repeat(40)}},{run:{...nativeSource,head_repository:{full_name:'other/repo'}}},{run:source}]){

@@ -62,19 +62,29 @@ export default function EngagementReelSection({
           {heading}
         </h2>
         <div ref={frame} className="relative mx-auto mt-8 aspect-[9/16] w-full max-w-[360px]">
-          {nearViewport ? <UltraVideoPlayer
-            src={src}
-            poster={poster}
-            title={title}
-            aspectRatio="auto"
-            className="h-full w-full"
-            showControls
-            enableProgressTracking={false}
-            enableResume={false}
-            enablePiP={false}
-            enableChapterSkip={false}
-          /> : (
-            <Image src={poster} alt={title} fill sizes="(max-width: 360px) 100vw, 360px" className="rounded-xl object-contain" loading="lazy" />
+          {/* Keep the poster attached while the player mounts so scrolling into
+              view cannot interrupt image loading or invalidate its DOM node. */}
+          <Image
+            src={poster}
+            alt={title}
+            fill
+            sizes="(max-width: 360px) 100vw, 360px"
+            className="pointer-events-none rounded-xl object-contain"
+            loading="lazy"
+          />
+          {nearViewport && (
+            <UltraVideoPlayer
+              src={src}
+              poster={poster}
+              title={title}
+              aspectRatio="auto"
+              className="h-full w-full"
+              showControls
+              enableProgressTracking={false}
+              enableResume={false}
+              enablePiP={false}
+              enableChapterSkip={false}
+            />
           )}
         </div>
         <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-slate-700">

@@ -84,17 +84,22 @@ describe('optional engagement media startup', () => {
     const view = render(reel);
     try {
       expect(observe).toHaveBeenCalledTimes(1);
+      const poster = view.container.querySelector('img');
+      expect(poster).toHaveAttribute('alt', 'HVAC training reel');
       expect(view.container.querySelector('video')).toBeNull();
       const send = (isIntersecting: boolean) => notify?.([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
       await act(async () => { send(false); });
       expect(view.container.querySelector('video')).toBeNull();
       await act(async () => { send(true); });
+      expect(view.container.querySelector('img')).toBe(poster);
+      expect(poster?.isConnected).toBe(true);
       const video = view.container.querySelector('video');
       expect(video).toHaveAttribute('src', '/videos/engagement/hvac-training-reel.mp4');
       expect(video).not.toHaveAttribute('autoplay');
       expect(disconnect).toHaveBeenCalled();
       await act(async () => { send(false); });
       expect(view.container.querySelector('video')).toBe(video);
+      expect(view.container.querySelector('img')).toBe(poster);
     } finally {
       view.unmount();
       vi.unstubAllGlobals();

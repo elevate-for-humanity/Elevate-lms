@@ -128,7 +128,7 @@ export default function EmployerApplicationForm() {
         setResult({
           success: true,
           reference,
-          message: 'Employer partnership application received. Our workforce team will review your hiring and training needs.',
+          message: 'Your employer partnership is approved. Check your email for your portal access link and your onboarding next steps.',
         });
         const q = new URLSearchParams();
         if (reference) q.set('ref', reference);
@@ -150,7 +150,7 @@ export default function EmployerApplicationForm() {
   if (result?.success) {
     return (
       <div className="rounded-xl border border-green-300 bg-white p-8 text-center">
-        <h3 className="text-2xl font-black text-slate-950">Employer Application Received</h3>
+        <h3 className="text-2xl font-black text-slate-950">Application Approved</h3>
         <p className="mt-3 text-slate-800">{result.message}</p>
         {result.reference && <p className="mt-4 rounded-lg bg-slate-100 p-3 font-bold">Reference: {result.reference}</p>}
       </div>

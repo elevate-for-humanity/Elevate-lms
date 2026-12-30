@@ -122,10 +122,14 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
       .or(`user_id.eq.${user.id},student_id.eq.${user.id}`).maybeSingle();
     if (owned) enrollmentId = owned.id;
   }
-  // Standing rule (Elizabeth, 2026-11-26): a learner document that is
-  // present and uploaded is approved on arrival — never silent pending.
-  // Employer onboarding documents keep their review path and real type.
-  const autoApproved = !isEmployerDocument;
+  // Standing rule (Elizabeth, 2026-11-26): a document that is present and
+  // uploaded is approved on arrival — never silent pending. Employer
+  // onboarding documents follow the same rule (owner ruling, Dec 30,
+  // 2026: employer approval is automatic end to end; no admin review
+  // step). A document a human later finds wrong or unreadable is a staff
+  // exception handled after the fact through the review route — it never
+  // holds the employer's activation hostage.
+  const autoApproved = true;
   const nowIso = new Date().toISOString();
   const { data: document, error: dbError } = await db
     .from('documents')
@@ -184,6 +188,11 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
     if (typingError) console.error('[documents/upload] staff typing item failed', typingError.message);
   }
 
+  // Employer image documents are approved on arrival like everything
+  // else, but if no text can be extracted the file may be unreadable —
+  // that is a staff exception (queued below), never a block: the
+  // document still counts, and staff follow up after the fact.
+  let employerImageUnreadable = false;
   if (file.type.startsWith('image/')) {
     try {
       const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.URL || '';
@@ -199,6 +208,9 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
 
       if (ocrRes.ok) {
         const ocrData = await ocrRes.json();
+        if (isEmployerDocument && !String(ocrData.rawText || '').trim()) {
+          employerImageUnreadable = true;
+        }
         try {
           await db
             .from('documents')
@@ -207,10 +219,25 @@ export const POST = withErrorHandling(async (request: NextRequest) => {
         } catch {
           // OCR persistence is non-fatal.
         }
+      } else if (isEmployerDocument) {
+        employerImageUnreadable = true;
       }
     } catch {
       // Document remains available for manual review.
+      if (isEmployerDocument) employerImageUnreadable = true;
     }
+  }
+
+  if (employerImageUnreadable) {
+    const { error: exceptionError } = await db.from('review_queue').insert({
+      queue_type: 'document_review', subject_type: 'document', subject_id: document.id,
+      reasons: ['employer_document_no_text_extracted'], entity_type: 'document', entity_id: document.id,
+      review_type: 'employer_document_exception', priority: 5, status: 'open',
+      failed_rules: 'employer_document_no_text_extracted', system_recommendation: 'staff_exception_review',
+      context: { document_id: document.id, document_type: documentType, storage_path: fileName, note: 'Employer document auto-approved on arrival; no text could be extracted, so staff review it as an exception. It does not block activation.' },
+      created_at: nowIso,
+    });
+    if (exceptionError) console.error('[documents/upload] employer document exception item failed', exceptionError.message);
   }
 
   try {

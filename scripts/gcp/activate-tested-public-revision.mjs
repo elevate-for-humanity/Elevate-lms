@@ -40,10 +40,36 @@ function probeHttpStatus(value) {
   return Number.isInteger(value) && value >= 100 && value <= 599 ? value : null;
 }
 
+function servingTrafficJson(state) {
+  return JSON.stringify(servingTraffic(state));
+}
+
 function assertTrafficUnchanged(before, after) {
-  if (JSON.stringify(servingTraffic(before)) !== JSON.stringify(servingTraffic(after))) {
-    throw Error('Serving traffic changed concurrently; activation stopped');
+  if (servingTrafficJson(before) !== servingTrafficJson(after)) {
+    throw Error(`Serving traffic changed concurrently; activation stopped (before=${servingTrafficJson(before)}, after=${servingTrafficJson(after)})`);
   }
+}
+
+/**
+ * The guard above judges an instantaneous pair of reads. Cloud Run status
+ * traffic is eventually consistent, and a read taken immediately after
+ * this script's own tag mutation can disagree with the read before it
+ * without any other actor moving traffic (controller 52763809523: the
+ * verified LMS candidate elevate-lms-00006-rpx was stopped by the guard
+ * with no concurrent traffic writer in the window, and the old message
+ * recorded nothing about what differed). Verify the STABLE state
+ * instead: re-read until the serving map matches the snapshot or the
+ * difference persists across every re-read. A genuine concurrent change
+ * persists and still stops activation, with both maps in the message.
+ */
+async function assertTrafficSettled(before, describe, { attempts = 5, pause = (ms = 2000) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
+  let current = describe();
+  for (let attempt = 1; attempt < attempts && servingTrafficJson(current) !== servingTrafficJson(before); attempt++) {
+    await pause();
+    current = describe();
+  }
+  assertTrafficUnchanged(before, current);
+  return current;
 }
 
 /**
@@ -51,7 +77,7 @@ function assertTrafficUnchanged(before, after) {
  * another revision. The alias is temporary; the revision remains available.
  */
 export async function cleanupUnusedCandidateTags({
-  service, read = gcloud,
+  service, read = gcloud, pause = (ms = 2000) => new Promise((resolve) => setTimeout(resolve, ms)),
 }) {
   if (!/^elevate-(?:admin|marketing|lms|store)$/.test(service || '')) {
     throw Error('Exact managed Cloud Run service required');
@@ -68,8 +94,7 @@ export async function cleanupUnusedCandidateTags({
   const staleTags = unusedCandidateTags(before);
   if (!staleTags.length) return { service, removedCandidateTags: [] };
   update('--remove-tags=' + staleTags.join(','));
-  const after = describe();
-  assertTrafficUnchanged(before, after);
+  const after = await assertTrafficSettled(before, describe, { pause });
   if (trafficRows(after).some(item => staleTags.includes(item.tag))) {
     throw Error('Stale candidate tags remain after cleanup');
   }
@@ -153,19 +178,18 @@ export async function activateTestedRevision({
   // Keep images for rollback, custom tags, serving/requested traffic, and a newer
   // release's latest revision. Ambiguous spec/status mappings are never removed.
   const obsoleteTags = unusedCandidateTags(before, tag, [revision, before.status?.latestCreatedRevisionName]);
-  const releaseFailedTag = () => {
+  const releaseFailedTag = async () => {
     const current = describe();
     const mappings = trafficRows(current).filter(item => item.tag === tag);
     if (mappings.length && mappings.every(item => item.revisionName === revision) && unusedCandidateTags(current).includes(tag)) {
       update('--remove-tags=' + tag);
-      assertTrafficUnchanged(current, describe());
+      await assertTrafficSettled(current, describe, { pause });
     }
   };
   try {
     // A pinned latest-ready revision is not proof that this exact candidate works.
     update(...(obsoleteTags.length ? ['--remove-tags=' + obsoleteTags.join(',')] : []), '--update-tags=' + tag + '=' + revision);
-    const tagged = describe();
-    assertTrafficUnchanged(before, tagged);
+    const tagged = await assertTrafficSettled(before, describe, { pause });
     const candidate = tagged.status?.traffic?.find(item => item.tag === tag && item.revisionName === revision);
     if (!candidate?.url || new URL(candidate.url).protocol !== 'https:' || !new URL(candidate.url).hostname.endsWith('.run.app')) {
       throw Error('Google candidate URL unavailable; public traffic unchanged');
@@ -225,8 +249,7 @@ export async function activateTestedRevision({
     if(service==='elevate-admin' && process.env.PARIS_GITHUB_APP_SOURCE==='workflow'){
       await verifyAdminWorkflowCandidate(candidate.url,{request:fetcher});
     }
-    const current = describe();
-    assertTrafficUnchanged(before, current);
+    const current = await assertTrafficSettled(before, describe, { pause });
     if (current.status?.latestCreatedRevisionName !== before.status?.latestCreatedRevisionName) {
       throw Error('Newer revision created concurrently; activation stopped');
     }
@@ -240,14 +263,14 @@ export async function activateTestedRevision({
     const retiredTags = unusedCandidateTags(after, tag, [after.status?.latestCreatedRevisionName]);
     if (retiredTags.length) {
       update('--remove-tags=' + retiredTags.join(','));
-      assertTrafficUnchanged(after, describe());
+      await assertTrafficSettled(after, describe, { pause });
     }
     return { service, revision, commit, candidateUrl: candidate.url, candidateHealthy: true, traffic: 100,
       retiredCandidateTags: [...new Set([...obsoleteTags, ...retiredTags])] };
   } catch (error) {
     // Cloud Run can apply the tag even when the command subsequently reports a
     // startup/quota failure. Read it back and release only our non-serving tag.
-    try { releaseFailedTag(); } catch (cleanupError) {
+    try { await releaseFailedTag(); } catch (cleanupError) {
       throw new AggregateError([error, cleanupError], error.message + '; candidate tag cleanup also needs retry');
     }
     throw error;

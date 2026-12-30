@@ -46,7 +46,7 @@ import {classifyOwnedModelFailure} from './repair-inference-fallback.mjs';
 import {buildVerifiedWrite,resolveCertificationReleaseSha} from './repair-certification-write.mjs';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
-import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,canResumeDeliverableGateRepair,PLANNER_DELIVERABLE_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,maxConcurrentParisRepairs,PARIS_REPAIR_AT_CAPACITY,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion,classifyParisGoalIntake,PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE} from './code-repair-policy.mjs';
+import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,canResumeDeliverableGateRepair,PLANNER_DELIVERABLE_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,maxConcurrentParisRepairs,PARIS_REPAIR_AT_CAPACITY,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion,classifyParisGoalIntake,PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,candidateValidationBaseDecision,inProcessValidationReceipt} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -1480,6 +1480,60 @@ export async function validateParisRepairInProcess(id:string,runId:number){
    'PARIS in-process repair '+id+'. The engine claimed and patched this repair inside the platform (no GitHub Actions worker). Independent validation is the repository CI Required Gate on this pull request at the recorded head; the durable receipt is written to the repair record when the gate verdict lands. Landing stays protected-merge gated, exactly as designed.'})}).catch(()=>null);
   await updateOwnedRepair(id,runId,row.ledger_revision,'validating',{verification:{...(row.verification??{}),inProcessPullRequest:pullRequest}});
  }
+ // Stale-base guard (owner order, Dec 30, 2026): the gate's verdict is
+ // rendered on the candidate's tree, so before any verdict is consumed
+ // the machinery brings a behind-base candidate onto current main and
+ // the receipt names the base the verdict belongs to (the law lives in
+ // candidateValidationBaseDecision). A candidate already carrying this
+ // guard's rebase for its exact head validates on the stamped base
+ // even if main has advanced since — one machinery rebase per head,
+ // never a chase and never a park: a base that cannot be merged
+ // forward settles as a failed validation receipt, which the bounded
+ // candidate-ci-correction path already owns.
+ const mainRef=await gh('/git/ref/heads/main');
+ const mainTipSha=String(mainRef.object?.sha??'');
+ const rebaseStamp=(row.verification as any)?.inProcessRebase??null;
+ let baseBehindBy:number|null|undefined=undefined;
+ if(candidate.base_sha!==mainTipSha&&!(rebaseStamp&&rebaseStamp.forHead===candidate.branch.sha&&rebaseStamp.toBase===candidate.base_sha)){
+  const baseComparison=await gh(`/compare/${candidate.base_sha}...${mainTipSha}`);
+  baseBehindBy=baseComparison?.status==='ahead'?Number(baseComparison.ahead_by??0):null;
+ }
+ const baseDecision=candidateValidationBaseDecision({candidateBaseSha:candidate.base_sha,candidateHeadSha:candidate.branch.sha,mainTipSha,baseBehindBy,rebaseStamp});
+ if(baseDecision.action!=='validate'){
+  const {data:freshBase,error:freshBaseError}=await db.from('paris_code_repairs').select('ledger_revision,verification').eq('id',id).maybeSingle();
+  if(freshBaseError)throw freshBaseError;
+  if(baseDecision.action==='fail'){
+   const receipt=inProcessValidationReceipt({status:'failed',reason:baseDecision.reason,headSha:candidate.branch.sha,tests,validatedBaseSha:baseDecision.validatedBaseSha});
+   await updateOwnedRepair(id,runId,freshBase.ledger_revision,'validating',{status:'blocked',error_code:'PARIS_INPROCESS_CANDIDATE_CI_FAILED',verification:{...(freshBase.verification??{}),inProcessValidation:receipt}});
+   await completeParisInProcessRun(runId,'failed');
+   return {status:'failed',reason:baseDecision.reason,pullRequest};
+  }
+  // Rebase: merge current main into the candidate branch through the
+  // repository's own merge machinery. The recorded base advances to
+  // the tip merged in, so the patch delta stays exactly the
+  // candidate's own changes and every downstream compare keeps its
+  // merge-base invariant (requirePatchDelta).
+  let rebaseConflict=false;
+  try{
+   await gh('/merges',{method:'POST',body:JSON.stringify({base:candidate.branch.name,head:mainTipSha,commit_message:'PARIS stale-base guard: bring the candidate onto current main '+mainTipSha+' before independent validation renders its verdict.'})});
+  }catch(error){
+   if(!/PARIS_GITHUB_HTTP_409/.test(String((error as Error)?.message??'')))throw error;
+   rebaseConflict=true;
+  }
+  if(rebaseConflict){
+   const receipt=inProcessValidationReceipt({status:'failed',reason:'CANDIDATE_REBASE_CONFLICT',headSha:candidate.branch.sha,tests,validatedBaseSha:candidate.base_sha});
+   await updateOwnedRepair(id,runId,freshBase.ledger_revision,'validating',{status:'blocked',error_code:'PARIS_INPROCESS_CANDIDATE_CI_FAILED',verification:{...(freshBase.verification??{}),inProcessValidation:receipt}});
+   await completeParisInProcessRun(runId,'failed');
+   return {status:'failed',reason:'CANDIDATE_REBASE_CONFLICT',pullRequest};
+  }
+  const rebasedRef=await gh('/git/ref/heads/'+encodeURIComponent(candidate.branch.name));
+  const rebasedHead=String(rebasedRef.object?.sha??'');
+  if(!/^[a-f0-9]{40}$/.test(rebasedHead))throw Error('CANDIDATE_REBASE_HEAD_UNREADABLE');
+  await updateOwnedRepair(id,runId,freshBase.ledger_revision,'validating',{
+   candidate:{...candidate,base_sha:mainTipSha,branch:{...candidate.branch,sha:rebasedHead}},
+   verification:{...(freshBase.verification??{}),inProcessRebase:{forHead:rebasedHead,fromBase:candidate.base_sha,toBase:mainTipSha,at:new Date().toISOString()}}});
+  return {status:'pending',reason:'CANDIDATE_REBASED_ONTO_CURRENT_MAIN',validatedBaseSha:mainTipSha,pullRequest};
+ }
  const runs=await gh(`/actions/workflows/ci.yml/runs?branch=${encodeURIComponent(candidate.branch.name)}&event=pull_request&per_page=20`);
  const ciRun=(runs.workflow_runs??[]).find((run:any)=>run.head_sha===candidate.branch.sha&&run.path==='.github/workflows/ci.yml');
  if(!ciRun)return {status:'pending',reason:'CI_RUN_NOT_YET_VISIBLE',pullRequest};
@@ -1488,7 +1542,7 @@ export async function validateParisRepairInProcess(id:string,runId:number){
  const gate=(jobs.jobs??[]).find((job:any)=>job.name==='CI Required Gate');
  if(!gate||gate.status!=='completed')return {status:'pending',reason:'CI_GATE_NOT_COMPLETE',ciRunId:ciRun.id,pullRequest};
  const passed=gate.conclusion==='success';
- const receipt={status:passed?'passed':'failed',ciRunId:ciRun.id,ciGateJobId:gate.id,headSha:candidate.branch.sha,tests,at:new Date().toISOString()};
+ const receipt=inProcessValidationReceipt({status:passed?'passed':'failed',ciRunId:ciRun.id,ciGateJobId:gate.id,headSha:candidate.branch.sha,tests,validatedBaseSha:baseDecision.validatedBaseSha});
  const {data:fresh,error:freshError}=await db.from('paris_code_repairs').select('ledger_revision,verification').eq('id',id).maybeSingle();
  if(freshError)throw freshError;
  await updateOwnedRepair(id,runId,fresh.ledger_revision,'validating',{

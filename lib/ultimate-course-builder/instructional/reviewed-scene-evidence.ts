@@ -137,5 +137,6 @@ export function reviewedSceneEvidence(scene: any, asset: any) {
     matchedTerms: [...new Set(matches.flatMap((match) => match.matchedTerms))],
     requirementCoverage: Math.max(...matches.map((match) => match.requirementCoverage)),
     scope: String(observation.scope ?? 'Visible actions at sampled times only.'),
+    visualRequirement: requirement,
   };
 }

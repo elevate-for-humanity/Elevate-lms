@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Hvac3dGuidedExercise from '@/components/lms/Hvac3dGuidedExercise';
+import GuidedSimulationShell from '@/components/lms/GuidedSimulationShell';
 import {
   buildHvac3dTaskView,
   replayHvac3dActions,
@@ -165,5 +166,40 @@ describe('Hvac3dGuidedExercise (guided 3D player in the lesson flow)', () => {
     expect(screen.getAllByText(/That is not the capacitor/).length).toBeGreaterThan(0);
     // Still on the same task — feedback teaches, it does not advance or reset.
     expect(screen.getByText(/Your turn — Find the capacitor/)).toBeTruthy();
+  });
+});
+
+describe('GuidedSimulationShell step handoff', () => {
+  it('keeps the current handoff on rerender, but demonstrates again on every step transition', () => {
+    const stepA = { id: 'a', title: 'Step A', prompt: 'Inspect the first part.' };
+    const stepB = { id: 'b', title: 'Step B', prompt: 'Inspect the next part.' };
+    const view = (step: typeof stepA, stepNumber: number) => (
+      <GuidedSimulationShell
+        title="Practice"
+        step={step}
+        stepNumber={stepNumber}
+        stepCount={2}
+        finished={false}
+        feedback={null}
+      >
+        <button type="button">Activity</button>
+      </GuidedSimulationShell>
+    );
+    const { rerender } = render(view(stepA, 1));
+    expect(screen.getByRole('heading', { name: 'Demonstration — Step A' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Your turn — try this step' }));
+    rerender(view({ ...stepA }, 1));
+    expect(screen.getByRole('heading', { name: /Your turn — Step A/ })).toBeTruthy();
+    expect(document.querySelector('[inert]')).toBeNull();
+
+    rerender(view(stepB, 2));
+    expect(screen.getByRole('heading', { name: 'Demonstration — Step B' })).toBeTruthy();
+    expect(document.querySelector('[inert]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Your turn — try this step' }));
+    expect(screen.getByRole('heading', { name: /Your turn — Step B/ })).toBeTruthy();
+
+    rerender(view(stepA, 1));
+    expect(screen.getByRole('heading', { name: 'Demonstration — Step A' })).toBeTruthy();
+    expect(document.querySelector('[inert]')).not.toBeNull();
   });
 });

@@ -306,20 +306,26 @@ export function applyLegacy83SandboxParity(
   // Pilot parity (owner ruling, Dec 30, 2026): the pilot's G.R.O.W.S.
   // definitions govern the home framework section, and the pilot-only
   // pages exist as real pages so their URLs stop soft-falling-back home.
-  const pilotPages = pages.map(page => page.slug === '/' ? {
-    ...page, sections: page.sections.map(section =>
-      section.type === 'features' && section.id === 'framework'
+  const pilotPages = pages.map(page => {
+    if (page.slug !== '/') return page;
+    const sections = page.sections.map(section =>
+      section.type === 'features' && section.id === 'framework' && section.content.items !== PILOT_GROWS_ITEMS
         ? { ...section, content: { ...section.content, items: PILOT_GROWS_ITEMS } }
-        : section),
-  } : page);
+        : section);
+    return sections.some((section, index) => section !== page.sections[index]) ? { ...page, sections } : page;
+  });
   for (const pilotPage of PILOT_PAGES) {
     if (!pilotPages.some(page => page.slug === pilotPage.slug)) pilotPages.push(pilotPage);
   }
-  return {
-    ...config, pages: pilotPages,
-    homepage: replacePortrait && config.homepage.heroImage === OLD_PORTRAIT ?
-      { ...config.homepage, heroImage: SANDBOX_PORTRAIT } : config.homepage,
-    navigation: schedule && !config.navigation.some(item => item.href === schedule.slug) ?
-      [...config.navigation, { label: 'Schedule a Call', href: schedule.slug }] : config.navigation,
-  };
+  const homepage = replacePortrait && config.homepage.heroImage === OLD_PORTRAIT ?
+    { ...config.homepage, heroImage: SANDBOX_PORTRAIT } : config.homepage;
+  const navigation = schedule && !config.navigation.some(item => item.href === schedule.slug) ?
+    [...config.navigation, { label: 'Schedule a Call', href: schedule.slug }] : config.navigation;
+  // Idempotency is part of the contract: a config the parity pass
+  // changes in no way comes back as the same object, so callers can
+  // tell "already applied" from "rewritten" by reference.
+  if (homepage === config.homepage && navigation === config.navigation &&
+      pilotPages.length === config.pages.length &&
+      pilotPages.every((page, index) => page === config.pages[index])) return config;
+  return { ...config, pages: pilotPages, homepage, navigation };
 }

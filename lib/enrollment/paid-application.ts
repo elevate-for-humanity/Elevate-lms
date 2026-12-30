@@ -8,6 +8,7 @@ import { isApprovedPaidEnrollment, isStateFunded } from '@/lib/learner/approved-
 import { APPROVED_LEARNER_DASHBOARD_URL } from '@/lib/enrollment/paid-admission-response';
 import { queuePaidProgramWelcome } from './apprenticeship-welcome';
 import { activateProgramInstallments } from '@/lib/billing/activate-program-installments';
+import { ensureProgramInstallmentSchedule } from '@/lib/billing/ensure-program-installment-schedule';
 import { initialTuitionPaymentSummary } from '@/lib/billing/enrollment-payment-summary';
 import { assembleApplicationIdentity } from '@/lib/identity/application-identity';
 
@@ -26,7 +27,7 @@ export async function verifyPaidApplication(programSlug: string, invoiceId?: str
   const db = await requireAdminClient();
   const [invoice, program] = await Promise.all([
     db.from('billing_invoices').select('*').eq('id', invoiceId).maybeSingle(),
-    db.from('programs').select('id,slug,is_apprenticeship,is_free,price,tuition,total_cost')
+    db.from('programs').select('id,slug,title,is_apprenticeship,is_free,price,tuition,total_cost')
       .eq('slug', programSlug).eq('published', true).eq('is_active', true).maybeSingle(),
   ]);
   if (invoice.error || program.error) throw new Error('Payment verification is temporarily unavailable.');
@@ -92,6 +93,28 @@ export async function activatePaidApplication(evidence: NonNullable<Awaited<Retu
   }
   await activateProgramInstallments(db, {
     userId: user.id, programId: program.id, invoiceId: invoice.id,
+    paidCents: Number(invoice.total_cents),
+    tuitionCents,
+  });
+  // Activation alone used to strand self-pay students: the schedule was
+  // only ever created on the checkout route's installments branch, so an
+  // application-path activation with a balance left the student with no
+  // billing schedule at all (fix program J-02, Dec 30 2026). Assert one
+  // exists; an existing schedule — including an owner-ordered pause — is
+  // never modified by the assertion.
+  const profileRow = await db.from('profiles')
+    .select('full_name,email')
+    .eq('id', user.id)
+    .maybeSingle();
+  await ensureProgramInstallmentSchedule(db, {
+    userId: user.id,
+    programId: program.id,
+    programSlug: program.slug,
+    programTitle: program.title ?? program.slug,
+    enrollmentId: enrollment.id,
+    invoiceId: invoice.id,
+    customerName: profileRow.data?.full_name || user.email || 'Student',
+    customerEmail: profileRow.data?.email || user.email || '',
     paidCents: Number(invoice.total_cents),
     tuitionCents,
   });

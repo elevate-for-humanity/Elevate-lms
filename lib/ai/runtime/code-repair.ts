@@ -946,19 +946,35 @@ async function enqueueParisRepairRow({actorId,goal,candidate,fingerprint,sourceJ
  // admitted Dec 24-25 finished blocked with the planner correctly
  // reporting no justified edit exists. The row is still recorded —
  // under its deterministic fingerprint, so resubmissions dedupe to the
- // same receipt — but it enters as a named terminal disposition
- // (blocked, PARIS_INTAKE_DATA_RECONCILIATION), is never queued for
- // the planner, and is settled terminally by the tick's remainder
- // pass on its first pass — the Course Builder data path named as
- // its owner — instead of resting blocked behind the auto-advance
- // gate under a home no consumer exists for (audit 4.2, Dec 29).
+ // same receipt — as a named terminal disposition
+ // (PARIS_INTAKE_DATA_RECONCILIATION), never queued for the planner
+ // and never resting blocked. The execution guard admits inserts
+ // only as 'queued' (PARIS_QUEUE_ONLY, proven live Dec 30, 2026), so
+ // the row enters queued and is written off in this same admission
+ // through the terminal writer the guard admits for queued rows —
+ // the Course Builder data path named as its owner in the record.
+ // (Audit 4.2, Dec 29: the previous born-blocked insert both named
+ // a home no consumer exists for and is refused by the guard.)
  const intakeClass=classifyParisGoalIntake(goal);
  const admission=intakeClass==='data-reconciliation'
-  ?{actor_id:actorId,goal:goal.slice(0,12000),fingerprint:key,status:'blocked',error_code:PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,candidate:candidate??null,source_job_id:sourceJobId??null,verification:{intake:{class:'data-reconciliation',disposition:'terminal-write-off-on-first-tick',owner:'course-builder-data-path',at:new Date().toISOString()}}}
+  ?{actor_id:actorId,goal:goal.slice(0,12000),fingerprint:key,status:'queued',error_code:PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,candidate:candidate??null,source_job_id:sourceJobId??null,verification:{intake:{class:'data-reconciliation',disposition:'terminal-write-off-at-intake',owner:'course-builder-data-path',at:new Date().toISOString()}}}
   :{actor_id:actorId,goal:goal.slice(0,12000),fingerprint:key,status:'queued',candidate:candidate??null,source_job_id:sourceJobId??null};
  const {data,error}=await db.from('paris_code_repairs').upsert(admission,{onConflict:'fingerprint',ignoreDuplicates:true}).select('id').maybeSingle();
  if(error)throw error;
- if(data?.id)return {...data,intakeClass};
+ if(data?.id){
+  if(intakeClass==='data-reconciliation'){
+   const inserted=await db.from('paris_code_repairs').select('id,status,ledger_revision,attempt_count,verification')
+    .eq('id',data.id).maybeSingle();
+   if(inserted.error)throw inserted.error;
+   if(inserted.data){
+    const settled=await failRepairTerminal(inserted.data,{errorCode:PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,
+     reason:'Intake classified this goal as database lesson state, not a code defect: no source edit reconciles published-course flags. The Course Builder data path owns it — re-publishing or re-aligning the course (persistBuilderAlignment) writes the canonical builder state onto the learner-visible records.',
+     retryPath:'Re-publish or re-align the cited course through the Course Builder; a fresh audit of the course re-derives any remaining mismatch as a new finding.'});
+    if(!settled)throw Error('PARIS_INTAKE_WRITE_OFF_UNCERTAIN');
+   }
+  }
+  return {...data,intakeClass};
+ }
  // ON CONFLICT DO NOTHING returns no row. Preserve the original repair and
  // return its receipt instead of acknowledging a queue item with a null ID.
  const existing=await db.from('paris_code_repairs').select('id').eq('fingerprint',key).maybeSingle();

@@ -50,10 +50,15 @@ for (const [file, buildLabel, uploadLabel] of [
 test('ordinary Admin releases retain the current browser workspace binding until a verified cutover', () => {
   const s = workflow();
   assert.ok(!s.includes('STUDIO_BROWSER_ENV='));
+  // Candidate creation no longer runs a literal gcloud update: the
+  // deploy step stamps the candidate through
+  // update-candidate-image.mjs, carrying the same flags. Slice that
+  // step and assert the guarded properties where they now live.
   const update = s.slice(
-    s.indexOf('gcloud run services update elevate-admin'),
+    s.indexOf('      - name: Upload and deploy the exact Admin image'),
     s.indexOf('      - name: Health-check and activate'),
   );
+  assert.ok(update.length > 0, 'Admin deploy step must exist');
   assert.ok(update.includes('--update-env-vars=AI_NARRATION_PROVIDER=kokoro'));
   assert.ok(s.includes('node scripts/gcp/github-runtime-binding.mjs'));
   assert.ok(!s.includes('paris-engineer-github-private-key'));

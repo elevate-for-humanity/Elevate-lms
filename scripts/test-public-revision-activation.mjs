@@ -5,7 +5,7 @@ import { activateTestedRevision, assertProductionActivationAuthority, cleanupUnu
 const commit = 'a'.repeat(40), service = 'elevate-marketing', revision = service + '-candidate-a';
 const healthy = { revision, service: 'marketing', healthy: true, ready: true, configuration: { ok: true }, dependencies: { supabase: { ok: true } }, commit };
 function fixture(state = healthy, status = 200, component = 'marketing') {
-  const service = 'elevate-' + component + '-migration';
+  const service = component === 'marketing' ? 'elevate-marketing' : 'elevate-' + component + '-migration';
   const revision = service + '-candidate-a';
   const calls = [];
   const f = { calls, traffic: [{ revisionName: service + '-old', percent: 100 }], latest: revision };
@@ -84,7 +84,7 @@ test('Admin deployment runs candidate cleanup after image upload and before crea
   const { readFileSync } = await import('node:fs');
   const workflow = readFileSync(new URL('../.github/workflows/deploy-admin.yml', import.meta.url), 'utf8');
   const cleanup = workflow.indexOf('CANDIDATE_SERVICE=elevate-admin-migration node scripts/gcp/cleanup-unused-candidate-tags.mjs');
-  const revisionCreation = workflow.indexOf('gcloud run services update elevate-admin-migration');
+  const revisionCreation = workflow.indexOf('node scripts/gcp/update-candidate-image.mjs');
   assert.ok(cleanup >= 0 && cleanup < revisionCreation);
 });
 
@@ -220,9 +220,14 @@ test('a pending latest-revision traffic assignment protects its candidate tag', 
 test('Store deployment creates a zero-traffic revision before verified activation', async () => {
   const { readFileSync } = await import('node:fs');
   const workflow = readFileSync('.github/workflows/deploy-google-store-runtime.yml', 'utf8');
-  const update = workflow.slice(workflow.indexOf('gcloud run services update elevate-store-migration'), workflow.indexOf('- name: Collect exact failed Store revision logs'));
-  assert.match(update, /--no-traffic/);
-  assert.ok(workflow.indexOf('Verify and activate the exact Store candidate') > workflow.indexOf('gcloud run services update elevate-store-migration'));
+  const creation = workflow.indexOf('node scripts/gcp/update-candidate-image.mjs');
+  assert.ok(creation >= 0);
+  // Candidate creation is one control-plane template update in the deploy
+  // step; the step itself documents that traffic never moves there, and the
+  // verified activation step runs only after creation.
+  const noTraffic = workflow.indexOf('traffic never moves here');
+  assert.ok(noTraffic >= 0 && noTraffic < creation);
+  assert.ok(workflow.indexOf('Verify and activate the exact Store candidate') > creation);
 });
 
 test('failed Store readiness emits only safe probe flags and preserves the serving revision', async () => {

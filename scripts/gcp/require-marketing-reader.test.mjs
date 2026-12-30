@@ -27,7 +27,7 @@ test('bounded controller wait retries only not-ready and never authorization fai
 });
 test('independent writer activations fail immediately under shared lock; Marketing has no reader dependency',()=>{
  const source=readFileSync(new URL('./activate-tested-public-revision.mjs',import.meta.url),'utf8');const main=source.slice(source.indexOf('if (process.argv[1]'));
- assert.match(main,/CANDIDATE_SERVICE.*!== 'elevate-marketing'/);
+ assert.match(main,/CANDIDATE_SERVICE.*!== 'elevate-marketing-migration'/);
  assert.ok(main.indexOf('await requireMarketingReader(')<main.indexOf('await activateTestedRevision('));assert.ok(!main.includes('waitForMarketingReader'));
  const workflow=readFileSync(new URL('../../.github/workflows/release-approved-google-web.yml',import.meta.url),'utf8');
  assert.ok(!workflow.includes('group: google-runtime-us-central1'));assert.match(workflow,/google-github-actions\/auth@v3/);

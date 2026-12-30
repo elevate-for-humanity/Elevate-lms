@@ -1055,6 +1055,18 @@ const executionControlsMigrations = Object.freeze([
   Object.freeze({version:'20261229220000',name:'execution_controls',sha256:'2dd59715e8f771dcbea37c4fbb1bebf93ac86ecac425a79b624fb8a8fc09e1f7'}),
 ]);
 
+// Invicta convergence-exhaustion fault (Dec 30, 2026). Migration
+// 20261230010000 recreates invicta_failure_fault with the four
+// convergence-exhaustion codes (INVICTA_BROWSER_STEP_BUDGET_
+// EXHAUSTED and the three lanes' NO_VALID_CHANGE) moved from
+// 'unknown' to 'invicta', so a job whose bounded platform loop
+// exhausts without converging settles refunded under the owner's
+// fault law instead of keeping the charge. Highest version in the
+// reviewed set; appended last in the flat list (version order).
+const invictaConvergenceExhaustionFaultMigrations = Object.freeze([
+  Object.freeze({version:'20261230010000',name:'invicta_convergence_exhaustion_fault',sha256:'e4366e31c0b4383ce4c9e0c290837bcdf2d257a5f20427e779583686ae0e6fc0'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1170,6 +1182,7 @@ export const reviewedMigrations = Object.freeze([
   ...invictaGeneralJobStagingTableMigrations,
   ...invictaGeneralCorrectionLoopMigrations,
   ...executionControlsMigrations,
+  ...invictaConvergenceExhaustionFaultMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

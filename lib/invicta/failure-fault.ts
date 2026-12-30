@@ -16,6 +16,16 @@
  *    fault. The charge stands (the pre-ruling behavior), and the
  *    class is named in the lane report rather than guessed into
  *    either bucket.
+ *
+ * Convergence exhaustion (Dec 30, 2026): the four codes that record
+ * a bounded platform loop ending without a valid result — the
+ * Browser step budget and the coding lanes' NO_VALID_CHANGE — are
+ * 'invicta', not 'unknown'. Exhausting Invicta's own budget without
+ * converging is Invicta's failure by definition, the same class the
+ * correction cap's own terminal code (INVALID_MODEL_OUTPUT) already
+ * carries; leaving them 'unknown' kept the charge for a job the
+ * platform itself failed to finish. Migration
+ * 20261230010000 carries the identical move in SQL.
  */
 export type InvictaFailureFault = 'invicta' | 'customer' | 'unknown';
 
@@ -38,7 +48,7 @@ export const INVICTA_FAILURE_FAULT: Readonly<Record<string, InvictaFailureFault>
   INVICTA_BROWSER_SESSION_OWNER_MISMATCH: 'unknown',
   INVICTA_BROWSER_SESSION_UNAVAILABLE: 'invicta',
   INVICTA_BROWSER_SNAPSHOT_FAILED: 'invicta',
-  INVICTA_BROWSER_STEP_BUDGET_EXHAUSTED: 'unknown',
+  INVICTA_BROWSER_STEP_BUDGET_EXHAUSTED: 'invicta',
   INVICTA_BROWSER_TASK_CANCELLED: 'customer',
   INVICTA_BROWSER_TASK_COMMAND_MISMATCH: 'invicta',
   INVICTA_BROWSER_TASK_MISSING: 'invicta',
@@ -66,7 +76,7 @@ export const INVICTA_FAILURE_FAULT: Readonly<Record<string, InvictaFailureFault>
   INVICTA_CANDIDATE_JOB_MISSING: 'invicta',
   INVICTA_CANDIDATE_MODEL_RECEIPT_NOT_DURABLE: 'invicta',
   INVICTA_CANDIDATE_MODEL_RECEIPT_UNVERIFIED: 'invicta',
-  INVICTA_CANDIDATE_NO_VALID_CHANGE: 'unknown',
+  INVICTA_CANDIDATE_NO_VALID_CHANGE: 'invicta',
   INVICTA_CANDIDATE_PROTECTED_BRANCH: 'customer',
   INVICTA_CANDIDATE_PROVIDER_REQUEST_FAILED: 'invicta',
   INVICTA_CANDIDATE_PROVIDER_RESPONSE_UNCERTAIN: 'invicta',
@@ -94,7 +104,7 @@ export const INVICTA_FAILURE_FAULT: Readonly<Record<string, InvictaFailureFault>
   INVICTA_GENERAL_JOB_IDENTITY_INVALID: 'customer',
   INVICTA_GENERAL_JOB_MISSING: 'invicta',
   INVICTA_GENERAL_MODEL_RECEIPT_UNVERIFIED: 'invicta',
-  INVICTA_GENERAL_NO_VALID_CHANGE: 'unknown',
+  INVICTA_GENERAL_NO_VALID_CHANGE: 'invicta',
   INVICTA_GENERAL_PLAN_MISSING: 'invicta',
   INVICTA_GENERAL_PLAN_NOT_DURABLE: 'invicta',
   INVICTA_GENERAL_PLAN_REQUIRED: 'invicta',
@@ -120,7 +130,7 @@ export const INVICTA_FAILURE_FAULT: Readonly<Record<string, InvictaFailureFault>
   INVICTA_PLATFORM_JOB_IDENTITY_INVALID: 'customer',
   INVICTA_PLATFORM_JOB_MISSING: 'invicta',
   INVICTA_PLATFORM_MODEL_RECEIPT_UNVERIFIED: 'invicta',
-  INVICTA_PLATFORM_NO_VALID_CHANGE: 'unknown',
+  INVICTA_PLATFORM_NO_VALID_CHANGE: 'invicta',
   INVICTA_PLATFORM_PHANTOM_ASSET_DELIVERY: 'invicta',
   INVICTA_PLATFORM_PLAN_MISSING: 'invicta',
   INVICTA_PLATFORM_PLAN_NOT_DURABLE: 'invicta',

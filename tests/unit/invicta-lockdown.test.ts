@@ -976,8 +976,13 @@ describe('17. FAULT CLASSIFICATION — Invicta-fault failures refund, customer-f
     expect(invictaFailureFault('INVICTA_BROWSER_APPROVAL_REQUIRED')).toBe('customer');
     // Genuinely ambiguous — named unknown, never guessed into a bucket.
     expect(invictaFailureFault('INVICTA_BROWSER_EXECUTION_FAILED')).toBe('unknown');
-    expect(invictaFailureFault('INVICTA_GENERAL_NO_VALID_CHANGE')).toBe('unknown');
-    expect(invictaFailureFault('INVICTA_BROWSER_STEP_BUDGET_EXHAUSTED')).toBe('unknown');
+    // Convergence exhaustion is Invicta's fault (Dec 30, 2026): a
+    // bounded platform loop that ends without a valid result failed
+    // on Invicta's side of the line, so its settle refunds.
+    expect(invictaFailureFault('INVICTA_GENERAL_NO_VALID_CHANGE')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_BROWSER_STEP_BUDGET_EXHAUSTED')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_PLATFORM_NO_VALID_CHANGE')).toBe('invicta');
+    expect(invictaFailureFault('INVICTA_CANDIDATE_NO_VALID_CHANGE')).toBe('invicta');
     expect(invictaFailureFault('INVICTA_GENERAL_UNLISTED_FUTURE_CODE')).toBe('unknown');
     expect(invictaFailureFault(null)).toBe('unknown');
     expect(invictaFailureFault('')).toBe('unknown');

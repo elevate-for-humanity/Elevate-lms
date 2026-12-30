@@ -41,7 +41,13 @@ test('the HVAC program film plays all 96 seconds after the visitor presses play'
   const response = await gotoWithRetry(page, website);
   expect(response?.status()).toBe(200);
   const video = page.locator(selector);
-  await expect(video).toBeVisible();
+  // Same cold-start budget as the assistance marker below: on a freshly
+  // deployed revision the first Chromium page load can take longer than
+  // the 5s default expect budget to give the server-rendered video a
+  // visible box (the identical assertion passes in the later tests of
+  // this file, and on WebKit, once the page is warm). The assertion is
+  // unchanged; only its budget matches the file's documented standard.
+  await expect(video).toBeVisible({ timeout: 15000 });
   await page.getByRole('link', { name: 'Watch the program introduction' }).click();
   // The marker is published by the dock's hydration effect (its purpose is
   // to prove React hydrated), so its budget must cover hydration on a

@@ -1,7 +1,7 @@
 import { mkdirSync, statfsSync, mkdtempSync, readdirSync, lstatSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { boundedBuildEnvironment, buildMemoryLimitBytes, childExitStatus } from './build-memory-policy.mjs';
 
@@ -42,8 +42,10 @@ export function runBoundedBuild(argv = process.argv.slice(2)) {
   const args = [...argv];
   const validation = args[0] === '--validation';
   if (validation) args.shift();
-  const insideSlot = args[0] === '--inside-slot';
-  if (insideSlot || args[0] === '--') args.shift();
+  const explicitInsideSlot = args[0] === '--inside-slot';
+  const inheritedSlot = process.env.ELEVATE_BUILD_SLOT_HELD === '1' && ownedTemporaryDirectory(process.env.ELEVATE_BUILD_TEMP);
+  const insideSlot = explicitInsideSlot;
+  if (explicitInsideSlot || args[0] === '--') args.shift();
   if (!args.length) throw new Error('A build or validation command is required.');
   let child;
   let temporary;
@@ -56,18 +58,22 @@ export function runBoundedBuild(argv = process.argv.slice(2)) {
     verifyBuildDisk({ availableBytes: disk.bavail * disk.bsize,
       ...(validation ? { requiredBytes: 512 * 1024 ** 2 } : {}) });
     console.log('[build-memory] shared validation slot acquired; disk capacity verified');
-    temporary = createBuildTemporaryDirectory(join(dirname(fileURLToPath(import.meta.url)), '..', 'tmp', 'elevate-jobs'), process.env.ELEVATE_BUILD_TEMP);
-    child = spawn(args[0], args.slice(1), { env: { ...process.env, TMPDIR: temporary.path, TMP: temporary.path, TEMP: temporary.path, ELEVATE_BUILD_TEMP: temporary.path }, stdio: 'inherit' });
+    const pool = createHash('sha256').update(process.env.ELEVATE_BUILD_LOCK_DIRECTORY || '/tmp/elevate-build-locks').digest('hex').slice(0, 16);
+    temporary = createBuildTemporaryDirectory(join(dirname(fileURLToPath(import.meta.url)), '..', 'tmp', 'elevate-jobs', pool), process.env.ELEVATE_BUILD_TEMP);
+    child = spawn(args[0], args.slice(1), { env: { ...process.env, TMPDIR: temporary.path, TMP: temporary.path, TEMP: temporary.path, ELEVATE_BUILD_TEMP: temporary.path, ELEVATE_BUILD_SLOT_HELD: '1' }, stdio: 'inherit' });
   } else {
-    const directory = join(tmpdir(), 'elevate-build-locks');
+    // Job-local TMPDIR must not create a second admission lock.
+    const depth = inheritedSlot ? Number(process.env.ELEVATE_BUILD_DEPTH || 0) + 1 : 0;
+    if (!Number.isSafeInteger(depth) || depth < 0) throw Error('Invalid build nesting depth');
+    const directory = inheritedSlot ? process.env.ELEVATE_BUILD_TEMP : (process.env.ELEVATE_BUILD_LOCK_DIRECTORY || '/tmp/elevate-build-locks');
     mkdirSync(directory, { recursive: true });
     const budget = boundedBuildEnvironment(process.env, buildMemoryLimitBytes());
-    console.log(`[build-memory] container=${budget.memoryMiB}MiB heap=${budget.heapMiB}MiB; waiting for the shared build/validation slot`);
+    console.log(`[build-memory] container=${budget.memoryMiB}MiB heap=${budget.heapMiB}MiB; waiting for ${inheritedSlot ? 'nested validation' : 'the shared build/validation'} slot`);
     // Kernel ownership survives PID namespaces and releases on crashes. The
     // same script runs under flock so Docker needs no additional copied helper.
     child = spawn('flock', ['--exclusive', '--timeout', '1800', '--conflict-exit-code', '75',
-      join(directory, 'memory-intensive.lock'), process.execPath, fileURLToPath(import.meta.url), ...(validation ? ['--validation'] : []), '--inside-slot', ...args],
-    { env: budget.env, stdio: 'inherit', detached: true });
+      join(directory, inheritedSlot ? `nested-${depth}.lock` : 'memory-intensive.lock'), process.execPath, fileURLToPath(import.meta.url), ...(validation ? ['--validation'] : []), '--inside-slot', ...args],
+    { env: { ...budget.env, ELEVATE_BUILD_DEPTH: String(depth) }, stdio: 'inherit', detached: true });
   }
   const forward = signal => {
     try { process.kill(insideSlot ? child.pid : -child.pid, signal); }

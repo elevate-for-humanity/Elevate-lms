@@ -117,12 +117,16 @@ end $$;
 create trigger protect_epa_items before update or delete on testing_private.epa_attempt_items for each row execute function testing_private.protect_epa_items();
 create function testing_private.protect_epa_bank() returns trigger language plpgsql set search_path='' as $$
 begin
- if tg_op='DELETE' or exists(select 1 from public.epa_native_attempts where bank_version=old.bank_version) then
+ if tg_op='INSERT' then
+  if not exists(select 1 from testing_private.epa_bank_versions where version=new.bank_version and status='received') then raise exception 'Import into a received, unreviewed bank version only'; end if;
+  return new;
+ end if;
+ if tg_op='DELETE' or exists(select 1 from testing_private.epa_bank_versions where version=old.bank_version and status in ('active','retired')) or exists(select 1 from public.epa_native_attempts where bank_version=old.bank_version) then
   raise exception 'Retain question bank versions; import corrections as a new version';
  end if;
  return new;
 end $$;
-create trigger protect_epa_bank before update or delete on testing_private.epa_questions for each row execute function testing_private.protect_epa_bank();
+create trigger protect_epa_bank before insert or update or delete on testing_private.epa_questions for each row execute function testing_private.protect_epa_bank();
 
 create function testing_private.epa_actor(p_actor uuid,p_admin boolean default false) returns void language plpgsql set search_path='' as $$
 begin
@@ -156,7 +160,7 @@ begin
  get diagnostics n=row_count; return n;
 end $$;
 create function public.epa_review_question_bank(p_actor uuid,p_version text,p_evidence text,p_activate boolean) returns boolean language plpgsql security invoker set search_path='' as $$
-declare b testing_private.epa_bank_versions; section_key text; topic_key text; quota int; total int; expected text[];
+declare b testing_private.epa_bank_versions; section_key text; topic_key text; quota int; total int; pool_total int; available_items int; expected text[];
 begin
  perform testing_private.epa_actor(p_actor,true); perform testing_private.epa_authorized();
  select * into b from testing_private.epa_bank_versions where version=p_version for update;
@@ -164,21 +168,26 @@ begin
  if b.status='retired' then raise exception 'Retired versions cannot be reactivated'; end if;
  if not p_activate then
   update testing_private.epa_bank_versions set status='retired',reviewer_id=p_actor,reviewed_at=now(),review_evidence_key=p_evidence where version=p_version;
-  update public.exam_sessions set review_status='flagged' where id in (select session_id from public.epa_native_attempts where bank_version=p_version);
+  perform set_config('app.epa_write','interrupt',true);
+  update public.epa_native_attempts n set interrupted_at=now() where bank_version=p_version and submitted_at is null and exists(select 1 from public.exam_sessions s where s.id=n.session_id and s.status::text='in_progress');
+  update public.exam_sessions set review_status='flagged' where status::text='in_progress' and id in (select session_id from public.epa_native_attempts where bank_version=p_version and submitted_at is null);
   return true;
  end if;
  foreach section_key in array array['core','type_i','type_ii','type_iii'] loop
   expected:=case when section_key='core' then array['environment','regulations','industry'] else array['leak_detection','recovery','safety','shipping','disposal'] end;
   if jsonb_typeof(b.blueprint->section_key) is distinct from 'object'
   or (select count(*) from jsonb_object_keys(b.blueprint->section_key))<>cardinality(expected) then raise exception 'Complete topic blueprint required'; end if;
-  total:=0;
+  total:=0; pool_total:=0;
   foreach topic_key in array expected loop
    quota:=(b.blueprint->section_key->>topic_key)::int;
    if quota is null or quota<1 or quota>25 then raise exception 'Invalid topic quota'; end if;
-   if (select count(*) from testing_private.epa_questions where bank_version=p_version and section=section_key and topic=topic_key)<quota+1 then raise exception 'Insufficient topic pool for alternate forms'; end if;
+   select count(*) into available_items from testing_private.epa_questions where bank_version=p_version and section=section_key and topic=topic_key;
+   if available_items<quota then raise exception 'Insufficient topic pool'; end if;
+   pool_total:=pool_total+available_items;
    total:=total+quota;
   end loop;
   if total<>25 then raise exception 'Each section blueprint must total 25'; end if;
+  if pool_total<=25 then raise exception 'Alternate section forms require more than 25 mapped items'; end if;
  end loop;
  update testing_private.epa_bank_versions set status='active',reviewer_id=p_actor,reviewed_at=now(),review_evidence_key=p_evidence where version=p_version;
  return true;
@@ -226,6 +235,7 @@ begin
  select email into contact from public.profiles where id=p_actor;
  if nullif(trim(contact),'') is null then raise exception 'Actual proctor contact required'; end if;
  sections:=case when p_exam_type='universal' then array['core','type_i','type_ii','type_iii'] else array['core',p_exam_type] end;
+ update public.exam_sessions set exam_name='Elevate EPA 608 — '||p_exam_type where id=s.id;
  insert into public.epa_native_attempts(session_id,candidate_id,proctor_registration_id,exam_type,bank_version,candidate_name,candidate_address,candidate_city,
  site_name,site_address,site_id,issuer_name,issuer_address,approval_date,proctor_name,proctor_contact,directory_opt_out,expires_at,due_at)
  values(s.id,s.student_id,r.id,p_exam_type,p_bank_version,s.student_name,p_candidate_address,p_candidate_city,site.name,site.address,site.id,a.legal_name,a.program_address,a.approved_at,
@@ -337,14 +347,14 @@ begin
 end $$;
 create or replace function public.epa_native_activity_report(p_start timestamptz,p_end timestamptz) returns jsonb language sql security invoker set search_path='' as $$
  select coalesce(jsonb_agg(to_jsonb(t)),'[]'::jsonb) from (
- select exam_type,count(*) filter(where submitted_at>=p_start and submitted_at<p_end) attempts,
+ select t.exam_type,count(*) filter(where submitted_at>=p_start and submitted_at<p_end) attempts,
  count(*) filter(where submitted_at>=p_start and submitted_at<p_end and passed) passed,
  count(*) filter(where submitted_at>=p_start and submitted_at<p_end and not passed) failed,
  round(100.0*count(*) filter(where submitted_at>=p_start and submitted_at<p_end and passed)/nullif(count(*) filter(where submitted_at>=p_start and submitted_at<p_end),0),2) pass_rate,
  round(100.0*count(*) filter(where submitted_at>=p_start and submitted_at<p_end and not passed)/nullif(count(*) filter(where submitted_at>=p_start and submitted_at<p_end),0),2) fail_rate,
  count(*) filter(where certificate_issued_at>=p_start and certificate_issued_at<p_end and certificate_number is not null) certified,
  count(*) filter(where started_at>=p_start and started_at<p_end and submitted_at is null) incomplete
- from public.epa_native_attempts group by exam_type order by exam_type) t;
+ from unnest(array['type_i','type_ii','type_iii','universal']) t(exam_type) left join public.epa_native_attempts a on a.exam_type=t.exam_type group by t.exam_type order by t.exam_type) t;
 $$;
 -- Expose metadata only, never bank content or keys, in operational readiness.
 create or replace function public.epa_native_readiness() returns jsonb language sql security invoker set search_path='' as $$
@@ -395,7 +405,7 @@ begin
  perform testing_private.epa_actor(p_actor);
  select * into a from public.epa_native_attempts where id=p_attempt for update;
  select * into s from public.exam_sessions where id=a.session_id;
- if a.id is null or a.submitted_at is not null or nullif(trim(p_reason),'') is null or (s.proctor_id is distinct from p_actor and not exists(select 1 from public.profiles where id=p_actor and role in ('admin','super_admin'))) then raise exception 'Assigned proctor, active attempt and factual reason required'; end if;
+ if a.id is null or nullif(trim(p_reason),'') is null or (s.proctor_id is distinct from p_actor and not exists(select 1 from public.profiles where id=p_actor and role in ('admin','super_admin'))) then raise exception 'Assigned proctor, active attempt and factual reason required'; end if;
  perform set_config('app.epa_write','interrupt',true);
  update public.epa_native_attempts set interrupted_at=now() where id=a.id;
  update public.exam_sessions set review_status='flagged' where id=s.id;
@@ -408,8 +418,15 @@ begin
  perform testing_private.epa_actor(p_actor,true);
  select * into a from public.epa_native_attempts where id=p_attempt for update;
  select * into s from public.exam_sessions where id=a.session_id;
- if a.id is null or a.interrupted_at is null or a.submitted_at is not null or s.proctor_id=p_actor or nullif(trim(p_reason),'') is null then raise exception 'Independent reviewer and recorded interruption required'; end if;
- if p_resume and now()>a.expires_at then raise exception 'Expired attempt cannot resume; arrange a new authorized attempt'; end if;
+ if a.id is null or a.interrupted_at is null or s.proctor_id=p_actor or nullif(trim(p_reason),'') is null then raise exception 'Independent reviewer and recorded interruption required'; end if;
+ if p_resume and a.submitted_at is null then
+  perform testing_private.epa_authorized();
+  if now()>a.expires_at then raise exception 'Expired attempt cannot resume; arrange a new authorized attempt'; end if;
+  if not exists(select 1 from public.epa_proctor_registrations where id=a.proctor_registration_id and status='active')
+  or not exists(select 1 from testing_private.epa_bank_versions where version=a.bank_version and status='active')
+  or not exists(select 1 from public.epa_testing_sites where id=a.site_id and status='ready')
+  or not exists(select 1 from public.epa_certification_authority where id='elevate' and a.site_id=any(allowed_site_ids) and a.exam_type=any(allowed_exam_types)) then raise exception 'Authorized proctor, bank, site and approval scope required to resume'; end if;
+ end if;
  perform set_config('app.epa_write','interrupt',true);
  update public.epa_native_attempts set interrupted_at=case when p_resume then null else interrupted_at end where id=a.id;
  update public.exam_sessions set review_status=case when p_resume then 'clear' else 'invalidated' end,status=case when p_resume then status else 'voided' end where id=s.id;
@@ -485,6 +502,8 @@ grant execute on function public.epa_suspend_proctor(uuid,uuid,uuid,text) to ser
 create function testing_private.hold_unapproved_active_exams() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  if new.status<>'approved' or new.allowed_site_ids is distinct from old.allowed_site_ids or new.allowed_exam_types is distinct from old.allowed_exam_types then
+ perform set_config('app.epa_write','interrupt',true);
+ update public.epa_native_attempts n set interrupted_at=now() where submitted_at is null and exists(select 1 from public.exam_sessions s where s.id=n.session_id and s.status::text='in_progress');
  update public.exam_sessions set review_status='flagged' where status::text='in_progress' and id in(select session_id from public.epa_native_attempts);
  end if;
  return new;
@@ -492,3 +511,24 @@ end $$;
 create trigger hold_unapproved_active_exams after update on public.epa_certification_authority for each row execute function testing_private.hold_unapproved_active_exams();
 revoke all on function testing_private.hold_unapproved_active_exams() from public,anon,authenticated;
 grant execute on function testing_private.hold_unapproved_active_exams() to service_role;
+
+-- Indefinite retention also covers bulk deletion, which bypasses row DELETE triggers.
+-- Owners can still perform deliberately authorized disaster recovery; routine roles cannot truncate.
+revoke truncate on public.epa_native_attempts, public.epa_delivery_records, public.epa_certification_authority,
+ public.epa_proctor_registrations, public.epa_testing_sites, public.exam_sessions, public.exam_session_events,
+ public.exam_events, testing_private.epa_attempt_items, testing_private.epa_questions,
+ testing_private.epa_bank_versions, testing_private.epa_record_history, testing_private.epa_program_events
+ from public, anon, authenticated, service_role;
+create trigger epa_no_truncate before truncate on public.epa_native_attempts for each statement execute function testing_private.retain_exam_evidence();
+create trigger epa_no_truncate before truncate on public.epa_delivery_records for each statement execute function testing_private.retain_exam_evidence();
+create trigger epa_no_truncate before truncate on public.epa_certification_authority for each statement execute function testing_private.retain_exam_evidence();
+create trigger epa_no_truncate before truncate on public.epa_proctor_registrations for each statement execute function testing_private.retain_exam_evidence();
+create trigger epa_no_truncate before truncate on public.epa_testing_sites for each statement execute function testing_private.retain_exam_evidence();
+create trigger epa_no_truncate before truncate on public.exam_sessions for each statement execute function testing_private.retain_exam_evidence();
+create trigger epa_no_truncate before truncate on public.exam_session_events for each statement execute function testing_private.retain_exam_evidence();
+create trigger epa_no_truncate before truncate on public.exam_events for each statement execute function testing_private.retain_exam_evidence();
+create trigger epa_no_truncate before truncate on testing_private.epa_attempt_items for each statement execute function testing_private.retain_exam_evidence();
+create trigger epa_no_truncate before truncate on testing_private.epa_questions for each statement execute function testing_private.retain_exam_evidence();
+create trigger epa_no_truncate before truncate on testing_private.epa_bank_versions for each statement execute function testing_private.retain_exam_evidence();
+create trigger epa_no_truncate before truncate on testing_private.epa_record_history for each statement execute function testing_private.retain_exam_evidence();
+create trigger epa_no_truncate before truncate on testing_private.epa_program_events for each statement execute function testing_private.retain_exam_evidence();

@@ -9,6 +9,7 @@ const admin = '11111111-1111-4111-8111-111111111111',
   proctor = '22222222-2222-4222-8222-222222222222',
   candidate = '33333333-3333-4333-8333-333333333333',
   stranger = '44444444-4444-4444-8444-444444444444';
+const correctAnswer = (q) => Number(q.prompt.match(/(\d+)$/)[1]) % 2;
 let checks = 0;
 const check = (value, message) => {
   assert.ok(value, message);
@@ -31,6 +32,9 @@ try {
   await sql('20261103043526_native_epa_certification_pipeline.sql');
   await sql('20261103045335_native_epa_certification_pipeline.sql');
   await sql('20261230060000_epa608_readiness_controls.sql');
+  const emptyReport=(await db.query("select epa_native_activity_report('2000-01-01','2200-01-01') p")).rows[0].p;
+  check(emptyReport.length===4,'zero-activity report still lists all four certification types');
+  check(emptyReport.every(r=>r.attempts===0 && r.pass_rate===null && r.fail_rate===null),'zero denominator is explicit and never divides by zero');
   await db.query(
     "insert into profiles(id,role,email) values($1,'admin','custodian@example.test'),($2,'admin','reviewer@example.test'),($3,'proctor','proctor@example.test'),($4,'student','candidate@example.test'),($5,'student','stranger@example.test')",
     [admin, reviewer, proctor, candidate, stranger],
@@ -111,7 +115,7 @@ try {
           topic,
           prompt: `Synthetic item ${n}`,
           choices: ['A', 'B'],
-          correctIndex: 0,
+          correctIndex: n % 2,
         });
   const manifest = {
     sourceReference: 'synthetic-only-authorized-receipt',
@@ -154,6 +158,8 @@ try {
   const wrongSiteSession=await newSession();
   await db.query('select epa_prepare_session($1,$2,$3)',[proctor,wrongSiteSession,unapprovedSite]);
   await rejects(rawStart(wrongSiteSession), /approval scope/);
+  await rejects(db.exec("update testing_private.epa_questions set prompt='changed after review' where bank_version='synthetic-v1'"), /new version/);
+  await rejects(db.exec("insert into testing_private.epa_questions(bank_version,source_reference,section,topic,prompt,choices,correct_index) values ('synthetic-v1','extra-after-review','core','environment','synthetic','[\"A\",\"B\"]',0)"), /unreviewed bank/);
   const attempt = (await rawStart(session)).rows[0].p.attemptId;
   const unack = (await db.query('select epa_native_exam_payload($1,$2) p', [candidate, attempt]))
     .rows[0].p;
@@ -218,11 +224,11 @@ try {
   await db.query('select epa_checkpoint_native_exam($1,$2,$3)', [
     candidate,
     attempt,
-    JSON.stringify([{ position: 1, answer: 0 }]),
+    JSON.stringify([{ position: 1, answer: correctAnswer(payload.questions[0]) }]),
   ]);
   check(
     (await db.query('select epa_native_exam_payload($1,$2) p', [candidate, attempt])).rows[0].p
-      .questions[0].savedAnswer === 0,
+      .questions[0].savedAnswer === correctAnswer(payload.questions[0]),
     'server checkpoint restores response',
   );
   await db.query('select epa_interrupt_native_exam($1,$2,$3)', [
@@ -239,7 +245,7 @@ try {
   let core = 0;
   const failedAnswers = payload.questions.map((q) => ({
     position: q.position,
-    answer: q.section === 'core' && ++core > 17 ? 1 : 0,
+    answer: q.section === 'core' && ++core > 17 ? 1 - correctAnswer(q) : correctAnswer(q),
   }));
   const failed = (
     await db.query('select epa_submit_native_exam($1,$2,$3) p', [
@@ -256,7 +262,7 @@ try {
     db.query('select epa_issue_native_certificate($1,$2)', [admin, attempt]),
     /passing exam/,
   );
-  const allCorrect = payload.questions.map((q) => ({ position: q.position, answer: 0 }));
+  const allCorrect = payload.questions.map((q) => ({ position: q.position, answer: correctAnswer(q) }));
   check(
     !(
       await db.query('select epa_submit_native_exam($1,$2,$3) p', [
@@ -273,7 +279,7 @@ try {
   let c2 = 0;
   const boundary = p2.questions.map((q) => ({
     position: q.position,
-    answer: q.section === 'core' && ++c2 > 18 ? 1 : 0,
+    answer: q.section === 'core' && ++c2 > 18 ? 1 - correctAnswer(q) : correctAnswer(q),
   }));
   check(
     (
@@ -315,7 +321,7 @@ try {
   const report = (await db.query("select epa_native_activity_report('2000-01-01','2200-01-01') p"))
     .rows[0].p;
   check(
-    report[0].pass_rate === 50 && report[0].fail_rate === 50 && report[0].certified === 1,
+    report.find(r=>r.exam_type==='universal').pass_rate === 50 && report.find(r=>r.exam_type==='universal').fail_rate === 50 && report.find(r=>r.exam_type==='universal').certified === 1,
     'report rates and issuance reconcile',
   );
   check(
@@ -334,6 +340,19 @@ try {
     /permission denied/,
   );
   await db.exec('reset role');
+  await rejects(db.exec('truncate table public.epa_native_attempts cascade'), /permanent/);
+  check((await db.query("select has_table_privilege('service_role','public.epa_native_attempts','TRUNCATE') allowed")).rows[0].allowed===false,'routine service role cannot bulk-delete permanent records');
+  for (const type of ['type_i','type_ii','type_iii']) {
+    const singleSession=await newSession();
+    await db.query('select epa_prepare_session($1,$2,$3)',[proctor,singleSession,site]);
+    const singleAttempt=(await rawStart(singleSession,type)).rows[0].p.attemptId;
+    await db.query('select epa_acknowledge_native_exam($1,$2,true)',[candidate,singleAttempt]);
+    const singlePayload=(await db.query('select epa_native_exam_payload($1,$2) p',[candidate,singleAttempt])).rows[0].p;
+    check(singlePayload.questions.length===50, `${type} has exactly 50 questions`);
+    check(singlePayload.questions.every(q=>['core',type].includes(q.section)),`${type} includes only Core and its required technical section`);
+    const singleAnswers=singlePayload.questions.map(q=>({position:q.position,answer:correctAnswer(q)}));
+    check((await db.query('select epa_submit_native_exam($1,$2,$3) p',[candidate,singleAttempt,JSON.stringify(singleAnswers)])).rows[0].p.passed===true,`${type} objectively scores mixed keys`);
+  }
   // Expiry preserves previously committed responses; fixture-only time travel changes the clock boundary.
   const timeoutSession = await newSession();
   await db.query('select epa_prepare_session($1,$2,$3)', [proctor, timeoutSession, site]);
@@ -345,7 +364,7 @@ try {
   await db.query('select epa_checkpoint_native_exam($1,$2,$3)', [
     candidate,
     timeoutAttempt,
-    JSON.stringify(timeoutPayload.questions.map((q) => ({ position: q.position, answer: 0 }))),
+    JSON.stringify(timeoutPayload.questions.map((q) => ({ position: q.position, answer: correctAnswer(q) }))),
   ]);
   await rejects(
     db.query("update exam_sessions set status='completed' where id=$1", [timeoutSession]),
@@ -384,15 +403,26 @@ try {
     'real service-role invocation can read completed candidate payload',
   );
   await db.exec('reset role');
+  await db.query('select epa_interrupt_native_exam($1,$2,$3)',[proctor,timeoutAttempt,'Synthetic completed-result concern with F4 evidence']);
+  await rejects(db.query('select epa_native_exam_payload($1,$2)',[candidate,timeoutAttempt]),/held/);
+  await rejects(db.query('select epa_resolve_interruption($1,$2,$3,true)',[proctor,timeoutAttempt,'Self review must fail']),/Authorized|Independent/);
+  await db.query('select epa_resolve_interruption($1,$2,$3,true)',[reviewer,timeoutAttempt,'Synthetic independent F4 review clears original result']);
+  check((await db.query('select epa_native_exam_payload($1,$2) p',[candidate,timeoutAttempt])).rows[0].p.passed===true,'completed review preserves original score and does not reopen an expired examination');
+  const retireSession=await newSession();
+  await db.query('select epa_prepare_session($1,$2,$3)',[proctor,retireSession,site]);
+  const retireAttempt=(await rawStart(retireSession)).rows[0].p.attemptId;
   await db.query('select epa_review_question_bank($1,$2,$3,false)', [
     reviewer,
     'synthetic-v1',
     'synthetic-compromise-review',
   ]);
-  await rejects(
-    db.query('select epa_native_exam_payload($1,$2)', [candidate, timeoutAttempt]),
-    /held/,
-  );
+  check((await db.query('select epa_native_exam_payload($1,$2) p',[candidate,timeoutAttempt])).rows[0].p.passed===true,'retiring a bank does not invalidate completed historical results');
+  await rejects(db.query('select epa_native_exam_payload($1,$2)',[candidate,retireAttempt]),/held/);
+  await rejects(db.query('select epa_resolve_interruption($1,$2,$3,true)',[reviewer,retireAttempt,'Cannot resume retired bank']),/Authorized proctor, bank/);
+  await db.query('select epa_resolve_interruption($1,$2,$3,false)',[reviewer,retireAttempt,'Synthetic retirement review requires a new authorized form']);
+  const retiredNewSession=await newSession();
+  await db.query('select epa_prepare_session($1,$2,$3)',[proctor,retiredNewSession,site]);
+  await rejects(rawStart(retiredNewSession),/active bank/);
   console.log(
     `PASS: ${checks} EPA readiness assertions; only synthetic in-memory records and nonofficial questions used.`,
   );

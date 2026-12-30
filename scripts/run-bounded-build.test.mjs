@@ -93,7 +93,8 @@ test('successful and failed commands remove their assigned temporary files', asy
     const path = result.output.match(/TEMP_PATH=(.+)/)?.[1];
     assert.ok(path, result.output);
     await assert.rejects(access(path));
-    assert.ok(path.includes('/tmp/elevate-jobs/job-'));
+    assert.ok(path.includes('/tmp/elevate-jobs/'));
+    assert.match(path,/\/job-[A-Za-z0-9]+$/);
   }
 });
 
@@ -115,4 +116,22 @@ test('cancelled commands remove their temporary directory before the launcher ex
   assert.ok(path,output);
   assert.equal(result.code,143,output);
   await assert.rejects(access(path));
+});
+
+test('nested launchers reuse admission and the parent temporary workspace without deadlock', async () => {
+  const nested = "console.log('NESTED_PATH='+process.env.TMPDIR)";
+  const source = `console.log('PARENT_PATH='+process.env.TMPDIR);const result=require('node:child_process').spawnSync(process.execPath,[${JSON.stringify(launcher)},'--',process.execPath,'-e',${JSON.stringify(nested)}],{encoding:'utf8',timeout:15000});process.stdout.write(result.stdout||'');process.stderr.write(result.stderr||'');process.exit(result.status??1);`;
+  const result = await run(['-e',source]);
+  assert.equal(result.code,0,result.output);
+  assert.equal(result.output.match(/PARENT_PATH=([^\r\n]+)/)?.[1],result.output.match(/NESTED_PATH=([^\r\n]+)/)?.[1]);
+  assert.match(result.output,/waiting for nested validation slot/);
+});
+
+test('parallel nested commands serialize inside the parent admission slot', async () => {
+  const nested = "const fs=require('node:fs');const [p,id]=process.argv.slice(1);fs.appendFileSync(p,'start-'+id+'\\n');setTimeout(()=>fs.appendFileSync(p,'end-'+id+'\\n'),80);";
+  const source = `const cp=require('node:child_process'),fs=require('node:fs'),p=require('node:path').join(process.env.TMPDIR,'events.txt');Promise.all(['a','b'].map(id=>new Promise((resolve,reject)=>{const c=cp.spawn(process.execPath,[${JSON.stringify(launcher)},'--',process.execPath,'-e',${JSON.stringify(nested)},p,id],{stdio:['ignore','pipe','pipe']});c.once('error',reject);c.once('exit',code=>code===0?resolve():reject(Error('nested failure '+code)));}))).then(()=>console.log('EVENTS='+JSON.stringify(fs.readFileSync(p,'utf8').trim().split('\\n')))).catch(e=>{console.error(e.message);process.exitCode=1;});`;
+  const result=await run(['-e',source]);
+  assert.equal(result.code,0,result.output);
+  const events=JSON.parse(result.output.match(/EVENTS=(.+)/)[1]);
+  assert.ok(events.join(',')==='start-a,end-a,start-b,end-b'||events.join(',')==='start-b,end-b,start-a,end-a',result.output);
 });

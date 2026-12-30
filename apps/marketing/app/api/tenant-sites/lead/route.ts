@@ -42,8 +42,41 @@ export async function POST(request: NextRequest) {
 
   const db = await requireAdminClient();
 
+  // The platform lead table is ALWAYS the system of record: the tenant's
+  // own backend (analytics/inquiries) reads tenant_site_leads. Previously a
+  // tenant with an externalBackend configured (Legacy 83's pilot backend)
+  // had its leads forwarded there INSTEAD, so lead_submitted events accrued
+  // while tenant_site_leads stayed empty (Dec 30, 2026 resolution lane A).
+  const { error } = await db.from('tenant_site_leads').insert({
+    website_id: tenant.websiteId,
+    user_id: tenant.ownerUserId,
+    name,
+    email,
+    phone: phone || null,
+    message,
+    source_path: path,
+    source_host: tenant.host,
+    status: 'new',
+  });
+  if (error) return NextResponse.json({ error: 'Could not send message' }, { status: 500 });
+  const { data: site } = await db
+    .from('user_websites')
+    .select('site_name')
+    .eq('id', tenant.websiteId)
+    .maybeSingle();
+  await notifyTenantSiteLead(db, {
+    websiteId: tenant.websiteId,
+    ownerUserId: tenant.ownerUserId,
+    siteName: site?.site_name ?? null,
+    leadName: name,
+    leadEmail: email,
+    sourcePath: path,
+  });
+
   if (tenant.externalBackend) {
-    const response = await fetch(`${tenant.externalBackend.url}/rest/v1/contact_submissions`, {
+    // Secondary mirror only — a failure here must never lose the lead that
+    // was just recorded in the tenant's own backend above.
+    await fetch(`${tenant.externalBackend.url}/rest/v1/contact_submissions`, {
       method: 'POST',
       headers: {
         apikey: tenant.externalBackend.publishableKey,
@@ -61,35 +94,6 @@ export async function POST(request: NextRequest) {
       }),
       cache: 'no-store',
     }).catch(() => null);
-    if (!response?.ok) {
-      return NextResponse.json({ error: 'Could not send message' }, { status: 500 });
-    }
-  } else {
-    const { error } = await db.from('tenant_site_leads').insert({
-      website_id: tenant.websiteId,
-      user_id: tenant.ownerUserId,
-      name,
-      email,
-      phone: phone || null,
-      message,
-      source_path: path,
-      source_host: tenant.host,
-      status: 'new',
-    });
-    if (error) return NextResponse.json({ error: 'Could not send message' }, { status: 500 });
-    const { data: site } = await db
-      .from('user_websites')
-      .select('site_name')
-      .eq('id', tenant.websiteId)
-      .maybeSingle();
-    await notifyTenantSiteLead(db, {
-      websiteId: tenant.websiteId,
-      ownerUserId: tenant.ownerUserId,
-      siteName: site?.site_name ?? null,
-      leadName: name,
-      leadEmail: email,
-      sourcePath: path,
-    });
   }
 
   await db.from('tenant_site_events').insert({

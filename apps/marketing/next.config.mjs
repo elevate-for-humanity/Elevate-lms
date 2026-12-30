@@ -164,6 +164,7 @@ const nextConfig = {
       // Cal's Kutz Studio: duplicate host-shop record merged 2026-12-27 — the retired
       // -cb30517f slug redirects permanently to the one canonical record.
       { source: '/host-shops/cals-kutz-studio-cb30517f', destination: '/host-shops/cals-kutz-studio', permanent: true },
+      { source: '/courses', destination: '/programs', permanent: true },
       { source: '/for-students/for-students', destination: '/programs', has: onPublicMarketing, permanent: true },
       { source: '/for-students', destination: '/programs', has: onPublicMarketing, permanent: true },
       { source: '/for-employers', destination: '/employers', has: onPublicMarketing, permanent: false },

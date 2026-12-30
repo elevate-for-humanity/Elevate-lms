@@ -7,11 +7,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { logger } from '@/lib/logger';
 import { normalizeProgramSectionKey, resolveCredentialLabel } from './category-normalize';
+import { catalogTuitionDollars } from './catalog-tuition';
 
 const ELEVATE_PROVIDER_SLUG = 'elevate';
 
 export const PUBLIC_PROGRAM_COLUMNS =
-  'id, slug, title, category, category_norm, description, excerpt, short_description, duration, duration_weeks, estimated_weeks, credential_type, credential_name, funding_tags, wioa_approved, funding_eligible, delivery_method, image_url, state_code, completion_rate, placement_rate, partner_name, tenant_id, published, is_active, status, tuition, price';
+  'id, slug, title, category, category_norm, description, excerpt, short_description, duration, duration_weeks, estimated_weeks, credential_type, credential_name, funding_tags, wioa_approved, funding_eligible, delivery_method, image_url, state_code, completion_rate, placement_rate, partner_name, tenant_id, published, is_active, status, tuition, price, total_cost';
 
 export type CatalogProgram = {
   program_id: string; provider_name: string; provider_slug: string; title: string; slug: string;
@@ -36,7 +37,7 @@ type ProgramsRow = {
   wioa_approved?: boolean | null; funding_eligible?: boolean | null; delivery_method?: string | null;
   image_url?: string | null; state_code?: string | null; completion_rate?: number | null;
   placement_rate?: number | null; partner_name?: string | null; tenant_id?: string | null;
-  tuition?: number | string | null; price?: number | string | null;
+  tuition?: number | string | null; price?: number | string | null; total_cost?: number | string | null;
 };
 
 export type LoadProgramCatalogParams = {
@@ -83,13 +84,13 @@ export function mapProgramsRowToListing(row: ProgramsRow): ProgramsListingItem {
     description = lastStop > 20 ? description.slice(0, lastStop + 1) : null;
   }
   const weeks = row.duration_weeks ?? row.estimated_weeks;
-  // Dec 7, 2026 (Addendum A): the listing item now carries the canonical DB
-  // price so index cards can show it in the default render — previously no
-  // price column was selected at all and prices appeared/vanished with the
-  // catalog source.
-  const rawTuition = row.tuition ?? row.price ?? null;
-  const parsedTuition = Number(String(rawTuition ?? '').replace(/[^0-9.]/g, ''));
-  const tuition = Number.isFinite(parsedTuition) && parsedTuition > 0 ? parsedTuition : null;
+  // Canonical price derivation — the same precedence the program pages,
+  // checkout and the pricing API use (catalogTuitionDollars): programs.price
+  // is the one catalog figure. The legacy tuition column must never outrank
+  // it on the /programs index (it carried $3,550 for Business Management
+  // against the canonical $4,900, Dec 30, 2026 resolution lane A).
+  const derivedTuition = catalogTuitionDollars(row);
+  const tuition = derivedTuition > 0 ? derivedTuition : null;
   return {
     slug: row.slug,
     title: row.title,

@@ -3219,7 +3219,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
    const nowActive=await countActiveRepairs(db);
    if(nowActive>=maxConcurrentParisRepairs())break;
   }
-  const attemptClaim=(pending: NonNullable<typeof pending>)=>db.rpc('claim_paris_core_dispatch',{
+  const attemptClaim=(pending: typeof candidate)=>db.rpc('claim_paris_core_dispatch',{
    p_repair_id:pending.id,p_revision:pending.ledger_revision,p_attempt:pending.attempt_count,
    p_capacity:maxConcurrentParisRepairs(),p_specs:parisCrewTaskSpecs(pending),
    p_division:division,p_signing:CREW_SIGNING_APPS,

@@ -152,6 +152,44 @@ test('updateCandidateImage carries flag mutations into the stamped template', as
   assert.deepEqual(state.patchedTemplate.containers[0].env, [{ name: 'AI_NARRATION_PROVIDER', value: 'kokoro' }]);
 });
 
+test('updateCandidateImage accepts an already-stamped candidate on re-drive', async () => {
+  // An earlier attempt stamped the template and created the candidate;
+  // the re-drive's PATCH is a no-op, so no new revision ever appears.
+  // The latest created revision is the candidate when its image digest
+  // and identity labels match the stamp exactly.
+  const state = {
+    service: {
+      latestCreatedRevision: 'projects/p/locations/us-central1/services/elevate-admin/revisions/elevate-admin-00002-bbb',
+      template: { containers: [{ image: IMAGE }], labels: { commit: COMMIT, component: 'admin' } },
+    },
+    revision: { labels: { commit: COMMIT, component: 'admin' }, containers: [{ image: IMAGE }] },
+  };
+  const fetcher = async (url, options = {}) => {
+    if ((options.method || 'GET') === 'PATCH') return { ok: true, status: 200, json: async () => ({}) };
+    if (url.includes('/revisions/')) return { ok: true, status: 200, json: async () => state.revision };
+    return { ok: true, status: 200, json: async () => state.service };
+  };
+  const result = await updateCandidateImage({ env: ENV, fetcher, token: () => 'test-token', pause: async () => {}, attempts: 3, report: () => {} });
+  assert.equal(result.revision, 'elevate-admin-00002-bbb');
+  assert.equal(result.commit, COMMIT);
+});
+
+test('updateCandidateImage surfaces a failed template update operation', async () => {
+  const fetcher = async (url, options = {}) => {
+    if ((options.method || 'GET') === 'PATCH') {
+      return { ok: true, status: 200, json: async () => ({ name: 'projects/p/locations/us-central1/operations/op-1', done: false }) };
+    }
+    if (url.includes('/operations/')) {
+      return { ok: true, status: 200, json: async () => ({ name: 'projects/p/locations/us-central1/operations/op-1', done: true, error: { status: 'FAILED_PRECONDITION', message: 'revision creation refused' } }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ latestCreatedRevision: 'projects/p/locations/us-central1/services/elevate-admin/revisions/elevate-admin-00001-aaa', template: { containers: [{ image: 'old' }], labels: {} } }) };
+  };
+  await assert.rejects(
+    updateCandidateImage({ env: ENV, fetcher, token: () => 'test-token', pause: async () => {}, attempts: 3, report: () => {} }),
+    /template update operation failed: FAILED_PRECONDITION: revision creation refused/,
+  );
+});
+
 test('updateCandidateImage fails closed when the revision label does not match', async () => {
   const { fetcher, state } = fakeApi();
   const tampered = async (url, options) => {

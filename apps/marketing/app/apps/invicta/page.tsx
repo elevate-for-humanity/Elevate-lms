@@ -186,7 +186,7 @@ const INVICTA_FAQ_ITEMS = [
   {
     question: 'How is Invicta different from other AI builders?',
     answer:
-      'Invicta works inside accounts you own: you connect your own GitHub repository and Supabase project, and the agent crew plans, writes, and commits real code directly into them. Your project never lives in a hosted sandbox on someone else\u2019s platform, so there is nothing to migrate out of later — your code, database, and history stay in your accounts from the first commit, and you can export everything and leave at any time.',
+      'Invicta works inside accounts you own: you connect your own GitHub repository and Supabase project, and the agent crew plans, writes, and commits real code directly into them. Your project never lives in a hosted sandbox on someone else\u2019s platform, so there is nothing to migrate out of later — your code, database, and history stay in your accounts from the first commit. Invicta works in the GitHub repository and Supabase project you connect — your workspace is provisioned in your own accounts, and completed work is staged on your own branch in your own repository, for your review.',
   },
   {
     question: 'Who owns the code Invicta writes?',
@@ -206,7 +206,7 @@ const INVICTA_FAQ_ITEMS = [
   {
     question: 'Is there a free trial?',
     answer:
-      'Yes. Invicta is live — sign up now and your free trial — 14 days, 20 build credits and 5 Browser work credits, no card required to look around — starts today. When the trial ends, studio access stops unless you hold a paid subscription.',
+      'Yes. Invicta is live — sign up now and your free trial — 14 days, 20 build credits and 5 Browser work credits, no card required to look around — starts today. When the trial ends, studio access stops unless you hold a paid subscription or a positive balance of purchased credits — with purchased credits you keep working pay-as-you-go until the balance reaches zero.',
   },
 ] as const;
 
@@ -727,12 +727,11 @@ export default async function InvictaPage() {
         <h2 className="text-3xl font-black text-white">Sign up now — your {INVICTA_TRIAL.days} free days start today</h2>
         <p className="mx-auto mt-3 max-w-2xl leading-7 text-slate-300">
           Invicta is live — launched December 27, 2026. Sign up now, and your free trial — including {INVICTA_TRIAL.credits} build credits and {INVICTA_TRIAL.workCredits} Browser work credits — starts
-          today. When the trial ends, studio access stops unless you hold a paid subscription. All Invicta purchases are
-          non-refundable under the{' '}
+          today. When the trial ends, studio access stops unless you hold a paid subscription or a positive balance of purchased credits. Invicta purchases are covered by the{' '}
           <Link href={INVICTA_REFUND_POLICY_URL} className="font-semibold text-amber-400 underline">
             Invicta Refund Policy
           </Link>
-          , which is part of the{' '}
+          — if we fail it, you don’t pay for it — which is part of the{' '}
           <Link href={INVICTA_USER_AGREEMENT_URL} className="font-semibold text-amber-400 underline">
             Invicta User Agreement
           </Link>

@@ -88,7 +88,7 @@ export async function enforceInvictaCartAgreement(
       ok: false,
       status: 400,
       error:
-        'Accept the Invicta User Agreement to buy Invicta. Invicta purchases are non-refundable under the Invicta Refund Policy.',
+        'Accept the Invicta User Agreement to buy Invicta. Invicta purchases are covered by the Invicta Refund Policy — if we fail it, you don’t pay for it.',
     };
   }
   if (input.addendumAccepted !== true) {

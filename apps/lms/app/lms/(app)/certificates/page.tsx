@@ -81,8 +81,10 @@ export default async function CertificatesPage() {
                   completionDate={cert.completion_date || cert.issued_at}
                   certificateNumber={cert.certificate_number || cert.id}
                 />
-                <div className="p-4 border-t border-slate-100 flex justify-end gap-3">
-                  <GenerateCertificateButton courseId={cert.course_id} />
+                <div className="p-4 border-t border-slate-100 space-y-4">
+                  <div className="flex justify-end">
+                    <GenerateCertificateButton courseId={cert.course_id} isCompleted />
+                  </div>
                   <CertificateDownload certificateId={cert.id} />
                 </div>
               </div>

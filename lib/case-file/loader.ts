@@ -60,9 +60,12 @@ export async function loadCaseFile(participantId: string): Promise<ParticipantCa
     .order('created_at', { ascending: false })
     .limit(50);
 
-  // Calculate progress
+  // Calculate progress. Course progress lives in course_enrollments; the
+  // legacy `course_progress` table this read before is empty and written
+  // by nothing, so every case file showed 0 courses forever
+  // (fix program J-18, Dec 30 2026).
   const { data: courseProgress } = await supabase
-    .from('course_progress')
+    .from('course_enrollments')
     .select('*')
     .eq('user_id', participantId);
 

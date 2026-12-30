@@ -27,12 +27,13 @@ export default function EmployerRegisterPage() {
               <div className="flex gap-3"><CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" /><span className="text-slate-700">Free recruiting services</span></div>
             </div>
             <div className="rounded-xl border border-purple-200 bg-purple-50 p-5 text-sm leading-6 text-slate-700">
-              Employer access begins with the governed partnership application. Elevate reviews
-              hiring needs, verifies the organization, completes required agreements, and then
-              activates the employer dashboard.
+              Employer access begins with one application — and approval is automatic when you
+              submit it. There is no review wait: your portal account is created right away, you
+              complete your profile, hiring needs, agreements, and documents in the portal, and
+              your employer account activates on its own when onboarding is complete.
             </div>
             <Link
-              href="https://www.elevateforhumanity.org/apply/employer"
+              href="https://www.elevateforhumanity.org/employer-onboarding"
               className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-purple-700 px-5 py-3 font-bold text-white hover:bg-purple-800"
             >
               Complete Employer Application

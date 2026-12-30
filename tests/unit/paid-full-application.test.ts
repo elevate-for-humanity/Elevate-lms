@@ -7,8 +7,9 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
   const filters: Record<string, any> = {};
   const query: any = {
     select: () => query, eq: (key: string, v: any) => { filters[key] = v; return query; },
-    is: () => query, in: () => query,
+    is: () => query, in: () => query, limit: () => query,
     update: (v: any) => { value = v; return query; },
+    insert: (v: any) => { value = v; return query; },
     maybeSingle: async () => ({ data: fixture.rows[table], error: null }),
     single: async () => { fixture.writes.push({ table, value, filters }); return { data: { id: filters.id }, error: null }; },
     then: (resolve: any) => { fixture.writes.push({ table, value, filters }); return Promise.resolve({ error: null }).then(resolve); },

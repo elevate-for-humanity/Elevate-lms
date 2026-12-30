@@ -2176,7 +2176,7 @@ export function InvictaStudioApp({
                       {entry.credits_delta > 0 ? '+' : ''}
                       {entry.credits_delta}
                     </span>{' '}
-                    → {entry.balance_after} · {formatDate(entry.created_at)}
+                    · balance {entry.balance_after} · {formatDate(entry.created_at)}
                   </span>
                 </li>
               );

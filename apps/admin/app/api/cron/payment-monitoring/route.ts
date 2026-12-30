@@ -32,10 +32,69 @@ async function _GET(request: Request) {
 
   const scheduleRows = schedules.data || [];
   const invoiceRows = invoices.data || [];
+
+  // Reconciliation (fix program J-02, Dec 30 2026): an active self-pay
+  // enrollment carrying a tuition balance with no ACTIVE billing schedule
+  // is a stranded student — billing silently never happens for them. The
+  // activation path now asserts a schedule at activation; this daily check
+  // names whatever still slips through (or predates the assertion) in an
+  // admin alert, once per day, with each enrollment's schedule state so
+  // staff can tell an owner-ordered pause from a true gap.
+  let missingScheduleEnrollments = 0;
+  try {
+    const [enrollments, programs, tuitionSchedules] = await Promise.all([
+      db.from('program_enrollments')
+        .select('id,amount_paid_cents,program_id')
+        .eq('status', 'active').is('revoked_at', null).eq('funding_source', 'self_pay').limit(500),
+      db.from('programs').select('id,price').limit(500),
+      db.from('billing_schedules')
+        .select('status,enrollment_id,fulfillment_payload')
+        .eq('fulfillment_type', 'tuition_payment').limit(1000),
+    ]);
+    if (!enrollments.error && !programs.error && !tuitionSchedules.error) {
+      const priceByProgram = new Map(
+        (programs.data || []).map((p: any) => [p.id, Math.round(Number(p.price || 0) * 100)]),
+      );
+      const statesByEnrollment = new Map<string, string[]>();
+      for (const s of tuitionSchedules.data || []) {
+        const eid = (s as any).enrollment_id || (s as any).fulfillment_payload?.enrollment_id;
+        if (eid) statesByEnrollment.set(eid, [...(statesByEnrollment.get(eid) || []), (s as any).status]);
+      }
+      const stranded = (enrollments.data || [])
+        .filter((e: any) => {
+          const tuition = priceByProgram.get(e.program_id) || 0;
+          if (!tuition || Number(e.amount_paid_cents || 0) >= tuition) return false;
+          return !(statesByEnrollment.get(e.id) || []).includes('active');
+        })
+        .map((e: any) => ({
+          enrollment_id: e.id,
+          schedule_states: statesByEnrollment.get(e.id) || [],
+        }));
+      missingScheduleEnrollments = stranded.length;
+      if (stranded.length) {
+        const dayStart = `${today}T00:00:00.000Z`;
+        const { data: existingAlert } = await db.from('admin_alerts')
+          .select('id').eq('alert_type', 'billing_schedule_missing')
+          .gte('created_at', dayStart).limit(1);
+        if (!existingAlert || existingAlert.length === 0) {
+          await db.from('admin_alerts').insert({
+            alert_type: 'billing_schedule_missing',
+            severity: 'warning',
+            message: `${stranded.length} active self-pay enrollment(s) carry a tuition balance with no active billing schedule.`,
+            metadata: { enrollments: stranded },
+          });
+        }
+      }
+    }
+  } catch {
+    // The reconciliation leg never breaks the monitoring report itself.
+  }
+
   return NextResponse.json({
     success: true,
     timestamp: new Date().toISOString(),
     results: {
+      missingScheduleEnrollments,
       activeSchedules: scheduleRows.filter((row: any) => row.status === 'active').length,
       awaitingPayPalAuthorization: scheduleRows.filter((row: any) =>
         row.collection_mode === 'automatic' && row.provider_status !== 'active').length,

@@ -355,7 +355,7 @@ describe('cart agreement gate — no acceptance, no purchase', () => {
     expect(rows[0]).toMatchObject({
       user_id: USER,
       agreement_type: 'invicta_user_agreement',
-      document_version: '1.0',
+      document_version: '1.1',
       acceptance_context: 'cart_checkout',
     });
     expect(rows[1]).toMatchObject({

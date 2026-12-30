@@ -103,7 +103,7 @@ jobs:
           IMAGE_SHA: ${{ inputs.image_sha }}
         run: |
           set -euo pipefail
-          export CANDIDATE_SERVICE="$SERVICE"
+          export CANDIDATE_SERVICE="elevate-$COMPONENT"
           export CANDIDATE_REVISION="$(gcloud run services describe "$CANDIDATE_SERVICE" --project=elegant-racer-299721 --region=us-central1 --format='value(status.latestCreatedRevisionName)')"
           node --test scripts/test-public-revision-activation.mjs
           node scripts/gcp/activate-tested-public-revision.mjs
@@ -114,7 +114,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SERVICE_URL="$(gcloud run services describe "$SERVICE" --project=elegant-racer-299721 --region=us-central1 --format='value(status.url)')"
+          SERVICE_URL="$(gcloud run services describe "elevate-$COMPONENT" --project=elegant-racer-299721 --region=us-central1 --format='value(status.url)')"
           [[ "$SERVICE_URL" =~ ^https://[a-z0-9.-]+\.run\.app$ ]]
           echo "url=$SERVICE_URL" >> "$GITHUB_OUTPUT"
       - uses: google-github-actions/auth@v3

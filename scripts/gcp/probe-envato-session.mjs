@@ -46,10 +46,11 @@ export function classifyEnvatoSnapshot(snapshot) {
 
 export async function probeEnvatoSession({ run = google, request = fetch } = {}) {
   let config = null;
+  let configComponent = null;
   for (const component of ['admin', 'studio-browser']) {
     try {
       const candidate = loadGoogleConfig(component, run);
-      if (candidate?.runtimeEnvironment?.STUDIO_BROWSER_SECRET) { config = candidate; break; }
+      if (candidate?.runtimeEnvironment?.STUDIO_BROWSER_SECRET) { config = candidate; configComponent = component; break; }
     } catch { /* try the next component config */ }
   }
   if (!config) throw new Error('STUDIO_BROWSER_CONFIG_UNAVAILABLE');
@@ -60,7 +61,7 @@ export async function probeEnvatoSession({ run = google, request = fetch } = {})
   const base = new URL(baseUrl);
   if (base.protocol !== 'https:') throw new Error('STUDIO_BROWSER_URL_UNVERIFIED');
 
-  const out = { readOnly: true, stateChanged: false, observedAt: new Date().toISOString(), project: PROJECT };
+  const out = { readOnly: true, stateChanged: false, observedAt: new Date().toISOString(), project: PROJECT, configComponent };
   const healthResponse = await request(new URL('/health', base), { redirect: 'error', signal: AbortSignal.timeout(15000) });
   if (!healthResponse.ok) throw new Error('STUDIO_HEALTH_UNVERIFIED');
   const health = await healthResponse.json();
@@ -112,7 +113,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     console.log(JSON.stringify(await probeEnvatoSession()));
   } catch (error) {
-    console.error(JSON.stringify({ error: 'ENVATO_SESSION_PROBE_FAILED', code: error?.code || null, stateChanged: false }));
+    // Only allowlisted, credential-free diagnostics: this probe's own
+    // stage codes and the runtime-config helper's failure classification.
+    const message = error instanceof Error ? error.message : '';
+    const safe = /^[A-Z][A-Z_0-9]{3,80}$/.test(message) ? message : null;
+    console.error(JSON.stringify({ error: 'ENVATO_SESSION_PROBE_FAILED', code: error?.code || null, stage: safe, stateChanged: false }));
     process.exitCode = 1;
   }
 }

@@ -193,7 +193,7 @@ async function serveGeneralPreviewFile(args: {
   if (!credential?.token) {
     return NextResponse.json({ error: 'The built file could not be read back.' }, { status: 404 });
   }
-  let bytes: Buffer;
+  let bytes: Buffer<ArrayBuffer>;
   try {
     const response = await fetch(
       `https://api.github.com/repos/${result.repo}/git/blobs/${row.new_blob_sha}`,

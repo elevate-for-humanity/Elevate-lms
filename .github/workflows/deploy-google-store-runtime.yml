@@ -212,11 +212,20 @@ jobs:
           CANDIDATE_SERVICE=elevate-store-migration node scripts/gcp/cleanup-unused-candidate-tags.mjs
           CANDIDATE_SERVICE=elevate-store-migration CANDIDATE_CPU=4 CANDIDATE_MEMORY=8Gi node scripts/gcp/preflight-web-rollout.mjs
           echo "revision=elevate-store-migration-$SUFFIX" >> "$GITHUB_OUTPUT"
-          gcloud run services update elevate-store-migration --project=elegant-racer-299721 --region=us-central1 \
-            --image="$IMAGE@$DIGEST" --revision-suffix="$SUFFIX" --no-traffic --execution-environment=gen2 \
+          # Candidate creation goes through the commit-stamping script: one
+          # control-plane template update carrying the image digest, the
+          # commit/component labels, and these exact flags as template
+          # mutations over the current template; traffic never moves here.
+          STAMP_FLAGS=(--execution-environment=gen2 \
             --no-cpu-boost --update-env-vars=STORE_ONLY_RUNTIME=true --cpu=4 --memory=8Gi --min=0 --min-instances=0 --max-instances=1 \
-            --startup-probe='httpGet.path=/api/ping,httpGet.port=3000,failureThreshold=24,periodSeconds=5,timeoutSeconds=5' \
-            --liveness-probe='httpGet.path=/api/ping,httpGet.port=3000,failureThreshold=3,periodSeconds=30,timeoutSeconds=5' --quiet
+            '--startup-probe=httpGet.path=/api/ping,httpGet.port=3000,failureThreshold=24,periodSeconds=5,timeoutSeconds=5' \
+            '--liveness-probe=httpGet.path=/api/ping,httpGet.port=3000,failureThreshold=3,periodSeconds=30,timeoutSeconds=5')
+          CANDIDATE_SERVICE=elevate-store-migration \
+          CANDIDATE_IMAGE="$IMAGE@$DIGEST" \
+          CANDIDATE_COMMIT="$RELEASE_PINNED_SHA" \
+          CANDIDATE_REVISION_SUFFIX="$SUFFIX" \
+          CANDIDATE_GCLOUD_FLAGS="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${STAMP_FLAGS[@]}")" \
+            node scripts/gcp/update-candidate-image.mjs
       - name: Verify and activate the exact Store candidate
         env:
           GH_TOKEN: ${{ github.token }}

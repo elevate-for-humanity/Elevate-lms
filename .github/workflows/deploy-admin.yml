@@ -273,10 +273,19 @@ jobs:
           # service request timeout on every deploy, so the ai-lanes-drain
           # tick's 900s window survives instead of dying at the Cloud Run
           # 300s default mid-review.
-          gcloud run services update elevate-admin-migration \
-            --project=elegant-racer-299721 --region=us-central1 \
-            --image="$IMAGE@$DIGEST" --no-cpu-boost --no-cpu-throttling --no-traffic --timeout=900 \
-            "--update-env-vars=AI_NARRATION_PROVIDER=kokoro,PARIS_GITHUB_AUTH_MODE=workflow,PARIS_GITHUB_APP_SOURCE=workflow,PARIS_REPAIR_ENGINE=$PARIS_REPAIR_ENGINE" "${GITHUB_RUNTIME_FLAGS[@]}" --quiet
+          # Candidate creation goes through the commit-stamping script: one
+          # control-plane template update carrying the image digest, the
+          # commit/component labels, and these exact flags (including the
+          # mode-dependent GITHUB_RUNTIME_FLAGS) as template mutations over
+          # the current template; traffic never moves here.
+          STAMP_FLAGS=(--no-cpu-boost --no-cpu-throttling --timeout=900 \
+            "--update-env-vars=AI_NARRATION_PROVIDER=kokoro,PARIS_GITHUB_AUTH_MODE=workflow,PARIS_GITHUB_APP_SOURCE=workflow,PARIS_REPAIR_ENGINE=$PARIS_REPAIR_ENGINE" \
+            "${GITHUB_RUNTIME_FLAGS[@]}")
+          CANDIDATE_SERVICE=elevate-admin-migration \
+          CANDIDATE_IMAGE="$IMAGE@$DIGEST" \
+          CANDIDATE_COMMIT="$RELEASE_PINNED_SHA" \
+          CANDIDATE_GCLOUD_FLAGS="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${STAMP_FLAGS[@]}")" \
+            node scripts/gcp/update-candidate-image.mjs
       - name: Health-check and activate the exact Admin candidate
         shell: bash
         env:

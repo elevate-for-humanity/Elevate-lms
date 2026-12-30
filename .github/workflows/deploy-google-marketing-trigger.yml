@@ -352,17 +352,23 @@ jobs:
           # parallel demand independent takers; min-instances stays 0,
           # so there is no idle billing — extra instances bill only
           # while they serve and scale back to zero when demand ends.
-          gcloud run services update elevate-marketing-migration \
-            --project=elegant-racer-299721 \
-            --region=us-central1 \
-            --cpu=1 --memory=4Gi --max=3 --max-instances=3 --no-cpu-boost \
+          # Candidate creation goes through the commit-stamping script: one
+          # control-plane template update carrying the image digest, the
+          # commit/component labels, and these exact flags as template
+          # mutations over the current template. The flag set is unchanged
+          # from the gcloud invocation it replaces; the script fails closed
+          # on any flag it cannot translate, and never moves traffic.
+          STAMP_FLAGS=(--cpu=1 --memory=4Gi --max=3 --max-instances=3 --no-cpu-boost \
             --timeout=1800 \
             "${TAX_ARGS[@]}" \
             "${PLAY_ACTIONS_ARGS[@]}" \
-            --image="$IMAGE@$DIGEST" \
-            --revision-suffix="$SUFFIX" \
-            --remove-env-vars=GIT_SHA,GITHUB_SHA,NEXT_PUBLIC_GIT_SHA,NEXT_PUBLIC_COMMIT_SHA,NEXT_PUBLIC_BUILD_ID,NF_GIT_SHA,BUILD_TIMESTAMP \
-            --no-traffic --async --quiet
+            --remove-env-vars=GIT_SHA,GITHUB_SHA,NEXT_PUBLIC_GIT_SHA,NEXT_PUBLIC_COMMIT_SHA,NEXT_PUBLIC_BUILD_ID,NF_GIT_SHA,BUILD_TIMESTAMP)
+          CANDIDATE_SERVICE=elevate-marketing-migration \
+          CANDIDATE_IMAGE="$IMAGE@$DIGEST" \
+          CANDIDATE_COMMIT="$RELEASE_PINNED_SHA" \
+          CANDIDATE_REVISION_SUFFIX="$SUFFIX" \
+          CANDIDATE_GCLOUD_FLAGS="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${STAMP_FLAGS[@]}")" \
+            node scripts/gcp/update-candidate-image.mjs
           # Runtime labels inherited from an earlier release must not override
           # the immutable image identity. Explicitly serve the ready revision;
           # image updates alone preserve a previously pinned traffic target.

@@ -87,7 +87,15 @@ jobs:
           esac
           CANDIDATE_SERVICE="$SERVICE" node scripts/gcp/cleanup-unused-candidate-tags.mjs
           CANDIDATE_SERVICE="$SERVICE" node scripts/gcp/preflight-web-rollout.mjs
-          gcloud run services update "$SERVICE" --project="$PROJECT" --region=us-central1 --image="$IMAGE@$DIGEST" --no-cpu-boost --no-traffic "${resource_args[@]}" --quiet
+          # Candidate creation goes through the commit-stamping script (see
+          # update-candidate-image.mjs): the same flags the gcloud invocation
+          # carried, applied as template mutations; traffic never moves here.
+          STAMP_FLAGS=(--no-cpu-boost "${resource_args[@]}")
+          CANDIDATE_SERVICE="$SERVICE" \
+          CANDIDATE_IMAGE="$IMAGE@$DIGEST" \
+          CANDIDATE_COMMIT="$SHA" \
+          CANDIDATE_GCLOUD_FLAGS="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${STAMP_FLAGS[@]}")" \
+            node scripts/gcp/update-candidate-image.mjs
       - name: Verify and activate the exact candidate before moving public traffic
         env:
           GH_TOKEN: ${{ github.token }}

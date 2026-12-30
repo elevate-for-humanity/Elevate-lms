@@ -64,3 +64,55 @@ test('persistent Marketing storage fallback stays scoped and retains the build a
   assert.match(job, /docker builder prune --all --force/);
   assert.doesNotMatch(job, /docker (?:system|volume|image) prune/);
 });
+
+test('task temporary directories are removed without touching unmarked work', async () => {
+  const { createBuildTemporaryDirectory } = await import('./run-bounded-build.mjs');
+  const { mkdir, access, writeFile } = await import('node:fs/promises');
+  const root = await mkdtemp(join(tmpdir(), 'owned-temp-cleanup-test-'));
+  try {
+    const keep = join(root, 'job-unowned');
+    await mkdir(keep); await writeFile(join(keep, 'source.ts'), 'retained source');
+    const first = createBuildTemporaryDirectory(root);
+    await writeFile(join(first.path, 'compiler.tmp'), 'temporary');
+    const nested = createBuildTemporaryDirectory(root, first.path);
+    nested.cleanup(); await access(first.path);
+    first.cleanup(); await assert.rejects(access(first.path));
+    await access(join(keep, 'source.ts'));
+    const orphan = createBuildTemporaryDirectory(root);
+    const recovered = createBuildTemporaryDirectory(root);
+    await assert.rejects(access(orphan.path));
+    recovered.cleanup(); await access(keep);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('successful and failed commands remove their assigned temporary files', async () => {
+  const { access } = await import('node:fs/promises');
+  for (const code of [0, 7]) {
+    const result = await run(['-e', `require('node:fs').writeFileSync(require('node:path').join(process.env.TMPDIR,'temporary.tmp'),'test');console.log('TEMP_PATH='+process.env.TMPDIR);process.exit(${code});`]);
+    assert.equal(result.code, code, result.output);
+    const path = result.output.match(/TEMP_PATH=(.+)/)?.[1];
+    assert.ok(path, result.output);
+    await assert.rejects(access(path));
+    assert.ok(path.includes('/tmp/elevate-jobs/job-'));
+  }
+});
+
+test('cancelled commands remove their temporary directory before the launcher exits', async () => {
+  const { access } = await import('node:fs/promises');
+  const child = spawn(process.execPath, [launcher, '--', process.execPath, '-e', "console.log('TEMP_PATH='+process.env.TMPDIR);setInterval(()=>{},1000)"], { stdio: ['ignore','pipe','pipe'] });
+  let output=''; let path;
+  const result = await new Promise((resolveResult,reject) => {
+    const timer=setTimeout(()=>{child.kill('SIGTERM');reject(Error('Cancellation cleanup did not complete'));},30000);
+    child.stdout.on('data',chunk=>{
+      output+=chunk;
+      const found=output.match(/TEMP_PATH=([^\r\n]+)/)?.[1];
+      if(found && !path){path=found;child.kill('SIGTERM');}
+    });
+    child.stderr.on('data',chunk=>{output+=chunk;});
+    child.once('error',error=>{clearTimeout(timer);reject(error);});
+    child.once('exit',(code,signal)=>{clearTimeout(timer);resolveResult({code,signal});});
+  });
+  assert.ok(path,output);
+  assert.equal(result.code,143,output);
+  await assert.rejects(access(path));
+});

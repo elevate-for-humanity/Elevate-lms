@@ -49,7 +49,7 @@ export function boundedBuildEnvironment(env, memoryBytes) {
   if (!Number.isFinite(memoryMiB) || memoryMiB < 4096)
     throw new Error('This repository needs a build container with at least 4 GiB RAM. Storage does not increase build RAM.');
   // Leave room for compiler subprocesses, native allocations and the OS.
-  const cap = Math.min(6144, Math.floor(memoryMiB * 0.625));
+  const cap = Math.floor(memoryMiB * 0.625);
   const options = String(env.NODE_OPTIONS ?? '');
   const matches = [...options.matchAll(/--max[-_]old[-_]space[-_]size(?:=|\s+)(\d+)/g)];
   const requested = matches.length ? Number(matches.at(-1)[1]) : cap;

@@ -53,6 +53,13 @@ export async function nativeExamPost(request: Request) {
           typeof body.city !== 'string'
         )
           throw new Error('Session, bank version, address and city are required');
+        if (!UUID.test(body.siteId || '')) throw new Error('Reviewed site required');
+        const prepared = await auth.db.rpc('epa_prepare_session', {
+          p_actor: auth.user.id,
+          p_session: body.sessionId,
+          p_site: body.siteId,
+        });
+        if (prepared.error) throw new Error(prepared.error.message);
         response = await auth.db.rpc('epa_start_native_exam', {
           p_actor: auth.user.id,
           p_session: body.sessionId,
@@ -64,6 +71,7 @@ export async function nativeExamPost(request: Request) {
         });
         break;
       }
+      case 'checkpoint':
       case 'submit': {
         if (
           !UUID.test(body.attemptId || '') ||
@@ -74,11 +82,14 @@ export async function nativeExamPost(request: Request) {
           )
         )
           throw new Error('Valid attempt and answer positions required');
-        response = await auth.db.rpc('epa_submit_native_exam', {
-          p_actor: auth.user.id,
-          p_attempt: body.attemptId,
-          p_answers: body.answers,
-        });
+        response = await auth.db.rpc(
+          body.action === 'checkpoint' ? 'epa_checkpoint_native_exam' : 'epa_submit_native_exam',
+          {
+            p_actor: auth.user.id,
+            p_attempt: body.attemptId,
+            p_answers: body.answers,
+          },
+        );
         break;
       }
       case 'issue': {
@@ -89,18 +100,85 @@ export async function nativeExamPost(request: Request) {
         });
         break;
       }
+      case 'acknowledge': {
+        if (!UUID.test(body.attemptId || '') || typeof body.directoryOptOut !== 'boolean')
+          throw new Error('Attempt and candidate directory choice required');
+        response = await auth.db.rpc('epa_acknowledge_native_exam', {
+          p_actor: auth.user.id,
+          p_attempt: body.attemptId,
+          p_opt_out: body.directoryOptOut,
+        });
+        break;
+      }
+      case 'interrupt':
+      case 'resolve-interruption': {
+        if (!UUID.test(body.attemptId || '') || !body.reason?.trim())
+          throw new Error('Attempt and factual reason required');
+        response = await auth.db.rpc(
+          body.action === 'interrupt' ? 'epa_interrupt_native_exam' : 'epa_resolve_interruption',
+          {
+            p_actor: auth.user.id,
+            p_attempt: body.attemptId,
+            p_reason: body.reason,
+            ...(body.action === 'resolve-interruption' ? { p_resume: body.resume === true } : {}),
+          },
+        );
+        break;
+      }
+      case 'configure-site': {
+        if (!auth.platformAdmin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        if (body.siteId && !UUID.test(body.siteId)) throw new Error('Valid site required');
+        response = await auth.db.rpc('epa_configure_site', {
+          p_actor: auth.user.id,
+          p_site: body.siteId || null,
+          p_name: body.siteName,
+          p_address: body.siteAddress,
+          p_evidence: body.evidenceKey || null,
+          p_ready: body.ready === true,
+        });
+        break;
+      }
       case 'import-bank': {
         if (!auth.platformAdmin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-        response = await auth.db.rpc('epa_import_question_bank', {
+        response = await auth.db.rpc('epa_receive_question_bank', {
           p_actor: auth.user.id,
           p_version: body.bankVersion,
+          p_manifest: body.manifest,
           p_questions: body.questions,
+        });
+        break;
+      }
+      case 'review-bank': {
+        if (!auth.platformAdmin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        response = await auth.db.rpc('epa_review_question_bank', {
+          p_actor: auth.user.id,
+          p_version: body.bankVersion,
+          p_evidence: body.evidenceKey,
+          p_activate: body.activate === true,
+        });
+        break;
+      }
+      case 'finalize-expired': {
+        if (!auth.platformAdmin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        response = await auth.db.rpc('epa_finalize_expired', { p_actor: auth.user.id });
+        break;
+      }
+      case 'record-delivery': {
+        if (!auth.platformAdmin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        if (!UUID.test(body.attemptId || '')) throw new Error('Attempt required');
+        response = await auth.db.rpc('epa_record_delivery', {
+          p_actor: auth.user.id,
+          p_attempt: body.attemptId,
+          p_kind: body.kind,
+          p_evidence: body.evidenceKey,
+          p_delivered_at: body.deliveredAt,
+          p_reason: body.reason || null,
         });
         break;
       }
       case 'register-proctor': {
         if (!auth.platformAdmin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-        const { data: proctor, error: proctorError } = await auth.db
+        const { data: proctor, error } = await auth.db
           .from('profiles')
           .select('id')
           .eq(
@@ -110,33 +188,21 @@ export async function nativeExamPost(request: Request) {
               .toLowerCase(),
           )
           .maybeSingle();
-        if (proctorError || !proctor)
-          throw new Error('No unique existing proctor account matches that email');
-        if (
-          !UUID.test(proctor.id || '') ||
-          !body.siteName?.trim() ||
-          !body.siteAddress?.trim() ||
-          !['pending', 'active', 'suspended'].includes(body.status)
-        )
-          throw new Error('Proctor, site, address and valid status required');
-        if (body.status === 'active' && !body.trainingVerified)
-          throw new Error('Verify proctor training before activation');
-        response = await auth.db
-          .from('epa_proctor_registrations')
-          .upsert(
-            {
-              user_id: proctor.id,
-              site_name: body.siteName.trim(),
-              site_address: body.siteAddress.trim(),
-              status: body.status,
-              training_verified_at: body.trainingVerified ? new Date().toISOString() : null,
-              approved_at: body.status === 'active' ? new Date().toISOString() : null,
-              approved_by: body.status === 'active' ? auth.user.id : null,
-            },
-            { onConflict: 'user_id,site_name' },
-          )
-          .select('id,status')
-          .single();
+        if (error || !proctor || !UUID.test(body.siteId || ''))
+          throw new Error('Existing proctor account and reviewed site required');
+        if (body.status === 'suspended') {
+          response = await auth.db.rpc('epa_suspend_proctor', { p_actor: auth.user.id, p_user: proctor.id,
+            p_site: body.siteId, p_evidence: body.conflictEvidenceKey });
+          break;
+        }
+        response = await auth.db.rpc('epa_register_proctor', {
+          p_actor: auth.user.id,
+          p_user: proctor.id,
+          p_site: body.siteId,
+          p_training: body.trainingEvidenceKey || null,
+          p_conflict: body.conflictEvidenceKey || null,
+          p_active: body.status === 'active',
+        });
         break;
       }
       default:
@@ -196,13 +262,25 @@ export async function nativeExamGet(request: Request) {
     });
     if (reportError)
       return NextResponse.json({ error: 'Complete report could not load' }, { status: 503 });
-    const header = ['Exam Type', 'Attempts', 'Passed', 'Failed', 'Certificates Issued'];
+    const header = [
+      'Exam Type',
+      'Attempts',
+      'Passed',
+      'Failed',
+      'Pass Rate (%)',
+      'Fail Rate (%)',
+      'Certificates Issued',
+      'Incomplete',
+    ];
     const lines = (report || []).map((row: any) => [
       row.exam_type,
       row.attempts,
       row.passed,
       row.failed,
+      row.pass_rate,
+      row.fail_rate,
       row.certified,
+      row.incomplete,
     ]);
     return new Response([header, ...lines].map((row) => row.map(csvCell).join(',')).join('\r\n'), {
       headers: {
@@ -212,14 +290,86 @@ export async function nativeExamGet(request: Request) {
       },
     });
   }
+  if (params.get('report') === 'records') {
+    if (!auth.platformAdmin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const rows: any[] = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data: batch, error } = await auth.db
+        .from('epa_native_attempts')
+        .select(
+          'id,session_id,candidate_name,candidate_address,candidate_city,issuer_name,issuer_address,site_name,site_address,exam_type,bank_version,started_at,submitted_at,section_results,passed,certificate_number,certificate_issued_at,due_at',
+        )
+        .order('started_at')
+        .order('id')
+        .range(offset, offset + 499);
+      if (error)
+        return NextResponse.json(
+          { error: 'Complete permanent record export unavailable' },
+          { status: 503 },
+        );
+      rows.push(...(batch || []));
+      if (!batch || batch.length < 500) break;
+    }
+    const header = [
+      'Attempt',
+      'Session',
+      'Candidate',
+      'Mailing Address',
+      'City',
+      'Program',
+      'Program Address',
+      'Site',
+      'Site Address',
+      'Exam Type',
+      'Bank Version',
+      'Test Date',
+      'Submitted',
+      'Section Scores',
+      'Passed',
+      'Credential',
+      'Issued',
+      'Delivery Due',
+    ];
+    const values = rows.map((r) => [
+      r.id,
+      r.session_id,
+      r.candidate_name,
+      r.candidate_address,
+      r.candidate_city,
+      r.issuer_name,
+      r.issuer_address,
+      r.site_name,
+      r.site_address,
+      r.exam_type,
+      r.bank_version,
+      r.started_at,
+      r.submitted_at,
+      JSON.stringify(r.section_results),
+      r.passed,
+      r.certificate_number,
+      r.certificate_issued_at,
+      r.due_at,
+    ]);
+    return new Response([header, ...values].map((row) => row.map(csvCell).join(',')).join('\r\n'), {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="epa-permanent-records.csv"',
+        'Cache-Control': 'private, no-store',
+      },
+    });
+  }
   const { data, error } = await auth.db.rpc('epa_native_readiness');
   if (error)
     return NextResponse.json({ error: 'Certification readiness unavailable' }, { status: 503 });
+  const page = Math.max(1, Math.min(100000, Number.parseInt(params.get('page') || '1', 10) || 1));
   let attemptsQuery = auth.db
     .from('epa_native_attempts')
-    .select('id,session_id,candidate_name,exam_type,submitted_at,passed,certificate_number')
+    .select(
+      'id,session_id,candidate_name,exam_type,submitted_at,passed,certificate_number,due_at,interrupted_at,epa_delivery_records(kind,delivered_at)',
+    )
     .order('started_at', { ascending: false })
-    .limit(100);
+    .order('id')
+    .range((page - 1) * 100, page * 100);
   if (!auth.platformAdmin) {
     const ids = (data.proctors || [])
       .filter((p: any) => p.user_id === auth.user.id)
@@ -241,7 +391,16 @@ export async function nativeExamGet(request: Request) {
   if (sessionsError)
     return NextResponse.json({ error: 'Checked-in candidates unavailable' }, { status: 503 });
   return NextResponse.json(
-    { data: { ...data, attempts, sessions, canManage: auth.platformAdmin } },
+    {
+      data: {
+        ...data,
+        attempts: attempts?.slice(0, 100),
+        page,
+        hasMore: attempts?.length === 101,
+        sessions,
+        canManage: auth.platformAdmin,
+      },
+    },
     { headers: { 'Cache-Control': 'no-store' } },
   );
 }

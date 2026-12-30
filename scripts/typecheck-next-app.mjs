@@ -42,11 +42,11 @@ export function typecheckPlan(config, batchSize = 300, ambientFiles) {
   const roots = config.fileNames.filter(file => !globals.includes(file) && !validators.includes(file));
   const jobs = [];
   for (let offset = 0; offset < roots.length; offset += batchSize)
-    jobs.push({ files: [...globals, ...roots.slice(offset, offset + batchSize)] });
+    jobs.push({ files: [...globals, ...roots.slice(offset, offset + batchSize)], roots: roots.slice(offset, offset + batchSize), ambient: globals });
   for (const file of validators) {
     const pieces = partitionValidator(readFileSync(file, 'utf8'), batchSize);
     for (let piece = 0; piece < pieces.length; piece++)
-      jobs.push({ files: [...globals, file], validator: file, piece });
+      jobs.push({ files: [...globals, file], validator: file, piece, batchSize });
   }
   return jobs.length ? jobs : [{ files: globals }];
 }
@@ -70,7 +70,7 @@ function checkJob(config, job) {
   delete options.tsBuildInfoFile;
   const host = ts.createCompilerHost(options);
   if (job.validator) {
-    const content = partitionValidator(readFileSync(job.validator, 'utf8'))[job.piece];
+    const content = partitionValidator(readFileSync(job.validator, 'utf8'), job.batchSize ?? 300)[job.piece];
     if (content === undefined) throw Error('Generated validator partition changed during validation');
     const getSourceFile = host.getSourceFile.bind(host);
     host.getSourceFile = (file, version, ...rest) => resolve(file) === resolve(job.validator)
@@ -94,7 +94,9 @@ export function prepareTypecheck(cwd) {
   const ambient = graph.getSourceFiles().filter(source => !ts.isExternalModule(source) || source.statements.some(statement =>
     ts.isModuleDeclaration(statement) && (statement.flags & ts.NodeFlags.GlobalAugmentation || ts.isStringLiteral(statement.name))))
     .map(source => source.fileName);
-  return { rootCount: config.fileNames.length, jobs: typecheckPlan(config, 300, ambient) };
+  const batchSize = Number(process.env.ELEVATE_TYPECHECK_BATCH_SIZE || 64);
+  if (!Number.isInteger(batchSize) || batchSize < 1) throw Error('Typecheck batch size must be a positive integer');
+  return { rootCount: config.fileNames.length, jobs: typecheckPlan(config, batchSize, ambient) };
 }
 
 const runChild = args => new Promise((resolveCode, reject) => {
@@ -102,6 +104,15 @@ const runChild = args => new Promise((resolveCode, reject) => {
   child.once('error', reject);
   child.once('exit', (code, signal) => resolveCode(childExitStatus(code, signal)));
 });
+
+export function splitTypecheckJob(job) {
+  const roots = job.roots || [];
+  if (job.validator || roots.length < 2) return [];
+  const middle = Math.ceil(roots.length / 2);
+  return [roots.slice(0, middle), roots.slice(middle)].map(selected => ({
+    files: [...(job.ambient || []), ...selected], roots: selected, ambient: job.ambient || [],
+  }));
+}
 
 export async function typecheckNextApp() {
   const directory = mkdtempSync(join(tmpdir(), 'elevate-types-'));
@@ -111,10 +122,21 @@ export async function typecheckNextApp() {
     if (prepared !== 0) return prepared;
     const plan = JSON.parse(readFileSync(planFile, 'utf8'));
     console.info(`[typecheck] ${plan.rootCount} configured roots; ${plan.jobs.length} sequential compiler processes`);
-    for (let index = 0; index < plan.jobs.length; index++) {
-      console.info(`[typecheck] checking group ${index + 1}/${plan.jobs.length}`);
-      const code = await runChild(['--worker', planFile, String(index)]);
-      if (code !== 0) return code;
+    const queue = [...plan.jobs];
+    let completed = 0;
+    while (queue.length) {
+      const job = queue.shift();
+      console.info(`[typecheck] checking group ${completed + 1}/${completed + queue.length + 1}`);
+      writeFileSync(planFile, JSON.stringify({ jobs: [job] }));
+      const code = await runChild(['--worker', planFile, '0']);
+      // A killed worker releases its graph. Retry strictly smaller source
+      // groups, preserving every diagnostic; a one-root failure is terminal.
+      const retry = [134, 137].includes(code) ? splitTypecheckJob(job) : [];
+      if (retry.length) {
+        console.info(`[typecheck] worker exited ${code}; releasing graph and splitting into ${retry.map(part => part.roots.length).join(' + ')} source groups`);
+        queue.unshift(...retry);
+      } else if (code !== 0) return code;
+      else completed++;
     }
     return 0;
   } finally { rmSync(directory, { recursive: true, force: true }); }

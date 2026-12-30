@@ -10,7 +10,10 @@ export interface NativeCardRecord {
   certificate_issued_at: string;
   certificate_number: string;
 }
-export async function nativeCardPdf(record: NativeCardRecord) {
+export async function nativeCardPdf(
+  record: NativeCardRecord,
+  options: { specimen?: boolean } = {},
+) {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit({
     create: (bytes: Uint8Array) => {
@@ -43,6 +46,14 @@ export async function nativeCardPdf(record: NativeCardRecord) {
   draw(record.issuer, 133, 12, true);
   draw('EPA Section 608 Technician Certification', 115, 9, true);
   draw(record.candidate_name, 92, 12, true);
+  if (options.specimen)
+    front.drawText('SPECIMEN — NOT VALID', {
+      x: 12,
+      y: 103,
+      size: 7,
+      font: bold,
+      color: rgb(0.8, 0, 0),
+    });
   const labels: Record<string, string> = {
     type_i: 'Type I',
     type_ii: 'Type II',

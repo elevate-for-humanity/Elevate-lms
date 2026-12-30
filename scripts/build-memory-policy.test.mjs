@@ -51,9 +51,9 @@ test('oversized legacy heap values are clamped while unrelated Node options surv
   assert.equal(result.env.KEEP, 'value');
 });
 
-test('smaller explicit heaps are retained and large hosts stay bounded', () => {
+test('smaller explicit heaps are retained and large hosts scale without a fixed 6 GiB ceiling', () => {
   assert.equal(boundedBuildEnvironment({ NODE_OPTIONS: '--max_old_space_size 4096' }, 8 * GiB).heapMiB, 4096);
-  assert.equal(boundedBuildEnvironment({}, 64 * GiB).heapMiB, 6144);
+  assert.equal(boundedBuildEnvironment({}, 64 * GiB).heapMiB, 40960);
   assert.throws(() => boundedBuildEnvironment({}, 2 * GiB), /at least 4 GiB/);
 });
 

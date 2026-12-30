@@ -5,6 +5,11 @@
 Production builds and deployments use Google Cloud only, from `main`. Do not provision, deploy to, or synchronize secrets with Northflank. Historical provider references do not authorize using that provider. Preserve billing and incident evidence; remove obsolete operational instructions.
 
 
+## Temporary work cleanup
+
+Use task-owned temporary directories on disk-backed workspace storage. The build launcher assigns and cleans its temporary directory on success, failure or cancellation, and recovers marked abandoned directories on the next admitted run. Nested jobs share the parent's directory. Do not put dependency stores or disposable repository clones on RAM-backed `/tmp`. Remove completed temporary outputs after retaining required deliverables. Cleanup must preserve active checkouts, committed source history, credentials, student records, release evidence and rollback material; never delete unrelated directories with a broad wildcard.
+
+
 ## ACTIVE HANDOFF — WEBSITE DESIGN PAGES (Priority Task, 2026-08-23)
 
 The AI inference architecture is DONE (see below). The next agent's job is the

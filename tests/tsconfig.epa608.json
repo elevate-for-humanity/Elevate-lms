@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "incremental": false, "types": ["node", "react", "react-dom"] },
+  "include": [],
+  "files": [
+    "../lib/testing/native-exam-handler.ts",
+    "../lib/testing/native-certificate.ts",
+    "../lib/testing/native-card-pdf.ts",
+    "../apps/lms/app/exams/native/[attemptId]/NativeExam.tsx",
+    "../apps/admin/app/proctor-portal/certification/CertificationConsole.tsx",
+    "../apps/marketing/app/credentials/epa/page.tsx"
+  ]
+}

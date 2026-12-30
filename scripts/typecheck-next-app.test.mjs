@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { partitionValidator, typecheckPlan } from './typecheck-next-app.mjs';
+import { partitionValidator, typecheckPlan, splitTypecheckJob } from './typecheck-next-app.mjs';
 
 const script = fileURLToPath(new URL('./typecheck-next-app.mjs', import.meta.url));
 test('every generated block survives exactly once with original line positions and common types', () => {
@@ -41,7 +41,7 @@ async function fixture(run) {
     await run(cwd);
   } finally { await rm(cwd, { recursive: true, force: true }); }
 }
-function execute(cwd) { return spawnSync(process.execPath, [script], { cwd, encoding: 'utf8', timeout: 60000 }); }
+function execute(cwd) { return spawnSync(process.execPath, [script], { cwd, encoding: 'utf8', timeout: 60000, env: { ...process.env, ELEVATE_TYPECHECK_BATCH_SIZE: '300' } }); }
 
 test('a signature error in the last generated partition fails the complete check', async () => fixture(async cwd => {
   const header = 'export {};\ntype Expected = {default: () => string};\n';
@@ -76,3 +76,12 @@ test('transitive ambient declarations are preserved across every compiler group'
   assert.ok(plan.jobs.every(job => job.files.includes(ambient)));
   assert.equal(execute(cwd).status, 0);
 }));
+
+test('memory recovery splits every source root exactly once and stops at a single root', () => {
+  const job = { files: ['global.d.ts','a.ts','b.ts','c.ts'], roots: ['a.ts','b.ts','c.ts'], ambient: ['global.d.ts'] };
+  const parts = splitTypecheckJob(job);
+  assert.deepEqual(parts.flatMap(part => part.roots), job.roots);
+  assert.ok(parts.every(part => part.files.includes('global.d.ts') && part.roots.length < job.roots.length));
+  assert.deepEqual(splitTypecheckJob(parts[1]), []);
+  assert.deepEqual(splitTypecheckJob({ validator: 'validator.ts', files: ['validator.ts'] }), []);
+});

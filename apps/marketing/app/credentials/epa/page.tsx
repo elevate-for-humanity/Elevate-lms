@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
     .eq('id', 'elevate')
     .maybeSingle();
   if (authorityError) throw new Error('Certification directory unavailable');
-  if (authority?.status !== 'approved')
+  if (!authority || authority.status === 'pending')
     return (
       <main className="mx-auto max-w-3xl px-4 py-12">
         <h1 className="text-3xl font-bold">EPA 608 technician directory</h1>

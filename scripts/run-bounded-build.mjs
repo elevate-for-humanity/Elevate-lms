@@ -1,6 +1,6 @@
-import { mkdirSync, statfsSync } from 'node:fs';
+import { mkdirSync, statfsSync, mkdtempSync, readdirSync, lstatSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { boundedBuildEnvironment, buildMemoryLimitBytes, childExitStatus } from './build-memory-policy.mjs';
@@ -11,6 +11,33 @@ export function verifyBuildDisk({ availableBytes, requiredBytes = 4 * 1024 ** 3 
   }
 }
 
+const tempOwner = 'elevate-build-temporary-v1';
+const tempMarker = '.elevate-temporary-owner.json';
+function ownedTemporaryDirectory(path) {
+  try {
+    return lstatSync(path).isDirectory() && !lstatSync(path).isSymbolicLink() &&
+      JSON.parse(readFileSync(join(path, tempMarker), 'utf8')).owner === tempOwner;
+  } catch { return false; }
+}
+
+// Call only after the build slot is held. Nested children share their parent's
+// task directory; they never collect or delete the parent's active workspace.
+export function createBuildTemporaryDirectory(root, inheritedPath) {
+  if (inheritedPath && ownedTemporaryDirectory(inheritedPath))
+    return { path: inheritedPath, cleanup() {} };
+  mkdirSync(root, { recursive: true, mode: 0o700 });
+  for (const name of readdirSync(root)) {
+    const previous = join(root, name);
+    if (/^job-[A-Za-z0-9]+$/.test(name) && ownedTemporaryDirectory(previous))
+      rmSync(previous, { recursive: true, force: true });
+  }
+  const path = mkdtempSync(join(root, 'job-'));
+  writeFileSync(join(path, tempMarker), JSON.stringify({ owner: tempOwner, createdAt: new Date().toISOString() }), { mode: 0o600 });
+  return { path, cleanup() {
+    if (ownedTemporaryDirectory(path)) rmSync(path, { recursive: true, force: true });
+  } };
+}
+
 export function runBoundedBuild(argv = process.argv.slice(2)) {
   const args = [...argv];
   const validation = args[0] === '--validation';
@@ -19,12 +46,18 @@ export function runBoundedBuild(argv = process.argv.slice(2)) {
   if (insideSlot || args[0] === '--') args.shift();
   if (!args.length) throw new Error('A build or validation command is required.');
   let child;
+  let temporary;
+  const cleanupTemporary = () => {
+    try { temporary?.cleanup(); }
+    catch (error) { console.error(`Temporary cleanup failed: ${error.message}`); process.exitCode = 1; }
+  };
   if (insideSlot) {
     const disk = statfsSync(process.cwd());
     verifyBuildDisk({ availableBytes: disk.bavail * disk.bsize,
       ...(validation ? { requiredBytes: 512 * 1024 ** 2 } : {}) });
     console.log('[build-memory] shared validation slot acquired; disk capacity verified');
-    child = spawn(args[0], args.slice(1), { env: process.env, stdio: 'inherit' });
+    temporary = createBuildTemporaryDirectory(join(dirname(fileURLToPath(import.meta.url)), '..', 'tmp', 'elevate-jobs'), process.env.ELEVATE_BUILD_TEMP);
+    child = spawn(args[0], args.slice(1), { env: { ...process.env, TMPDIR: temporary.path, TMP: temporary.path, TEMP: temporary.path, ELEVATE_BUILD_TEMP: temporary.path }, stdio: 'inherit' });
   } else {
     const directory = join(tmpdir(), 'elevate-build-locks');
     mkdirSync(directory, { recursive: true });
@@ -45,6 +78,7 @@ export function runBoundedBuild(argv = process.argv.slice(2)) {
   process.once('SIGINT', interrupt);
   process.once('SIGTERM', terminate);
   child.once('error', error => {
+    cleanupTemporary();
     console.error(error.code === 'ENOENT' ? 'Build command or flock is unavailable; validation did not run.' : error.message);
     process.exitCode = 1;
   });
@@ -53,6 +87,7 @@ export function runBoundedBuild(argv = process.argv.slice(2)) {
     process.removeListener('SIGTERM', terminate);
     if (!insideSlot && code === 75) console.error('Build admission timed out after 30 minutes; another build or validation still owns the slot.');
     process.exitCode = childExitStatus(code, signal);
+    cleanupTemporary();
   });
   return child;
 }

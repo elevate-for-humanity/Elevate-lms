@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {requireMarketingReader,waitForMarketingReader} from './require-marketing-reader.mjs';
-const sha='a'.repeat(40), revision='elevate-marketing-reviewed';
+const sha='a'.repeat(40), revision='elevate-marketing-migration-reviewed';
 function fixture({traffic=[{revisionName:revision,percent:100}], finalTraffic=traffic, health={}, ready={}, immutable=true}={}) {
  let reads=0;const calls=[];
  return {calls,options:{sha,

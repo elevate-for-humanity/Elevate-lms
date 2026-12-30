@@ -99,6 +99,24 @@ describe('fetchCareerOneStopJobs', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('prefers the stored TOKEN and falls through to the API_KEY on an auth rejection', async () => {
+    state.getSecrets.mockResolvedValue({
+      CAREERONESTOP_USER_ID: 'cos-user',
+      CAREERONESTOP_TOKEN: 'stored-token',
+      CAREERONESTOP_API_KEY: 'stored-key',
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({}) })
+      .mockResolvedValueOnce({ ok: true, json: async () => cosPayload });
+    vi.stubGlobal('fetch', fetchMock);
+    const rows = await fetchCareerOneStopJobs('barber', 'Indiana', 25);
+    expect(rows).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer stored-token');
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer stored-key');
+  });
+
   it('throws on a non-OK CareerOneStop response', async () => {
     vi.stubGlobal(
       'fetch',

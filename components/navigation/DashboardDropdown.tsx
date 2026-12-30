@@ -73,6 +73,7 @@ const DASHBOARD_DEFINITIONS: DashboardDefinition[] = [
   { id: 'workforce-board', portalKey: 'workforceboard', name: 'Workforce Board', icon: 'LayoutDashboard', description: 'Regional workforce oversight', color: 'text-slate-600', order_index: 13 },
   { id: 'creator', portalKey: 'creator', name: 'Creator Studio', icon: 'Palette', description: 'Build and publish learning products', color: 'text-pink-600', order_index: 14 },
   { id: 'admin', portalKey: 'admin', name: 'Admin', icon: 'Shield', description: 'Platform administration', color: 'text-brand-red-600', order_index: 15 },
+  { id: 'website-builder', portalKey: 'websitebuilder', name: 'Website Builder', icon: 'Palette', description: 'Build custom websites for customers', color: 'text-brand-purple-600', order_index: 16 },
 ];
 
 const DEFAULT_DASHBOARDS: Dashboard[] = DASHBOARD_DEFINITIONS.map((dashboard) => ({

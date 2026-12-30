@@ -465,7 +465,7 @@ test('holder MOU migration requires installed receipt policies even when history
  const fresh=setup({initial:canonical.filter(item=>item.version!==version)});
  const afterWeb={HOLDER_MOU_PHASE:'after-web',
    HOLDER_MOU_LMS_ROLLBACK_URL:'https://holder-mou-rollback---elevate-lms-migration-xyz.a.run.app',
-   HOLDER_MOU_MARKETING_ROLLBACK_URL:'https://holder-mou-rollback---elevate-marketing-migration-xyz.a.run.app'};
+   HOLDER_MOU_MARKETING_ROLLBACK_URL:'https://holder-mou-rollback---elevate-marketing-xyz.a.run.app'};
  assert.equal((await fresh.run(afterWeb)).schemaVerified,true);
  assert.deepEqual(fresh.applyBatches,[[version]]);
  const oldWriter=setup({initial:canonical.filter(item=>item.version!==version),writer:false});

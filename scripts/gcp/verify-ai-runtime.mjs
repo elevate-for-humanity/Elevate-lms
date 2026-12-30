@@ -121,7 +121,7 @@ async function main() {
       };
       const policy=JSON.parse(google(['run','services','get-iam-policy','elevate-owned-cpu-llm','--project',PROJECT,'--region','us-east1','--format=json']));
       const invokers=(policy.bindings??[]).filter(binding=>binding.role==='roles/run.invoker'&&!binding.condition).flatMap(binding=>binding.members??[]);
-      const consumerIdentities=services.filter(service=>['elevate-admin-migration','elevate-marketing-migration'].includes(service.metadata?.name)).map(service=>service.spec?.template?.spec?.serviceAccountName);
+      const consumerIdentities=services.filter(service=>['elevate-admin-migration','elevate-marketing'].includes(service.metadata?.name)).map(service=>service.spec?.template?.spec?.serviceAccountName);
       const required=[...new Set([`elevate-github-deploy@${PROJECT}.iam.gserviceaccount.com`,...consumerIdentities].filter(Boolean))];
       report.cpuReleasePrerequisites.deploymentPermissions=await inspectModelServicePermissions(google(['auth','print-access-token']));
       report.cpuReleasePrerequisites.invocation={
@@ -152,7 +152,7 @@ async function main() {
     report.runtimeErrors=classifyRuntimeErrors(entries);
   } catch { report.failures.push('admin_error_logs_unavailable'); }
   try {
-    const entries=JSON.parse(google(['logging','read','resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-marketing-migration" AND severity>=ERROR','--project',PROJECT,'--freshness=20m','--limit=15','--format=json']));
+    const entries=JSON.parse(google(['logging','read','resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-marketing" AND severity>=ERROR','--project',PROJECT,'--freshness=20m','--limit=15','--format=json']));
     report.marketingRuntimeErrors=classifyRuntimeErrors(entries);
   } catch { report.failures.push('marketing_error_logs_unavailable'); }
   try {

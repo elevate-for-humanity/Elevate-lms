@@ -8,7 +8,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {planTokenBootstrap} from './bootstrap-internal-token.mjs';
 const services={admin:'elevate-admin-migration',lms:'elevate-lms-migration',
- marketing:'elevate-marketing-migration',store:'elevate-store-migration'};
+ marketing:'elevate-marketing',store:'elevate-store-migration'};
 function gcloud(args){
  const r=spawnSync('gcloud',args,{encoding:'utf8',maxBuffer:1024*1024});
  if(r.status!==0)throw Error('Cloud read failed; results inconclusive');

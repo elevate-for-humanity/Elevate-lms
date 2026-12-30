@@ -5,7 +5,7 @@ import {inspectRegionalCapacity} from './regional-capacity.mjs';
 // Reserve the replacement alongside all serving/tagged revisions and active jobs.
 // This is configured capacity, not instantaneous CPU or memory utilization.
 export async function preflightWebRollout({service,cpu,memory,region='us-central1',run=google,inspect=inspectRegionalCapacity}={}) {
-  if(!/^elevate-(?:store|marketing|admin|lms)-migration$/.test(service||''))throw Error('Managed web service required');
+  if(!/^elevate-(?:(?:store|admin|lms)-migration|marketing)$/.test(service||''))throw Error('Managed web service required');
   if((cpu!==undefined&&!/^[1-4]$/.test(String(cpu)))||(memory!==undefined&&!['2Gi','4Gi','8Gi'].includes(memory)))throw Error('Approved web candidate allocation required');
   const read=()=>JSON.parse(run(['run','services','describe',service,'--project='+PROJECT,'--region='+region,'--format=json']));
   const before=read();

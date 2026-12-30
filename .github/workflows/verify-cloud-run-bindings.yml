@@ -188,7 +188,7 @@ jobs:
           }
           if (verdicts.tax_key.verdict === 'ABSENT') {
             const st = secretState('elevate-marketing-tax-data-encryption-key');
-            const target = byName('elevate-marketing-migration');
+            const target = byName('elevate-marketing');
             if (st.exists && st.latestEnabled && target.length === 1) {
               try { bindEnv(target[0], 'TAX_DATA_ENCRYPTION_KEY', 'elevate-marketing-tax-data-encryption-key'); } catch {}
             }

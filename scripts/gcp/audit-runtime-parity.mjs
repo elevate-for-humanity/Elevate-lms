@@ -8,7 +8,7 @@ const project = 'elegant-racer-299721';
 const region = 'us-central1';
 const reserved = new Set(['PORT', 'K_SERVICE', 'K_REVISION', 'K_CONFIGURATION']);
 export const targets = {
-  'elevate-marketing': ['service', 'elevate-marketing-migration'],
+  'elevate-marketing': ['service', 'elevate-marketing'],
   'elevate-admin': ['service', 'elevate-admin-migration'],
   'elevate-lms': ['service', 'elevate-lms-migration'],
   'elevate-store': ['service', 'elevate-store-migration', 'elevate-store'],

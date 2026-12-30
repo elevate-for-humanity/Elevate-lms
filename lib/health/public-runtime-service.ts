@@ -4,7 +4,7 @@ export function getPublicRuntimeService(
 ): 'marketing' | 'store' {
   // Cloud Run supplies K_SERVICE. Explicit Marketing identity takes precedence
   // over a stale Store flag so the public website cannot mislabel itself.
-  if (env.K_SERVICE === 'elevate-marketing-migration') return 'marketing';
+  if (env.K_SERVICE === 'elevate-marketing') return 'marketing';
   if (env.K_SERVICE === 'elevate-store-migration') return 'store';
   // The image builder renders static pages before Cloud Run supplies K_SERVICE.
   // Use its validated component so Store does not prerender Marketing chrome.

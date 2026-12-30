@@ -7,7 +7,7 @@ const state=name=>read(['run','services','describe',name]);
 const serving=s=>(s.status.traffic||[]).filter(t=>t.percent>0).map(t=>[t.revisionName,t.percent]).sort();
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 async function main() {
-  for(const name of ['elevate-admin-migration','elevate-studio-browser','elevate-marketing-migration','elevate-lms-migration','elevate-store-migration']) {
+  for(const name of ['elevate-admin-migration','elevate-studio-browser','elevate-marketing','elevate-lms-migration','elevate-store-migration']) {
     const before=state(name);
     const stale=(before.status.traffic||[]).filter(t=>t.tag&&!t.percent&&t.revisionName!==before.status.latestCreatedRevisionName&&(/^(c-[a-f0-9]{12}|runtime-check|host-shop-verify)$/.test(t.tag)));
     if(stale.length) {

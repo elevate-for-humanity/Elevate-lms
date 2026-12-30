@@ -39,7 +39,7 @@ jobs:
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import {execFileSync} from 'node:child_process';
-          const name='elevate-marketing-migration';
+          const name='elevate-marketing';
           const scope=['--project=elegant-racer-299721','--region=us-central1'];
           const run=args=>execFileSync('gcloud',[...args,...scope],{encoding:'utf8',timeout:180000,stdio:['ignore','pipe','pipe']});
           const read=()=>JSON.parse(run(['run','services','describe',name,'--format=json']));

@@ -141,7 +141,7 @@ test('Store root goes to the storefront',async()=>withRuntime('elevate-store-mig
  const response=await middleware(new NextRequest('https://'+host+'/',{headers:{host}}));
  assert.equal(new URL(response.headers.get('location')).pathname,'/store');
 }));
-test('Marketing root stays Marketing despite a stale Store flag',async()=>withRuntime('elevate-marketing-migration',async()=>{
+test('Marketing root stays Marketing despite a stale Store flag',async()=>withRuntime('elevate-marketing',async()=>{
  const host='www.elevateforhumanity.org';
  const response=await middleware(new NextRequest('https://'+host+'/',{headers:{host}}));
  assert.equal(response.headers.get('x-middleware-next'),'1');assert.equal(response.headers.get('location'),null);

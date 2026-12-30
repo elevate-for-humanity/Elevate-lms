@@ -57,7 +57,10 @@ jobs:
         run: |
           set -euo pipefail
           PROJECT=elegant-racer-299721
-          SERVICE="elevate-$COMPONENT-migration"
+          case "$COMPONENT" in
+            marketing) SERVICE="elevate-marketing" ;;
+            *) SERVICE="elevate-$COMPONENT-migration" ;;
+          esac
           IMAGE="us-central1-docker.pkg.dev/$PROJECT/elevate/$COMPONENT"
           SHA="$IMAGE_SHA"
           [[ "$SHA" =~ ^[a-f0-9]{40}$ ]]
@@ -103,7 +106,7 @@ jobs:
           IMAGE_SHA: ${{ inputs.image_sha }}
         run: |
           set -euo pipefail
-          export CANDIDATE_SERVICE="elevate-$COMPONENT-migration"
+          export CANDIDATE_SERVICE="$SERVICE"
           export CANDIDATE_REVISION="$(gcloud run services describe "$CANDIDATE_SERVICE" --project=elegant-racer-299721 --region=us-central1 --format='value(status.latestCreatedRevisionName)')"
           node --test scripts/test-public-revision-activation.mjs
           node scripts/gcp/activate-tested-public-revision.mjs
@@ -114,7 +117,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SERVICE_URL="$(gcloud run services describe "elevate-$COMPONENT-migration" --project=elegant-racer-299721 --region=us-central1 --format='value(status.url)')"
+          SERVICE_URL="$(gcloud run services describe "$SERVICE" --project=elegant-racer-299721 --region=us-central1 --format='value(status.url)')"
           [[ "$SERVICE_URL" =~ ^https://[a-z0-9.-]+\.run\.app$ ]]
           echo "url=$SERVICE_URL" >> "$GITHUB_OUTPUT"
       - uses: google-github-actions/auth@v3

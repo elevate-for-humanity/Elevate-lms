@@ -172,7 +172,7 @@
       ]
     },
     "marketing": {
-      "service": "elevate-marketing-migration",
+      "service": "elevate-marketing",
       "identity": "elevate-marketing-runtime@elegant-racer-299721.iam.gserviceaccount.com",
       "keys": [
         "CRON_SECRET",

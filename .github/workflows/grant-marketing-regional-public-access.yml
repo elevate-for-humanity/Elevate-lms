@@ -36,10 +36,10 @@ jobs:
       - name: Apply public invoker access to exact prepared website service
         run: |
           set -euo pipefail
-          gcloud run services add-iam-policy-binding elevate-marketing-migration \
+          gcloud run services add-iam-policy-binding elevate-marketing \
             --project=elegant-racer-299721 --region=us-east1 \
             --member=allUsers --role=roles/run.invoker --quiet
-          gcloud run services get-iam-policy elevate-marketing-migration \
+          gcloud run services get-iam-policy elevate-marketing \
             --project=elegant-racer-299721 --region=us-east1 --format=json |
             python3 -c 'import json,sys; p=json.load(sys.stdin); assert any(b.get("role")=="roles/run.invoker" and "allUsers" in b.get("members",[]) for b in p.get("bindings",[])), "Public website access not confirmed"'
       - name: Continue tested regional website release

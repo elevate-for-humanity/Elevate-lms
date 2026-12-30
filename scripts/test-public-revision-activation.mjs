@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { activateTestedRevision, assertProductionActivationAuthority, cleanupUnusedCandidateTags, unusedCandidateTags } from './gcp/activate-tested-public-revision.mjs';
 
-const commit = 'a'.repeat(40), service = 'elevate-marketing-migration', revision = service + '-candidate-a';
+const commit = 'a'.repeat(40), service = 'elevate-marketing', revision = service + '-candidate-a';
 const healthy = { revision, service: 'marketing', healthy: true, ready: true, configuration: { ok: true }, dependencies: { supabase: { ok: true } }, commit };
 function fixture(state = healthy, status = 200, component = 'marketing') {
   const service = 'elevate-' + component + '-migration';

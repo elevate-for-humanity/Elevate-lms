@@ -53,7 +53,7 @@ function assertTrafficUnchanged(before, after) {
 export async function cleanupUnusedCandidateTags({
   service, read = gcloud,
 }) {
-  if (!/^elevate-(?:admin|lms|marketing|store)-migration$/.test(service || '')) {
+  if (!/^elevate-(?:(?:admin|lms|store)-migration|marketing)$/.test(service || '')) {
     throw Error('Exact managed Cloud Run service required');
   }
   const describe = () => read(['run', 'services', 'describe', service, '--region=' + region]);
@@ -132,7 +132,7 @@ export async function activateTestedRevision({
   report = entry => console.error(JSON.stringify(entry)),
 }) {
   const services = {
-    'elevate-marketing-migration': 'marketing',
+    'elevate-marketing': 'marketing',
     'elevate-store-migration': 'store',
     'elevate-admin-migration': 'admin',
     'elevate-lms-migration': 'lms',
@@ -287,11 +287,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const schema = await waitForReviewedSchemaRelease({ sha: approvalSha, token: process.env.GH_TOKEN,
     ...(Number.isSafeInteger(controllerRunId) && controllerRunId > 0 ? { expectedControllerId: controllerRunId } : {}) });
   // Fail closed immediately: waiting here would block Marketing's shared lock.
-  if (schema.schemaRequired !== false && (process.env.CANDIDATE_SERVICE || 'elevate-marketing-migration') !== 'elevate-marketing-migration') {
+  if (schema.schemaRequired !== false && (process.env.CANDIDATE_SERVICE || 'elevate-marketing') !== 'elevate-marketing') {
     await requireMarketingReader({sha: approvalSha});
   }
   console.log(JSON.stringify(await activateTestedRevision({
-    service: process.env.CANDIDATE_SERVICE || 'elevate-marketing-migration',
+    service: process.env.CANDIDATE_SERVICE || 'elevate-marketing',
     revision: process.env.CANDIDATE_REVISION,
     commit: approvalSha,
   })));

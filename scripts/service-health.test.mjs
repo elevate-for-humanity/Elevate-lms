@@ -12,7 +12,7 @@ const keys=['NEXT_PUBLIC_SUPABASE_URL','NEXT_PUBLIC_SUPABASE_ANON_KEY','GIT_SHA'
 async function configured(work) {
  const before=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
  process.env.NEXT_PUBLIC_SUPABASE_URL='https://example.supabase.co';process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY='private-test-value';
- process.env.K_SERVICE='elevate-marketing-migration';
+ process.env.K_SERVICE='elevate-marketing';
  try {await work();} finally {for(const k of keys)if(before[k]===undefined)delete process.env[k];else process.env[k]=before[k];}
 }
 test('Auth success cannot conceal failed database reads',()=>configured(async()=>{

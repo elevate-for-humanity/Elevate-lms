@@ -147,7 +147,7 @@ test('vm deletion (D4): workflow name check flags runs-on targeting, not conditi
 });
 
 test('tripwire: normal day is silent', () => {
-  const ex = evaluateTripwire({warmth: {violations: []}, billable: [{service: 'elevate-marketing-migration', dailySeconds: [100, 110, 105, 100, 108, 102, 107]}], registryGiB: 900, instances: [{name: 'elevate-pbx', status: 'RUNNING', zone: 'us-central1-a'}]});
+  const ex = evaluateTripwire({warmth: {violations: []}, billable: [{service: 'elevate-marketing', dailySeconds: [100, 110, 105, 100, 108, 102, 107]}], registryGiB: 900, instances: [{name: 'elevate-pbx', status: 'RUNNING', zone: 'us-central1-a'}]});
   assert.equal(ex.length, 0);
 });
 

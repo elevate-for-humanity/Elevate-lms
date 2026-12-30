@@ -36,7 +36,7 @@ describe('standalone Store navigation', () => {
   });
 
   it('retains the public website navigation for explicit Marketing identity', () => {
-    vi.stubEnv('K_SERVICE', 'elevate-marketing-migration');
+    vi.stubEnv('K_SERVICE', 'elevate-marketing');
     vi.stubEnv('APPLICATION_SERVICE', 'store');
     vi.stubEnv('STORE_ONLY_RUNTIME', 'true');
     const markup = renderToStaticMarkup(<Header />);

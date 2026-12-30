@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { waitForReadyRevision } from './wait-ready-public-revision.mjs';
 
-const revision = 'elevate-marketing-migration-r12345678-123-1';
+const revision = 'elevate-marketing-r12345678-123-1';
 const noPause = async () => {};
 const response = status => JSON.stringify({ status: { conditions: [{ type: 'Ready', status }] } });
 

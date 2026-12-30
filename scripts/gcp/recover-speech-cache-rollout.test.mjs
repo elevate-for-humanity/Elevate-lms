@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {recoverSpeech} from './recover-speech-cache-rollout.mjs';
-const revision='elevate-marketing-migration-r4e32ccff-1';const previous='elevate-marketing-migration-r38fa72ef-1';
-test('never reverts a newer release',async()=>{const r=await recoverSpeech({run:()=>JSON.stringify({status:{traffic:[{percent:100,revisionName:'elevate-marketing-migration-r8a8aca5e-1'}]}}),request:()=>assert.fail(),activate:()=>assert.fail()});assert.equal(r.changed,false);});
+const revision='elevate-marketing-r4e32ccff-1';const previous='elevate-marketing-r38fa72ef-1';
+test('never reverts a newer release',async()=>{const r=await recoverSpeech({run:()=>JSON.stringify({status:{traffic:[{percent:100,revisionName:'elevate-marketing-r8a8aca5e-1'}]}}),request:()=>assert.fail(),activate:()=>assert.fail()});assert.equal(r.changed,false);});
 test('requires decoded candidate speech before promoting the known-good rollback',async()=>{
  let activated=false;const audio=Buffer.alloc(2000,1);
  const run=args=>JSON.stringify(args[2]==='list'?[{metadata:{name:previous},status:{conditions:[{type:'Ready',status:'True'}]}}]:{status:{url:'https://canonical.run.app',traffic:[{percent:100,revisionName:revision}]}});

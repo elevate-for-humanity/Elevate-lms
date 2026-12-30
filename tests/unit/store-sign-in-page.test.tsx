@@ -17,7 +17,7 @@ describe('Store-owned sign-in',()=>{
   expect(page.props.returnPath).toBe('/store');expect(mocks.redirect).not.toHaveBeenCalled();
  });
  it('preserves Marketing canonical authentication behavior',async()=>{
-  vi.stubEnv('K_SERVICE','elevate-marketing-migration');
+  vi.stubEnv('K_SERVICE','elevate-marketing');
   await expect(LoginPage({searchParams:Promise.resolve({redirect:'/store/cart'})})).rejects.toThrow('redirect:');
   const destination=new URL(mocks.redirect.mock.calls[0][0]);expect(destination.pathname).toBe('/login');expect(destination.searchParams.get('redirect')).toBe('/store/cart');
  });

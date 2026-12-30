@@ -18,7 +18,7 @@ function fixture({tamper=false}={}){
  let task;const calls=[];
  const run=args=>{
   calls.push(args);
-  if(args.includes('services'))return JSON.stringify({status:{traffic:[{revisionName:'elevate-marketing-migration-serving',percent:100}]}});
+  if(args.includes('services'))return JSON.stringify({status:{traffic:[{revisionName:'elevate-marketing-serving',percent:100}]}});
   if(args.includes('revisions'))return JSON.stringify({spec:{serviceAccountName:identity,containers:[{image}]}});
   if(args.includes('replace')){task=JSON.parse(readFileSync(args[3],'utf8')).spec.template.spec.template.spec;return '';}
   if(args.includes('execute'))return '';

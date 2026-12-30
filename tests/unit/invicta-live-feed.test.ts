@@ -382,6 +382,11 @@ function drainFakeDb(taskSequence: Array<Record<string, unknown> | null>) {
         chain.limit = async () => ({ data: [], error: null });
         return { select: () => chain };
       }
+      if (table === 'execution_controls') {
+        // The drain reads the emergency-stop control before starting
+        // new steps (Dec 29, 2026); no stop is engaged in these tests.
+        return { select: () => ({ in: async () => ({ data: [], error: null }) }) };
+      }
       throw new Error(`Unexpected table ${table}`);
     },
   } as never;

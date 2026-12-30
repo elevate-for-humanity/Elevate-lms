@@ -74,7 +74,7 @@ export async function verifyIntegrationConnections({run=google,request=fetch}={}
       const config=loadGoogleConfig(component,run);
       const environment=config.runtimeEnvironment;
       const evidence=configurationEvidence(environment);
-      const resourceName=component==='ultimate-worker'?'elevate-course-builder':`elevate-${component}-migration`;
+      const resourceName=component==='ultimate-worker'?'elevate-course-builder':`elevate-${component}`;
       const resource=JSON.parse(run(['run',component==='ultimate-worker'?'jobs':'services','describe',resourceName,'--project',PROJECT,'--region','us-central1','--format=json']));
       let containers;
       if(component==='ultimate-worker') containers=resource.spec?.template?.spec?.template?.spec?.containers;

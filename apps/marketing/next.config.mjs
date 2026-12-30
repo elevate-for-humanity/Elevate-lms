@@ -168,6 +168,10 @@ const nextConfig = {
       { source: '/for-students/for-students', destination: '/programs', has: onPublicMarketing, permanent: true },
       { source: '/for-students', destination: '/programs', has: onPublicMarketing, permanent: true },
       { source: '/for-employers', destination: '/employers', has: onPublicMarketing, permanent: false },
+      // Employer onboarding's public door is /employer (canonical); the
+      // /employer-onboarding URL answered 404 (fix program J-14,
+      // Dec 30 2026). Moved pages keep a redirect, never a 'not found'.
+      { source: '/employer-onboarding', destination: '/employer', permanent: true },
       { source: '/merigoldround', destination: '/sites/meri-gold-round', permanent: true },
       { source: '/apply/status', destination: '/apply/track', permanent: true },
       { source: '/course-factory', destination: '/ai/course-factory', permanent: true },

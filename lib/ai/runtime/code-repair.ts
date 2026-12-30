@@ -2840,7 +2840,15 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   if(latest.error)throw latest.error;
   const build=await db.from('ultimate_course_builds').select('id,status,profile,findings').eq('id',source.data.build_id).single();
   if(build.error)throw build.error;
-  const disposition=isCourseDependencyFailure(source.data.last_error)?'dependency':courseDefectDisposition({source:source.data,latest:latest.data,build:build.data});
+  // Gate-bypass closure (Dec 29, 2026): the dependency test reads the
+  // repair's OWN recorded diagnostic (its goal carries the original
+  // failure verbatim) as well as the source job's current last_error.
+  // Reading only the job's mutable field let supersession un-hold a
+  // held repair: once the job's last_error was overwritten with
+  // ULTIMATE_AUTOPILOT_SUCCESSOR_REQUIRED, the 32 source-revision rows
+  // fell through to courseDefectDisposition — whose failed-latest rule
+  // never examines the error text — and were claimed again.
+  const disposition=(isCourseDependencyFailure(source.data.last_error)||isCourseDependencyFailure(candidate.goal))?'dependency':courseDefectDisposition({source:source.data,latest:latest.data,build:build.data});
   if(disposition==='repair'){pending=candidate;break;}
   // Owner cure (Dec 23, 2026): a course repair whose source is not in a
   // repairable state is genuinely waiting on its source — it STAYS

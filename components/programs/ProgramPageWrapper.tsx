@@ -41,7 +41,7 @@ export function ProgramPageWrapper({
       <section className="border-t border-slate-200 bg-slate-50" aria-label="Deposit policy">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <p className="text-sm text-slate-700">
-            <strong>Non-Refundable Deposit Notice:</strong> All deposits are non-refundable. A deposit is an administrative enrollment fee used to process your application, enrollment, and onboarding into the selected program or apprenticeship. Once paid, the deposit will not be refunded, including if you decide not to begin or continue the program — with one exception: if Elevate for Humanity cannot deliver the program as described, the deposit is refunded. By submitting a deposit, you acknowledge and agree that the deposit is non-refundable under these terms.
+            <strong>Non-Refundable Deposit Notice:</strong> All deposits are non-refundable. A deposit is an administrative enrollment fee used to process your application, enrollment, and onboarding into the selected program or apprenticeship. Once paid, the deposit will not be refunded if you withdraw, or if you decide not to begin or continue the program. The one exception is fault: if the fault is Elevate for Humanity's, the deposit is refunded. By submitting a deposit, you acknowledge and agree that the deposit is non-refundable under these terms.
           </p>
         </div>
       </section>

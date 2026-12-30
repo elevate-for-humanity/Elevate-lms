@@ -76,7 +76,17 @@ test('an owner-selected portrait and existing scheduling page are preserved', ()
   const original=fixture();
   original.pages![0].sections[0].content.image='/images/owner-selected.webp';
   original.pages!.push({id:'owner',slug:'/schedule-a-call',title:'Owner schedule',sections:[]});
-  assert.equal(apply(original),original);
+  const result=apply(original);
+  // The protections are specific: the owner's portrait is not
+  // replaced, the owner's scheduling page is not duplicated or
+  // replaced, and the homepage image is untouched. (Pilot-parity
+  // pages may still be appended, so identity is not the contract
+  // here; non-interference is.)
+  assert.equal(result.pages![0].sections[0].content.image,'/images/owner-selected.webp');
+  assert.equal(result.homepage.heroImage,old);
+  const schedules=result.pages!.filter(page=>page.slug==='/schedule-a-call');
+  assert.equal(schedules.length,1);
+  assert.equal(schedules[0],original.pages!.at(-1));
 });
 test('no scheduling page if no published contact page', () => {
   const original=fixture();original.pages=original.pages!.filter(x=>x.slug!=='/contact');

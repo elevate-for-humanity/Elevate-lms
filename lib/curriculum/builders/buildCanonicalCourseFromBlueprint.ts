@@ -78,6 +78,11 @@ export function validateProductionContent(
     }
   }
 
+  // Ensure learning objectives are present for all relevant step types
+  if (needsObjective && (!lessonRef.learningObjectives || lessonRef.learningObjectives.length === 0)) {
+    violations.push({ field: 'learningObjectives', reason: 'missing' });
+  }
+
   return violations;
 }
 

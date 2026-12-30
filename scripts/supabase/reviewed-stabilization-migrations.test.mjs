@@ -464,8 +464,8 @@ test('holder MOU migration requires installed receipt policies even when history
  const version='20261207070400';
  const fresh=setup({initial:canonical.filter(item=>item.version!==version)});
  const afterWeb={HOLDER_MOU_PHASE:'after-web',
-   HOLDER_MOU_LMS_ROLLBACK_URL:'https://holder-mou-rollback---elevate-lms-xyz.a.run.app',
-   HOLDER_MOU_MARKETING_ROLLBACK_URL:'https://holder-mou-rollback---elevate-marketing-xyz.a.run.app'};
+   HOLDER_MOU_LMS_ROLLBACK_URL:'https://holder-mou-rollback---elevate-lms-migration-xyz.a.run.app',
+   HOLDER_MOU_MARKETING_ROLLBACK_URL:'https://holder-mou-rollback---elevate-marketing-migration-xyz.a.run.app'};
  assert.equal((await fresh.run(afterWeb)).schemaVerified,true);
  assert.deepEqual(fresh.applyBatches,[[version]]);
  const oldWriter=setup({initial:canonical.filter(item=>item.version!==version),writer:false});
@@ -473,6 +473,12 @@ test('holder MOU migration requires installed receipt policies even when history
  assert.equal(oldWriter.applyBatches.length,0);
  const noRollback=setup({initial:canonical.filter(item=>item.version!==version)});
  await assert.rejects(noRollback.run({HOLDER_MOU_PHASE:'after-web'}),/ROLLBACK_REQUIRED/);
+ assert.equal(noRollback.applyBatches.length,0);
+ for (const service of ['LMS','MARKETING']) {
+  const malformed=setup({initial:canonical.filter(item=>item.version!==version)});
+  await assert.rejects(malformed.run({...afterWeb,[`HOLDER_MOU_${service}_ROLLBACK_URL`]:`https://holder-mou-rollback---elevate-${service.toLowerCase()}-xyz.a.run.app`}),/ROLLBACK_REQUIRED/);
+  assert.equal(malformed.applyBatches.length,0);
+ }
  const early=setup();
  await assert.rejects(early.run(afterWeb),/BASELINE_REQUIRED/);
  assert.equal(early.applyBatches.length,0);

@@ -136,11 +136,11 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
   const checkout = async () => {
     if (!cart.items.length) return;
     if (hasInvictaItems && !agreementAccepted) {
-      setMessage('Accept the Invicta User Agreement below to buy Invicta. Invicta purchases are non-refundable.');
+      setMessage('Accept the Invicta User Agreement below to buy Invicta. If we fail it, you don’t pay for it — see the Invicta Refund Policy.');
       return;
     }
     if (hasInvictaItems && !addendumAccepted) {
-      setMessage('Accept the Invicta Terms Addendum below to buy Invicta. Invicta purchases are non-refundable.');
+      setMessage('Accept the Invicta Terms Addendum below to buy Invicta. If we fail it, you don’t pay for it — see the Invicta Refund Policy.');
       return;
     }
     const redirectToLogin = () => {

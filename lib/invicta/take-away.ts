@@ -8,7 +8,8 @@ import { INVICTA_APP_SLUG } from './plans';
 /**
  * Take-away entitlement (owner rulings, Dec 28, 2026): work built in
  * Invicta can leave Invicta — connect a workspace out to the customer's
- * own GitHub/Supabase, deploy out, export, download — ONLY on an active
+ * own GitHub/Supabase, with completed work staged on the customer's own
+ * branch in their own repository — ONLY on an active
  * Pro or Business subscription. "They start on our stuff, they finish
  * on our stuff": trial accounts and Personal (the regular tier) hold
  * no take-away at all, and pay-as-you-go credit standing is not a
@@ -76,7 +77,7 @@ export async function getInvictaTakeAway(
 export const INVICTA_TAKEAWAY_UPGRADE_CTA = {
   error: 'TAKEAWAY_REQUIRES_PRO_OR_BUSINESS',
   message:
-    'Taking your work out of Invicta — connecting your own GitHub and Supabase, deploying out, exporting — comes with Pro and Business. Upgrade to take your work with you; everything you have built stays right here, ready to go with you.',
+    'Taking your work out of Invicta — connecting your own GitHub and Supabase, with your completed work staged on your own branch in your own repository — comes with Pro and Business. Upgrade to take your work with you; everything you have built stays right here, ready to go with you.',
 } as const;
 
 /**

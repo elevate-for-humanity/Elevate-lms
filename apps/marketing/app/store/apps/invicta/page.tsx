@@ -256,7 +256,9 @@ export default async function InvictaStorePage({
             The Invicta trial runs {INVICTA_TRIAL.days} days and includes {INVICTA_TRIAL.credits}{' '}
             trial credits, recorded in your credit ledger. No charge is made for starting or
             ending a trial. When the trial ends, access to studio work stops unless you hold a
-            paid subscription, and trial credits do not carry into a paid plan.
+            paid subscription or a positive balance of purchased credits — with purchased
+            credits you keep working pay-as-you-go until the balance reaches zero — and
+            trial credits do not carry into a paid plan.
           </p>
           <Link
             href="/apps/invicta/start-trial"
@@ -307,8 +309,8 @@ export default async function InvictaStorePage({
             <p className="mx-auto max-w-3xl text-slate-600">
               Plans bill monthly until canceled. Accept the Invicta User Agreement below to
               subscribe or start the free trial — acceptance is recorded before any payment or
-              trial starts. All Invicta purchases are non-refundable under the Invicta Refund
-              Policy.
+              trial starts. Invicta purchases are covered by the Invicta Refund Policy — if we
+              fail it, you don’t pay for it.
             </p>
           </div>
           <InvictaPurchasePanel
@@ -337,8 +339,8 @@ export default async function InvictaStorePage({
             <Link href={INVICTA_REFUND_POLICY_URL} className="font-semibold underline">
               Invicta Refund Policy
             </Link>{' '}
-            is part of that agreement: all Invicta purchases are non-refundable, with the narrow
-            exceptions stated in the policy.
+            is part of that agreement: if we fail it, you don’t pay for it — the policy states
+            when refunds are made.
           </p>
         </div>
       </section>

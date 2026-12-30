@@ -60,7 +60,6 @@ function planFeatures(plan: InvictaPlan): string[] {
     plan.replayRetentionDays === null
       ? 'Unlimited run replay retention'
       : `${plan.replayRetentionDays}-day run replay retention`,
-    formatLimit(plan.liveApps, 'live app' + (plan.liveApps === 1 ? '' : 's')),
     ...(plan.pooledCredits ? ['Pooled credits across the team'] : []),
   ];
 }
@@ -308,7 +307,7 @@ export function InvictaPurchasePanel({
         </button>
         <p className="mt-3 text-center text-xs leading-5 text-slate-500">
           The free trial is free — no charge is made for starting or ending a trial. When the
-          trial ends, studio access stops unless you hold a paid subscription.
+          trial ends, studio access stops unless you hold a paid subscription or a positive balance of purchased credits.
         </p>
       </div>
     </div>

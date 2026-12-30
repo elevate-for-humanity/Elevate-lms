@@ -15,7 +15,7 @@ The live Google inventory contains the PBX VM and its disk, six runtime configur
 
 All 23 standalone secret groups from elevate-platform and elevate-media-gpu were preserved and read back successfully at 17:50 UTC. Their complete source payloads are archived under sourceSecretGroupArchive in the existing Google Secret Manager secret elevate-admin-runtime-config. The importer verified all 23 groups and preserved the active runtime configuration. The earlier individual-secret creation denial was resolved through this existing authorized destination; the bootstrap script is not a remaining prerequisite.
 
-At 19:19 UTC, Google Admin independently returned a healthy ping for commit d7e4961d8e5bddd751324ad665941a7b73f61388. Revision elevate-admin-migration-00015-xtq had passed deployment acceptance with 100% traffic. This contains automatic publication after the complete persisted course and media checks. It does not establish that an unfinished course is published.
+At 19:19 UTC, Google Admin independently returned a healthy ping for commit d7e4961d8e5bddd751324ad665941a7b73f61388. Revision elevate-admin-00015-xtq had passed deployment acceptance with 100% traffic. This contains automatic publication after the complete persisted course and media checks. It does not establish that an unfinished course is published.
 
 The isolated Google render session claimed Barber lesson job 1611e77d-8744-4152-98e1-34e637701d62 at 19:12:52 UTC. Eight narration files were generated, and its rendering heartbeat continued at 19:22 UTC. Final audiovisual quality, learner attachment, and automatic course publication remain unverified until that execution finishes. Do not retire the source based on this intermediate status.
 

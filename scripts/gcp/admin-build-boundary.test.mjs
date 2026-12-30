@@ -51,7 +51,7 @@ test('ordinary Admin releases retain the current browser workspace binding until
   const s = workflow();
   assert.ok(!s.includes('STUDIO_BROWSER_ENV='));
   const update = s.slice(
-    s.indexOf('gcloud run services update elevate-admin-migration'),
+    s.indexOf('gcloud run services update elevate-admin'),
     s.indexOf('      - name: Health-check and activate'),
   );
   assert.ok(update.includes('--update-env-vars=AI_NARRATION_PROVIDER=kokoro'));

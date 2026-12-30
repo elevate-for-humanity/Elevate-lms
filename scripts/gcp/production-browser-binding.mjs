@@ -3,14 +3,14 @@ import { google } from './runtime-config.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {preflightWebRollout} from './preflight-web-rollout.mjs';
 import {activateTestedRevision} from './activate-tested-public-revision.mjs';
-const admin='elevate-admin-migration';
+const admin='elevate-admin';
 const scope=['--project=elegant-racer-299721','--region=us-central1'];
 const keys=['STUDIO_BROWSER_URL','STUDIO_BROWSER_PUBLIC_URL'];
 const read=(run,args)=>JSON.parse(run([...args,...scope,'--format=json']));
 const adminState=run=>read(run,['run','services','describe',admin]);
 function effectiveTraffic(state){
  const rows=(state.status?.traffic||[]).filter(t=>t.percent>0);
- if(!rows.length||rows.reduce((sum,t)=>sum+t.percent,0)!==100||rows.some(t=>!/^elevate-admin-migration-[a-z0-9-]+$/.test(t.revisionName||'')))throw Error('STUDIO_ADMIN_TRAFFIC_UNVERIFIED');
+ if(!rows.length||rows.reduce((sum,t)=>sum+t.percent,0)!==100||rows.some(t=>!/^elevate-admin-[a-z0-9-]+$/.test(t.revisionName||'')))throw Error('STUDIO_ADMIN_TRAFFIC_UNVERIFIED');
  return rows;
 }
 export function productionBrowserEnvironment(resource) {
@@ -58,7 +58,7 @@ export async function bindProductionStudioBrowser({url,run=google,request=fetch,
  expected.containers[0].env=[...(expected.containers[0].env||[]).filter(e=>!keys.includes(e.name)),...Object.entries(vars).map(([name,value])=>({name,value}))];
  const normalized=spec=>{const copy=structuredClone(spec);for(const c of copy.containers||[])c.env?.sort((a,b)=>a.name.localeCompare(b.name));return copy;};
  const revision=staged.status.latestCreatedRevisionName;
- if(!/^elevate-admin-migration-[a-z0-9-]+$/.test(revision||'')||revision===traffic[0].revisionName||!isDeepStrictEqual(normalized(staged.spec.template.spec),normalized(expected))||!isDeepStrictEqual(effectiveTraffic(staged),traffic))throw Error('STUDIO_ADMIN_STAGED_BINDING_UNVERIFIED');
+ if(!/^elevate-admin-[a-z0-9-]+$/.test(revision||'')||revision===traffic[0].revisionName||!isDeepStrictEqual(normalized(staged.spec.template.spec),normalized(expected))||!isDeepStrictEqual(effectiveTraffic(staged),traffic))throw Error('STUDIO_ADMIN_STAGED_BINDING_UNVERIFIED');
  await activate({service:admin,revision,commit:health.commit});
  const verified=inspectServingAdminBrowserBinding({url,run});
  if(!verified.verified||verified.revisions.length!==1||verified.revisions[0].revision!==revision)throw Error('STUDIO_ADMIN_BINDING_NOT_SERVING');

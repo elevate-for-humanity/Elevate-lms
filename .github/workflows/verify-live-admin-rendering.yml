@@ -47,7 +47,7 @@ jobs:
           const renderRegion=process.env.RENDER_REGION;
           if(!['us-east1','us-central1'].includes(renderRegion))throw new Error('Unsupported render region');
           const base=['--project=elegant-racer-299721','--format=json'];
-          const service=JSON.parse(safeExecFileSync('gcloud',['run','services','describe','elevate-admin-migration','--region=us-central1',...base],{encoding:'utf8'}));
+          const service=JSON.parse(safeExecFileSync('gcloud',['run','services','describe','elevate-admin','--region=us-central1',...base],{encoding:'utf8'}));
           const spec=service.spec.template.spec;
           const env=Object.fromEntries((spec.containers[0].env||[]).filter(x=>typeof x.value==='string').map(x=>[x.name,x.value]));
           console.log(JSON.stringify({latestReadyRevision:service.status.latestReadyRevisionName,traffic:service.status.traffic,resources:spec.containers[0].resources,scaling:service.spec.template.metadata.annotations,narrationProvider:['kokoro','local','cloudflare'].includes(env.AI_NARRATION_PROVIDER)?env.AI_NARRATION_PROVIDER:'other',workerDisabled:env.DISABLE_ADMIN_VIDEO_WORKER==='true'}));
@@ -74,7 +74,7 @@ jobs:
               for(const value of Object.values(videoEnv))if(value.length>=8)message=message.split(value).join('[runtime-value]');
               console.log(JSON.stringify({jobLog:true,timestamp:row.timestamp,severity:row.severity,execution:row.labels?.['run.googleapis.com/execution_name'],message:safe(message)}));
             }
-            const revisions=JSON.parse(safeExecFileSync('gcloud',['run','revisions','list','--service=elevate-admin-migration','--region=us-central1','--limit=5',...base],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
+            const revisions=JSON.parse(safeExecFileSync('gcloud',['run','revisions','list','--service=elevate-admin','--region=us-central1','--limit=5',...base],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
             console.log(JSON.stringify({adminImages:revisions.map(r=>({name:r.metadata.name,image:r.spec.containers[0].image,digest:r.status?.imageDigest,conditions:conditions(r.status?.conditions)}))}));
           } catch(error) {console.log(JSON.stringify({videoJobInspectionSucceeded:false,exitStatus:error.status}));throw new Error('Video job diagnostics failed; inspect Google access before retrying');}
           for(const region of ['us-central1','us-east1']) {
@@ -102,7 +102,7 @@ jobs:
           const usageResponse=await fetch(usageURL,{headers:{authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)});
           const usage=await usageResponse.json();
           console.log(JSON.stringify({quotaUsageHttpStatus:usageResponse.status,errorStatus:usage.error?.status,series:(usage.timeSeries||[]).map(t=>({metric:t.metric,resource:t.resource,latest:t.points?.[0]}))}));
-          const filter='resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-admin-migration"';
+          const filter='resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-admin"';
           let rows;
           try {rows=JSON.parse(safeExecFileSync('gcloud',['logging','read',filter,'--freshness=30m','--limit=500',...base],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));}
           catch (error) {

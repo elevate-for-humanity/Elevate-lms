@@ -157,7 +157,7 @@ export async function deployCpuPool({pool,run=google,pollIntervalMs=10000,readin
    policy=readPolicy();
    missingInvokers=houseInvokers.filter(member=>!invokersOf(policy).includes(member));
   }
-  const admin=JSON.parse(tracedRun(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--format=json']));
+  const admin=JSON.parse(tracedRun(['run','services','describe','elevate-admin','--project',PROJECT,'--region','us-central1','--format=json']));
   const adminIdentity=admin.spec?.template?.spec?.serviceAccountName;
   const invocation=reviewPrivateModelPolicy(policy,adminIdentity);
   if(missingInvokers.length)fail('INVOKER_MIRROR_INCOMPLETE');

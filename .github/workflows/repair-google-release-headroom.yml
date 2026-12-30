@@ -96,7 +96,7 @@ jobs:
           const read=args=>JSON.parse(execFileSync('gcloud',[...args,'--project='+project,'--format=json'],{encoding:'utf8',timeout:30000,stdio:['ignore','pipe','pipe']}));
           const expected='https://elevate-studio-browser-aabnh2y32a-uc.a.run.app';
           async function verify(){
-            const admin=read(['run','services','describe','elevate-admin-migration','--region='+region]);
+            const admin=read(['run','services','describe','elevate-admin','--region='+region]);
             const revisions=new Set((admin.status.traffic||[]).filter(t=>t.percent>0).map(t=>t.revisionName));
             assert.ok(revisions.size);
             for(const name of revisions){

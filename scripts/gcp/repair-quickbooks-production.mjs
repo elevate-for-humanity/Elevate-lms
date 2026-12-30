@@ -33,7 +33,7 @@ export function repairQuickBooksProduction({ run: executor = google, apply = fal
   }
   const serving = [];
   for (const { component } of configs) {
-    const service = JSON.parse(run(['run', 'services', 'describe', `elevate-${component}-migration`, '--project', PROJECT, '--region', 'us-central1', '--format=json']));
+    const service = JSON.parse(run(['run', 'services', 'describe', `elevate-${component}`, '--project', PROJECT, '--region', 'us-central1', '--format=json']));
     const traffic = (service.status?.traffic || []).filter(item => item.percent > 0);
     if (traffic.length !== 1 || traffic[0].percent !== 100) throw new Error('QB_SERVING_REVISION_AMBIGUOUS');
     const revision = JSON.parse(run(['run', 'revisions', 'describe', traffic[0].revisionName, '--project', PROJECT, '--region', 'us-central1', '--format=json']));
@@ -75,10 +75,10 @@ export function repairQuickBooksProduction({ run: executor = google, apply = fal
         // Update only these keys; preserve the image, all other bindings and traffic policy.
         const envFile = join(dir, component + '-env.json');
         writeFileSync(envFile, JSON.stringify({ '--update-env-vars': updates }), { mode: 0o600 });
-        run(['run', 'services', 'update', `elevate-${component}-migration`, '--project', PROJECT, '--region', 'us-central1', '--flags-file', envFile, '--quiet', '--format=value(status.latestReadyRevisionName)']);
+        run(['run', 'services', 'update', `elevate-${component}`, '--project', PROJECT, '--region', 'us-central1', '--flags-file', envFile, '--quiet', '--format=value(status.latestReadyRevisionName)']);
       }
       if (apply) {
-        const current = JSON.parse(run(['run', 'services', 'describe', `elevate-${component}-migration`, '--project', PROJECT, '--region', 'us-central1', '--format=json']));
+        const current = JSON.parse(run(['run', 'services', 'describe', `elevate-${component}`, '--project', PROJECT, '--region', 'us-central1', '--format=json']));
         const traffic = (current.status?.traffic || []).filter(item => item.percent > 0);
         if (traffic.length !== 1 || traffic[0].percent !== 100) throw new Error('QB_SERVING_REVISION_AMBIGUOUS');
         const revision = JSON.parse(run(['run', 'revisions', 'describe', traffic[0].revisionName, '--project', PROJECT, '--region', 'us-central1', '--format=json']));

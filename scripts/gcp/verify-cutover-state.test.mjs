@@ -9,12 +9,12 @@ import { verifyDns, parseAnswer, backendForHost } from './verify-production-dns.
 const sha = 'a'.repeat(40);
 const image = `us-central1-docker.pkg.dev/elegant-racer-299721/elevate/admin@sha256:${'b'.repeat(64)}`;
 function resources() {
-  const service = { metadata: { name: 'elevate-admin-migration', generation: 12 }, status: {
+  const service = { metadata: { name: 'elevate-admin', generation: 12 }, status: {
     observedGeneration: 12, conditions: [{ type: 'Ready', status: 'True' }],
-    latestCreatedRevisionName: 'elevate-admin-migration-new', latestReadyRevisionName: 'elevate-admin-migration-new',
-    traffic: [{ revisionName: 'elevate-admin-migration-new', percent: 100 }],
+    latestCreatedRevisionName: 'elevate-admin-new', latestReadyRevisionName: 'elevate-admin-new',
+    traffic: [{ revisionName: 'elevate-admin-new', percent: 100 }],
   } };
-  const revision = { metadata: { name: 'elevate-admin-migration-new', generation: 1, labels: { 'serving.knative.dev/service': 'elevate-admin-migration' } },
+  const revision = { metadata: { name: 'elevate-admin-new', generation: 1, labels: { 'serving.knative.dev/service': 'elevate-admin' } },
     spec: { containers: [{ image, startupProbe: { httpGet: { path: '/api/ping' } }, livenessProbe: { httpGet: { path: '/api/ping' } } }] },
     status: { imageDigest: image, observedGeneration: 1, conditions: ['Ready', 'Active', 'ContainerHealthy', 'ResourcesAvailable'].map(type => ({ type, status: 'True' })) } };
   return { service, revision };
@@ -26,8 +26,8 @@ test('independently healthy current revision at full traffic satisfies metadata 
 });
 test('healthy service cannot hide a failed latest revision while previous serves', () => {
   const { service, revision } = resources();
-  service.status.latestReadyRevisionName = 'elevate-admin-migration-old';
-  service.status.traffic[0].revisionName = 'elevate-admin-migration-old';
+  service.status.latestReadyRevisionName = 'elevate-admin-old';
+  service.status.traffic[0].revisionName = 'elevate-admin-old';
   revision.status.conditions = [{ type: 'Ready', status: 'False' }, { type: 'ContainerHealthy', status: 'False' }];
   const s = statuses(evaluateRevision('admin', service, revision));
   assert.equal(s.SERVICE_READY, 'PASS');

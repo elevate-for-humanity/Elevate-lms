@@ -237,8 +237,8 @@ jobs:
           [[ "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
           DIGEST="$(gcloud artifacts docker images describe "$IMAGE:$RELEASE_PINNED_SHA" --project=elegant-racer-299721 --format='value(image_summary.digest)')"
           test "$DIGEST" = "$IMAGE_DIGEST"
-          CANDIDATE_SERVICE=elevate-admin-migration node scripts/gcp/cleanup-unused-candidate-tags.mjs
-          CANDIDATE_SERVICE=elevate-admin-migration node scripts/gcp/preflight-web-rollout.mjs
+          CANDIDATE_SERVICE=elevate-admin node scripts/gcp/cleanup-unused-candidate-tags.mjs
+          CANDIDATE_SERVICE=elevate-admin node scripts/gcp/preflight-web-rollout.mjs
           # Explicit App mode binds the existing Secret Manager key and verifies
           # the exact installation's Contents, Actions, and PR write permissions.
           # Never fall back to a rejected App or silently switch identities.
@@ -281,7 +281,7 @@ jobs:
           STAMP_FLAGS=(--no-cpu-boost --no-cpu-throttling --timeout=900 \
             "--update-env-vars=AI_NARRATION_PROVIDER=kokoro,PARIS_GITHUB_AUTH_MODE=workflow,PARIS_GITHUB_APP_SOURCE=workflow,PARIS_REPAIR_ENGINE=$PARIS_REPAIR_ENGINE" \
             "${GITHUB_RUNTIME_FLAGS[@]}")
-          CANDIDATE_SERVICE=elevate-admin-migration \
+          CANDIDATE_SERVICE=elevate-admin \
           CANDIDATE_IMAGE="$IMAGE@$DIGEST" \
           CANDIDATE_COMMIT="$RELEASE_PINNED_SHA" \
           CANDIDATE_GCLOUD_FLAGS="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${STAMP_FLAGS[@]}")" \
@@ -293,14 +293,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          export CANDIDATE_SERVICE=elevate-admin-migration
+          export CANDIDATE_SERVICE=elevate-admin
           export CANDIDATE_REVISION="$(gcloud run services describe "$CANDIDATE_SERVICE" --project=elegant-racer-299721 --region=us-central1 --format='value(status.latestCreatedRevisionName)')"
           node scripts/gcp/activate-tested-public-revision.mjs
       - name: Verify exact live Admin revision and Supabase health (read-only)
         shell: bash
         run: |
           set -euo pipefail
-          export GOOGLE_ADMIN_URL="$(gcloud run services describe elevate-admin-migration --project=elegant-racer-299721 --region=us-central1 --format='value(status.url)')"
+          export GOOGLE_ADMIN_URL="$(gcloud run services describe elevate-admin --project=elegant-racer-299721 --region=us-central1 --format='value(status.url)')"
           node scripts/gcp/verify-admin-revision.mjs
       - name: Dispatch read-only runtime verification using the scoped Actions identity
         env:

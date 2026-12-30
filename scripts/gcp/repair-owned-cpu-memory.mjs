@@ -61,7 +61,7 @@ export async function repairOwnedCpuMemory({run=google,capacity=inspectRegionalC
  const original=verifySourceTask(current.spec);
  const adminConfig=loadGoogleConfig('admin',run);
  const token=modelCredential(adminConfig);
- const admin=JSON.parse(run(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--format=json']));
+ const admin=JSON.parse(run(['run','services','describe','elevate-admin','--project',PROJECT,'--region','us-central1','--format=json']));
  reviewPrivateModelPolicy(read(['run','services','get-iam-policy',CPU_SERVICE]),admin.spec?.template?.spec?.serviceAccountName);
  const capacityInput={region:CPU_REGION,task:{containers:[{resources:{limits:{cpu:'8',memory:'16Gi'}}}]},run};
  let budget=await capacity(capacityInput);

@@ -84,7 +84,7 @@ export async function preflightPrivateCpuRelease({run=google,capacity=inspectReg
   const token=modelCredential(config);
   run(['iam','service-accounts','describe',MODEL_IDENTITY,'--project',PROJECT,'--format=value(email)']);
   const policy=JSON.parse(run(['secrets','get-iam-policy',SECRET,'--project',PROJECT,'--format=json']));
-  const admin=JSON.parse(run(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--format=json']));
+  const admin=JSON.parse(run(['run','services','describe','elevate-admin','--project',PROJECT,'--region','us-central1','--format=json']));
   const adminIdentity=admin.spec?.template?.spec?.serviceAccountName;
   reviewPrivateModelPolicy({bindings:[]},adminIdentity);
   for(const identity of [MODEL_IDENTITY,adminIdentity]) {

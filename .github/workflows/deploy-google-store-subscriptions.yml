@@ -35,7 +35,7 @@ jobs:
           workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
           service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
           token_format: id_token
-          id_token_audience: https://elevate-admin-migration-aabnh2y32a-uc.a.run.app
+          id_token_audience: https://elevate-admin-aabnh2y32a-uc.a.run.app
           id_token_include_email: true
       - uses: google-github-actions/auth@v3
         if: inputs.runtime_component == 'admin'

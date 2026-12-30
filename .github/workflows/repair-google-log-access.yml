@@ -38,7 +38,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          FILTER='resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-admin-migration"'
+          FILTER='resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-admin"'
           if ! gcloud logging read "$FILTER" --project=elegant-racer-299721 --freshness=30m --limit=1 --format='value(timestamp)' >/tmp/log-access-result 2>/tmp/log-access-error; then
             if ! grep -Eqi 'PERMISSION_DENIED|permission.*denied' /tmp/log-access-error; then
               echo '::error::Runtime log read failed for a reason other than missing IAM permission'

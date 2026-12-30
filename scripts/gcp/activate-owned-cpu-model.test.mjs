@@ -42,7 +42,7 @@ function fixture({modelStatus}={}) {
    return JSON.stringify(saved);
   }
   if(args.includes('update')){writes.push({args});staged=true;return '';}
-  if(args.includes('describe'))return JSON.stringify({spec:{template:{spec:{serviceAccountName:adminIdentity}}},status:{url:'https://admin-test.run.app',latestCreatedRevisionName:staged?'elevate-admin-migration-candidate':'elevate-admin-migration-prior',traffic:[{revisionName:'elevate-admin-migration-prior',percent:100}]}});
+  if(args.includes('describe'))return JSON.stringify({spec:{template:{spec:{serviceAccountName:adminIdentity}}},status:{url:'https://admin-test.run.app',latestCreatedRevisionName:staged?'elevate-admin-candidate':'elevate-admin-prior',traffic:[{revisionName:'elevate-admin-prior',percent:100}]}});
   throw Error('Unexpected operation');
  };
  return {run,writes,current:()=>saved};

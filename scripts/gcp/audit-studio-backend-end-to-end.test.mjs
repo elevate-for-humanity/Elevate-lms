@@ -32,7 +32,7 @@ test('rejects a legacy Northflank browser endpoint',()=>{
 function vmAuditRun(instances){return args=>{
  if(args[0]==='secrets')return JSON.stringify({version:1,component:'admin',runtimeEnvironment:config.runtimeEnvironment,volumes:[],runtimeFiles:{}});
  if(args[0]==='compute')return JSON.stringify(instances);
- if(args.includes('elevate-admin-migration'))return JSON.stringify(resource());
+ if(args.includes('elevate-admin'))return JSON.stringify(resource());
  throw Error('service absent');
 };}
 test('a missing Cloud Run browser requires an actually running owned Google VM',async()=>{

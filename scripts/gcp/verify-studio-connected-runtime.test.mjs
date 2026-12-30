@@ -11,14 +11,14 @@ function fixture(overrides={}){
  const calls=[];
  const run=args=>{
   if(args[1]==='services')return JSON.stringify({metadata:{name:args[3]},status:{url,traffic:[{revisionName:args[3]+'-00001-aaa',percent:100}]}});
-  const name=args[3].startsWith('elevate-admin')?'elevate-admin-migration':'elevate-studio-browser';
+  const name=args[3].startsWith('elevate-admin')?'elevate-admin':'elevate-studio-browser';
   const r=revision(name);if(overrides.keyMismatch&&name.includes('admin'))r.spec.containers[0].env[0].value='different-test-key-no-production-access';
   return JSON.stringify(r);
  };
  const request=async(address,options={})=>{
   calls.push({address,options});
   if(address.includes('browser.elevateforhumanity.org'))return overrides.publicStatus?new Response('{}',{status:overrides.publicStatus}):Response.json({service:'studio-browser',ready:true,commit:sha,providerAuthStorage:{persistent:true},...overrides.publicHealth});
-  if(address.includes('admin.elevate'))return Response.json({healthy:true,ready:true,revision:'elevate-admin-migration-00001-aaa',dependencies:{supabase:{ok:true}}});
+  if(address.includes('admin.elevate'))return Response.json({healthy:true,ready:true,revision:'elevate-admin-00001-aaa',dependencies:{supabase:{ok:true}}});
   if(address.endsWith('/health'))return Response.json({ready:true,commit:overrides.commit??sha,providerAuthStorage:{persistent:true},workspaceRecovery:{ready:true,storage:{persistent:overrides.persistent??true}},browserWorkspaceRecovery:{persistent:true},terminalRecovery:{persistent:true}});
   if(address.endsWith('/workspace/files'))return new Response('{}',{status:options.headers?200:overrides.anonymous??401});
   return Response.json({passed:overrides.foundation??true,commit:sha,checks:[{name:'keyboard_and_pointer',passed:true}]});

@@ -38,7 +38,7 @@ export const ENFORCEABLE = new Set([
   'elevate-admin-paris-qa',
   'elevate-lms',
   'elevate-store',
-  'elevate-admin-migration',
+  'elevate-admin',
   'runner-waker',
 ]);
 

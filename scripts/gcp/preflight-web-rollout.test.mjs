@@ -29,7 +29,7 @@ test('image-only releases reserve the existing allocation instead of assuming a 
  assert.deepEqual(result.candidate,{cpu:'4',memory:'8Gi'});
 });
 test('image-only releases cannot proceed with an unreadable current allocation',async()=>{
- await assert.rejects(preflightWebRollout({service:'elevate-admin-migration',run:()=>JSON.stringify({}),inspect:async()=>{throw Error('must not inspect');}}),/allocation required/);
+ await assert.rejects(preflightWebRollout({service:'elevate-admin',run:()=>JSON.stringify({}),inspect:async()=>{throw Error('must not inspect');}}),/allocation required/);
 });
 
 test('capacity rejection retains bounded allocation evidence without service secrets',async()=>{

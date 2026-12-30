@@ -81,9 +81,9 @@ export async function probeAdminModelInvocation({base,identity,image,run=google,
 }
 
 export async function probeServingAdminModel({base,run=google,...options}={}) {
- const service=JSON.parse(run(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--format=json']));
+ const service=JSON.parse(run(['run','services','describe','elevate-admin','--project',PROJECT,'--region','us-central1','--format=json']));
  const traffic=service.status?.traffic?.filter(item=>item.percent>0);
- if(traffic?.length!==1||traffic[0].percent!==100||!/^elevate-admin-migration-[a-z0-9-]+$/.test(traffic[0].revisionName??''))fail('SERVING_REVISION_UNVERIFIED');
+ if(traffic?.length!==1||traffic[0].percent!==100||!/^elevate-admin-[a-z0-9-]+$/.test(traffic[0].revisionName??''))fail('SERVING_REVISION_UNVERIFIED');
  const revision=JSON.parse(run(['run','revisions','describe',traffic[0].revisionName,'--project',PROJECT,'--region','us-central1','--format=json']));
  return probeAdminModelInvocation({base,identity:revision.spec?.serviceAccountName,image:revision.spec?.containers?.[0]?.image,run,...options});
 }

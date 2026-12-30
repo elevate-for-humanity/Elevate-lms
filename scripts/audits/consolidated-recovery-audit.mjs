@@ -56,7 +56,7 @@ export function compactJobs(d){return {complete:d.complete,total:d.total,items:d
 
 async function productionSnapshot(){
  const out={};
- for(const [name,service] of Object.entries({admin:'elevate-admin-migration',lms:'elevate-lms',marketing:'elevate-marketing',store:'elevate-store',studio:'elevate-studio-browser'})){
+ for(const [name,service] of Object.entries({admin:'elevate-admin',lms:'elevate-lms',marketing:'elevate-marketing',store:'elevate-store',studio:'elevate-studio-browser'})){
   try{
    const s=JSON.parse(execFileSync('gcloud',['run','services','describe',service,'--project=elegant-racer-299721','--region=us-central1','--format=json'],{encoding:'utf8',timeout:30000,stdio:['ignore','pipe','pipe']}));
    const traffic=(s.status?.traffic||[]).filter(t=>Number(t.percent)>0);

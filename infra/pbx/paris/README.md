@@ -98,7 +98,7 @@ disabled only through the already authorized owner-scoped database client.
 Provider receipts establish acceptance, not that a physical device displayed
 an alert. Commit `9eda54e05ba677f40720fe7b15b84585248c5e96` passed the phone
 contract and 13 focused push/delivery tests. Protected Admin release
-`41477835676` activated revision `elevate-admin-migration-00423-lkn` at 16:36 UTC
+`41477835676` activated revision `elevate-admin-00423-lkn` at 16:36 UTC
 with 100 percent traffic; the public health endpoint returned that exact commit,
 healthy configuration and successful database/auth dependency checks.
 

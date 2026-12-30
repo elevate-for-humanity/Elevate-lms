@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verifyAdminRevision } from './verify-admin-revision.mjs';
 const commit = 'a'.repeat(40);
-const url = 'https://elevate-admin-migration-123.us-central1.run.app';
+const url = 'https://elevate-admin-123.us-central1.run.app';
 const healthy = extra => new Response(JSON.stringify({ service:'admin', commit, healthy:true, dependencies:{supabase:{ok:true}}, ...extra }), {status:200});
 test('cold-start timeout retries and still verifies the exact revision and database', async () => {
   let calls = 0, pauses = 0;

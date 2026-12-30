@@ -46,7 +46,7 @@ jobs:
           skip_install: true
       - name: Verify runner-supplied Google SDK compatibility
         run: node scripts/gcp/verify-sdk.mjs
-      - name: Update only the image of the existing migration service
+      - name: Update only the image of the existing service
         env:
           COMPONENT: ${{ matrix.component }}
           IMAGE_SHA: ${{ inputs.image_sha }}
@@ -57,9 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           PROJECT=elegant-racer-299721
-          case "$COMPONENT" in
-            *) SERVICE="elevate-$COMPONENT-migration" ;;
-          esac
+          SERVICE="elevate-$COMPONENT"
           IMAGE="us-central1-docker.pkg.dev/$PROJECT/elevate/$COMPONENT"
           SHA="$IMAGE_SHA"
           [[ "$SHA" =~ ^[a-f0-9]{40}$ ]]

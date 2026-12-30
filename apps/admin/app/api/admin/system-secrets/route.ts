@@ -10,7 +10,7 @@ export const dynamic='force-dynamic';
 const PROJECT='elegant-racer-299721';
 const REGION='us-central1';
 const COMPONENTS: Record<string,string> = {
-  admin:'elevate-admin-migration', lms:'elevate-lms',
+  admin:'elevate-admin', lms:'elevate-lms',
   marketing:'elevate-marketing',store:'elevate-store',
 };
 const INTERNAL_KEYS=['CRON_SECRET','NEXTAUTH_SECRET','STUDIO_BROWSER_SECRET'];

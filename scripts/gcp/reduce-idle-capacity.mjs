@@ -3,7 +3,7 @@ import {pathToFileURL} from 'node:url';
 
 export async function reduceIdleCapacity(component,{read,update,activate,fetcher=fetch}) {
   if(!['lms','store'].includes(component)) throw Error('Only request-driven LMS and Store may scale to zero');
-  const service='elevate-'+component+'-migration';
+  const service='elevate-'+component;
   const before=read(service);
   const serving=(before.status?.traffic||[]).filter(x=>x.percent>0);
   const container=before.spec?.template?.spec?.containers?.[0];
@@ -54,7 +54,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
     });
     console.log(JSON.stringify(result));
    } catch {
-    console.log(JSON.stringify({service:'elevate-'+component+'-migration',changed:false,blocked:true,reason:'safe_topology_or_health_verification_failed'}));
+    console.log(JSON.stringify({service:'elevate-'+component,changed:false,blocked:true,reason:'safe_topology_or_health_verification_failed'}));
     process.exitCode=1;
    }
   }

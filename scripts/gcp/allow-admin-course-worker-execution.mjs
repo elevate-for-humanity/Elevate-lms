@@ -3,7 +3,7 @@ import {pathToFileURL} from 'node:url';
 const PROJECT='elegant-racer-299721';
 const TARGETS=[{job:'elevate-course-builder',region:'us-central1'},{job:'elevate-course-builder-parallel',region:'us-east1'}];
 export function authorizeAdminCourseWorker(run=args=>execFileSync('gcloud',args,{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:30000}).trim()) {
- const admin=JSON.parse(run(['run','services','describe','elevate-admin-migration','--project='+PROJECT,'--region=us-central1','--format=json']));
+ const admin=JSON.parse(run(['run','services','describe','elevate-admin','--project='+PROJECT,'--region=us-central1','--format=json']));
  const identity=admin.spec?.template?.spec?.serviceAccountName??admin.template?.serviceAccount;
  if(!identity||!/^[a-z0-9-]+@elegant-racer-299721\.iam\.gserviceaccount\.com$/.test(identity))throw Error('ADMIN_RUNTIME_SERVICE_ACCOUNT_NOT_RESOLVED');
  const member='serviceAccount:'+identity;

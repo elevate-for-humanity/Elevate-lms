@@ -12,6 +12,6 @@ test('split or unresolved traffic cannot be represented as one known-good runtim
  }
 });
 test('revision identity must belong to the inspected service',()=>{
- const data=state();data.status.latestCreatedRevisionName='elevate-admin-migration-other';
+ const data=state();data.status.latestCreatedRevisionName='elevate-admin-other';
  assert.throws(()=>startupRevisionPair(data,name),/Exact existing service revisions/);
 });

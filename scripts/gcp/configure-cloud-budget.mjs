@@ -52,7 +52,7 @@ const subscriptions = read(['pubsub', 'subscriptions', 'list']);
 current = subscriptions.find(s => s.name === subscription);
 if (current && (current.topic !== topic || current.labels?.elevate_component !== 'cloud_budget' || current.pushConfig?.pushEndpoint)) throw Error('Existing subscription ownership requires review');
 if (!current) gc(['pubsub', 'subscriptions', 'create', subscription, '--topic='+topic, '--labels=elevate_component=cloud_budget', '--message-retention-duration=7d', '--expiration-period=never']);
-const admin = read(['run', 'services', 'describe', 'elevate-admin-migration', '--region=us-central1']);
+const admin = read(['run', 'services', 'describe', 'elevate-admin', '--region=us-central1']);
 const identity = admin.spec?.template?.spec?.serviceAccountName;
 const expectedIdentity = 'elevate-admin-runtime@' + project + '.iam.gserviceaccount.com';
 if (identity !== expectedIdentity) throw Error('Admin service identity drifted from the approved runtime account');

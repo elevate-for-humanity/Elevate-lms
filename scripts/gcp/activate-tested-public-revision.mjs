@@ -53,7 +53,7 @@ function assertTrafficUnchanged(before, after) {
 export async function cleanupUnusedCandidateTags({
   service, read = gcloud,
 }) {
-  if (!/^elevate-(?:admin|marketing|lms|store)-migration$/.test(service || '')) {
+  if (!/^elevate-(?:admin|marketing|lms|store)$/.test(service || '')) {
     throw Error('Exact managed Cloud Run service required');
   }
   const describe = () => read(['run', 'services', 'describe', service, '--region=' + region]);
@@ -132,10 +132,10 @@ export async function activateTestedRevision({
   report = entry => console.error(JSON.stringify(entry)),
 }) {
   const services = {
-    'elevate-marketing-migration': 'marketing',
-    'elevate-store-migration': 'store',
-    'elevate-admin-migration': 'admin',
-    'elevate-lms-migration': 'lms',
+    'elevate-marketing': 'marketing',
+    'elevate-store': 'store',
+    'elevate-admin': 'admin',
+    'elevate-lms': 'lms',
   };
   if (!Object.hasOwn(services, service) || !new RegExp('^' + service + '-[a-z0-9-]+$').test(revision || '') || !/^[a-f0-9]{40}$/.test(commit || '')) {
     throw Error('Exact service, revision and immutable commit required');
@@ -219,10 +219,10 @@ export async function activateTestedRevision({
       report({ event: 'candidate_health_failed', service, revision, commit, lastProbe });
       throw Error('Exact candidate failed runtime health; public traffic unchanged');
     }
-    if(service==='elevate-admin-migration' && process.env.PARIS_GITHUB_APP_SOURCE==='dashboard'){
+    if(service==='elevate-admin' && process.env.PARIS_GITHUB_APP_SOURCE==='dashboard'){
       await verifyAdminDashboardAppCandidate(candidate.url,{request:fetcher});
     }
-    if(service==='elevate-admin-migration' && process.env.PARIS_GITHUB_APP_SOURCE==='workflow'){
+    if(service==='elevate-admin' && process.env.PARIS_GITHUB_APP_SOURCE==='workflow'){
       await verifyAdminWorkflowCandidate(candidate.url,{request:fetcher});
     }
     const current = describe();
@@ -287,11 +287,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const schema = await waitForReviewedSchemaRelease({ sha: approvalSha, token: process.env.GH_TOKEN,
     ...(Number.isSafeInteger(controllerRunId) && controllerRunId > 0 ? { expectedControllerId: controllerRunId } : {}) });
   // Fail closed immediately: waiting here would block Marketing's shared lock.
-  if (schema.schemaRequired !== false && (process.env.CANDIDATE_SERVICE || 'elevate-marketing-migration') !== 'elevate-marketing-migration') {
+  if (schema.schemaRequired !== false && (process.env.CANDIDATE_SERVICE || 'elevate-marketing') !== 'elevate-marketing') {
     await requireMarketingReader({sha: approvalSha});
   }
   console.log(JSON.stringify(await activateTestedRevision({
-    service: process.env.CANDIDATE_SERVICE || 'elevate-marketing-migration',
+    service: process.env.CANDIDATE_SERVICE || 'elevate-marketing',
     revision: process.env.CANDIDATE_REVISION,
     commit: approvalSha,
   })));

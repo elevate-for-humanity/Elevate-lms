@@ -30,5 +30,5 @@ test('permission failure is surfaced immediately', async () => {
 });
 
 test('wrong service cannot be polled as a Marketing release', async () => {
-  await assert.rejects(waitForReadyRevision({ revision: 'elevate-admin-migration-123', read: () => { throw new Error('must not run'); } }), /Exact Marketing revision required/);
+  await assert.rejects(waitForReadyRevision({ revision: 'elevate-admin-123', read: () => { throw new Error('must not run'); } }), /Exact Marketing revision required/);
 });

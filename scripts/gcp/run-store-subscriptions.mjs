@@ -1,6 +1,6 @@
 // This source is passed to Node in the existing Google Admin image.
 // No database or QuickBooks credentials are granted to the dispatcher.
-export const ADMIN_URL = 'https://elevate-admin-migration-aabnh2y32a-uc.a.run.app';
+export const ADMIN_URL = 'https://elevate-admin-aabnh2y32a-uc.a.run.app';
 export const STORE_URL = 'https://elevate-store-aabnh2y32a-uc.a.run.app';
 export const BILLING_JOB = 'projects/elegant-racer-299721/locations/us-central1/jobs/elevate-store-subscriptions';
 const METADATA = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/';

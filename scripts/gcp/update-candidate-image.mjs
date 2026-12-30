@@ -34,7 +34,7 @@
  *
  * Env inputs:
  *   CANDIDATE_SERVICE          exact service name (elevate-<app>,
- *                              elevate-<app>-migration, or
+ *                              elevate-<app>, or
  *                              elevate-admin-paris-qa for rehearsal)
  *   CANDIDATE_IMAGE            <repo>@sha256:<64 hex> (immutable digest form)
  *   CANDIDATE_COMMIT           full 40-char lowercase git SHA
@@ -49,10 +49,10 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 export const PROJECT_DEFAULT = 'elegant-racer-299721';
-const SERVICE_PATTERN = /^(?:elevate-(?:admin|lms|marketing|store)(?:-migration)?|elevate-admin-paris-qa)$/;
+const SERVICE_PATTERN = /^(?:elevate-(?:admin|lms|marketing|store)|elevate-admin-paris-qa)$/;
 
 function componentOf(service) {
-  return service.replace(/^elevate-/, '').replace(/-(migration|paris-qa)$/, '');
+  return service.replace(/^elevate-/, '').replace(/-(paris-qa)$/, '');
 }
 
 export function parseInputs(env = process.env) {

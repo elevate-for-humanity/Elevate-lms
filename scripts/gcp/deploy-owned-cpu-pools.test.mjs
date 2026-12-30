@@ -48,7 +48,7 @@ test('the source image is the house serving revision\u2019s digest, and only a 1
 
 const modelIdentity='elevate-llm-runtime@elegant-racer-299721.iam.gserviceaccount.com';
 const deployIdentity='serviceAccount:elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com';
-const adminIdentity='elevate-admin-migration@elegant-racer-299721.iam.gserviceaccount.com';
+const adminIdentity='elevate-admin@elegant-racer-299721.iam.gserviceaccount.com';
 const componentIdentity='serviceAccount:elevate-lms-runtime@elegant-racer-299721.iam.gserviceaccount.com';
 const houseInvokers=[deployIdentity,componentIdentity];
 function poolServiceResource({service,url,latestReady,latestCreated,traffic,minScale=0,maxScale=4}){
@@ -76,7 +76,7 @@ function fakeRun({pool,created,createdReady=true,preexisting=false,invokers=hous
   if(args[1]==='services'&&args[2]==='get-iam-policy'&&args[3]==='elevate-owned-cpu-llm'){
    return JSON.stringify({bindings:[{role:'roles/run.invoker',members:invokers}]});
   }
-  if(args[1]==='services'&&args[2]==='describe'&&args[3]==='elevate-admin-migration'){
+  if(args[1]==='services'&&args[2]==='describe'&&args[3]==='elevate-admin'){
    return JSON.stringify({spec:{template:{spec:{serviceAccountName:adminIdentity}}}});
   }
   if(args[1]==='deploy'&&args[2]===service){

@@ -9,7 +9,7 @@
 // itself without exposing payloads, prompts, or credentials.
 import { google, PROJECT } from './runtime-config.mjs';
 
-const phaseFilter = 'resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-admin-migration" AND textPayload:"[PARIS] repair phase failed"';
+const phaseFilter = 'resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-admin" AND textPayload:"[PARIS] repair phase failed"';
 const phaseEntries = JSON.parse(google(['logging', 'read', phaseFilter, '--project', PROJECT, '--freshness=8h', '--limit=20', '--format=json']));
 const phaseFailures = (Array.isArray(phaseEntries) ? phaseEntries : []).map((entry) => ({
   timestamp: entry.timestamp,
@@ -17,7 +17,7 @@ const phaseFailures = (Array.isArray(phaseEntries) ? phaseEntries : []).map((ent
   line: String(entry.textPayload || '').slice(0, 400),
 }));
 
-const requestFilter = 'resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-admin-migration" AND httpRequest.requestUrl:"/api/cron/paris-code-repair"';
+const requestFilter = 'resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-admin" AND httpRequest.requestUrl:"/api/cron/paris-code-repair"';
 const requestEntries = JSON.parse(google(['logging', 'read', requestFilter, '--project', PROJECT, '--freshness=8h', '--limit=20', '--format=json']));
 const requests = (Array.isArray(requestEntries) ? requestEntries : []).map((entry) => ({
   timestamp: entry.timestamp,

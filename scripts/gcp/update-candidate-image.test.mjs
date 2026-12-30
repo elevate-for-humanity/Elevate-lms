@@ -4,7 +4,7 @@ import { parseInputs, parseGcloudFlags, applyMutations, stampTemplate, updateCan
 
 const COMMIT = 'a32aacdf' + '0'.repeat(32);
 const IMAGE = 'us-central1-docker.pkg.dev/elegant-racer-299721/elevate/admin@sha256:' + 'b'.repeat(64);
-const ENV = { CANDIDATE_SERVICE: 'elevate-admin-migration', CANDIDATE_IMAGE: IMAGE, CANDIDATE_COMMIT: COMMIT };
+const ENV = { CANDIDATE_SERVICE: 'elevate-admin', CANDIDATE_IMAGE: IMAGE, CANDIDATE_COMMIT: COMMIT };
 
 test('parseInputs derives the component and defaults', () => {
   const input = parseInputs(ENV);
@@ -29,11 +29,11 @@ test('parseInputs rejects a mutable image tag and a short commit', () => {
 
 test('stampTemplate sets image and identity labels atomically, preserving other template fields', () => {
   const template = { containers: [{ image: 'old', resources: { limits: { cpu: '2' } } }], labels: { keep: 'yes' }, scaling: { maxInstanceCount: 2 } };
-  const next = stampTemplate(template, { service: 'elevate-admin-migration', image: IMAGE, commit: COMMIT, component: 'admin', suffix: 'r' + COMMIT.slice(0, 8) + '-1-1' });
+  const next = stampTemplate(template, { service: 'elevate-admin', image: IMAGE, commit: COMMIT, component: 'admin', suffix: 'r' + COMMIT.slice(0, 8) + '-1-1' });
   assert.equal(next.containers[0].image, IMAGE);
   assert.equal(next.containers[0].resources.limits.cpu, '2');
   assert.deepEqual(next.labels, { keep: 'yes', commit: COMMIT, component: 'admin' });
-  assert.equal(next.revision, 'elevate-admin-migration-ra32aacdf-1-1');
+  assert.equal(next.revision, 'elevate-admin-ra32aacdf-1-1');
   assert.equal(next.scaling.maxInstanceCount, 2);
   assert.equal(template.containers[0].image, 'old');
 });
@@ -111,7 +111,7 @@ test('applyMutations refuses to remove a plaintext variable via --remove-secrets
 function fakeApi() {
   const state = {
     service: {
-      latestCreatedRevision: 'projects/p/locations/us-central1/services/elevate-admin-migration/revisions/elevate-admin-migration-00001-aaa',
+      latestCreatedRevision: 'projects/p/locations/us-central1/services/elevate-admin/revisions/elevate-admin-00001-aaa',
       template: { containers: [{ image: 'old' }], labels: {} },
     },
     patchedTemplate: null,
@@ -121,7 +121,7 @@ function fakeApi() {
     const method = options.method || 'GET';
     if (method === 'PATCH') {
       state.patchedTemplate = JSON.parse(options.body).template;
-      state.service.latestCreatedRevision = 'projects/p/locations/us-central1/services/elevate-admin-migration/revisions/elevate-admin-migration-00002-bbb';
+      state.service.latestCreatedRevision = 'projects/p/locations/us-central1/services/elevate-admin/revisions/elevate-admin-00002-bbb';
       state.revision = {
         labels: { ...state.patchedTemplate.labels },
         containers: [{ image: state.patchedTemplate.containers[0].image }],
@@ -137,7 +137,7 @@ function fakeApi() {
 test('updateCandidateImage stamps and verifies the new revision from the control plane', async () => {
   const { fetcher, state } = fakeApi();
   const result = await updateCandidateImage({ env: ENV, fetcher, token: () => 'test-token', pause: async () => {}, report: () => {} });
-  assert.equal(result.revision, 'elevate-admin-migration-00002-bbb');
+  assert.equal(result.revision, 'elevate-admin-00002-bbb');
   assert.equal(result.commit, COMMIT);
   assert.equal(state.patchedTemplate.labels.commit, COMMIT);
   assert.equal(state.patchedTemplate.containers[0].image, IMAGE);

@@ -17,7 +17,7 @@ fi
 for ROLE in roles/secretmanager.viewer roles/secretmanager.secretAccessor roles/secretmanager.secretVersionManager; do
   gcloud secrets add-iam-policy-binding "$SECRET" --project="$PROJECT" --member="$DEPLOY" --role="$ROLE" --condition=None --quiet >/dev/null
 done
-ADMIN_IDENTITY="$(gcloud run services describe elevate-admin-migration --project="$PROJECT" --region=us-central1 --format='value(spec.template.spec.serviceAccountName)')"
+ADMIN_IDENTITY="$(gcloud run services describe elevate-admin --project="$PROJECT" --region=us-central1 --format='value(spec.template.spec.serviceAccountName)')"
 [[ "$ADMIN_IDENTITY" =~ ^[a-z0-9-]+@elegant-racer-299721\.iam\.gserviceaccount\.com$ ]]
 for MEMBER in "serviceAccount:$IDENTITY" "serviceAccount:$ADMIN_IDENTITY"; do
   gcloud secrets add-iam-policy-binding "$SECRET" --project="$PROJECT" --member="$MEMBER" --role=roles/secretmanager.secretAccessor --condition=None --quiet >/dev/null

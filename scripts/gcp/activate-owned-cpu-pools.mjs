@@ -87,7 +87,7 @@ export async function configureOwnedModelPool({pool,base,run=google,components=P
   // path below stamps its config document and updates the job's env
   // and the pool invoker grant for the job's own identity.
   const isWorkerJob=component==='ultimate-worker';
-  const service=isWorkerJob?'elevate-course-builder':`elevate-${component}-migration`;
+  const service=isWorkerJob?'elevate-course-builder':`elevate-${component}`;
   try {
    const original=loadGoogleConfig(component,run);
    const next=preparePoolConfiguration(original,component,pool,base);

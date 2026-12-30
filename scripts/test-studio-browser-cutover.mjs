@@ -9,7 +9,7 @@ async function execute(overrides={}){
  const output=args=>{
   f.commands.push(args);
   f.events.push({command:args});
-  if(args[0]==='run'&&args[1]==='services'&&args[2]==='describe'&&args[3]==='elevate-admin-migration')return JSON.stringify({spec:{template:{spec:{containers:[{env:[{name:'STUDIO_BROWSER_SECRET',value:key}]}]}}}});
+  if(args[0]==='run'&&args[1]==='services'&&args[2]==='describe'&&args[3]==='elevate-admin')return JSON.stringify({spec:{template:{spec:{containers:[{env:[{name:'STUDIO_BROWSER_SECRET',value:key}]}]}}}});
   if(args[0]==='secrets'&&args[1]==='list')return JSON.stringify(f.existingSecret?[{name:'existing'}]:[]);
   if(args[0]==='secrets'&&args[1]==='versions'&&args[2]==='access')return f.storedKey||key;
   if(args[0]==='storage'&&args[1]==='buckets'&&args[2]==='describe')return JSON.stringify({name:f.missingBucket?'unapproved':'elegant-racer-299721-studio-browser-auth'});
@@ -18,7 +18,7 @@ async function execute(overrides={}){
   return '';
  };
  globalThis.__studioCutoverFixture={
-  async bindProductionStudioBrowser({url}){if(f.adminBindingError)throw Error(f.adminBindingError);output(['run','services','update','elevate-admin-migration','--no-traffic','--update-env-vars=STUDIO_BROWSER_URL='+url]);return {adminSwitched:true,verified:true};},
+  async bindProductionStudioBrowser({url}){if(f.adminBindingError)throw Error(f.adminBindingError);output(['run','services','update','elevate-admin','--no-traffic','--update-env-vars=STUDIO_BROWSER_URL='+url]);return {adminSwitched:true,verified:true};},
   async verifyStudioRuntimeReplacement(options){f.replacementOptions=options;f.events.push({replacementProof:true});return f.replacement||{passed:true,runtimeReplaced:true,isolatedWorkspaceFileRestored:true};},
   async inventoryStudioLiveState(){return f.live||{activeBrowserSessions:0,workspace:{files:0,symlinks:0},directChildShells:0,directNonBrowserProcesses:0,processInventoryReadable:true};},
   async verifyStudioWorkspacePreservation(options){f.preservationOptions=options;f.events.push({workspacePreservation:true});if(!f.preservation)throw Error('STUDIO_LIVE_STATE_REQUIRES_PRESERVATION');return f.preservation;},
@@ -46,7 +46,7 @@ async function execute(overrides={}){
  try{await import('data:text/javascript;base64,'+Buffer.from(source+'\n// invocation '+serial++).toString('base64'));}catch(error){f.error=error;}
  return f;
 }
-function switched(f){return f.commands.some(a=>a[0]==='run'&&a[1]==='services'&&a[2]==='update'&&a[3]==='elevate-admin-migration');}
+function switched(f){return f.commands.some(a=>a[0]==='run'&&a[1]==='services'&&a[2]==='update'&&a[3]==='elevate-admin');}
 
 test('recovery verification receives the exact isolated deployment tag and release',async()=>{
  const f=await execute();assert.equal(f.error,undefined);
@@ -160,7 +160,7 @@ test('browser candidate runs as the dedicated Studio identity rather than Admin'
 test('migrated Studio releases verify their own encryption key without reading Admin credentials',async()=>{
  const f=await execute({existingSecret:true,browserSpec:{containers:[{env:[{name:'STUDIO_BROWSER_SECRET',valueFrom:{secretKeyRef:{name:'studio-browser-shared-secret',key:'latest'}}}]}]}});
  assert.equal(f.error,undefined);
- assert.equal(f.commands.some(a=>a[0]==='run'&&a[1]==='services'&&a[2]==='describe'&&a[3]==='elevate-admin-migration'),false);
+ assert.equal(f.commands.some(a=>a[0]==='run'&&a[1]==='services'&&a[2]==='describe'&&a[3]==='elevate-admin'),false);
  assert.ok(f.requests.includes('https://browser.example.run.app/workspace/files'));
 });
 test('canonical-key proof failure never deploys or rotates Studio credentials',async()=>{

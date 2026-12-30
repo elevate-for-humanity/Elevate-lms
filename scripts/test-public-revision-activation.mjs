@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { activateTestedRevision, assertProductionActivationAuthority, cleanupUnusedCandidateTags, unusedCandidateTags } from './gcp/activate-tested-public-revision.mjs';
 
-const commit = 'a'.repeat(40), service = 'elevate-marketing-migration', revision = service + '-candidate-a';
+const commit = 'a'.repeat(40), service = 'elevate-marketing', revision = service + '-candidate-a';
 const healthy = { revision, service: 'marketing', healthy: true, ready: true, configuration: { ok: true }, dependencies: { supabase: { ok: true } }, commit };
 function fixture(state = healthy, status = 200, component = 'marketing') {
-  const service = 'elevate-' + component + '-migration';
+  const service = 'elevate-' + component;
   const revision = service + '-candidate-a';
   const calls = [];
   const f = { calls, traffic: [{ revisionName: service + '-old', percent: 100 }], latest: revision };
@@ -54,7 +54,7 @@ test('pre-deploy cleanup releases stale latest candidate tags without changing t
     }
     return { status: { latestCreatedRevisionName: 'latest-failed-candidate', traffic: structuredClone(traffic) } };
   };
-  const result = await cleanupUnusedCandidateTags({ service: 'elevate-admin-migration', read });
+  const result = await cleanupUnusedCandidateTags({ service: 'elevate-admin', read });
   assert.deepEqual(result.removedCandidateTags, ['c-bbbbbbbbbbbb']);
   assert.deepEqual(traffic.filter(item => item.percent > 0), [{ revisionName: 'live', percent: 100 }]);
   assert.ok(traffic.some(item => item.tag === 'release-rollback'));
@@ -75,7 +75,7 @@ test('pre-deploy cleanup stops if serving traffic changes concurrently', async (
     ] } };
   };
   await assert.rejects(
-    cleanupUnusedCandidateTags({ service: 'elevate-admin-migration', read }),
+    cleanupUnusedCandidateTags({ service: 'elevate-admin', read }),
     /changed concurrently/,
   );
 });
@@ -83,7 +83,7 @@ test('pre-deploy cleanup stops if serving traffic changes concurrently', async (
 test('Admin deployment runs candidate cleanup after image upload and before creating a revision', async () => {
   const { readFileSync } = await import('node:fs');
   const workflow = readFileSync(new URL('../.github/workflows/deploy-admin.yml', import.meta.url), 'utf8');
-  const cleanup = workflow.indexOf('CANDIDATE_SERVICE=elevate-admin-migration node scripts/gcp/cleanup-unused-candidate-tags.mjs');
+  const cleanup = workflow.indexOf('CANDIDATE_SERVICE=elevate-admin node scripts/gcp/cleanup-unused-candidate-tags.mjs');
   const revisionCreation = workflow.indexOf('node scripts/gcp/update-candidate-image.mjs');
   assert.ok(cleanup >= 0 && cleanup < revisionCreation);
 });
@@ -164,7 +164,7 @@ test('configured region is used for every revision and traffic operation', async
 
 for (const component of ['admin', 'lms', 'store']) {
   test(component + ' uses the same exact revision and dependency gate', async () => {
-    const f = fixture({ ...healthy, service: component, revision: 'elevate-' + component + '-migration-candidate-a' }, 200, component);
+    const f = fixture({ ...healthy, service: component, revision: 'elevate-' + component + '-candidate-a' }, 200, component);
     const result = await activateTestedRevision(f.options);
     assert.equal(result.traffic, 100); assert.equal(f.promoted(), true);
   });
@@ -231,7 +231,7 @@ test('Store deployment creates a zero-traffic revision before verified activatio
 });
 
 test('failed Store readiness emits only safe probe flags and preserves the serving revision', async () => {
-  const f = fixture({ ...healthy, revision: 'elevate-store-migration-candidate-a', service: 'store',
+  const f = fixture({ ...healthy, revision: 'elevate-store-candidate-a', service: 'store',
     ready: false, configuration: { ok: false, secret: 'private-configuration' },
     dependencies: { supabase: { ok: false, status: 403, error: 'private-provider-body',
       checks: { auth: { ok: true, status: 200 }, database: { ok: false, status: 403, error: 'private-database-error' } } } },
@@ -239,7 +239,7 @@ test('failed Store readiness emits only safe probe flags and preserves the servi
   const reports = []; f.options.report = value => reports.push(value);
   await assert.rejects(activateTestedRevision(f.options), /failed runtime health/);
   assert.equal(f.promoted(), false);
-  assert.deepEqual(f.traffic, [{ revisionName: 'elevate-store-migration-old', percent: 100 }]);
+  assert.deepEqual(f.traffic, [{ revisionName: 'elevate-store-old', percent: 100 }]);
   assert.deepEqual(reports[0].lastProbe, { attempt: 1, responseParsed: true, httpStatus: 503,
     responseOk: false, correctCommit: true, correctRevision: true, correctService: true,
     healthy: true, ready: false, configurationReady: false, supabaseReady: false,

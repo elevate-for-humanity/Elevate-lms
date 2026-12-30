@@ -32,7 +32,7 @@ jobs:
           import { assertNoActiveExecutions } from './scripts/gcp/execute-course-job.mjs';
           const cloud=args=>JSON.parse(execFileSync('gcloud',[...args,'--project=elegant-racer-299721','--region=us-central1','--format=json'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
           assertNoActiveExecutions(cloud(['run','jobs','executions','list','--job=elevate-course-builder']));
-          const SERVICE_NAMES={marketing:'elevate-marketing',admin:'elevate-admin-migration',lms:'elevate-lms'};
+          const SERVICE_NAMES={marketing:'elevate-marketing',admin:'elevate-admin',lms:'elevate-lms'}; // clean names post-cutover
           for(const component of ['marketing','admin','lms']) {
             const s=cloud(['run','services','describe',SERVICE_NAMES[component]]);
             const t=s.spec.template;
@@ -67,11 +67,7 @@ jobs:
         env:
           COMPONENT: ${{ matrix.component }}
         run: |
-          case "$COMPONENT" in
-            marketing) SERVICE="elevate-marketing" ;;
-            lms) SERVICE="elevate-lms" ;;
-            *) SERVICE="elevate-$COMPONENT-migration" ;;
-          esac
+          SERVICE="elevate-$COMPONENT"
           gcloud run services update "$SERVICE" --project=elegant-racer-299721 --region=us-central1 --startup-probe='httpGet.path=/api/ping,httpGet.port=3000,failureThreshold=24,periodSeconds=5,timeoutSeconds=5' --liveness-probe='httpGet.path=/api/ping,httpGet.port=3000,failureThreshold=3,periodSeconds=30,timeoutSeconds=5' --quiet
       - uses: google-github-actions/auth@v3
         id: health_auth
@@ -80,7 +76,7 @@ jobs:
           workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
           service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
           token_format: id_token
-          id_token_audience: https://elevate-${{ matrix.component }}-migration-aabnh2y32a-uc.a.run.app
+          id_token_audience: https://elevate-${{ matrix.component }}-aabnh2y32a-uc.a.run.app
           id_token_include_email: true
       - name: Read back probes and verify live readiness and database access
         env:
@@ -91,7 +87,7 @@ jobs:
           import { execFileSync } from 'node:child_process';
           import { verifyRuntimeReadiness } from './scripts/gcp/verify-runtime-readiness.mjs';
           const component=process.env.COMPONENT;
-          const s=JSON.parse(execFileSync('gcloud',['run','services','describe','elevate-'+component+'-migration','--project=elegant-racer-299721','--region=us-central1','--format=json'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
+          const s=JSON.parse(execFileSync('gcloud',['run','services','describe','elevate-'+component,'--project=elegant-racer-299721','--region=us-central1','--format=json'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
           const c=s.spec.template.spec.containers[0];
           if(c.startupProbe?.httpGet?.path!=='/api/ping' || c.livenessProbe?.httpGet?.path!=='/api/ping') throw new Error('Probe readback mismatch');
           console.log(JSON.stringify(await verifyRuntimeReadiness(component,s.status.url,process.env.TOKEN)));

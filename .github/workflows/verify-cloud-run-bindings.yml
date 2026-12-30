@@ -168,7 +168,7 @@ jobs:
           const byName = (name) => rows.filter((r) => r.service === name);
           if (verdicts.github_token.verdict === 'ABSENT') {
             const st = secretState('elevate-admin-github-token');
-            const target = byName('elevate-admin-migration');
+            const target = byName('elevate-admin');
             if (st.exists && st.latestEnabled && target.length === 1) {
               try { bindEnv(target[0], 'GITHUB_TOKEN', 'elevate-admin-github-token'); } catch {}
             }
@@ -178,7 +178,7 @@ jobs:
             const w = rows.filter((r) => r.secretEnvs['LLM_WORKER_SECRET']);
             if (!a.length && w.length) {
               const secret = w[0].secretEnvs['LLM_WORKER_SECRET'].secret;
-              const target = rows.find((r) => r.plainEnvs.includes('ELEVATE_LLM_URL')) || byName('elevate-admin-migration')[0];
+              const target = rows.find((r) => r.plainEnvs.includes('ELEVATE_LLM_URL')) || byName('elevate-admin')[0];
               if (target) { try { bindEnv(target, 'ELEVATE_LLM_SECRET', secret); } catch {} }
             } else if (!w.length && a.length) {
               const secret = a[0].secretEnvs['ELEVATE_LLM_SECRET'].secret;

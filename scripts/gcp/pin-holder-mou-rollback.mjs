@@ -9,7 +9,7 @@ const tag = 'holder-mou-rollback';
 
 export async function pinHolderRollback(service, sha, run, request = fetch) {
   if (!['lms', 'marketing'].includes(service) || !/^[a-f0-9]{40}$/.test(sha)) throw Error('Invalid writer release');
-  const name = 'elevate-' + service + '-migration';
+  const name = 'elevate-' + service;
   const flags = ['--project=' + project, '--region=' + region];
   const inspect = () => JSON.parse(run(['run','services','describe',name,...flags,'--format=json']));
   const serving = snapshot => {

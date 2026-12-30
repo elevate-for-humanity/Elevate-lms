@@ -7,7 +7,7 @@ const sha = 'a'.repeat(40);
 const previousSha = 'b'.repeat(40);
 
 function fixture(service, options = {}) {
-  const name = 'elevate-' + service + '-migration';
+  const name = 'elevate-' + service;
   const current = name + '-00102-current';
   const previous = name + '-00101-previous';
   const canonical = service === 'lms' ? 'https://lms.elevateforhumanity.org' : 'https://www.elevateforhumanity.org';

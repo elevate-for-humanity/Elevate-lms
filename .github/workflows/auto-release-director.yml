@@ -25,6 +25,7 @@ on:
 permissions:
   contents: read
   actions: write
+  id-token: write
 concurrency:
   group: auto-release-director
   cancel-in-progress: false
@@ -42,9 +43,22 @@ jobs:
         with: { ref: main, persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
-      - run: node --test scripts/gcp/release-director.test.mjs
+      - run: node --test scripts/gcp/release-director.test.mjs scripts/gcp/release-app-token.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: { skip_install: true }
+      - name: Mint the release credential from the PARIS GitHub App
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(node scripts/gcp/release-app-token.mjs)"
+          echo "::add-mask::$token"
+          echo "GH_TOKEN=$token" >> "$GITHUB_ENV"
       - name: Direct the release train at the current main tip
         env:
-          GH_TOKEN: ${{ github.token }}
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
         run: node scripts/gcp/release-director.mjs --direct

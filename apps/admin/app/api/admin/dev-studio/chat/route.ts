@@ -899,7 +899,7 @@ async function execTool(
           .from('applications')
           .select('id', { count: 'exact', head: true })
           .in('status', pendingStatuses),
-        db.from('program_completion_certificates').select('id', {
+        db.from('certificates').select('id', {
           count: 'exact',
           head: true,
         }),

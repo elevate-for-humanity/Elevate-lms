@@ -19,7 +19,7 @@ import {
   type AssetNeed, type CreateImageBytes,
 } from './asset-provisioning';
 import {
-  cureGoalPage, drawnHeroArt, extractGoalAsks, goalConformanceDefects, insertHeroIntoPage,
+  cureGoalPage, drawnHeroArt, extractGoalAsks, goalConformanceDefects, imageCreationFailureDefects, insertHeroIntoPage,
 } from './goal-cure';
 
 /**
@@ -644,6 +644,11 @@ async function evaluateGeneralPlanTurn(
       textFiles: [...outputContents].map(([path, content]) => ({ path, content })),
       deliveredPaths: deliveredNow,
       uncreatedImagePaths: new Set(uncreated.map((need) => need.path)),
+      // The provisioning failure map rides along ONLY when this
+      // job has a creation capability: a recorded failure must
+      // stay visible as a defect (goal-cure.ts), while a job with
+      // no seam at all keeps the drawn-art cure.
+      creationFailures: deps.createImage ? provisionFailures : undefined,
     });
     for (const [path, curedContent] of cure.updatedFiles) outputContents.set(path, curedContent);
     cures.push(...cure.cures);
@@ -655,6 +660,7 @@ async function evaluateGeneralPlanTurn(
         customerOwn: isCustomerOwnNeed(cure.heroAlt),
       };
       let heroPlaced = false;
+      let heroCreationFailed = false;
       if (deps.createImage) {
         const attempt = await provisionAssets({ needs: [heroNeed], deliveredPaths: deliveredNow, createImage: deps.createImage });
         const asset = attempt.provisioned[0];
@@ -669,14 +675,20 @@ async function evaluateGeneralPlanTurn(
           heroPlaced = true;
         } else if (attempt.failures.length) {
           provisionFailures.set(cure.heroInsertPath, attempt.failures[0].reason);
+          heroCreationFailed = true;
         }
       }
-      if (!heroPlaced) {
+      if (!heroPlaced && !heroCreationFailed) {
         outputContents.set(entryPath, insertHeroIntoPage(outputContents.get(entryPath) as string, { artHtml: drawnHeroArt(job.goal, cure.heroAlt) }));
         cures.push('the goal asks for a photo ("' + (extractGoalAsks(job.goal).photoAsk ?? '').slice(0, 90) + '") and the page showed none; picture creation ' +
           (deps.createImage ? 'could not produce it' : 'is not available in this job') +
           ', so the system placed drawn artwork at the top of the page so the page is complete, and the job\'s record carries the swap');
       }
+      // When heroCreationFailed is set, NOTHING is placed and no
+      // cure is claimed: the failure map now carries the hero path,
+      // and imageCreationFailureDefects (below) names it as this
+      // turn's defect — the correction loop retries creation, and
+      // at the bound the job fails with the failure in its record.
       // Recompute against the final contents (the inserted
       // picture reference must resolve to the created file).
       const fresh: Array<{ path: string; content: string }> = treePaths.map((path) => ({ path, content: '' }));
@@ -757,6 +769,16 @@ async function evaluateGeneralPlanTurn(
     const deliveredPaths = new Set<string>([...treePaths, ...candidates.map((f) => f.path), ...provisionedAssets.map((a) => a.path)]);
     defects.push(...goalConformanceDefects(job.goal, textFiles, deliveredPaths));
   }
+  // A genuine image-creation failure on a photo-ask goal is a
+  // defect in its own right (goal-cure.ts): the correction loop
+  // retries creation, and at the bound the job fails with the
+  // failure named in its record — it never passes with drawn art
+  // standing in for the photograph the goal demanded.
+  defects.push(...imageCreationFailureDefects(
+    job.goal,
+    deps.createImage ? provisionFailures : undefined,
+    new Set<string>([...treePaths, ...outputContents.keys(), ...provisionedAssets.map((a) => a.path)]),
+  ));
   if (defects.length) {
     return { kind: 'defects', defects, imagesCreated, cures, detail: { stage: 'references', defects, unresolved: unresolved.slice(0, 20) } };
   }

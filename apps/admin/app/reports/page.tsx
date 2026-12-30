@@ -85,7 +85,7 @@ export default async function ReportsPage() {
       db.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student'),
     ),
     db.from('program_enrollments').select('*', { count: 'exact', head: true }),
-    db.from('program_completion_certificates').select('*', { count: 'exact', head: true }),
+    db.from('certificates').select('*', { count: 'exact', head: true }),
   ]);
 
   return (

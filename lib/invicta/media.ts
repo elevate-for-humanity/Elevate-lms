@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateImage } from '@/lib/ai/image-generator';
+import { PexelsClient } from '@/lib/studio/media-acquisition/pexels-client';
 import { INVICTA_CREDIT_COSTS } from './credit-policy';
 import { debitInvictaCredits } from './credits';
 import { evaluateInvictaGradeUpgrade } from './grade-upgrade';
@@ -248,8 +249,34 @@ export async function createInvictaImage(
  * the picture itself. A metered refusal (insufficient balance /
  * credit service down) throws, so the caller's correction loop
  * can name it; nothing is charged for an image not delivered.
+ * When generation itself fails, the licensed-stock fallback
+ * (licensedStockImageBytes, below) is tried before the throw —
+ * the owner's fallback order: generation, licensed stock, then a
+ * named failure naming both.
  */
 export async function createInvictaImageBytes(
+  db: SupabaseClient<any>,
+  userId: string,
+  prompt: string,
+  options?: { isAdmin?: boolean },
+): Promise<{ bytes: Buffer; contentType: string; creditsCharged: number; item: InvictaMediaItem }> {
+  try {
+    return await generateInvictaImageBytes(db, userId, prompt, options);
+  } catch (cause) {
+    // The owner's fallback order (Dec 30, 2026): when generation
+    // itself cannot produce the picture, licensed stock is tried
+    // BEFORE any drawn-art substitution — a real photograph from
+    // the platform's licensed channels (Pexels today; Envato joins
+    // this same slot when its session is restored) over artwork
+    // the system draws. Only when generation AND stock both fail
+    // does this seam throw, and the thrown error names both
+    // failures, so the caller's job record carries the failure
+    // instead of a silent swap.
+    return await licensedStockImageBytes(db, userId, prompt, cause);
+  }
+}
+
+async function generateInvictaImageBytes(
   db: SupabaseClient<any>,
   userId: string,
   prompt: string,
@@ -282,4 +309,84 @@ export async function createInvictaImageBytes(
     creditsCharged: result.charged,
     item: result.item,
   };
+}
+
+/** The licensed-stock search query for a creation prompt. The
+ * provisioning prompts are built as "Photograph for a customer's
+ * page: <subject>. Context from the customer's own brief: <goal>"
+ * (lib/invicta/asset-provisioning.ts) — the stock search wants the
+ * subject, not the scaffolding. Free-form prompts are trimmed to
+ * their first words. Pure and deterministic. */
+export function stockQueryFromPrompt(prompt: string): string {
+  let query = prompt.replace(/^photograph for a customer's page:\s*/i, '');
+  const contextAt = query.toLowerCase().indexOf('context from');
+  if (contextAt > 0) query = query.slice(0, contextAt);
+  query = query
+    .replace(/^(?:a\s+|an\s+|the\s+)?(?:hero\s+)?(?:photo|photograph|picture|image)(?:\s+of)?\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.;]+$/g, '');
+  if (query.length > 80) query = query.split(' ').slice(0, 8).join(' ');
+  return query || 'small business';
+}
+
+/**
+ * The licensed-stock fallback for createInvictaImageBytes (owner's
+ * fallback order, Dec 30, 2026): generation first, licensed stock
+ * second, a named failure last — drawn art is never substituted
+ * inside this seam. The stock channel is the platform's own
+ * licensed-media acquisition (Pexels, whose key is live; the
+ * Envato channel joins this same slot when its session is
+ * restored — lib/studio/media-acquisition). A stock photo is a
+ * REAL photograph: it is recorded on the customer's media item as
+ * licensed stock with its source and creator named, charged 0
+ * credits (the platform pays no per-image creation cost for it,
+ * and the customer is never charged for a creation that did not
+ * happen). When stock cannot supply a photo either, the thrown
+ * error names BOTH failures so the job's record carries the whole
+ * truth.
+ */
+async function licensedStockImageBytes(
+  db: SupabaseClient<any>,
+  userId: string,
+  prompt: string,
+  generationCause: unknown,
+): Promise<{ bytes: Buffer; contentType: string; creditsCharged: number; item: InvictaMediaItem }> {
+  const generationReason = (generationCause instanceof Error ? generationCause.message : String(generationCause)).slice(0, 160);
+  let stockReason = 'licensed stock was not attempted';
+  try {
+    const client = new PexelsClient();
+    const query = stockQueryFromPrompt(prompt);
+    const candidates = await client.searchPhotos(query, 5);
+    const candidate = candidates[0];
+    if (!candidate) {
+      stockReason = 'no licensed stock photo matched "' + query + '"';
+    } else {
+      const downloaded = await client.download(candidate);
+      if (!downloaded.bytes.byteLength) {
+        stockReason = 'the licensed stock download was empty';
+      } else {
+        const record =
+          'Licensed stock photo (Pexels) — "' + (candidate.title || query) + '"' +
+          (candidate.creatorName ? ' by ' + candidate.creatorName : '') +
+          ' — ' + candidate.itemUrl +
+          ' — supplied because image creation failed (' + generationReason + '). Original prompt: ' + prompt;
+        const { data, error } = await db
+          .from('invicta_media_items')
+          .insert({ user_id: userId, kind: 'image', prompt: record.slice(0, 1000), uri: candidate.itemUrl, provider: 'pexels', model: null, credits_charged: 0 })
+          .select(MEDIA_COLUMNS)
+          .single();
+        if (error || !data) throw new Error('the licensed stock photo could not be recorded');
+        return {
+          bytes: Buffer.from(downloaded.bytes),
+          contentType: downloaded.mimeType,
+          creditsCharged: 0,
+          item: normalizeMediaItem(data as MediaRow),
+        };
+      }
+    }
+  } catch (cause) {
+    stockReason = (cause instanceof Error ? cause.message : String(cause)).slice(0, 160);
+  }
+  throw new Error('image creation failed: ' + generationReason + '; licensed stock fallback also failed: ' + stockReason);
 }

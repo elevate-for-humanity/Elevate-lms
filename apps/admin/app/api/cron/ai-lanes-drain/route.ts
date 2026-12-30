@@ -148,6 +148,7 @@ async function handleDrain(request: NextRequest) {
       const drained = await drainStudioMediaAcquisition(db as never, { limit: 3 });
       media = {
         claimed: drained.claimed,
+        sessionMaintenance: drained.sessionMaintenance,
         runs: drained.summaries.map((summary) => ({
           runId: summary.runId,
           acquired: summary.acquired,

@@ -142,8 +142,12 @@ describe('Hvac3dGuidedExercise (guided 3D player in the lesson flow)', () => {
     expect(await screen.findByText('Demonstration — Find the compressor')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Your turn — try this step' }));
-    expect(await screen.findByText(/Your turn — Find the compressor/)).toBeTruthy();
-    await waitFor(() => expect(document.querySelector('[inert]')).toBeNull());
+    // The handoff is a synchronous local phase flip in the shell (no
+    // timers, no fetch): assert it synchronously. Polling for it with
+    // findByText burned the file's whole 30s async budget on a loaded
+    // CI runner and timed out a healthy component (Dec 30, 2026).
+    expect(screen.getByText(/Your turn — Find the compressor/)).toBeTruthy();
+    expect(document.querySelector('[inert]')).toBeNull();
 
     fireEvent.click(screen.getByTestId('scene-part-compressor'));
     // Next task arrives and the guide returns to demonstration for it.
@@ -155,6 +159,8 @@ describe('Hvac3dGuidedExercise (guided 3D player in the lesson flow)', () => {
     renderExercise();
     expect(await screen.findByText('Demonstration — Find the compressor')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Your turn — try this step' }));
+    // Same synchronous handoff as above — assert it before the attempt.
+    expect(screen.getByText(/Your turn — Find the compressor/)).toBeTruthy();
     fireEvent.click(screen.getByTestId('scene-part-compressor'));
     expect(await screen.findByText('Demonstration — Find the capacitor')).toBeTruthy();
 

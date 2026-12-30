@@ -18,10 +18,11 @@ import {linkVerifiedRepairsToRelease, repairInclusionSha, requiredReleaseLinkOri
 import {ensureRepairMainCI,hasDurableMainCIObservation,isVerifiedMainCIReceipt} from './exact-main-ci-request.mjs';
 import {loadCourseRepairEvidence} from '@/lib/devstudio/paris-course-repair-evidence.mjs';
 import {applyOwnedParisRepairTransition,recordOwnedParisPrepareFailure,canDeferOwnedInference} from './paris-owned-transition.mjs';
+import {applyGuardedParisRepairWrite} from './paris-guarded-write.mjs';
 import {advanceCrewDissentState,crewBlockerText,crewCorrectiveInstruction,crewDissentDecision,normalizeCrewDissentState,reconstructPlannerCheckpoint} from './crew-dissent.mjs';
 import {applyBlockedRepairDispositions,archiveCandidateSettle,automaticBacklogDispositionAuthorization,BACKLOG_DISPOSITION_CLASSIFIER_VERSION,backlogRetryCheckpoint,classifyBlockedRepair,dispatchOrder,parisRepairAutoAdvanceGate,queuedWorkExists} from './repair-backlog-disposition.mjs';
 import {readActiveRepairInventory,countActiveRepairs,PARIS_ACTIVE_REPAIR_STATUSES} from './active-repair-inventory.mjs';
-import {parisActiveIndexViolation} from './repair-phase-queue.mjs';
+import {parisActiveIndexViolation,classifyRepairPhaseFailure} from './repair-phase-queue.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
 import {untouchedPlannerNeedsFreshGeneration} from '@/lib/devstudio/repair-checkpoint-recovery.mjs';
 import {verifyParisRuntimeOrigins} from './paris-runtime-evidence.mjs';
@@ -187,6 +188,56 @@ export async function completeParisInProcessRun(runId:number,status:'completed'|
  const db=await requireAdminClient();
  const {error}=await db.from('paris_inprocess_runs').update({status,updated_at:new Date().toISOString()}).eq('run_id',runId).eq('status','in_progress');
  if(error)throw error;
+}
+/** Drive-error settlement (owner ruling, Dec 30, 2026 — a repair
+ * must never hold a concurrency slot on a dead drive). Before this
+ * function existed, a drive that threw — REPAIR_CANDIDATE_CHANGED_
+ * AFTER_VALIDATION, PARIS_IMMUTABLE_OWNER, any deterministic code —
+ * was caught by the tick route, formatted into the response, and
+ * otherwise touched NOTHING: the row kept its active status, the
+ * in-process run stayed in_progress, and every later tick re-drove
+ * the same repair into the same throw while the slot stayed held.
+ * The settle is the drive boundary's own cleanup, in the same tick:
+ * the row the drive actually owned moves to 'blocked' (outside the
+ * active set, so the slot frees immediately) with the drive's error
+ * code and a driveError receipt recorded, and its run is closed
+ * failed. 'blocked' is a resting state with existing re-entry (the
+ * monitor's guarded blocked->queued requeue and the backlog
+ * disposition), never a verdict: this path cannot write 'verified'
+ * or 'failed', and the candidate/checkpoint are left untouched so a
+ * re-drive resumes from them. Ownership is fenced exactly like the
+ * other owned writes: a row rebound to another run, already
+ * settled, already carrying a release, or verified is NOT this
+ * drive's to touch, and the write itself is a monitor-guarded CAS —
+ * losing the CAS is a noop, not an error. The payload deliberately
+ * carries no worker_lease_until / actor_id / id: the guard treats
+ * those as immutable on update (PARIS_IMMUTABLE_OWNER). */
+export async function settleParisDriveError(args:{repairId:string;runId:number;errorCode:string}):Promise<'blocked'|'noop'>{
+ const code=namespacedParisRepairErrorCode(args.errorCode).slice(0,160);
+ const db=await requireAdminClient();
+ const {data:row,error}=await db.from('paris_code_repairs')
+  .select('id,status,ledger_revision,workflow_run_id,release_sha,verification')
+  .eq('id',args.repairId).maybeSingle();
+ if(error)throw error;
+ if(!row||row.workflow_run_id!==args.runId)return 'noop';
+ if(!['dispatched','patching','validating'].includes(row.status))return 'noop';
+ if(row.release_sha!=null)return 'noop';
+ const resumable=classifyRepairPhaseFailure(Error(code)).resumable===true;
+ const {data,error:writeError}=await db.from('paris_code_repairs').update({
+  transition_guard:executionGuard(row),
+  status:'blocked',
+  error_code:code,
+  verification:{...(row.verification??{}),
+   driveError:{code,runId:args.runId,resumable,at:new Date().toISOString()}},
+  updated_at:new Date().toISOString(),
+ }).eq('id',row.id).eq('status',row.status)
+  .eq('ledger_revision',row.ledger_revision)
+  .eq('workflow_run_id',args.runId)
+  .select('id').maybeSingle();
+ if(writeError)throw writeError;
+ if(!data)return 'noop';
+ await completeParisInProcessRun(args.runId,'failed').catch(()=>null);
+ return 'blocked';
 }
 /** Crew division for an in-process repair (owner unification ruling,
  * Dec 26, 2026): one job, divided up front into lane-owned pieces that
@@ -756,7 +807,11 @@ function requireLease(row:any){
 }
 async function updateOwnedRepair(id:string,runId:number,revision:number,expectedStatus:string,values:Record<string,unknown>,allowMissing=false){
  const db=await requireAdminClient();
- return applyOwnedParisRepairTransition(db,{id,runId,revision,expectedStatus,values,allowMissing});
+ // The drive's execution transitions heal stale packets (Dec 30,
+ // 2026): a row advanced by the system's own legitimate transitions
+ // between this run's read and write is re-read and the write
+ // re-based, instead of the execution dying on the stale packet.
+ return applyOwnedParisRepairTransition(db,{id,runId,revision,expectedStatus,values,allowMissing,healStale:true});
 }
 async function infrastructureGitHub(path:string,init:RequestInit={}) {
  const token=await getGitHubAppToken();
@@ -805,6 +860,16 @@ async function update(
 ){
  if (!Number.isSafeInteger(snapshot.ledger_revision)) throw Error('PARIS_REPAIR_REVISION_REQUIRED');
  const db=await requireAdminClient();
+ // Deliberately NOT self-healing (Dec 30, 2026): update() carries
+ // externally-effectful receipts (a protected-merge request claims
+ // exactly one external intent), and the ledger contract — pinned
+ // by tests/worker/paris-repair-ledger-revision.test.mjs against
+ // the real guard — is that two writers holding the same snapshot
+ // produce exactly one success and one PARIS_REPAIR_SNAPSHOT_STALE.
+ // Healing here would double-claim the intent. The self-healing
+ // paths are the ones whose values are pure functions of the row:
+ // the owned drive transitions (updateOwnedRepair) and the tick's
+ // recovery writes (healTickGuardedWrite).
  const {data,error}=await db.from('paris_code_repairs')
   .update({...values,transition_guard:executionGuard(snapshot),updated_at:new Date().toISOString()})
   .eq('id',snapshot.id).eq('status',snapshot.status).eq('ledger_revision',snapshot.ledger_revision)
@@ -827,6 +892,12 @@ async function failRepairTerminal(
  disposition:{errorCode:string;reason:string;retryPath:string;verificationPatch?:Record<string,unknown>},
 ):Promise<boolean>{
  const db=await requireAdminClient();
+ // Deliberately NOT self-healing (Dec 30, 2026): a terminal
+ // disposition is a verdict computed from the snapshot's attempt
+ // count; the callers treat a lost CAS as PARIS_REPAIR_DISPOSITION_
+ // LOST_CAS and the next tick re-reads and re-derives it. Healing
+ // would settle a verdict whose premise (the attempt count) may
+ // have moved. The CAS below fences revision AND attempt count.
  const {data,error}=await db.from('paris_code_repairs').update({
   transition_guard:executionGuard(snapshot),status:'failed',error_code:disposition.errorCode,
   verification:{...((snapshot.verification??{}) as Record<string,unknown>),...(disposition.verificationPatch??{}),
@@ -837,6 +908,26 @@ async function failRepairTerminal(
   .eq('attempt_count',snapshot.attempt_count).select('id').maybeSingle();
  if(error)throw error;
  return Boolean(data?.id);
+}
+/** The tick's blocked-recovery and candidate-retry writes (Dec 30,
+ * 2026): these sites read their rows once at tick start and then make
+ * GitHub calls, so their packets were the stalest in the machinery —
+ * and because several of them do not pin ledger_revision in their
+ * WHERE clause, one advanced row raised PARIS_STALE_EXECUTION and
+ * aborted the ENTIRE tick. They now go through the self-healing
+ * guarded writer: build() re-derives the values from the fresh row
+ * (the advancing write's verification/history changes survive), and
+ * a refused heal degrades to this site's historical outcome — an
+ * empty result the caller ignores — instead of a thrown tick. */
+async function healTickGuardedWrite(db:any,snapshot:any,build:(fresh:any)=>any|null,opts:{runPolicy?:'clear'}={}){
+ try{
+  const data=await applyGuardedParisRepairWrite(db,{id:snapshot.id,kind:'monitor',snapshot,build,
+   runPolicy:opts.runPolicy,emptyCasCode:'PARIS_TICK_WRITE_LOST_CAS',selectColumns:'id'});
+  return {data,error:null as null|unknown};
+ }catch(error:any){
+  if(error?.parisHealRefused)return {data:null,error:null as null|unknown};
+  return {data:null,error};
+ }
 }
 /** The named recovery class a blocked repair belongs to, when one of
  * the sweep's gated classes owns it (owner cure, Dec 23, 2026). A row
@@ -1636,7 +1727,13 @@ async function requeueTimedOutRepair(db:any,repair:any){
     .select('status').eq('run_id',repair.workflow_run_id);
    if(phaseError)return 'deferred';
    const phaseFailed=(phaseJobs??[]).some((job:any)=>['failed','dead_letter'].includes(job.status));
-   if(!phaseFailed&&repair.verification?.inProcessValidation?.status!=='failed')return 'deferred';
+   // A recorded driveError receipt for THIS run is settlement
+   // evidence of the same weight (Dec 30, 2026): a direct-drive
+   // throw produces neither a failed phase job nor a failed
+   // validation receipt, and deferring on their absence was
+   // permanent — the row's slot was never freed.
+   const driveErrored=repair.verification?.driveError?.runId===repair.workflow_run_id;
+   if(!phaseFailed&&repair.verification?.inProcessValidation?.status!=='failed'&&!driveErrored)return 'deferred';
   }
   const {data,error:writeError}=await db.from('paris_code_repairs').update({
    transition_guard:executionGuard(repair),status:'blocked',error_code:'REPAIR_INPROCESS_RUN_FAILED',updated_at:new Date().toISOString(),
@@ -1879,23 +1976,24 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
    if(!providerRecoveryHealth)continue;
    const ref=await gh('/git/ref/heads/'+encodeURIComponent(checkpoint.branch)).catch(()=>null);
    if(ref?.object?.sha!==checkpoint.headSha)continue;
-   const updated=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),
-    status:'queued',error_code:null,
-    attempt_history:[...(repair.attempt_history??[]),{
-     error:repair.error_code,at:repair.updated_at,retryReason:'zero-write-planner-v2',
-     checkpointHeadSha:checkpoint.headSha
-    }],
-    verification:{...repair.verification,zeroWriteRecoveryPreflight:{
-     ownedModelVerified:true,githubRepositoryRead:true,workflowEnabled:true,
-     checkpointHeadSha:checkpoint.headSha,
-     servingBuildSha:zeroWriteServingBuild.sha,
-     plannerFixMergeSha:PLANNER_PROPOSAL_FIX_MERGE_SHA,
-     servingBuildComparison:zeroWriteServingBuild.comparisonStatus,
-     checkedAt:new Date().toISOString()
-    }},
-    updated_at:new Date().toISOString(),
-   }).eq('id',repair.id).eq('status','blocked')
-    .eq('attempt_count',repair.attempt_count).eq('updated_at',repair.updated_at).select('id').maybeSingle();
+   const updated=await healTickGuardedWrite(db,repair,(fresh:any)=>{
+    if(fresh.candidate?.checkpoint?.headSha!==checkpoint.headSha)return null;
+    return {toStatus:'queued',values:{
+     status:'queued',error_code:null,
+     attempt_history:[...(fresh.attempt_history??[]),{
+      error:fresh.error_code,at:fresh.updated_at,retryReason:'zero-write-planner-v2',
+      checkpointHeadSha:fresh.candidate.checkpoint.headSha
+     }],
+     verification:{...fresh.verification,zeroWriteRecoveryPreflight:{
+      ownedModelVerified:true,githubRepositoryRead:true,workflowEnabled:true,
+      checkpointHeadSha:fresh.candidate.checkpoint.headSha,
+      servingBuildSha:zeroWriteServingBuild.sha,
+      plannerFixMergeSha:PLANNER_PROPOSAL_FIX_MERGE_SHA,
+      servingBuildComparison:zeroWriteServingBuild.comparisonStatus,
+      checkedAt:new Date().toISOString()
+     }},
+    },extraEq:[['attempt_count',fresh.attempt_count],['updated_at',fresh.updated_at]]};
+   });
    if(updated.error)throw updated.error;
    if(updated.data)recoveredProviderThisTick=true;
    continue;
@@ -1919,23 +2017,24 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
    if(!providerRecoveryHealth)continue;
    const ref=await gh('/git/ref/heads/'+encodeURIComponent(checkpoint.branch)).catch(()=>null);
    if(ref?.object?.sha!==checkpoint.headSha)continue;
-   const updated=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),
-    status:'queued',error_code:null,
-    attempt_history:[...(repair.attempt_history??[]),{
-     error:repair.error_code,at:repair.updated_at,retryReason:'strategy-exhausted-targeting-v3',
-     checkpointHeadSha:checkpoint.headSha
-    }],
-    verification:{...repair.verification,targetingRecoveryPreflight:{
-     ownedModelVerified:true,githubRepositoryRead:true,workflowEnabled:true,
-     checkpointHeadSha:checkpoint.headSha,
-     servingBuildSha:targetingServingBuild.sha,
-     targetingFixMergeSha:PLANNER_TARGETING_FIX_MERGE_SHA,
-     servingBuildComparison:targetingServingBuild.comparisonStatus,
-     checkedAt:new Date().toISOString()
-    }},
-    updated_at:new Date().toISOString(),
-   }).eq('id',repair.id).eq('status','blocked')
-    .eq('attempt_count',repair.attempt_count).eq('updated_at',repair.updated_at).select('id').maybeSingle();
+   const updated=await healTickGuardedWrite(db,repair,(fresh:any)=>{
+    if(fresh.candidate?.checkpoint?.headSha!==checkpoint.headSha)return null;
+    return {toStatus:'queued',values:{
+     status:'queued',error_code:null,
+     attempt_history:[...(fresh.attempt_history??[]),{
+      error:fresh.error_code,at:fresh.updated_at,retryReason:'strategy-exhausted-targeting-v3',
+      checkpointHeadSha:fresh.candidate.checkpoint.headSha
+     }],
+     verification:{...fresh.verification,targetingRecoveryPreflight:{
+      ownedModelVerified:true,githubRepositoryRead:true,workflowEnabled:true,
+      checkpointHeadSha:fresh.candidate.checkpoint.headSha,
+      servingBuildSha:targetingServingBuild.sha,
+      targetingFixMergeSha:PLANNER_TARGETING_FIX_MERGE_SHA,
+      servingBuildComparison:targetingServingBuild.comparisonStatus,
+      checkedAt:new Date().toISOString()
+     }},
+    },extraEq:[['attempt_count',fresh.attempt_count],['updated_at',fresh.updated_at]]};
+   });
    if(updated.error)throw updated.error;
    if(updated.data)recoveredTargetingThisTick=true;
    continue;
@@ -1982,23 +2081,24 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
    }
    const ref=await gh('/git/ref/heads/'+encodeURIComponent(checkpoint.branch)).catch(()=>null);
    if(ref?.object?.sha!==checkpoint.headSha)continue;
-   const updated=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),
-    status:'queued',error_code:null,
-    attempt_history:[...(repair.attempt_history??[]),{
-     error:repair.error_code,at:repair.updated_at,retryReason:'deliverable-gate-v1',
-     checkpointHeadSha:checkpoint.headSha
-    }],
-    verification:{...repair.verification,deliverableRecoveryPreflight:{
-     ownedModelVerified:true,githubRepositoryRead:true,workflowEnabled:true,
-     checkpointHeadSha:checkpoint.headSha,
-     servingBuildSha:deliverableServingBuild.sha,
-     deliverableFixMergeSha:PLANNER_DELIVERABLE_FIX_MERGE_SHA,
-     servingBuildComparison:deliverableServingBuild.comparisonStatus,
-     checkedAt:new Date().toISOString()
-    }},
-    updated_at:new Date().toISOString(),
-   }).eq('id',repair.id).eq('status','blocked')
-    .eq('attempt_count',repair.attempt_count).eq('updated_at',repair.updated_at).select('id').maybeSingle();
+   const updated=await healTickGuardedWrite(db,repair,(fresh:any)=>{
+    if(fresh.candidate?.checkpoint?.headSha!==checkpoint.headSha)return null;
+    return {toStatus:'queued',values:{
+     status:'queued',error_code:null,
+     attempt_history:[...(fresh.attempt_history??[]),{
+      error:fresh.error_code,at:fresh.updated_at,retryReason:'deliverable-gate-v1',
+      checkpointHeadSha:fresh.candidate.checkpoint.headSha
+     }],
+     verification:{...fresh.verification,deliverableRecoveryPreflight:{
+      ownedModelVerified:true,githubRepositoryRead:true,workflowEnabled:true,
+      checkpointHeadSha:fresh.candidate.checkpoint.headSha,
+      servingBuildSha:deliverableServingBuild.sha,
+      deliverableFixMergeSha:PLANNER_DELIVERABLE_FIX_MERGE_SHA,
+      servingBuildComparison:deliverableServingBuild.comparisonStatus,
+      checkedAt:new Date().toISOString()
+     }},
+    },extraEq:[['attempt_count',fresh.attempt_count],['updated_at',fresh.updated_at]]};
+   });
    if(updated.error)throw updated.error;
    if(updated.data)recoveredDeliverableThisTick=true;
    continue;
@@ -2024,16 +2124,12 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
     if(build.data?.status!=='running' ||
        build.data?.profile?.ownerPaused!==false || latest.data?.id!==source.data.id)continue;
    }
-   const now=new Date().toISOString();
-   const restored=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),
-    status:'queued',error_code:null,
-    attempt_history:[...(repair.attempt_history??[]),{
-     error:repair.error_code,at:repair.updated_at,retryReason:'planner-inspection-fix'
-    }],
-    updated_at:now,
-   }).eq('id',repair.id).eq('status','blocked')
-     .eq('attempt_count',repair.attempt_count).eq('updated_at',repair.updated_at)
-     .select('id').maybeSingle();
+   const restored=await healTickGuardedWrite(db,repair,(fresh:any)=>({toStatus:'queued',values:{
+     status:'queued',error_code:null,
+     attempt_history:[...(fresh.attempt_history??[]),{
+      error:fresh.error_code,at:fresh.updated_at,retryReason:'planner-inspection-fix'
+     }],
+    },extraEq:[['attempt_count',fresh.attempt_count],['updated_at',fresh.updated_at]]}));
    if(restored.error)throw restored.error;
    continue;
   }
@@ -2062,21 +2158,18 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
    }
    const branchFailure=isGithubAppBranchFailure(repair);
    if(branchFailure?githubAppWriteHealth:githubAppRecoveryHealth){
-    const updated=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),
-     status:'queued',error_code:null,
-     attempt_history:[...(repair.attempt_history??[]),{
-      error:repair.error_code,at:repair.updated_at,
-      retryReason:'verified-github-app-recovery'
-     }],
-     verification:{...repair.verification,credentialRecoveryPreflight:{
-      githubAppVerified:true,repositoryRead:true,workflowEnabled:true,
-      ...(branchFailure?{contentsWrite:true}:{}),
-      checkedAt:new Date().toISOString()
-     }},
-     updated_at:new Date().toISOString(),
-    }).eq('id',repair.id).eq('status','blocked')
-      .eq('attempt_count',repair.attempt_count).eq('updated_at',repair.updated_at)
-      .select('id').maybeSingle();
+    const updated=await healTickGuardedWrite(db,repair,(fresh:any)=>({toStatus:'queued',values:{
+      status:'queued',error_code:null,
+      attempt_history:[...(fresh.attempt_history??[]),{
+       error:fresh.error_code,at:fresh.updated_at,
+       retryReason:'verified-github-app-recovery'
+      }],
+      verification:{...fresh.verification,credentialRecoveryPreflight:{
+       githubAppVerified:true,repositoryRead:true,workflowEnabled:true,
+       ...(branchFailure?{contentsWrite:true}:{}),
+       checkedAt:new Date().toISOString()
+      }},
+     },extraEq:[['attempt_count',fresh.attempt_count],['updated_at',fresh.updated_at]]}));
     if(updated.error)throw updated.error;
     if(updated.data)recoveredAppThisTick=true;
    }
@@ -2116,19 +2209,22 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
       if(latest.error)throw latest.error;
       if(courseDefectDisposition({source:source.data,latest:latest.data,build:build.data})!=='repair')continue;
      }
-     const updated=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),
-      status:'queued',error_code:null,
-      ...(contextBudgetRecovery?{goal:repairRetryGoal(repair.goal,'The CPU immutable-task context budget has been corrected. Inspect the original defect and retain all authority and independent checks.')} : {}),
-      attempt_history:[...(repair.attempt_history??[]),{
-       error:repair.error_code,at:repair.updated_at,retryReason:contextBudgetRecovery?'bounded-context-budget-recovery':legacyCpuEdit?'bounded-cpu-edit-recovery':'verified-owned-provider-recovery'
-      }],
-      verification:{...repair.verification,providerRecoveryPreflight:{
-       ownedModelVerified:true,githubRepositoryRead:true,workflowEnabled:true,
-       checkedAt:new Date().toISOString(),writeAuthorityVerified:false
-      }},
-      updated_at:new Date().toISOString(),
-     }).eq('id',repair.id).eq('status','blocked').eq('attempt_count',repair.attempt_count)
-       .eq('updated_at',repair.updated_at).select('id').maybeSingle();
+     const updated=await healTickGuardedWrite(db,repair,(fresh:any)=>{
+      // The goal rewrite is computed from the row's goal; if the
+      // goal moved under the tick, this recovery's premise is gone.
+      if(contextBudgetRecovery&&fresh.goal!==repair.goal)return null;
+      return {toStatus:'queued',values:{
+       status:'queued',error_code:null,
+       ...(contextBudgetRecovery?{goal:repairRetryGoal(fresh.goal,'The CPU immutable-task context budget has been corrected. Inspect the original defect and retain all authority and independent checks.')} : {}),
+       attempt_history:[...(fresh.attempt_history??[]),{
+        error:fresh.error_code,at:fresh.updated_at,retryReason:contextBudgetRecovery?'bounded-context-budget-recovery':legacyCpuEdit?'bounded-cpu-edit-recovery':'verified-owned-provider-recovery'
+       }],
+       verification:{...fresh.verification,providerRecoveryPreflight:{
+        ownedModelVerified:true,githubRepositoryRead:true,workflowEnabled:true,
+        checkedAt:new Date().toISOString(),writeAuthorityVerified:false
+       }},
+      },extraEq:[['attempt_count',fresh.attempt_count],['updated_at',fresh.updated_at]]};
+     });
      if(updated.error)throw updated.error;
      if(updated.data)recoveredProviderThisTick=true;
    }
@@ -2138,7 +2234,9 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   if (!repair.candidate?.branch?.sha) {
    // A dispatch failure has no patch or workflow run. Retry only the bounded
    // dispatch, without inventing evidence or treating it as code validation.
-   const retry=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),status:'queued',error_code:null,attempt_history:[...(repair.attempt_history??[]),{error:repair.error_code,at:repair.updated_at}],updated_at:new Date().toISOString()}).eq('id',repair.id).eq('status','blocked').eq('attempt_count',repair.attempt_count);
+   const retry=await healTickGuardedWrite(db,repair,(fresh:any)=>({toStatus:'queued',values:{
+     status:'queued',error_code:null,attempt_history:[...(fresh.attempt_history??[]),{error:fresh.error_code,at:fresh.updated_at}],
+    },extraEq:[['attempt_count',fresh.attempt_count]]}));
    if(retry.error)throw retry.error;
    continue;
   }
@@ -2146,7 +2244,15 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   const jobs=await gh(`/actions/runs/${repair.workflow_run_id}/jobs?per_page=100`);
   const failed=(jobs.jobs??[]).filter((j:any)=>j.conclusion==='failure').map((j:any)=>({job:j.name,steps:(j.steps??[]).filter((s:any)=>s.conclusion==='failure').map((s:any)=>s.name)}));
   const evidence=JSON.stringify({failed,previousPatch:(comparison.files??[]).map((f:any)=>({path:f.filename,patch:f.patch}))}).slice(0,12000);
-  const retry=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),status:'queued',candidate:null,workflow_run_id:null,error_code:null,goal:repairRetryGoal(repair.goal,evidence),attempt_history:[...(repair.attempt_history??[]),{runId:repair.workflow_run_id,sha:repair.candidate.branch.sha,error:repair.error_code}],updated_at:new Date().toISOString()}).eq('id',repair.id).eq('status','blocked').eq('attempt_count',repair.attempt_count);
+  const retry=await healTickGuardedWrite(db,repair,(fresh:any)=>{
+   // The goal rewrite carries evidence computed from the snapshot's
+   // candidate and run; if either moved, the evidence is stale and
+   // this retry must not fire — the next tick recomputes it.
+   if(fresh.candidate?.branch?.sha!==repair.candidate?.branch?.sha||fresh.workflow_run_id!==repair.workflow_run_id)return null;
+   return {toStatus:'queued',values:{
+    status:'queued',candidate:null,workflow_run_id:null,error_code:null,goal:repairRetryGoal(fresh.goal,evidence),attempt_history:[...(fresh.attempt_history??[]),{runId:fresh.workflow_run_id,sha:fresh.candidate.branch.sha,error:fresh.error_code}],
+   },extraEq:[['attempt_count',fresh.attempt_count]]};
+  },{runPolicy:'clear'});
   if(retry.error)throw retry.error;
  }
  // CURE REMAINDER PASS (owner directive, Dec 23, 2026): no blocked

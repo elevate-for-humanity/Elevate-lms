@@ -30,7 +30,7 @@ export default async function ProgramAnalyticsPage() {
       .from('program_enrollments')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'completed'),
-    db.from('program_completion_certificates').select('id', { count: 'exact', head: true }),
+    db.from('certificates').select('id', { count: 'exact', head: true }),
     db
       .from('programs')
       .select('id, title, slug, category, is_active, credential_type, estimated_weeks, created_at')

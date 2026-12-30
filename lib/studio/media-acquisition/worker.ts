@@ -13,7 +13,9 @@ import {
   EnvatoSessionAcquirer,
   EnvatoSessionError,
   StudioBrowserClient,
+  touchEnvatoHeldSession,
   verifyEnvatoHeldSession,
+  type EnvatoSessionTouch,
   type EnvatoSessionVerdict,
 } from './envato-session-client';
 import { writeStoredLicensedEntitlement } from './entitlement-writer';
@@ -60,6 +62,7 @@ export type MediaAcquisitionDeps = {
   browserClient: StudioBrowserClient;
   envato: Pick<EnvatoSessionAcquirer, 'acquireScene'>;
   verifyEnvato: (ownerId: string) => Promise<EnvatoSessionVerdict>;
+  touchEnvato: (ownerId: string) => Promise<EnvatoSessionTouch>;
   writeEntitlement: typeof writeStoredLicensedEntitlement;
   reconcile: typeof reconcileStudioRunFromTask;
   recommend: typeof recommendLicensedMediaForCourse;
@@ -75,6 +78,7 @@ export function defaultMediaAcquisitionDeps(db: Db): MediaAcquisitionDeps {
     browserClient,
     envato: new EnvatoSessionAcquirer(browserClient),
     verifyEnvato: (ownerId) => verifyEnvatoHeldSession(browserClient, ownerId),
+    touchEnvato: (ownerId) => touchEnvatoHeldSession(browserClient, ownerId),
     writeEntitlement: writeStoredLicensedEntitlement,
     reconcile: reconcileStudioRunFromTask,
     recommend: recommendLicensedMediaForCourse,
@@ -201,7 +205,7 @@ async function ensureSteps(
   return stepIds;
 }
 
-async function seedUsedItemIds(db: Db, courseId: string): Promise<Set<string>> {
+export async function seedUsedItemIds(db: Db, courseId: string): Promise<Set<string>> {
   const { data, error } = await db
     .from('licensed_media_entitlements')
     .select('provider,provider_item_id,metadata')
@@ -216,6 +220,190 @@ async function seedUsedItemIds(db: Db, courseId: string): Promise<Set<string>> {
     if (scoped) used.add(`${(row as any).provider}:${(row as any).provider_item_id}`);
   }
   return used;
+}
+
+/* ------------------------------------------------------------------ */
+/* Envato held-session health: the ledger + the scheduled self-heal.   */
+/*                                                                     */
+/* Every verdict the platform reaches about the held Envato login —    */
+/* from a run's per-run verification or from the drain's keep-alive    */
+/* touch — is written to platform_health_checks (check_type            */
+/* 'envato_session'), the platform's health ledger. A dead session is  */
+/* a ledger entry with a named exception, never a page to the owner    */
+/* and never a silent stall: the drain keeps reporting it, the         */
+/* builder surface shows it, and scenes keep flowing through the       */
+/* Pexels channel meanwhile.                                           */
+/* ------------------------------------------------------------------ */
+
+export const ENVATO_SESSION_CHECK_TYPE = 'envato_session';
+
+/** The named exception for a session state, or null when the held login
+ * is healthy. These names are the contract other surfaces match on. */
+export function envatoSessionExceptionName(state: EnvatoSessionVerdict['state']): string | null {
+  switch (state) {
+    case 'authenticated':
+      return null;
+    case 'not_authenticated':
+    case 'no_session':
+      return 'ENVATO_SESSION_NOT_AUTHENTICATED';
+    case 'not_configured':
+      return 'ENVATO_BROWSER_SERVICE_NOT_CONFIGURED';
+    case 'service_error':
+      return 'ENVATO_SERVICE_ERROR';
+  }
+}
+
+export type EnvatoSessionHealthSource = 'keep-alive' | 'run-verify' | 'builder-surface';
+
+/** Append one verdict to the health ledger. Returns false instead of
+ * throwing when the ledger write itself fails — a bookkeeping failure
+ * must never take the drain down with it; callers surface the boolean. */
+export async function recordEnvatoSessionHealth(
+  db: Db,
+  input: {
+    ownerId: string;
+    verdict: EnvatoSessionVerdict;
+    source: EnvatoSessionHealthSource;
+    touched?: boolean;
+    now?: Date;
+  },
+): Promise<boolean> {
+  const exception = envatoSessionExceptionName(input.verdict.state);
+  const status =
+    input.verdict.state === 'authenticated'
+      ? 'pass'
+      : input.verdict.state === 'not_configured'
+        ? 'warning'
+        : 'fail';
+  try {
+    const { error } = await db.from('platform_health_checks').insert({
+      check_type: ENVATO_SESSION_CHECK_TYPE,
+      status,
+      error_message: exception
+        ? `${exception} (${input.verdict.state})`
+        : null,
+      details: {
+        ownerId: input.ownerId,
+        source: input.source,
+        state: input.verdict.state,
+        exception,
+        touched: input.touched ?? null,
+        ...input.verdict.evidence,
+      },
+      checked_at: (input.now ?? new Date()).toISOString(),
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+type LatestSessionHealth = {
+  state: string;
+  checkedAt: Date;
+};
+
+/** The most recent ledger verdict for one owner, if any. The ledger is
+ * small (one row per verdict), so a short recent window filtered in
+ * memory is exact and avoids JSONB filter gymnastics. */
+async function latestEnvatoSessionHealth(
+  db: Db,
+  ownerId: string,
+): Promise<LatestSessionHealth | null> {
+  const { data, error } = await db
+    .from('platform_health_checks')
+    .select('details,checked_at')
+    .eq('check_type', ENVATO_SESSION_CHECK_TYPE)
+    .order('checked_at', { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  for (const row of (data ?? []) as Array<{ details?: Record<string, unknown>; checked_at?: string }>) {
+    if (row.details?.ownerId !== ownerId) continue;
+    const checkedAt = row.checked_at ? new Date(row.checked_at) : null;
+    if (!checkedAt || Number.isNaN(checkedAt.getTime())) continue;
+    return { state: String(row.details?.state ?? ''), checkedAt };
+  }
+  return null;
+}
+
+/** How long a verdict of each kind stays fresh before the drain touches
+ * the session again. A healthy session is re-touched on a slow cadence
+ * purely to roll its cookies; a dead one is re-probed hourly (a touch
+ * cannot revive it — the re-probe exists so recovery is detected the
+ * moment the store is re-seeded, and so the ledger keeps naming the
+ * exception); a service error retries sooner. */
+export function envatoSessionFreshWindowMs(state: string): number {
+  switch (state) {
+    case 'authenticated':
+      return 6 * 60 * 60 * 1000;
+    case 'service_error':
+      return 15 * 60 * 1000;
+    default:
+      return 60 * 60 * 1000;
+  }
+}
+
+export type EnvatoSessionMaintenance = {
+  ownerId: string;
+  action: 'touched' | 'skipped_fresh';
+  state: EnvatoSessionVerdict['state'] | string;
+  touched: boolean;
+  ledgerWritten: boolean;
+};
+
+/**
+ * One owner's scheduled session maintenance: touch the held session
+ * (open → verify → walk the authenticated pages → close, which is what
+ * checkpoints the refreshed cookies into the store) unless the ledger
+ * already holds a fresh verdict for that owner, and write the outcome
+ * to the ledger either way it resolves. Never throws on a verdict —
+ * a dead session is a result, not an exception in the machinery.
+ */
+export async function maintainEnvatoHeldSession(
+  db: Db,
+  deps: MediaAcquisitionDeps,
+  ownerId: string,
+  options: { now?: Date } = {},
+): Promise<EnvatoSessionMaintenance> {
+  const now = options.now ?? deps.now();
+  const latest = await latestEnvatoSessionHealth(db, ownerId).catch(() => null);
+  if (latest && now.getTime() - latest.checkedAt.getTime() < envatoSessionFreshWindowMs(latest.state)) {
+    return {
+      ownerId,
+      action: 'skipped_fresh',
+      state: latest.state,
+      touched: false,
+      ledgerWritten: false,
+    };
+  }
+  const touch = await deps.touchEnvato(ownerId);
+  const ledgerWritten = await recordEnvatoSessionHealth(db, {
+    ownerId,
+    verdict: touch,
+    source: 'keep-alive',
+    touched: touch.touched,
+    now,
+  });
+  return { ownerId, action: 'touched', state: touch.state, touched: touch.touched, ledgerWritten };
+}
+
+/** Distinct owners of still-planning media runs — the sessions the
+ * keep-alive exists to protect. */
+async function mediaRunOwners(db: Db, limit = 3): Promise<string[]> {
+  const { data, error } = await db
+    .from('studio_runs')
+    .select('user_id')
+    .like('idempotency_key', 'ultimate-media:%')
+    .eq('status', 'planning')
+    .limit(100);
+  if (error) throw error;
+  const owners: string[] = [];
+  for (const row of (data ?? []) as Array<{ user_id?: string }>) {
+    const owner = String(row.user_id ?? '');
+    if (owner && !owners.includes(owner)) owners.push(owner);
+    if (owners.length >= limit) break;
+  }
+  return owners;
 }
 
 async function startSceneTask(
@@ -436,6 +624,18 @@ export async function processMediaAcquisitionRun(
     });
   }
 
+  // The run's Envato verdict joins the health ledger, so session health
+  // is a queryable record across passes — not just a line in this run's
+  // context. A dead session reads there as its named exception.
+  if (envatoVerdict) {
+    await recordEnvatoSessionHealth(db, {
+      ownerId: run.user_id,
+      verdict: envatoVerdict,
+      source: 'run-verify',
+      now: deps.now(),
+    });
+  }
+
   // Attach what was acquired through the existing machinery, then resume
   // the builder exactly as a workspace acquisition would.
   let attached = 0;
@@ -510,17 +710,38 @@ export async function processMediaAcquisitionRun(
   return summary;
 }
 
-/** One drain pass: claim newly-planning media runs and process them. Wired
- * into the 5-minute ai-lanes drain so the queue self-feeds. */
+/** One drain pass: maintain the held Envato sessions (the scheduled
+ * keep-alive touch + health-ledger write), then claim newly-planning
+ * media runs and process them. Wired into the 5-minute ai-lanes drain
+ * so the queue self-feeds and the login the builders depend on is
+ * renewed long before it can expire unnoticed. */
 export async function drainStudioMediaAcquisition(
   db: Db,
   options: { limit?: number; deps?: MediaAcquisitionDeps } = {},
-): Promise<{ claimed: number; summaries: MediaAcquisitionRunSummary[] }> {
-  const claimed = await claimMediaAcquisitionRuns(db, { limit: options.limit ?? 3 });
+): Promise<{
+  claimed: number;
+  summaries: MediaAcquisitionRunSummary[];
+  sessionMaintenance: EnvatoSessionMaintenance[];
+}> {
   const deps = options.deps ?? defaultMediaAcquisitionDeps(db);
+  const sessionMaintenance: EnvatoSessionMaintenance[] = [];
+  try {
+    for (const ownerId of await mediaRunOwners(db)) {
+      try {
+        sessionMaintenance.push(await maintainEnvatoHeldSession(db, deps, ownerId));
+      } catch {
+        // One owner's maintenance must never starve the others or the
+        // drain itself; the next pass retries, and run-verify verdicts
+        // still land in the ledger from any run that processes.
+      }
+    }
+  } catch {
+    // Owner discovery failing is not a drain failure; claiming proceeds.
+  }
+  const claimed = await claimMediaAcquisitionRuns(db, { limit: options.limit ?? 3 });
   const summaries: MediaAcquisitionRunSummary[] = [];
   for (const entry of claimed) {
     summaries.push(await processMediaAcquisitionRun(db, entry.run, entry.scenes, deps));
   }
-  return { claimed: claimed.length, summaries };
+  return { claimed: claimed.length, summaries, sessionMaintenance };
 }

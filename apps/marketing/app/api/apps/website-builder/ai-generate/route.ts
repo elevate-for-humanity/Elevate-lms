@@ -248,6 +248,32 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
       contact: suppliedWebsiteContact(generated.contact, [answers.brief, answers.contacts, answers.locations, answers.scheduling, answers.hours].filter((value): value is string => typeof value === 'string')), 
       navigationGroups: generated.navigationGroups,
       footer: { ...fallback.footer, showLogo: generated.footer?.showLogo, layout: generated.footer?.layout, socialLinks: suppliedFooterSocialLinks(generated.footer?.socialLinks, Object.values(answers)), showContactDetails: generated.footer?.showContactDetails, linkGroups: generated.footer?.linkGroups },
+      hero: { ...fallback.hero, backdrop: generated.hero?.backdrop, title: safeString(generated.hero?.title, fallback.hero.title || '', 300), subtitle: safeString(generated.hero?.subtitle, fallback.hero.subtitle || '', 300), ctaText: safeString(generated.hero?.ctaText, fallback.hero.ctaText || '', 160), ctaLink: safeString(generated.hero?.ctaLink, fallback.hero.ctaLink || '', 300) },
+    });
+    signal.throwIfAborted();
+    const committed = await commitWebsiteDraft({
+      userId: user.id,
+      siteId: reusable?.id,
+      siteConfig: config,
+      siteName: safeString(answers.businessName, '', 120),
+      organizationId: reusable?.organization_id || null,
+      subdomain: reusable?.subdomain || null,
+      isPublished: false,
+    });
+    if (committed.error) {
+      return NextResponse.json({ error: 'Failed to save the generated website.', details: committed.error }, { status: 500 });
+    }
+    return NextResponse.json({
+      status: 'completed',
+      siteId: committed.siteId,
+      siteName: committed.siteName,
+      siteUrl: committed.siteUrl,
+      isPublished: committed.isPublished,
+    }, { status: 200 });
+  } catch (error) {
+    logger.error('Website generation failed', { error });
+    return NextResponse.json({ error: 'Website generation failed. Please try again later.' }, { status: 500 });
+  }ted.footer?.linkGroups },
       seo: {
         title: safeString(generated.seo?.title, fallback.seo?.title || businessName, 180),
         description: safeString(generated.seo?.description, fallback.seo?.description || '', 500),

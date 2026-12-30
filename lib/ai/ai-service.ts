@@ -548,7 +548,7 @@ export async function aiGenerateImage(options: ImageGenerationOptions): Promise<
         (provider as { name?: string }).name ?? 'unknown';
       const model =
         providerName === 'openai'
-          ? 'dall-e-3'
+          ? process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1.5'
           : providerName === 'azure'
             ? process.env.AZURE_DALLE_DEPLOYMENT || 'dall-e-3'
             : 'stable-diffusion-xl-1024-v1-0';

@@ -8,24 +8,25 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
   const query: any = {
     select: () => query, eq: (key: string, v: any) => { filters[key] = v; return query; },
     is: () => query, in: () => query,
-    // Model the actual enrollment-keyed billing schedule lookups and insert.
-    limit: async (count: number) => {
-      if (table !== 'billing_schedules') throw new Error(`Unexpected limited query: ${table}`);
+    // Persist and filter billing rows for the real schedule-creation helper.
+    // Keep the current main query contract for unrelated tables.
+    limit: (count: number) => {
+      if (table !== 'billing_schedules') return query;
       const rows = (fixture.rows.billing_schedules as any[]).filter(row =>
         Object.entries(filters).every(([key, expected]) => {
           const actual = key === 'fulfillment_payload->>enrollment_id'
             ? row.fulfillment_payload?.enrollment_id : row[key];
           return actual === expected;
         }));
-      return { data: rows.slice(0, count), error: null };
-    },
-    insert: async (v: any) => {
-      if (table !== 'billing_schedules') throw new Error(`Unexpected insert: ${table}`);
-      fixture.writes.push({ table, value: v, filters });
-      fixture.rows.billing_schedules.push({ id: 'new-schedule', ...v });
-      return { data: null, error: null };
+      return Promise.resolve({ data: rows.slice(0, count), error: null });
     },
     update: (v: any) => { value = v; return query; },
+    insert: (v: any) => {
+      if (table !== 'billing_schedules') { value = v; return query; }
+      fixture.writes.push({ table, value: v, filters });
+      fixture.rows.billing_schedules.push({ id: 'new-schedule', ...v });
+      return Promise.resolve({ data: null, error: null });
+    },
     maybeSingle: async () => ({ data: fixture.rows[table], error: null }),
     single: async () => { fixture.writes.push({ table, value, filters }); return { data: { id: filters.id }, error: null }; },
     then: (resolve: any) => { fixture.writes.push({ table, value, filters }); return Promise.resolve({ error: null }).then(resolve); },
@@ -113,7 +114,6 @@ describe('paid full application gate', () => {
       amount_cents: 10000, remaining_invoices: 54,
       fulfillment_payload: { enrollment_id: 'e', initial_invoice_id: 'i', remaining_tuition_cents: 540000 },
     });
-    // A second activation must discover the persisted schedule, not insert it again.
     await activatePaidApplication(proof!, 'original-application');
     expect(fixture.rows.billing_schedules).toHaveLength(1);
   });

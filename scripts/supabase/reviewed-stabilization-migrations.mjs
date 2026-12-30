@@ -1094,6 +1094,30 @@ const invictaGeneralReceiptPhasesPreviewMigrations = Object.freeze([
   Object.freeze({version:'20261230030000',name:'invicta_general_receipt_phases_and_preview',sha256:'b355dffdc2f7346a4176eb3e392aa4b5ab3b82d2107cea0a61e5c22c300085ad'}),
 ]);
 
+// Workbook edit access (Dec 30, 2026, line-by-line fix program
+// item J-01): migration 20261230134500 carries the Dec-29
+// can_edit_digital_workbook body character-identical and adds one
+// enrollment proof — an active/completed, unrevoked
+// course_enrollments row in a published, active course of the
+// workbook's own program — for every workbook, not only the two
+// HVAC slugs. It was applied directly to production by that
+// program (the production body md5 31d6bda7e3ab1617a971f9c18309fac9
+// is byte-identical to this file's function body) without a
+// schema_migrations ledger row and without enrollment here, which
+// left the hvacInstructorReadQuery pin pointing at the superseded
+// Dec-29 body and final verification failing on every run.
+// Registering it makes the reviewed set complete (the Dec-24
+// ledger-reconciliation precedent above): the sanctioned apply
+// path records the ledger row, and the single CREATE OR REPLACE
+// makes the replay a no-op. This migration supersedes the
+// can_edit_digital_workbook body again, so the
+// hvacInstructorReadQuery pin below moves to this successor
+// body's md5 in the same change. Highest version in the reviewed
+// set; appended last in the flat list (version order).
+const workbookEditAccessCourseEnrollmentsMigrations = Object.freeze([
+  Object.freeze({version:'20261230134500',name:'workbook_edit_access_course_enrollments',sha256:'5104f28d5df959597e564d99b8f2b874889e6e1e1672efe3a80c0f5f6fd5ddf2'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1212,6 +1236,7 @@ export const reviewedMigrations = Object.freeze([
   ...invictaConvergenceExhaustionFaultMigrations,
   ...courseVideoSchedulerCleanAdminMigrations,
   ...invictaGeneralReceiptPhasesPreviewMigrations,
+  ...workbookEditAccessCourseEnrollmentsMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -1270,18 +1295,23 @@ export const hvacInstructorPrerequisitesQuery = `select count(*)=1 and count(*) 
     and document_hash='d969dfd31f8f9ddd4de610ecd2e3e559113eb6446558fae35e45936964a4a926'
   )=1 as hvac_instructor_publication_ready
   from public.agreement_versions where agreement_type::text='instructor_curriculum_ip' and is_current`;
-// can_edit_digital_workbook's reviewed body is the Dec-29 successor
-// form: migration 20261229191000 (wrong_deny_hvac_workbook_
-// program_enrollments, enrolled above in
-// wrongDenyHvacWorkbookMigrations) superseded the Dec-28 body of
-// 20261228143500 (hvac_workbook_course_version_continuity) in
-// production, adding a canonical program_enrollments OR-twin beside
-// that migration's legacy course-version gate (hvac-epa608-guided-
-// practice -> epa608-replacement-20261019, hvac-technician-workbook-
-// v2 -> hvac-v2-20261224); every other character of the Dec-28 body
-// is carried over identical. The pin below is that successor body's
-// md5; the Dec-28 body (189d44282ae0ffdbf5976a4ce0bc090c) and the
-// Dec-10 body must now FAIL this readback.
+// can_edit_digital_workbook's reviewed body is the Dec-30 successor
+// form: migration 20261230134500 (workbook_edit_access_course_
+// enrollments, enrolled above in
+// workbookEditAccessCourseEnrollmentsMigrations) superseded the
+// Dec-29 body of 20261229191000 (wrong_deny_hvac_workbook_program_
+// enrollments) in production, carrying that body character-
+// identical and adding one enrollment proof for every workbook —
+// an active/completed, unrevoked course_enrollments row in a
+// published, active course of the workbook's own program — beside
+// the existing program_enrollments branches, the HVAC course-
+// version gate (hvac-epa608-guided-practice ->
+// epa608-replacement-20261019, hvac-technician-workbook-v2 ->
+// hvac-v2-20261224) and the purchase-access path. The pin below is
+// that successor body's md5, read back from production; the Dec-29
+// body (49c88a2b05b3830b10be9116e801477f), the Dec-28 body
+// (189d44282ae0ffdbf5976a4ce0bc090c) and the Dec-10 body must now
+// FAIL this readback.
 export const hvacInstructorReadQuery = `select exists (
   select 1 from pg_proc p
   where p.oid=to_regprocedure('rpc_private.assigned_educator_course_read(uuid)')
@@ -1291,7 +1321,7 @@ export const hvacInstructorReadQuery = `select exists (
 ) and exists (
   select 1 from pg_proc p
   where p.oid=to_regprocedure('public.can_edit_digital_workbook(uuid)')
-    and not p.prosecdef and md5(p.prosrc)='49c88a2b05b3830b10be9116e801477f'
+    and not p.prosecdef and md5(p.prosrc)='31d6bda7e3ab1617a971f9c18309fac9'
     and has_function_privilege('authenticated',p.oid,'execute')
     and not has_function_privilege('anon',p.oid,'execute')
 ) and not exists (

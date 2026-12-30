@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { completedServiceReleaseVerified } from './verified-service-release.mjs';
+import { readFileSync } from 'node:fs';
+import { completedServiceReleaseVerified, inspectNativeWebJobs, nativeProductionProofJobs } from './verified-service-release.mjs';
 
 const run = { id: 45412030039, status: 'completed', conclusion: 'success' };
 const successfulJob = name => ({ name, status: 'completed', conclusion: 'success' });
@@ -82,4 +83,32 @@ test('missing or partial job evidence cannot attest a completed deployment', asy
   for (const response of [null, {}, { jobs: {} }, { jobs: [] }, { total_count: jobs.length + 1, jobs }]) {
     assert.equal(await completedServiceReleaseVerified(run, 'deploy-google-lms-trigger.yml', async () => response), false);
   }
+});
+
+test('native LMS receipt binds to the actual isolated cross-shop workflow job', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/host-shop-cross-shop-acceptance.yml', import.meta.url), 'utf8');
+  const name = workflow.match(/^    name: (Authenticated cross-shop isolation \(QA stack\))$/m)?.[1];
+  assert.equal(name, 'Authenticated cross-shop isolation (QA stack)');
+  const prefix = 'lms / isolation-acceptance / ';
+  const current = prefix + name;
+  const retired = prefix + 'Authenticated cross-shop isolation (production)';
+  const runId = 42;
+  const sha = 'a'.repeat(40);
+  const inspect = (isolationName, conclusion = 'success') => {
+    const names = [
+      'lms / ownership', 'lms / build / image', 'lms / deploy / deploy (lms)',
+      'lms / acceptance / Full portal authenticated persistence and responsive design',
+      isolationName, ...nativeProductionProofJobs,
+    ];
+    const jobs = names.map((name, index) => ({
+      id: 100 + index, name, run_id: runId, run_attempt: 1, status: 'completed',
+      conclusion: name === isolationName ? conclusion : 'success',
+    }));
+    return inspectNativeWebJobs({ inventory: { jobs, total_count: jobs.length },
+      workflows: ['deploy-google-lms-trigger.yml'], sha, parentRunId: runId });
+  };
+  assert.equal(inspect(current).state, 'verified');
+  assert.equal(inspect(current, 'failure').state, 'failed');
+  assert.equal(inspect(current, 'skipped').state, 'failed');
+  assert.equal(inspect(retired).state, 'pending');
 });

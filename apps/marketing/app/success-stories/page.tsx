@@ -36,7 +36,7 @@ export default async function SuccessStoriesPage() {
     const [enrolledRes, completedRes, certsRes] = await Promise.all([
       supabase.from('program_enrollments').select('id', { count: 'exact', head: true }),
       supabase.from('program_enrollments').select('id', { count: 'exact', head: true }).eq('status', 'completed'),
-      supabase.from('program_completion_certificates').select('id', { count: 'exact', head: true }),
+      supabase.from('certificates').select('id', { count: 'exact', head: true }),
     ]);
     totalEnrolled = enrolledRes.count ?? 0;
     totalCompleted = completedRes.count ?? 0;

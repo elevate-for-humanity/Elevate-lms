@@ -274,7 +274,7 @@ export default async function ApprenticePortalPage({
       .select('id,document_type,status,verification_status')
       .eq('user_id', subject.userId),
     db
-      .from('program_completion_certificates')
+      .from('certificates')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', subject.userId),
     db

@@ -35,7 +35,7 @@ export default async function MetricsPage() {
       .from('program_enrollments')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'completed'),
-    supabase.from('program_completion_certificates').select('id', { count: 'exact', head: true }),
+    supabase.from('certificates').select('id', { count: 'exact', head: true }),
     supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'employer'),
     supabase
       .from('programs')

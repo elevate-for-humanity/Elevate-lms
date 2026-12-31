@@ -70,7 +70,7 @@ export default async function AnalyticsPage() {
       .from('program_enrollments')
       .select('*', { count: 'exact', head: true })
       .eq('status', 'completed'),
-    supabase.from('program_completion_certificates').select('*', { count: 'exact', head: true }),
+    supabase.from('certificates').select('*', { count: 'exact', head: true }),
     supabase.from('programs').select('*', { count: 'exact', head: true }).eq('published', true),
   ]);
 

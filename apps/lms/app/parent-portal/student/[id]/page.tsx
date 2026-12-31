@@ -14,7 +14,7 @@ export default async function ParentStudentPage({ params }: { params: Promise<{ 
   const [{ data: student }, { data: enrollments }, { count: certificates }, { data: hourRows }, { data: apprentice }] = await Promise.all([
     db.from('profiles').select('id, full_name, email').eq('id', id).maybeSingle(),
     db.from('program_enrollments').select('id, status, enrollment_state, progress_percent, enrolled_at, programs(title, slug)').eq('user_id', id).order('enrolled_at', { ascending: false }),
-    db.from('program_completion_certificates').select('id', { count: 'exact', head: true }).eq('user_id', id),
+    db.from('certificates').select('id', { count: 'exact', head: true }).eq('user_id', id),
     db.from('apprenticeship_hours').select('id, date_worked, week_ending, hours_worked, hours, category, notes, approved, status, approved_at, created_at').eq('student_id', id).order('date_worked', { ascending: false }).limit(500),
     db.from('apprentices').select('total_hours_required').eq('user_id', id).maybeSingle(),
   ]);

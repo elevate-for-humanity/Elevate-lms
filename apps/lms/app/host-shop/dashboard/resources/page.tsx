@@ -134,6 +134,13 @@ export default async function HostShopResourcesPage() {
           complete={Boolean(board.partner?.mou_signed)}
         />
         <ResourceCard
+          icon={BookOpen}
+          title="Beauty apprenticeship guide"
+          detail="Quick-start guide, registered tracks, and milestone maps for barber and beauty apprenticeships."
+          href="/host-shop/resources/beauty-apprenticeship"
+          action="Open guide"
+        />
+        <ResourceCard
           icon={FileText}
           title="Compliance documents"
           detail={`${board.acceptedDocumentCount}/${board.requiredDocumentCount} required documents accepted.`}

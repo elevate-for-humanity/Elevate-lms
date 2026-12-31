@@ -329,6 +329,24 @@ export default async function HostShopDashboardView() {
             >
               Contact Elevate
             </Link>
+            <Link
+              href="/host-shop/dashboard/communications"
+              className="min-h-11 rounded-xl border px-4 py-3 font-bold"
+            >
+              Communications
+            </Link>
+            <Link
+              href="/host-shop/dashboard/settings"
+              className="min-h-11 rounded-xl border px-4 py-3 font-bold"
+            >
+              Settings
+            </Link>
+            <Link
+              href="/host-shop/dashboard/store"
+              className="min-h-11 rounded-xl border px-4 py-3 font-bold"
+            >
+              Store
+            </Link>
           </div>
           <p className="mt-4 text-sm leading-6 text-slate-600">
             Open the sidebar for your training tools, documents, phone, and Barber &amp; Beauty

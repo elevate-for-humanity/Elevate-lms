@@ -1207,7 +1207,7 @@ const partnerDocumentCompletionExpirationMigrations = Object.freeze([
 // production. App-side companion fix: /api/enrollments/create now writes
 // program_id + program_slug (commit 4fd0a6d2).
 const lessonWalkEnrollmentGuardMigrations = Object.freeze([
-  Object.freeze({version:'20261231044500',name:'lesson_walk_enrollment_guards',sha256:'9559c9926e1f699ae47007a8149bf33d1ca0d6fdd572f4c061aadd3ea9638b8b'}),
+  Object.freeze({version:'20261231044500',name:'lesson_walk_enrollment_guards',sha256:'cdaa63dd1bbebc695b559b3aec93140d0ab3046b84c0dc1d4d932c19265816d4'}),
 ]);
 
 // Registered Dec 30, 2026 (owner ruling): rename the 31 Stripe-named

@@ -1133,6 +1133,18 @@ const courseBuilderGenerationResumeMigrations = Object.freeze([
   Object.freeze({version:'20261231021500',name:'unpause_course_builder_generation',sha256:'cb9931a05dd35f66b8a0441239c2c4465150e4d4d93d87d3a171d98989c182e9'}),
 ]);
 
+// Registered Dec 30, 2026 (owner ruling): drop the retired Stripe
+// schema now that dd75f31c repointed every live runtime reference to
+// the provider_* twin columns. Highest version in the reviewed set;
+// appended last in the flat list (version order). SEQUENCING: this
+// migration is applied only after a serving build containing dd75f31c
+// is verified on the services' /api/health surfaces — the previously
+// serving build still wrote stripe-named columns. See the migration
+// header for the census, the drop set, and the named exclusions.
+const stripeSchemaDropMigrations = Object.freeze([
+  Object.freeze({version:'20261231040000',name:'drop_retired_stripe_schema',sha256:'4711bf39527f31e538cc42c800b6a4284ac64a5e0150d0a36e8fd68cf5b419e8'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1253,6 +1265,7 @@ export const reviewedMigrations = Object.freeze([
   ...invictaGeneralReceiptPhasesPreviewMigrations,
   ...workbookEditAccessCourseEnrollmentsMigrations,
   ...courseBuilderGenerationResumeMigrations,
+  ...stripeSchemaDropMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

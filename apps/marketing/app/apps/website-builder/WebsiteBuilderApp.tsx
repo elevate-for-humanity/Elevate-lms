@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Plus, ExternalLink, Pencil, Globe2, Upload, Sparkles, X } from 'lucide-react';
+import { Plus, ExternalLink, Pencil, Globe2, Upload, Sparkles, X, LayoutTemplate } from 'lucide-react';
 import { PromptWebsiteCreator } from '@/components/website-builder/PromptWebsiteCreator';
 import { ParisWebsiteChatInterview } from '@/components/website-builder/ParisWebsiteChatInterview';
+import { TemplateGallery } from '@/components/website-builder/TemplateGallery';
 import { ParisWebsiteInterview } from '@/components/store/ParisWebsiteInterview';
 import { tenantPublicHost, tenantPublicSiteUrl } from '@/lib/tenant/public-site-url';
 import { WEBSITE_BUILDER_CREDIT_COSTS, WEBSITE_BUILDER_TRIAL } from '@/lib/apps/website-builder-credit-policy';
@@ -89,6 +90,9 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
               <button type="button" onClick={createWebsite} disabled={creating} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-60">
                 <Plus className="h-5 w-5" /> {creating ? 'Creating…' : 'Blank Website'}
               </button>
+              <a href="#template-gallery" className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 font-bold text-slate-800 hover:bg-slate-50">
+                <LayoutTemplate className="h-5 w-5" /> Browse templates
+              </a>
             </div>
           </div>
           <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100 md:aspect-[16/10]">
@@ -153,8 +157,10 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
           </section>
         ) : null}
 
+        <TemplateGallery />
+
         {websites.length === 0 ? (
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
+          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             <Link href="/apps/website-builder/import" className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-brand-red-300 hover:shadow-md">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-red-50 text-brand-red-700"><Upload className="h-5 w-5" /></div>
               <h2 className="mt-4 text-xl font-black text-slate-950">Bring your existing website</h2>
@@ -168,6 +174,13 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
               <p className="mt-2 text-sm leading-6 text-slate-600">Describe your business and what you need. PARIS will guide the design and build without asking you to supply a repository, database, or hosting account.</p>
               <span className="mt-5 inline-flex font-black text-brand-red-700 group-hover:underline">Start with PARIS →</span>
             </button>
+
+            <a href="#template-gallery" className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-brand-red-300 hover:shadow-md">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-red-50 text-brand-red-700"><LayoutTemplate className="h-5 w-5" /></div>
+              <h2 className="mt-4 text-xl font-black text-slate-950">Start from a template</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Pick from Elevate’s own complete templates — cleaning, barber, restaurant, nonprofit, retail, and more — each fully written and ready to make yours.</p>
+              <span className="mt-5 inline-flex font-black text-brand-red-700 group-hover:underline">Browse templates →</span>
+            </a>
 
             <button type="button" onClick={createWebsite} disabled={creating} className="group rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm hover:border-brand-red-300 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-red-50 text-brand-red-700"><Plus className="h-5 w-5" /></div>

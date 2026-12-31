@@ -17,8 +17,9 @@
 -- Dec 31, 2026, after migration 20261231044500 was repaired). This
 -- migration brings the change into the reviewed path: it re-installs
 -- the exact live body, so production and the reviewed source agree,
--- and the readback pin in reviewed-stabilization-migrations.mjs moves
--- to this generation in the same landing. Re-applying it is a no-op
+-- and the reviewed readback selects this generation by installed
+-- history (websiteSaveBodyDigest in
+-- reviewed-stabilization-migrations.mjs). Re-applying it is a no-op
 -- against production as installed.
 create or replace function public.save_website_builder_site(
   p_website_id uuid, p_actor_id uuid, p_expected_updated_at timestamptz,

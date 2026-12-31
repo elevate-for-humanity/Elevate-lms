@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import Link from 'next/link';
-import { User, Mail, Lock, CreditCard, Bell, Shield, Users } from 'lucide-react';
+import { User, Mail, Lock, CreditCard, Bell, Shield, Users, Wallet } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Account Help | Elevate for Humanity',
@@ -15,6 +15,7 @@ const topics = [
   { icon: Mail, title: 'Email & Notifications', description: 'Choose which emails and alerts you receive from Elevate.', href: `${PORTAL}/account/settings/notifications` },
   { icon: Lock, title: 'Password & Security', description: 'Change your password and manage account security settings.', href: `${PORTAL}/account/settings` },
   { icon: CreditCard, title: 'Billing & Payments', description: 'See your balance, payment schedule, and payment history.', href: `${PORTAL}/account/billing` },
+  { icon: Wallet, title: 'Elevate Card', description: 'Learn about the Elevate prepaid card used for refunds and stipends.', href: '/card' },
   { icon: Bell, title: 'Notification Settings', description: 'Control reminders for classes, payments, and deadlines.', href: `${PORTAL}/account/settings/notifications` },
   { icon: Shield, title: 'Privacy Settings', description: 'Read the privacy policy and manage your information.', href: '/legal/privacy' },
 ];

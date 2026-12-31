@@ -9,6 +9,15 @@ import { PROGRAMS } from '@/lib/programs/canonical-data';
 
 export const revalidate = 3600;
 
+const COMPLIANCE_PAGES = [
+  { label: 'Apprenticeship Agreement', href: '/compliance/competency-verification/barber/apprenticeship-agreement' },
+  { label: 'OJT Hours Log', href: '/compliance/competency-verification/barber/ojt-hours-log' },
+  { label: 'Monthly OJT Evaluation', href: '/compliance/competency-verification/barber/monthly-ojt-evaluation' },
+  { label: 'Competency Scoring Sheet', href: '/compliance/competency-verification/barber/scoring-sheet' },
+  { label: 'Supervisor Verification', href: '/compliance/competency-verification/barber/supervisor-verification' },
+  { label: 'Final Sign-Off', href: '/compliance/competency-verification/barber/final-signoff' },
+];
+
 const REGISTERED_BARBER = getRegisteredProgramStandard('barber-apprenticeship');
 if (!REGISTERED_BARBER) throw new Error('REGISTERED_BARBER_STANDARD_MISSING');
 const BARBER = PROGRAMS['barber-apprenticeship'];
@@ -76,6 +85,24 @@ export default function BarberCompetencyRubricPage() {
           <Stat label="Verified RTI" value={`${REGISTERED_BARBER.completion.requiredRtiHours} hours`} />
           <Stat label="Indiana licensing hours" value={`${BARBER.totalHours.toLocaleString()} hours`} />
         </dl>
+      </section>
+
+      <section className="border-b border-slate-200 py-10">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <h2 className="text-xl font-extrabold text-slate-950">Verification forms</h2>
+          <div className="mt-5 grid gap-3 md:grid-cols-2">
+            {COMPLIANCE_PAGES.map((p) => (
+              <Link
+                key={p.href}
+                href={p.href}
+                className="flex items-center justify-between rounded-lg border border-slate-200 p-4 transition-colors hover:border-brand-red-400 hover:bg-red-50"
+              >
+                <span className="font-medium text-slate-900">{p.label}</span>
+                <span className="text-sm text-brand-red-600">Open →</span>
+              </Link>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section className="py-14 sm:py-18">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 interface InvitableOrg {
   organizationId: string;
@@ -26,6 +26,11 @@ const ROLE_OPTIONS = [
   { value: 'reviewer', label: 'Reviewer' },
   { value: 'report_viewer', label: 'Report Viewer' },
 ] as const;
+
+// Canonical privilege order, lowest → highest. Mirrors ORG_ROLE_HIERARCHY in
+// lib/auth/org-guard.ts — that module is server-only, so it cannot be imported
+// into this client component; the API enforces the same ceiling server-side.
+const ORG_ROLE_HIERARCHY = ['report_viewer', 'instructor', 'reviewer', 'org_admin', 'org_owner'] as const;
 
 export default function HolderInvitesClient() {
   const [organizations, setOrganizations] = useState<InvitableOrg[]>([]);
@@ -55,6 +60,26 @@ export default function HolderInvitesClient() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // The holder can only grant roles at or below their own role in the
+  // selected organization — offer exactly those in the picker.
+  const selectedOrg = organizations.find((org) => org.organizationId === organizationId);
+  const ownLevel = selectedOrg
+    ? ORG_ROLE_HIERARCHY.indexOf(selectedOrg.role as (typeof ORG_ROLE_HIERARCHY)[number])
+    : -1;
+  const grantableOptions = useMemo(
+    () => ROLE_OPTIONS.filter((option) => ORG_ROLE_HIERARCHY.indexOf(option.value) <= ownLevel),
+    [ownLevel],
+  );
+
+  // If the selected organization changes to one where the holder's role is
+  // lower, the current selection may exceed the ceiling — clamp it to the
+  // highest grantable role.
+  useEffect(() => {
+    if (grantableOptions.length > 0 && !grantableOptions.some((option) => option.value === role)) {
+      setRole(grantableOptions[0].value);
+    }
+  }, [grantableOptions, role]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -154,7 +179,7 @@ export default function HolderInvitesClient() {
             onChange={(e) => setRole(e.target.value)}
             className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
           >
-            {ROLE_OPTIONS.map((option) => (
+            {grantableOptions.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
           </select>

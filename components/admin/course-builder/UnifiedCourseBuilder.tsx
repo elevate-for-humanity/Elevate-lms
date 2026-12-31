@@ -445,6 +445,7 @@ type CourseIntegrityCheck = {
   name: string;
   passed: boolean;
   message: string;
+  state?: 'ready' | 'paused' | 'attention';
   issues?: Array<{ courseId: string; title: string; issues: string[] }>;
 };
 
@@ -452,6 +453,27 @@ export function CourseIntegrityChecks({ onOpen }: { onOpen: (id: string) => void
   const [checks, setChecks] = useState<CourseIntegrityCheck[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [toggling, setToggling] = useState(false);
+  async function setGenerationPaused(paused: boolean) {
+    setToggling(true);
+    setError('');
+    try {
+      const response = await fetch('/api/admin/courses/health', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paused }),
+      });
+      const payload = await readJson(response);
+      if (!response.ok) {
+        throw new Error(payload?.error || `Generation control update failed (${response.status})`);
+      }
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Generation control update failed');
+    } finally {
+      setToggling(false);
+    }
+  }
   async function refresh() {
     setLoading(true);
     setError('');
@@ -500,6 +522,16 @@ export function CourseIntegrityChecks({ onOpen }: { onOpen: (id: string) => void
             <p className={check.passed ? 'text-emerald-300' : 'text-amber-200'}>
               <strong>{check.name}:</strong> {check.message}
             </p>
+            {check.name === 'Course Factory Generation' && check.state ? (
+              <button
+                type="button"
+                disabled={toggling || loading}
+                onClick={() => void setGenerationPaused(check.state !== 'paused')}
+                className="mt-2 rounded-lg border border-slate-600 px-3 py-2 text-sm disabled:opacity-50"
+              >
+                {toggling ? 'Updating…' : check.state === 'paused' ? 'Resume generation' : 'Pause generation'}
+              </button>
+            ) : null}
             {check.issues?.length ? (
               <ul className="mt-2 space-y-2">
                 {check.issues.map((issue) => (

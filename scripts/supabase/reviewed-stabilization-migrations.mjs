@@ -1118,6 +1118,21 @@ const workbookEditAccessCourseEnrollmentsMigrations = Object.freeze([
   Object.freeze({version:'20261230134500',name:'workbook_edit_access_course_enrollments',sha256:'5104f28d5df959597e564d99b8f2b874889e6e1e1672efe3a80c0f5f6fd5ddf2'}),
 ]);
 
+// Registered Dec 30, 2026 (unfinished-code sweep 2, finding F-1): the
+// 2026-09-05 Course Builder generation pause seed
+// (20260905120000) was a temporary measure while the single-authority
+// architecture deployed; that consolidation landed, but no writer for
+// system_settings.course_builder_generation_paused ever existed, so the
+// pause could never be lifted through the product. This migration
+// performs the resume the seed promised ("Resuming is an explicit
+// operator action"); the operator surface itself is the new admin
+// writer on POST /api/admin/courses/health
+// (setCourseBuilderGenerationControl). Highest version in the reviewed
+// set; appended last in the flat list (version order).
+const courseBuilderGenerationResumeMigrations = Object.freeze([
+  Object.freeze({version:'20261231021500',name:'unpause_course_builder_generation',sha256:'cb9931a05dd35f66b8a0441239c2c4465150e4d4d93d87d3a171d98989c182e9'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1237,6 +1252,7 @@ export const reviewedMigrations = Object.freeze([
   ...courseVideoSchedulerCleanAdminMigrations,
   ...invictaGeneralReceiptPhasesPreviewMigrations,
   ...workbookEditAccessCourseEnrollmentsMigrations,
+  ...courseBuilderGenerationResumeMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

@@ -31,11 +31,14 @@ export async function loadCaseFile(participantId: string): Promise<ParticipantCa
     .eq('user_id', participantId)
     .order('created_at', { ascending: false });
 
-  // Load enrollments
+  // Load enrollments. program_enrollments carries the learner identity in
+  // user_id on some rows and student_id on others (both populated on most,
+  // never conflicting), so match either column or enrollments written by
+  // flows that only set user_id (e.g. staff enroll-student) are invisible.
   const { data: enrollments } = await supabase
     .from('program_enrollments')
     .select('*')
-    .eq('student_id', participantId)
+    .or(`student_id.eq.${participantId},user_id.eq.${participantId}`)
     .order('created_at', { ascending: false });
 
   // Load documents
@@ -225,6 +228,9 @@ export async function loadCaseFileSummaries(
   const supabase = await createClient();
   const { limit = 50, offset = 0 } = options;
 
+  // Participant case files are learner records only. The previous query
+  // listed every profile — staff, admins, program holders, employers and
+  // host shops included — as a "participant case".
   const { data: profiles } = await supabase
     .from('profiles')
     .select(
@@ -238,17 +244,19 @@ export async function loadCaseFileSummaries(
       updated_at
     `,
     )
+    .in('role', ['student', 'learner', 'apprentice', 'barber_apprentice', 'cosmetology_apprentice'])
     .order('updated_at', { ascending: false })
     .range(offset, offset + limit - 1);
 
   if (!profiles) return [];
 
-  // Get enrollments for these profiles
+  // Get enrollments for these profiles (identity may be in student_id or
+  // user_id depending on which flow wrote the enrollment).
   const profileIds = profiles.map((p) => p.id);
   const { data: enrollments } = await supabase
     .from('program_enrollments')
-    .select('student_id, program_slug, status, updated_at')
-    .in('student_id', profileIds)
+    .select('student_id, user_id, program_slug, status, updated_at')
+    .or(`student_id.in.(${profileIds.join(',')}),user_id.in.(${profileIds.join(',')})`)
     .order('updated_at', { ascending: false });
 
   // Get applications for eligibility status
@@ -260,7 +268,9 @@ export async function loadCaseFileSummaries(
 
   // Build summaries
   return profiles.map((profile) => {
-    const enrollment = enrollments?.find((e) => e.student_id === profile.id);
+    const enrollment = enrollments?.find(
+      (e) => e.student_id === profile.id || e.user_id === profile.id,
+    );
     const application = applications?.find((a) => a.user_id === profile.id);
 
     return {

@@ -36,7 +36,7 @@ export default async function StudentsPage() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1 className="text-3xl font-bold text-slate-900">Student Management</h1>
-              <p className="mt-2 text-slate-600">{count || 0} students enrolled</p>
+              <p className="mt-2 text-slate-600">{count || 0} student profiles</p>
             </div>
             <Link
               href="/staff-portal/students/add"

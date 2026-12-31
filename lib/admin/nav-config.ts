@@ -235,6 +235,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Marketplace', href: '/marketplace' },
       { label: 'Delegates', href: '/delegates' },
       { label: 'CMI Program', href: '/cmi' },
+      { label: 'Organization Invites', href: '/organizations/invites' },
       { label: 'Program Holder Acknowledgements', href: '/program-holder-acknowledgements' },
       { label: 'Program Holder Applications', href: '/program-holder-applications' },
     ],

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Studio REPLAY view proofs (Dec 28, 2026) — the two-pane
@@ -21,7 +21,22 @@ import { describe, expect, it } from 'vitest';
  *      rendered content — at the assessor level and at the
  *      executor's publish seam, where a blank delivery now fails
  *      INVICTA_PLATFORM_BLANK_DELIVERY instead of staging.
+ *   5. The general lane's wiring (Dec 30, 2026): a general job's
+ *      step outputs carry blob identities, never content — the
+ *      lane never persists source — so the feed joins the lane
+ *      ledger's file rows back to content through the preview
+ *      route's verified blob read, and the right pane assembles
+ *      progressively (page first, styling when it lands) instead
+ *      of standing at "Nothing to show yet" until the end.
  */
+
+vi.mock('@/lib/connections/service', () => ({
+  getConnectionCredentialForUser: async () => ({
+    token: 'fixture-token',
+    externalAccountLogin: 'customer',
+    externalAccountId: '1',
+  }),
+}));
 
 import {
   INVICTA_CUSTOMER_EXECUTION_KINDS,
@@ -279,11 +294,11 @@ describe('3. the replay feed', () => {
     expect(feed?.files.map((f) => f.state)).toEqual(['written', 'planned', 'planned']);
   });
 
-  it('a general (connected-workspace) job derives its files from step work', async () => {
+  it('a candidate (connected-workspace) job derives its files from step work', async () => {
     const run: Row = {
       ...PLATFORM_RUN,
       id: 'run-g1',
-      context: { invicta_execution_kind: 'general_job' },
+      context: { invicta_execution_kind: 'candidate_patch' },
       preview_url: null,
     };
     const steps: Row[] = [
@@ -307,6 +322,159 @@ describe('3. the replay feed', () => {
     expect(feed?.files).toEqual([
       { path: 'src/page.ts', label: 'The working code', content: 'export const page = 1;', contentTruncated: false, state: 'verified' },
     ]);
+  });
+});
+
+describe('3b. the replay feed — the general lane', () => {
+  const gitBlobShaOf = (text: string) => {
+    const bytes = Buffer.from(text, 'utf8');
+    return createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+  };
+  const HTML_SHA = gitBlobShaOf(INDEX_HTML);
+  const CSS_SHA = gitBlobShaOf(STYLE_CSS);
+
+  const GENERAL_RUN: Row = {
+    ...PLATFORM_RUN,
+    id: 'run-g2',
+    context: { invicta_execution_kind: 'general_job' },
+    preview_url: `/api/apps/invicta/jobs/run-g2/preview`,
+  };
+
+  // The general lane's REAL step outputs (the transition function's
+  // projections): the plan checkpoint and the result carry blob
+  // identities and digests — never file content. Any content the
+  // feed serves for this lane must come from the verified blob read.
+  const GENERAL_STEPS: Row[] = [
+    {
+      id: 'gs-plan', run_id: 'run-g2', ordinal: 0, name: 'Plan the job', specialist: null, tool_name: null,
+      status: 'verified', required: true, attempts: 1, max_attempts: 3, started_at: null, completed_at: null, error: null,
+      output: {
+        runId: 'run-g2', repo: 'customer/site',
+        files: [
+          { path: 'index.html', action: 'create', source: 'model', originalBlobSha: null, newBlobSha: HTML_SHA, contentDigest: digest(INDEX_HTML) },
+          { path: 'style.css', action: 'create', source: 'model', originalBlobSha: null, newBlobSha: CSS_SHA, contentDigest: digest(STYLE_CSS) },
+        ],
+      },
+    },
+    {
+      id: 'gs-build', run_id: 'run-g2', ordinal: 1, name: 'Write the files', specialist: null, tool_name: null,
+      status: 'verified', required: true, attempts: 1, max_attempts: 3, started_at: null, completed_at: null, error: null,
+      output: { branch: 'invicta/job-run-g2', commit: 'c'.repeat(40), baseSha: 'b'.repeat(40) },
+    },
+    {
+      id: 'gs-verify', run_id: 'run-g2', ordinal: 2, name: 'Verify the files by readback', specialist: null, tool_name: null,
+      status: 'verified', required: true, attempts: 1, max_attempts: 3, started_at: null, completed_at: null, error: null,
+      output: {
+        runId: 'run-g2', repo: 'customer/site', status: 'general_staged',
+        files: [{ path: 'index.html', blobSha: HTML_SHA }, { path: 'style.css', blobSha: CSS_SHA }],
+      },
+    },
+  ];
+
+  const GENERAL_JOB_STAGED: Row = {
+    run_id: 'run-g2',
+    owner_id: OWNER,
+    state: 'staged',
+    scope: { repo: 'customer/site', project_ref: 'p'.repeat(20), workspace_id: 'ws-1', user_id: OWNER },
+    result: {
+      runId: 'run-g2', repo: 'customer/site', branch: 'invicta/job-run-g2',
+      commit: 'c'.repeat(40), baseSha: 'b'.repeat(40),
+      files: [{ path: 'index.html', blobSha: HTML_SHA }, { path: 'style.css', blobSha: CSS_SHA }],
+      status: 'general_staged',
+    },
+  };
+
+  const GENERAL_FILES: Row[] = [
+    { run_id: 'run-g2', owner_id: OWNER, ordinal: 0, path: 'index.html', action: 'create', source: 'model', original_blob_sha: null, new_blob_sha: HTML_SHA, content_digest: digest(INDEX_HTML), state: 'staged' },
+    { run_id: 'run-g2', owner_id: OWNER, ordinal: 1, path: 'style.css', action: 'create', source: 'model', original_blob_sha: null, new_blob_sha: CSS_SHA, content_digest: digest(STYLE_CSS), state: 'staged' },
+  ];
+
+  function generalTables(job: Row = GENERAL_JOB_STAGED, run: Row = GENERAL_RUN): Record<string, Row[]> {
+    return {
+      studio_runs: [run],
+      studio_run_steps: GENERAL_STEPS,
+      studio_run_events: [],
+      studio_run_artifacts: [],
+      ai_tasks: [],
+      ai_task_logs: [],
+      invicta_general_jobs: [job],
+      invicta_general_job_files: GENERAL_FILES,
+    };
+  }
+
+  function stubBlobFetch(blobs: Record<string, string>) {
+    vi.stubGlobal('fetch', async (url: string) => {
+      const sha = String(url).split('/').pop() ?? '';
+      const text = blobs[sha];
+      if (text === undefined) return { ok: false, status: 404, json: async () => ({}) };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          sha,
+          encoding: 'base64',
+          content: Buffer.from(text, 'utf8').toString('base64'),
+        }),
+      };
+    });
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('staged general job: files carry real content from the verified blob read — not from step work', async () => {
+    stubBlobFetch({ [HTML_SHA]: INDEX_HTML, [CSS_SHA]: STYLE_CSS });
+    const feed = await getInvictaReplayFeed(fakeDb(generalTables()), OWNER, 'run-g2');
+    expect(feed?.lane).toBe('workspace');
+    expect(feed?.staged).toBe(true);
+    expect(feed?.previewFile).toBe('index.html');
+    expect(feed?.files.map((f) => [f.path, f.state])).toEqual([
+      ['index.html', 'verified'],
+      ['style.css', 'verified'],
+    ]);
+    expect(feed?.files[0].content).toBe(INDEX_HTML);
+    expect(feed?.files[1].content).toBe(STYLE_CSS);
+    // The progressive assembly the customer watches: the page
+    // alone first (its words and layout, styling not inlined yet),
+    // styled once the styling part has landed.
+    const pageOnly = assemblePreviewDocument(feed!.files, 'index.html', new Set(['index.html']));
+    expect(pageOnly).toContain('Fresh Bread Daily');
+    expect(pageOnly).not.toContain('#7c2d12');
+    const styled = assemblePreviewDocument(feed!.files, 'index.html', new Set(['index.html', 'style.css']));
+    expect(styled).toContain('#7c2d12');
+    const stages = buildReplayStages(feed!);
+    expect(stages.map((s) => s.kind)).toEqual(['goal', 'plan', 'file', 'file', 'verify', 'result']);
+    expect(stages.every((s) => s.ready)).toBe(true);
+  });
+
+  it('mid-build general job: written parts read written and are ready; the finish is not claimed', async () => {
+    stubBlobFetch({ [HTML_SHA]: INDEX_HTML, [CSS_SHA]: STYLE_CSS });
+    const plannedJob: Row = { ...GENERAL_JOB_STAGED, state: 'planned', result: null };
+    const runningRun: Row = { ...GENERAL_RUN, status: 'running', preview_url: null, completed_at: null };
+    const feed = await getInvictaReplayFeed(fakeDb(generalTables(plannedJob, runningRun)), OWNER, 'run-g2');
+    expect(feed?.staged).toBe(false);
+    expect(feed?.files.map((f) => f.state)).toEqual(['written', 'written']);
+    const stages = buildReplayStages(feed!);
+    const furthest = replayFurthestReadyStageIndex(stages);
+    expect(stages[furthest].filePath).toBe('style.css');
+    expect(stages[stages.length - 1].kind).toBe('result');
+    expect(stages[stages.length - 1].ready).toBe(false);
+  });
+
+  it('a blob that cannot be read back degrades that one file — never invented content, never a failed feed', async () => {
+    stubBlobFetch({ [HTML_SHA]: INDEX_HTML });
+    const plannedJob: Row = { ...GENERAL_JOB_STAGED, state: 'planned', result: null };
+    const feed = await getInvictaReplayFeed(fakeDb(generalTables(plannedJob)), OWNER, 'run-g2');
+    expect(feed?.files.map((f) => [f.path, f.content, f.state])).toEqual([
+      ['index.html', INDEX_HTML, 'written'],
+      ['style.css', null, 'planned'],
+    ]);
+  });
+
+  it("another customer's general job stays invisible", async () => {
+    stubBlobFetch({ [HTML_SHA]: INDEX_HTML, [CSS_SHA]: STYLE_CSS });
+    expect(await getInvictaReplayFeed(fakeDb(generalTables()), 'customer-2', 'run-g2')).toBeNull();
   });
 });
 

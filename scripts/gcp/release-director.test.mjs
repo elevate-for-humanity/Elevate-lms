@@ -657,3 +657,85 @@ test('the release controller carries the held_surfaces input and guards each app
     assert.ok(workflow.includes(`',${surface},'`), `controller guards the ${surface} job on held_surfaces`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// Register retirement (owner order, Dec 30, 2026: red tests must not
+// sit — something automatically audits and fixes them once other code
+// is deployed). A standing entry retires exactly when the newest
+// judged run proves its job green; the register write that carries
+// the retirement is the same single write that registers fresh reds.
+const standingEntry = {
+  id: 'schema-contract-gate-schema-contract-gate',
+  area: 'Schema Contract Gate — Schema Contract Gate',
+  job: 'Schema Contract Gate',
+  failureSignature: 'Schema Contract Gate',
+  since: '2026-12-31T04:21:29.539Z',
+  provedRedBy: { runId: 700, sha: older },
+  introducedBy: null,
+  surfacesHeld: [],
+  investigation: { name: 'Release quarantine — per-surface admission (owner ruling, Dec 30, 2026)', ref: 'gate-train/promotion-policy-fix-20261230.md' },
+  fix: { state: 'in-motion', detail: 'Registered under per-surface admission.', lastMovementAt: '2026-12-31T04:21:29.539Z' },
+  maxAgeHoursWithoutMovement: 24,
+};
+function withRegister(request, initialEntries) {
+  let registry = { version: 1, entries: initialEntries };
+  const wrapped = async (url, init = {}) => {
+    const parsed = new URL(url);
+    if (parsed.pathname.endsWith('/contents/scripts/gcp/release-quarantine.json')) {
+      if ((init.method ?? 'GET') === 'PUT') {
+        const body = JSON.parse(init.body);
+        registry = JSON.parse(Buffer.from(body.content, 'base64').toString('utf8'));
+        return Response.json({ commit: { sha: 'b'.repeat(40) } });
+      }
+      return Response.json({ sha: 'register-sha', content: Buffer.from(JSON.stringify(registry)).toString('base64') });
+    }
+    return request(url, init);
+  };
+  return { request: wrapped, entries: () => registry.entries };
+}
+
+test('register retirement: an entry whose job the judged run proves green is retired in the same write that registers fresh reds', async () => {
+  const s = directorSetup({
+    ciBySha: { [tip]: [ciRun(600, tip, 'failure')] },
+    jobsByRun: { 600: fullJobList({ admin: 'failure', gate: 'failure' }) },
+  });
+  const reg = withRegister(s.request, [standingEntry]);
+  const result = await directRelease({ env, request: reg.request, now, quarantine: [standingEntry] });
+  assert.equal(result.status, 'dispatched');
+  assert.deepEqual(result.quarantineRetired, [{ id: standingEntry.id, job: 'Schema Contract Gate' }]);
+  assert.equal(result.quarantinePersisted, true);
+  const ids = reg.entries().map(entry => entry.id);
+  assert.equal(ids.includes(standingEntry.id), false);
+  assert.ok(ids.some(id => id.startsWith('typescript-admin-')));
+});
+
+test('register retirement: an entry whose job is still red in the judged run keeps standing', async () => {
+  const lintEntry = {
+    ...standingEntry,
+    id: 'lint-lint',
+    area: 'Lint — Lint',
+    job: 'Lint',
+    failureSignature: 'Lint',
+  };
+  const s = directorSetup({
+    ciBySha: { [tip]: [ciRun(601, tip, 'failure')] },
+    jobsByRun: { 601: fullJobList({ lint: 'failure', gate: 'failure' }) },
+  });
+  const reg = withRegister(s.request, [lintEntry]);
+  const result = await directRelease({ env, request: reg.request, now, quarantine: [lintEntry] });
+  assert.equal(result.status, 'dispatched');
+  assert.deepEqual(result.quarantineRetired, []);
+  assert.ok(reg.entries().some(entry => entry.id === lintEntry.id));
+});
+
+test('register retirement: a fully green judged build retires every entry it proves green', async () => {
+  const s = directorSetup({
+    ciBySha: { [tip]: [ciRun(606, tip, 'success')] },
+    jobsByRun: { 606: fullJobList({}) },
+  });
+  const reg = withRegister(s.request, [standingEntry]);
+  const result = await directRelease({ env, request: reg.request, now, quarantine: [standingEntry] });
+  assert.equal(result.status, 'dispatched');
+  assert.deepEqual(result.quarantineRetired, [{ id: standingEntry.id, job: 'Schema Contract Gate' }]);
+  assert.equal(reg.entries().some(entry => entry.id === standingEntry.id), false);
+});

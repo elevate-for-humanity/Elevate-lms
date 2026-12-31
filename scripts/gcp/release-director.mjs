@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url';
-import { selectNewestSurfaceCandidate, isAncestorOrEqual } from './release-candidate.mjs';
+import { selectNewestSurfaceCandidate, isAncestorOrEqual, quarantineRetirements } from './release-candidate.mjs';
 import { inspectExactMainCI } from './require-exact-lms-ci.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
@@ -167,32 +167,57 @@ export async function directRelease({ env, request = fetch, now = Date.now(), qu
     if (!match) throw Error('RELEASE_CLAIM_TAG_INVALID');
     return { runId: Number(match[1] ?? match[2]), creationAttempt: match[3] ? Number(match[3]) : null };
   }
-  // Persist a candidate's reds into the named quarantine register
+  // Sync the named quarantine register
   // (scripts/gcp/release-quarantine.json, the same file candidate
-  // selection reads). The write is best-effort and its outcome is
-  // named in the verdict — a red is registered the moment it is
-  // judged, whether or not this pass dispatches, and a failed write
-  // never hides: the verdict carries the entries either way.
-  async function persistQuarantineEntries(entries) {
+  // selection reads) with this pass's verdicts: register the
+  // candidate's fresh reds, and RETIRE every standing entry whose
+  // job the candidate's CI run proves green (quarantineRetirements).
+  // Until retirement existed, an entry could only ever be added —
+  // a red fixed on Monday still stood in the register on Friday,
+  // and nothing in the machinery could tell a fixed red from a
+  // live one. Retirement is earned by the green verdict on the
+  // newest judged run, never assumed: a job still failing, absent
+  // from that run, or not completed keeps its entry standing. The
+  // sync runs on every pass that judges a candidate — including a
+  // pass that finds production already current — so a post-deploy
+  // pass is the audit trigger the owner ordered (Dec 30, 2026:
+  // "something should automatically be there to audit and fix
+  // them once other code is deployed"). The write is best-effort
+  // and its outcome is named in the verdict — a failed write never
+  // hides: the verdict carries the entries and the retirements
+  // either way.
+  async function syncQuarantineRegister(entries, ciRunId) {
     const fresh = (entries ?? []).filter(entry => !entry.alreadyRegistered);
-    if (!fresh.length) return { attempted: false, persisted: true };
     try {
       const path = 'contents/scripts/gcp/release-quarantine.json';
       const current = await api(path);
       const registry = JSON.parse(Buffer.from(String(current?.content ?? '').replace(/\s/g, ''), 'base64').toString('utf8'));
-      if (!Array.isArray(registry?.entries)) return { attempted: true, persisted: false };
-      const known = new Set(registry.entries.map(entry => `${entry?.job}\n${entry?.failureSignature}`));
+      if (!Array.isArray(registry?.entries)) return { attempted: true, persisted: false, retired: [] };
+      let retired = [];
+      if (registry.entries.length && Number.isInteger(ciRunId)) {
+        try {
+          const data = await api(`actions/runs/${ciRunId}/jobs?per_page=100`);
+          if (Array.isArray(data?.jobs)) retired = quarantineRetirements(registry.entries, data.jobs);
+        } catch { retired = []; }
+      }
+      const retireIds = new Set(retired.map(item => item.id));
+      const standing = registry.entries.filter(entry => !retireIds.has(entry?.id));
+      const known = new Set(standing.map(entry => `${entry?.job}\n${entry?.failureSignature}`));
       const adding = fresh.filter(entry => !known.has(`${entry.job}\n${entry.failureSignature}`));
-      if (!adding.length) return { attempted: true, persisted: true };
+      if (!adding.length && !retired.length) return { attempted: true, persisted: true, retired: [] };
       const records = adding.map(({ alreadyRegistered, ...record }) => record);
-      registry.entries = [...registry.entries, ...records];
+      registry.entries = [...standing, ...records];
+      const actions = [
+        ...(records.length ? [`register ${records.map(record => record.id).join(', ')}`] : []),
+        ...(retired.length ? [`retire ${retired.map(item => item.id).join(', ')}`] : []),
+      ];
       await api(path, 'PUT', {
-        message: `release quarantine: register ${records.map(record => record.id).join(', ')}`,
+        message: `release quarantine: ${actions.join('; ')}`,
         sha: current.sha,
         content: Buffer.from(`${JSON.stringify(registry, null, 2)}\n`, 'utf8').toString('base64'),
       });
-      return { attempted: true, persisted: true };
-    } catch { return { attempted: true, persisted: false }; }
+      return { attempted: true, persisted: true, retired };
+    } catch { return { attempted: true, persisted: false, retired: [] }; }
   }
   const selection = await selectNewestSurfaceCandidate({ token: env.GH_TOKEN, request, quarantine });
   if (!selection) {
@@ -203,8 +228,14 @@ export async function directRelease({ env, request = fetch, now = Date.now(), qu
   }
   const candidate = selection;
   const pin = candidate.sha;
+  // The register sync precedes every return from here on — including
+  // the 'current' return below — so the post-deploy pass (production
+  // already on the judged build) still audits that build's checks:
+  // fresh reds register, and entries the judged run proves green
+  // retire, without waiting for a later promotion to notice.
+  const quarantineSync = await syncQuarantineRegister(candidate.quarantineEntries, candidate.ciRunId);
   if (liveApps.every(([, sha]) => sha === pin)) {
-    return { status: 'current', commit: pin, tip, live, deploymentVerified: true };
+    return { status: 'current', commit: pin, tip, live, deploymentVerified: true, quarantineRetired: quarantineSync.retired };
   }
   // Forward-only, per surface: a promotable surface may land only
   // when its live revision is the candidate itself or one of its
@@ -225,7 +256,6 @@ export async function directRelease({ env, request = fetch, now = Date.now(), qu
     }
     promotedSurfaces.push(surface);
   }
-  const quarantinePersist = await persistQuarantineEntries(candidate.quarantineEntries);
   // Direct the red into repair (owner restatement, Dec 30, 2026): the
   // director does not merely register a red — it directs a repair for
   // it. Each directive is a PARIS repair carrying the red item as its
@@ -248,7 +278,8 @@ export async function directRelease({ env, request = fetch, now = Date.now(), qu
     promotedSurfaces,
     repairs,
     quarantine: (candidate.quarantineEntries ?? []).map(entry => ({ id: entry.id, area: entry.area, job: entry.job, surfacesHeld: entry.surfacesHeld, introducedBy: entry.introducedBy, alreadyRegistered: entry.alreadyRegistered })),
-    quarantinePersisted: quarantinePersist.persisted,
+    quarantinePersisted: quarantineSync.persisted,
+    quarantineRetired: quarantineSync.retired,
   };
   // Cancelled-CI heal (owner ruling, Dec 27, 2026, restated Dec 28:
   // anything that is cancelled is automatically rerun — a cancellation

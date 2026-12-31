@@ -28,6 +28,7 @@ import {untouchedPlannerNeedsFreshGeneration} from '@/lib/devstudio/repair-check
 import {verifyParisRuntimeOrigins} from './paris-runtime-evidence.mjs';
 import {failedCurrentReleases,failedReleaseJobObservations,backlogReleaseIsCurrent,queuedWorkflowRepairTarget,queuedWorkflowRepairDisposition,queuedWorkflowRepairRebind,formatFailedReleaseChecks,scopeReleaseIncidents,unclaimedReleaseFailureObservations,authenticateUnclaimedReleaseObservation} from './deployment-repair-events.mjs';
 import {websiteGenerationRepairObservations} from './website-generation-repair-events.mjs';
+import {parseReleaseQuarantineRegistry,planReleaseQuarantineIntake} from './release-quarantine-intake.mjs';
 import {recordFailedRepairWorkflow,repairDispatchValues,expireUnclaimedRepairDispatch,reconcileUnboundParisDispatch} from './repair-workflow-reconciliation.mjs';
 import 'server-only';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -3114,6 +3115,30 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   await enqueueParisRepair({actorId:policy.actor_id,fingerprint:observation.fingerprint,goal:observation.goal});
  }
  for(const event of eligibleRepairEvents(events??[]).slice(0,1))await enqueueParisRepair({actorId:policy.actor_id,fingerprint:repairIncidentFingerprint(event),goal:`Diagnose and repair the observed ${event.failure_category} failure in ${event.operation}. Correlation: ${event.correlation_id??'unavailable'}. Incident event: ${event.id??'unavailable'} (opened ${event.incidentAnchor??'unavailable'}, recovered in window: ${event.incidentRecovered===true}). Inspect source and correlated logs; do not guess. Add a regression test proving the root cause. Preserve checkpoints, quality gates, access controls and unrelated work. Commit to a task branch for independent tests, then publish to main and deploy. If evidence or credentials are missing, report blocked.`});
+ // Release-quarantine intake (owner order, Dec 30, 2026 — the
+ // receiving end of the release director's repair directives; see
+ // release-quarantine-intake.mjs for the full diagnosis). One
+ // fingerprint-deduped repair per standing register entry,
+ // designated priority so the platform's own release-line breakage
+ // is claimed ahead of the FIFO queue. A register read failure
+ // defers the intake to the next tick; it never blocks the tick.
+ try{
+  const registerFile=await gh('/contents/scripts/gcp/release-quarantine.json?ref=main');
+  const registerText=typeof registerFile?.content==='string'
+   ?Buffer.from(registerFile.content.replace(/\s/g,''),'base64').toString('utf8'):null;
+  const registerEntries=parseReleaseQuarantineRegistry(registerText);
+  if(registerEntries)for(const plan of planReleaseQuarantineIntake(registerEntries)){
+   const receipt=await enqueueParisRepair({actorId:policy.actor_id,fingerprint:plan.fingerprint,goal:plan.goal});
+   if(receipt?.id){
+    // Raise the row into the priority group while it still waits:
+    // guarded to a queued, not-yet-priority row, so a row the claim
+    // already took is never mutated under its worker.
+    const raised=await db.from('paris_code_repairs').update({priority:true,priority_designation:plan.priorityDesignation,updated_at:new Date().toISOString()})
+     .eq('id',receipt.id).eq('status','queued').eq('priority',false).select('id');
+    if(raised.error)console.warn('PARIS_RELEASE_QUARANTINE_PRIORITY_RAISE_FAILED',{id:receipt.id});
+   }
+  }
+ }catch{console.warn('PARIS_RELEASE_QUARANTINE_INTAKE_UNAVAILABLE');}
  // Reconcile monitoring incidents without granting new repair authority.
  // The existing approval handoff remains the sole incident dispatch path.
  // An incident read failure must not prevent unrelated repair progression.

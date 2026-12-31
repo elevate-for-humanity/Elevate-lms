@@ -194,6 +194,23 @@ export function evaluateQuarantine(entries, now = new Date()) {
   });
 }
 
+// Which standing register entries has a judged CI run proven green?
+// An entry retires exactly when its job stands in that run's job list
+// with conclusion 'success' — the mechanical definition of "the check
+// turned green", and the only event that may clear an entry: a job
+// still failing, a job absent from the run (renamed, not scheduled),
+// or a job that did not complete keeps its entry standing. Retirement
+// is earned by a green verdict, never assumed from silence.
+export function quarantineRetirements(entries, jobs) {
+  const conclusions = new Map();
+  for (const job of jobs ?? []) {
+    if (job?.name && job.status === 'completed') conclusions.set(job.name, job.conclusion);
+  }
+  return (entries ?? [])
+    .filter(entry => entry?.id && entry?.job && conclusions.get(entry.job) === 'success')
+    .map(entry => ({ id: entry.id, job: entry.job }));
+}
+
 // Does one failing job belong entirely to one quarantine entry? The
 // entry's job must match, and EVERY substantive failure annotation on
 // the job must carry the entry's failure signature (the generic

@@ -157,7 +157,7 @@ export async function loadPublicProgramList(): Promise<PublicProgramListResult> 
     const { data, error } = await db
       .from('programs')
       .select(
-        'slug,title,short_description,description,category,duration,duration_weeks,credential,credential_type,credential_name,image_url,published,status,tuition,price,total_cost',
+        'slug,title,short_description,description,category,duration,duration_weeks,estimated_weeks,credential,credential_type,credential_name,image_url,published,status,tuition,price,total_cost',
       )
       .eq('is_active', true)
       .eq('published', true)
@@ -194,6 +194,7 @@ export async function loadPublicProgramList(): Promise<PublicProgramListResult> 
             category: p.category,
             credential: p.credential_name ?? p.credential ?? resolveCredentialLabel(p),
             duration_weeks: p.duration_weeks,
+            estimated_weeks: p.estimated_weeks,
             image_url: p.image_url,
           });
           const item = fromProgramSchema(dbProgram, tuition);

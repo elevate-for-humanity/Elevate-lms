@@ -115,11 +115,13 @@ export function InvictaHubApp({
   access,
   subscription,
   initialGoal,
+  demoClaim,
 }: {
   userEmail: string;
   access: AccessProp;
   subscription: SubscriptionProp;
   initialGoal?: string;
+  demoClaim?: string;
 }) {
   const [view, setView] = useState<HubView>(initialGoal ? 'studio' : 'chat');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -130,6 +132,7 @@ export function InvictaHubApp({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchData, setSearchData] = useState<SearchResults | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const demoClaimAttemptedRef = useRef<string>('');
 
   const planWord = (subscription?.plan || access.plan || '').toString().replace(/^invicta-/i, '') || '—';
 
@@ -206,6 +209,38 @@ export function InvictaHubApp({
     // Arrival only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [access.allowed]);
+
+  // Demo claim (Dec 31, 2026): a visitor who watched their goal
+  // built as a real demo job on the homepage lands here with the
+  // claim token. Once they hold access (the free trial counts),
+  // move that job into their own account and open it — conversion
+  // continues the same work. A failed claim leaves the initialGoal
+  // prefill standing, so the visitor's words are never lost.
+  useEffect(() => {
+    const token = (demoClaim ?? '').trim();
+    if (!token || !access.allowed) return;
+    if (demoClaimAttemptedRef.current === token) return;
+    demoClaimAttemptedRef.current = token;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch('/api/apps/invicta/demo/claim', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ claimToken: token }),
+        });
+        const payload = (await res.json().catch(() => null)) as { runId?: string } | null;
+        if (cancelled || !res.ok || !payload?.runId) return;
+        await loadRecents();
+        if (!cancelled) openJob(payload.runId);
+      } catch {
+        // The goal text already rode in as trial_job — nothing is lost.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [access.allowed, demoClaim, loadRecents, openJob]);
 
   // Global search: one field across jobs, deliverables, spaces, plugins.
   useEffect(() => {

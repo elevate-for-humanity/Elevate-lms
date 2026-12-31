@@ -9,10 +9,14 @@ import { INVICTA_GENERAL_BUDGETS } from './model-catalog';
 import { createInvictaImageBytes } from './media';
 import { runWithPaidInferenceContext } from '@/lib/ai/paid-inference-context';
 import {
+  GENERAL_CORRECTION_TURN_LIMIT,
   prepareCustomerGeneralJob, publishCustomerGeneralJob,
   type GeneralJob, type GeneralCheckpoint, type GeneralResult, type GeneralJobStore,
   type GeneralFailureDetail, type GeneralTurnRecord,
 } from './customer-general-executor';
+import {
+  correctionTurnMessage, NARRATION_CHECK_EVENT_TYPES, type JobNarrationEvent,
+} from './job-narration';
 
 /** The rejection evidence the executor attaches to a terminal
  * model-output failure (GeneralFailureDetail), re-validated and
@@ -160,18 +164,53 @@ export async function runCustomerGeneralJob(db: SupabaseClient<any>, runId: stri
     // The job's own record of its in-job correction turns:
     // defects named, pictures created — on the run's event
     // ledger, where the job's other events live (the platform
-    // lane records the same event for its turns).
+    // lane records the same event for its turns). The message
+    // is the customer's telling of the turn (Dec 31, 2026,
+    // lib/invicta/job-narration.ts): a correction named as a
+    // correction, in plain words; the payload is unchanged.
     recordTurn: async (record: GeneralTurnRecord) => {
       await db.from('studio_run_events').insert({
         run_id: runId,
         event_type: 'invicta.job.correction_turn',
         level: record.defects.length ? 'warning' : 'info',
-        message: record.defects.length
-          ? `General job turn ${record.turn}: ${record.defects.join(' ')}`
-          : `General job turn ${record.turn}: passed the delivery gates` +
-            (record.cures.length ? ` — the system supplied: ${record.cures.join(' ')}` : ''),
+        message: correctionTurnMessage(record, GENERAL_CORRECTION_TURN_LIMIT),
         payload: { lane: 'general_job', ...record },
       }).then(() => undefined, () => undefined);
+    },
+    // The crew talking through its work (Dec 31, 2026): the
+    // executor's narration events — plan, build, and each
+    // self-check as it actually happens, the closing work-count
+    // line, and the post-build question when the delivery ships
+    // with placeholders — on the same event ledger the Studio
+    // reads.
+    recordNarration: async (event: JobNarrationEvent) => {
+      await db.from('studio_run_events').insert({
+        run_id: runId,
+        event_type: event.eventType,
+        level: event.level,
+        message: event.message,
+        payload: { lane: 'general_job', ...event.payload },
+      }).then(() => undefined, () => undefined);
+    },
+    // The closing summary's counts, read from the ledger itself:
+    // every correction-loop turn (each ran the delivery gates)
+    // plus each named check event is a check; a turn recorded at
+    // warning level is a correction the loop actually made (the
+    // level rule recordTurn above has always used).
+    countJobChecks: async () => {
+      const count = async (types: string[], level?: string) => {
+        let query = db.from('studio_run_events')
+          .select('id', { count: 'exact', head: true })
+          .eq('run_id', runId)
+          .in('event_type', types);
+        if (level) query = query.eq('level', level);
+        const { count: total } = await query;
+        return total ?? 0;
+      };
+      return {
+        checks: await count(NARRATION_CHECK_EVENT_TYPES),
+        corrections: await count(['invicta.job.correction_turn'], 'warning'),
+      };
     },
     // The job's own record of the pictures it created for itself,
     // on the run's event ledger, where the job's other events live.

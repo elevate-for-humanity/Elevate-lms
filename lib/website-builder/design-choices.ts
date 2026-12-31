@@ -1,4 +1,5 @@
 import type { TenantSiteConfig } from '@/lib/tenant/site-types';
+import { TEMPLATE_DESIGNS } from '@/lib/templates/designs';
 
 export const WEBSITE_TEMPLATES = [
   { id: 'retail', name: 'Retail Marketplace', description: 'Bright merchandising, compact products and clear shopping actions.', colors: ['#184b78', '#e5ad25', '#ffffff'] },
@@ -25,12 +26,20 @@ export type WebsiteDesignChoices = {
   speaker: typeof WEBSITE_SPEAKERS[number]['id'];
   narration: boolean;
   imageStyle: 'customer' | 'editorial' | 'product';
+  /** A full design system from lib/templates/designs.ts, when the
+   * customer picks one in the design picker. The eight systems were
+   * previously only reachable by the tenant default config and the
+   * LMS generate-site route; the builder's picker never offered them
+   * (wired Dec 31, 2026 with the template library). When set, the
+   * design system dresses the site's template block (fonts, full
+   * palette, style tokens) on top of the classic look above. */
+  designSystem?: string;
 };
 export const DEFAULT_WEBSITE_DESIGN: WebsiteDesignChoices = { template: 'executive', layout: 'split', density: 'comfortable', speaker: 'warm', narration: true, imageStyle: 'customer' };
 const obj = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 export function readWebsiteDesign(value: unknown): WebsiteDesignChoices {
   const v = obj(value);
-  return {
+  const result: WebsiteDesignChoices = {
     template: WEBSITE_TEMPLATES.some(t => t.id === v.template) ? v.template as WebsiteDesignChoices['template'] : DEFAULT_WEBSITE_DESIGN.template,
     layout: WEBSITE_LAYOUTS.some(t => t.id === v.layout) ? v.layout as WebsiteDesignChoices['layout'] : 'split',
     density: v.density === 'compact' ? 'compact' : 'comfortable',
@@ -38,6 +47,8 @@ export function readWebsiteDesign(value: unknown): WebsiteDesignChoices {
     narration: v.narration !== false && v.narration !== 'false',
     imageStyle: v.imageStyle === 'editorial' || v.imageStyle === 'product' ? v.imageStyle : 'customer',
   };
+  if (typeof v.designSystem === 'string' && TEMPLATE_DESIGNS.some(d => d.id === v.designSystem)) result.designSystem = v.designSystem;
+  return result;
 }
 export function interviewWebsiteDesign(answers: Record<string, string>) {
   return readWebsiteDesign({ template: answers.templateId, layout: answers.heroLayout, density: answers.productDensity, speaker: answers.speaker, narration: answers.narration, imageStyle: answers.imageStyle });
@@ -50,6 +61,40 @@ export function applyWebsiteDesign(config: TenantSiteConfig, raw: unknown, optio
   result.meta = { ...result.meta, designPreferences: choices, designDirection: choices.template, designQuality: 'premium', ...(options.applyPalette ? { brandingExplicit: true } : {}) };
   result.template = { ...result.template, name: template.name, style: { ...result.template.style, heroStyle: choices.layout, productDensity: choices.density, headingStyle: ['botanical', 'executive', 'minimal'].includes(choices.template) ? 'serif' : 'sans' } };
   if (options.applyPalette) result.branding = { ...result.branding, primaryColor: primary, secondaryColor: accent, accentColor: accent, backgroundColor: background, textColor: '#17251c' };
+  if (choices.designSystem) {
+    const design = TEMPLATE_DESIGNS.find(d => d.id === choices.designSystem);
+    if (design) {
+      result.meta = { ...result.meta, designSystem: design.id };
+      result.template = {
+        ...result.template,
+        id: design.id,
+        name: design.name,
+        fonts: { heading: design.fonts.heading, body: design.fonts.body, googleFontsUrl: design.fonts.googleFontsUrl },
+        colors: { ...(result.template.colors || {}), ...design.colors },
+        style: {
+          ...result.template.style,
+          borderRadius: design.style.borderRadius,
+          shadows: design.style.shadows,
+          buttonStyle: design.style.buttonStyle,
+          cardStyle: design.style.cardStyle,
+          headerStyle: design.style.headerStyle,
+          heroStyle: design.style.heroStyle,
+          spacing: design.style.spacing,
+          headingStyle: /playfair|merriweather|georgia/i.test(design.fonts.heading) ? 'serif' : 'sans',
+        },
+      };
+      if (options.applyPalette) {
+        result.branding = {
+          ...result.branding,
+          primaryColor: design.colors.primary,
+          secondaryColor: design.colors.secondary,
+          accentColor: design.colors.accent,
+          backgroundColor: design.colors.background,
+          textColor: design.colors.text,
+        };
+      }
+    }
+  }
   for (const page of result.pages || []) for (const section of page.sections) {
     if (section.type === 'hero') {
       // The design picker chooses the homepage layout. Keep independently edited

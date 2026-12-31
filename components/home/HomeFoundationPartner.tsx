@@ -76,7 +76,7 @@ export function HomeFoundationPartner() {
               <p className="mt-3 text-xs font-semibold text-slate-400">Foundation partner: {LEGAL_PARTNER_LINE}</p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-              <Link href="/rise-forward-foundation" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 font-black text-slate-950 hover:bg-emerald-400">
+              <Link href="https://rise-forward-foundation.elevateforhumanity.org" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 font-black text-slate-950 hover:bg-emerald-400">
                 Explore Rise Forward <ArrowRight className="h-4 w-4" />
               </Link>
               <Link href="/eligibility/quiz" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/30 px-5 py-3 font-black text-white hover:bg-white/10">

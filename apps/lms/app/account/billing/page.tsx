@@ -58,9 +58,9 @@ export default function BillingPage() {
         logger.error('Error fetching profile', normalizeError(profileError, 'Failed to fetch profile'), getErrorContext(profileError));
       }
 
-      if (profile) {
+      if (profile?.subscription_status) {
         setLicense({
-          status: (profile.subscription_status as LicenseStatus) || 'trial',
+          status: profile.subscription_status as LicenseStatus,
           planId: (profile.subscription_plan as PlanId) || 'core',
           trialEndsAt: profile.trial_ends_at ? new Date(profile.trial_ends_at) : null,
           currentPeriodEnd: profile.current_period_end

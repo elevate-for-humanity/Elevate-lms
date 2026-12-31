@@ -1255,6 +1255,23 @@ const parisInprocessValidationEvidenceMigrations = Object.freeze([
   Object.freeze({version:'20261231120000',name:'paris_inprocess_validation_evidence',sha256:'ca019c5d1a1071d15ba6932bc4cd7a51fb50e155df0380bc50688cd17ebd43cb'}),
 ]);
 
+// Registered Dec 31, 2026 (promotion drive): production's
+// save_website_builder_site body was replaced outside the reviewed
+// path at some point after 20261129131432 installed it — the live body
+// deletes the website_publications snapshot on an unpublish save.
+// Controller 52950358021's final verification failed on the readback
+// mismatch (REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED,
+// publication_functions_match) once the 20261231044500 repair let the
+// migration phase complete. This migration re-installs the exact live
+// body through the reviewed path (a no-op against production as
+// installed) and the reviewedFunctionBodies pin moves to it in the
+// same landing. It carries the highest version in the reviewed set,
+// so the flat list appends it last (the ordering contract requires
+// version order).
+const websiteSaveUnpublishSnapshotMigrations = Object.freeze([
+  Object.freeze({version:'20261231130000',name:'save_website_builder_site_unpublish_snapshot',sha256:'8701f1c563211ea416be666de6dfb24ea0ddb4c4533a3659ff8610ddbcbe5f6f'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1384,6 +1401,7 @@ export const reviewedMigrations = Object.freeze([
   ...stripeIdentifierRenameMigrations,
   ...indeedJobPostingsMigrations,
   ...parisInprocessValidationEvidenceMigrations,
+  ...websiteSaveUnpublishSnapshotMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -1491,7 +1509,15 @@ export const documentPolicyQuery = `select exists (
 ) as paris_document_policy_ready`;
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
-export const reviewedFunctionBodies = Object.freeze({"commit_website_builder_draft": "afc4366ca756f6fa1684c44672280bc781e2944ccab432d64b01ed2a5f27564a", "guard_website_publication_cutover": "a4eace3e2e00d9495eb3aa24df75a615215d9d485f91c9f520d6c2596cd01adb", "save_website_builder_site": "8f0d5e35734c02b4804dca1eefa7fc4bbb6af5ecdb05416094f97b9439755950"});
+// save_website_builder_site has two generations. The founding body
+// (20261129131432, sha256 8f0d5e35…) was replaced in production outside
+// the reviewed path by a body that also deletes the site's
+// website_publications snapshot on an unpublish save (sha256
+// c2080d76…). Migration 20261231130000
+// (save_website_builder_site_unpublish_snapshot) adopts the live body
+// into the reviewed set verbatim, so the pin below is the live
+// generation; the founding body must now FAIL this readback.
+export const reviewedFunctionBodies = Object.freeze({"commit_website_builder_draft": "afc4366ca756f6fa1684c44672280bc781e2944ccab432d64b01ed2a5f27564a", "guard_website_publication_cutover": "a4eace3e2e00d9495eb3aa24df75a615215d9d485f91c9f520d6c2596cd01adb", "save_website_builder_site": "c2080d768a856445bfb0a9161b8be96a632037426f6a0ed2340f9828fb06d6d3"});
 const historyQuery = 'select version,name from supabase_migrations.schema_migrations order by version';
 export const workbookSelfCheckQuery = `select exists (
     select 1 from pg_constraint

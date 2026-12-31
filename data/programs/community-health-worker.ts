@@ -11,6 +11,7 @@ export const COMMUNITY_HEALTH_WORKER: ProgramSchema = {
   programType: 'workforce',
   heroImage: '/images/pexels/medical-assistant.webp',
   heroImageAlt: 'Community health worker supporting a patient in the community',
+  videoSrc: '/videos/cna-hero.mp4',
   deliveryMode: 'hybrid',
   deliveredBy: 'Elevate',
   durationWeeks: 9,
@@ -64,7 +65,6 @@ export const COMMUNITY_HEALTH_WORKER: ProgramSchema = {
   careerPathway: [
     {
       title: 'Community Health Worker',
-  videoSrc: '/videos/cna-hero.mp4',
       timeframe: '0–1 year',
       requirements: 'CHW certificate + employer onboarding',
       salaryRange: 'Employer-set',

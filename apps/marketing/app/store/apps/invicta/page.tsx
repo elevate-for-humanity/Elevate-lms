@@ -229,7 +229,7 @@ export default async function InvictaStorePage({
               </Link>
             </div>
             <p className="mt-5 text-sm font-semibold text-slate-400">
-              {INVICTA_TRIAL.days}-day free trial · {INVICTA_TRIAL.credits} trial credits included ·
+              {INVICTA_TRIAL.days}-day free trial · {INVICTA_TRIAL.credits} studio credits + {INVICTA_TRIAL.workCredits} Browser work credits included ·
               works in your own GitHub and Supabase · no charge to start or end a trial
             </p>
           </div>
@@ -318,6 +318,7 @@ export default async function InvictaStorePage({
             redirectPath="/store/apps/invicta"
             trialDays={INVICTA_TRIAL.days}
             trialCredits={INVICTA_TRIAL.credits}
+            trialWorkCredits={INVICTA_TRIAL.workCredits}
           />
         </div>
       </div>

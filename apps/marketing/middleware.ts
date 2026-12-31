@@ -297,6 +297,19 @@ export async function middleware(req: NextRequest) {
     return response;
   }
 
+  // The staff portal's one authority is the Admin app (owner ruling,
+  // Dec 30, 2026): the marketing /staff fork is retired, and every /staff
+  // address keeps a permanent redirect to its Admin staff-portal twin
+  // (/staff -> /staff-portal, /staff/attendance -> /staff-portal/attendance).
+  if (pathname === '/staff' || pathname.startsWith('/staff/')) {
+    const destination = new URL(`/staff-portal${pathname.slice('/staff'.length)}`, ADMIN_HOST);
+    destination.search = search;
+    const response = NextResponse.redirect(destination, 308);
+    response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    return response;
+  }
+
   const legacyStudentPaths: Record<string, string> = {
     '/student': '/lms/dashboard',
     '/student-portal': '/lms/dashboard',

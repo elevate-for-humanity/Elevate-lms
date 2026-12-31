@@ -87,36 +87,44 @@ export default async function ProgressPage() {
       });
     }
 
-    // Get recent progress activity (student_progress has no FK to courses/lessons)
+    // Get recent progress activity. The one true progress store is
+    // lesson_progress (written by the lesson player / completion routes);
+    // student_progress is a dead legacy table with zero rows and no writer,
+    // so reading it made Recent Activity permanently empty.
     const { data: progressData } = await supabase
-      .from('student_progress')
-      .select(
-        'id, course_id, lesson_id, progress_percentage, completed, last_accessed_at, updated_at',
-      )
-      .eq('student_id', user.id)
+      .from('lesson_progress')
+      .select('id, course_id, lesson_id, progress_percent, completed, updated_at')
+      .eq('user_id', user.id)
       .order('updated_at', { ascending: false })
       .limit(10);
 
     if (progressData) {
-      // Hydrate course titles
+      // Hydrate course and lesson titles
       const pCourseIds = [...new Set(progressData.map((p) => p.course_id).filter(Boolean))];
       const { data: pCourses } = pCourseIds.length
         ? await supabase.from('courses').select('id, title').in('id', pCourseIds)
         : { data: [] };
       const pCourseMap = Object.fromEntries((pCourses || []).map((c) => [c.id, c]));
+      const pLessonIds = [...new Set(progressData.map((p) => p.lesson_id).filter(Boolean))];
+      const { data: pLessons } = pLessonIds.length
+        ? await supabase.from('course_lessons').select('id, title').in('id', pLessonIds)
+        : { data: [] };
+      const pLessonMap = Object.fromEntries((pLessons || []).map((l) => [l.id, l]));
 
       recentActivity = progressData.map((p) => ({
         ...p,
+        progress_percentage: p.progress_percent,
+        last_accessed_at: p.updated_at,
         courses: pCourseMap[p.course_id] ?? null,
-        lessons: null, // lesson title lookup omitted — lesson_id references curriculum_lessons
+        lessons: pLessonMap[p.lesson_id] ?? null,
       }));
     }
 
-    // Calculate streak (days of consecutive activity)
+    // Calculate streak (days of consecutive activity) from the same true store
     const { data: activityDates } = await supabase
-      .from('student_progress')
+      .from('lesson_progress')
       .select('updated_at')
-      .eq('student_id', user.id)
+      .eq('user_id', user.id)
       .order('updated_at', { ascending: false })
       .limit(30);
 

@@ -4,7 +4,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { getGlobalLeaderboard } from '@/lib/gamification/points';
 import {
   Trophy,
   Medal,
@@ -47,58 +47,95 @@ export default async function LeaderboardPage() {
   const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/lms/leaderboard');
 
-  // Fetch via /api/gamification/leaderboard — single consolidated query
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || PLATFORM_DEFAULTS.siteUrl;
-  let leaderboardData: LeaderboardEntry[] = [];
-  try {
-    const res = await fetch(`${siteUrl}/api/gamification/leaderboard?limit=50`, {
-      cache: 'no-store',
-      headers: { Cookie: '' }, // server-to-server — no cookie needed
-    });
-    if (res.ok) {
-      const d = await res.json();
-      leaderboardData = (d.leaderboard ?? d.data ?? []).map((e: any) => ({
-        userId: e.user_id ?? e.userId,
-        name: e.name ?? e.full_name ?? 'Anonymous Learner',
-        avatarUrl: e.avatar_url ?? e.avatarUrl ?? null,
-        points: e.points ?? e.total_points ?? 0,
-        coursesCompleted: e.courses_completed ?? e.coursesCompleted ?? 0,
-        lessonsCompleted: e.lessons_completed ?? e.lessonsCompleted ?? 0,
-        quizzesPassed: e.quizzes_passed ?? e.quizzesPassed ?? 0,
-        streak: e.streak ?? 0,
-      }));
-    }
-  } catch {
-    // API unreachable during SSR — leaderboard shows empty state
-  }
+  // Read the one true gamification store directly: leaderboard_scores
+  // (global rows, course_id IS NULL) hydrated with profiles — the same
+  // canonical reader the Achievements page uses. The previous implementation
+  // fetched /api/gamification/leaderboard, a route that does not exist in
+  // any app, so this page always rendered its empty state.
+  const globalRows = await getGlobalLeaderboard(50);
+  const rankedIds = globalRows.map((row) => row.user_id).filter(Boolean);
 
-  // Fallback: build minimal map so the rest of the page renders
+  // Per-learner counts from their own true stores, for the ranked users only.
+  const countBy = (rows: any[] | null) => {
+    const map = new Map<string, number>();
+    (rows || []).forEach((row) => {
+      if (row?.user_id) map.set(row.user_id, (map.get(row.user_id) || 0) + 1);
+    });
+    return map;
+  };
+  const [completedEnrollments, completedLessons, passedQuizzes] = rankedIds.length
+    ? await Promise.all([
+        supabase
+          .from('program_enrollments')
+          .select('user_id')
+          .in('user_id', rankedIds)
+          .eq('status', 'completed')
+          .then((r) => countBy(r.data as any[])),
+        supabase
+          .from('lesson_progress')
+          .select('user_id')
+          .in('user_id', rankedIds)
+          .eq('completed', true)
+          .then((r) => countBy(r.data as any[])),
+        supabase
+          .from('quiz_attempts')
+          .select('user_id')
+          .in('user_id', rankedIds)
+          .eq('passed', true)
+          .then((r) => countBy(r.data as any[])),
+      ])
+    : [new Map<string, number>(), new Map<string, number>(), new Map<string, number>()];
+
+  const leaderboardData: LeaderboardEntry[] = globalRows.map((row) => ({
+    userId: row.user_id,
+    name: row.profile?.full_name || 'Anonymous Learner',
+    avatarUrl: row.profile?.avatar_url ?? null,
+    points: row.points ?? 0,
+    coursesCompleted: completedEnrollments.get(row.user_id) || 0,
+    lessonsCompleted: completedLessons.get(row.user_id) || 0,
+    quizzesPassed: passedQuizzes.get(row.user_id) || 0,
+    streak: 0,
+  }));
+
+  // Current user's day streak, computed from lesson_progress activity days
+  // (same method as the Progress page) — the only streak with a true source.
+  const { data: myActivity } = await supabase
+    .from('lesson_progress')
+    .select('updated_at')
+    .eq('user_id', user.id)
+    .order('updated_at', { ascending: false })
+    .limit(30);
+  let myStreak = 0;
+  if (myActivity && myActivity.length > 0) {
+    const dayOf = (value: string) => {
+      const d = new Date(value);
+      d.setHours(0, 0, 0, 0);
+      return d.getTime();
+    };
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const days = [...new Set(myActivity.map((row) => dayOf(row.updated_at)))].sort(
+      (a, b) => b - a,
+    );
+    if (Math.floor((today.getTime() - (days[0] ?? 0)) / 86400000) <= 1) {
+      myStreak = 1;
+      for (let i = 1; i < days.length; i++) {
+        if (Math.floor(((days[i - 1] ?? 0) - (days[i] ?? 0)) / 86400000) === 1) myStreak++;
+        else break;
+      }
+    }
+  }
+  const myEntry = leaderboardData.find((e) => e.userId === user.id);
+  if (myEntry) myEntry.streak = myStreak;
+
   const leaderboardMap = new Map<string, LeaderboardEntry>(
     leaderboardData.map((e) => [e.userId, e])
   );
 
-  // Shim: keep legacy code path working with empty profile seed
-  const profiles: any[] = [];
-  profiles?.forEach((profile) => {
-    leaderboardMap.set(profile.id, {
-      userId: profile.id,
-      name: `${profile.first_name || ''} ${profile.last_name || ''}`.trim() || 'Anonymous Learner',
-      avatarUrl: profile.avatar_url,
-      points: 0,
-      coursesCompleted: 0,
-      lessonsCompleted: 0,
-      quizzesPassed: 0,
-      streak: 0,
-    });
-  });
-
-  // Leaderboard already sorted and scored by /api/gamification/leaderboard
-  const leaderboard = leaderboardData.length > 0
-    ? leaderboardData
-    : Array.from(leaderboardMap.values())
-        .filter((entry) => entry.points > 0)
-        .sort((a, b) => b.points - a.points)
-        .slice(0, 50);
+  const leaderboard = leaderboardData
+    .filter((entry) => entry.points > 0)
+    .sort((a, b) => b.points - a.points)
+    .slice(0, 50);
 
   // Find current user's rank
   const currentUserEntry = leaderboardMap.get(user.id);

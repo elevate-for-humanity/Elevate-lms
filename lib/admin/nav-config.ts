@@ -193,6 +193,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'WIOA — Verify', href: '/wioa/verify' },
       { label: 'Grants', href: '/grants' },
       { label: 'Grants — Applications', href: '/grants/applications' },
+      { label: 'Grants — Application Assistant', href: '/grants/apply' },
       { label: 'Grants — Opportunities', href: '/grants/opportunities' },
       { label: 'Grants — Revenue', href: '/grants/revenue' },
       { label: 'Grants — Workflow', href: '/grants/workflow' },

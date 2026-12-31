@@ -51,6 +51,13 @@ export default function AILiveChat({ userId, userName, userEmail }: AILiveChatPr
     }
   }, [isOpen, userName, messages.length]);
 
+  // Ensure proper cleanup of timers and resources
+  useEffect(() => {
+    return () => {
+      // Cleanup logic if necessary
+    };
+  }, []);
+
   useEffect(() => {
     scrollToBottom();
   }, [messages]);

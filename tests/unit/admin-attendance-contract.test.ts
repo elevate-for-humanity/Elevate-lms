@@ -5,18 +5,20 @@ const exportPage = readFileSync('apps/admin/app/staff-portal/attendance/export/p
 const exportRoute = readFileSync('apps/admin/app/api/staff/attendance/export/route.ts', 'utf8');
 
 describe('Admin attendance contract', () => {
-  it('reads canonical attendance_hours columns', () => {
-    expect(page).toContain('hours_logged');
+  it('reads canonical attendance_records columns', () => {
+    expect(page).toContain("from('attendance_records')");
+    expect(page).toContain('hours');
     expect(page).toContain('verified');
+    expect(page).not.toContain("from('attendance_hours')");
+    expect(page).not.toContain('hours_logged');
     expect(page).not.toContain('hours_worked');
-    expect(page).not.toContain('record.status');
     expect(page).not.toContain('record.apprentices');
   });
 
   it('exports live CSV data through a protected route', () => {
     expect(exportPage).toContain('action="/api/staff/attendance/export"');
     expect(exportRoute).toContain('requireStaffPortalApi');
-    expect(exportRoute).toContain("from('attendance_hours')");
+    expect(exportRoute).toContain("from('attendance_records')");
   });
 
   it('does not show fabricated export history or sizes', () => {

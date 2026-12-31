@@ -6,7 +6,7 @@ vi.mock('@/lib/env', () => ({
   ENV: {
     INVICTA_CUSTOMER_CANDIDATE_ENABLED: 'true',
   },
-});
+}));
 
 describe('customerCandidateEnabled', () => {
   it('should return true for the specific owner in production', () => {

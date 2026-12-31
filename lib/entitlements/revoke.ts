@@ -63,7 +63,7 @@ export async function revokeAllAccessForPayment(userId: string, paymentIntentId:
       revoke_reason: 'refund',
     })
     .eq('user_id', userId)
-    .eq('stripe_payment_intent_id', paymentIntentId);
+    .eq('provider_payment_intent_id', paymentIntentId);
 
   if (entitlementError) {
     logger.error('Error revoking entitlements:', entitlementError);

@@ -1159,6 +1159,21 @@ const partnerDocumentCompletionExpirationMigrations = Object.freeze([
   Object.freeze({version:'20261231043000',name:'fix_partner_document_completion_expiration_column',sha256:'64d8f0528e05f6cbde7c1c8ae96a1c30242c03d16f18b9234759c6b4d6f61f13'}),
 ]);
 
+// Registered Dec 30, 2026 (owner ruling): rename the 31 Stripe-named
+// columns/tables the drop migration had to exclude (live objects still
+// read them) to the platform's provider_* payment naming. 23 columns
+// converge onto their in-sync provider twins; store_entitlements gets
+// a true rename; two tables and three RPCs are renamed with every
+// dependent view/trigger/function updated in the same transaction.
+// Highest version in the reviewed set; appended last in the flat list
+// (version order). SEQUENCING: applies after 20261231040000 (the drop)
+// in version order; the two migrations are object-disjoint. Proven
+// behavior-identical against production in a rolled-back transaction
+// (17/17 before/after smokes equal) before landing.
+const stripeIdentifierRenameMigrations = Object.freeze([
+  Object.freeze({version:'20261231050000',name:'rename_retired_stripe_identifiers_to_provider',sha256:'69982b0e390d968782d2ebbc0dde76940779b99b6c746c97351dcd197cb719a4'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1281,6 +1296,7 @@ export const reviewedMigrations = Object.freeze([
   ...courseBuilderGenerationResumeMigrations,
   ...stripeSchemaDropMigrations,
   ...partnerDocumentCompletionExpirationMigrations,
+  ...stripeIdentifierRenameMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

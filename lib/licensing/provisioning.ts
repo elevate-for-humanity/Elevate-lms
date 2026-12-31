@@ -159,8 +159,8 @@ export async function provisionLicense(ctx: ProvisioningContext): Promise<Provis
         name: orgName,
         slug: tenantSlug(orgName),
         license_status: 'active',
-        stripe_customer_id: ctx.metadata?.stripe_customer_id,
-        stripe_subscription_id: ctx.metadata?.stripe_subscription_id,
+        provider_customer_id: ctx.metadata?.provider_customer_id,
+        provider_subscription_id: ctx.metadata?.provider_subscription_id,
         settings: {
           product_id: productId,
           plan_id: ctx.metadata?.plan_id,
@@ -359,7 +359,7 @@ export async function enforceSubscriptionStatus(subscriptionId: string): Promise
   const { data: tenant } = await supabase
     .from('tenants')
     .select('id')
-    .eq('stripe_subscription_id', subscriptionId)
+    .eq('provider_subscription_id', subscriptionId)
     .maybeSingle();
   if (tenant) await suspendLicense(tenant.id, 'subscription_payment_failed');
 }

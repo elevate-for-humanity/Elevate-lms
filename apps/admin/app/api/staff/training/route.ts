@@ -32,10 +32,16 @@ async function _GET(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Get all training modules
+    // Get all training modules. The canonical staff training catalog is
+    // staff_training_modules: staff_training_progress.module_id has a
+    // foreign key to it. The legacy `training_modules` table is an empty
+    // dead store (0 rows, no title/order columns), so reading it made this
+    // endpoint return zero modules forever.
     const { data: modules, error: modulesError } = await supabase
-      .from('training_modules')
+      .from('staff_training_modules')
       .select('*')
+      .eq('is_active', true)
+      .order('order_index', { ascending: true, nullsFirst: false })
       .order('created_at', { ascending: true });
 
     if (modulesError) {
@@ -101,9 +107,12 @@ async function _POST(request: Request) {
       return NextResponse.json({ error: 'module_id is required' }, { status: 400 });
     }
 
-    // Check if module exists
+    // Check if module exists in the canonical staff training catalog
+    // (staff_training_modules — the table staff_training_progress.module_id
+    // references). Looking the id up in the dead `training_modules` store
+    // 404'd every real module and the progress upsert then violated the FK.
     const { data: module, error: moduleError } = await supabase
-      .from('training_modules')
+      .from('staff_training_modules')
       .select('*')
       .eq('id', module_id)
       .maybeSingle();

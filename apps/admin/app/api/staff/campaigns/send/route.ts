@@ -43,7 +43,10 @@ async function _POST(request: NextRequest) {
       .eq('id', user.id)
       .maybeSingle();
 
-    if (!profile || profile.role !== 'staff') {
+    // Same role set as the staff portal itself (STAFF_PORTAL_ROLES in
+    // lib/staff-portal/access). The previous staff-only check 403'd admins
+    // and advisors who can open the campaigns page.
+    if (!profile || !['staff', 'admin', 'org_admin', 'advisor'].includes(profile.role)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -74,7 +77,7 @@ async function _POST(request: NextRequest) {
         .replace(/\{\{organization_name\}\}/g, PLATFORM_DEFAULTS.orgName)
         .replace(/\{\{dashboard_link\}\}/g, 'https://www.elevateforhumanity.org/dashboard')
         .replace(/\{\{support_email\}\}/g, PLATFORM_DEFAULTS.supportEmail)
-        .replace(/\{\{support_phone\}\}/g, '(555) 123-4567');
+        .replace(/\{\{support_phone\}\}/g, PLATFORM_DEFAULTS.supportPhone);
 
       try {
         await resend.emails.send({

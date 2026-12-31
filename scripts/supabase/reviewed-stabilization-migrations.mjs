@@ -1237,6 +1237,24 @@ const indeedJobPostingsMigrations = Object.freeze([
   Object.freeze({version:'20261231053000',name:'indeed_job_postings',sha256:'a85352fb9453c568ee2d0320454a589489a0d5eadcd1bda166c6c14676e22c24'}),
 ]);
 
+// Registered Dec 31, 2026 for machinery-finish Item 5 (proof repair
+// 6c9d2907-7997-4ad2-b3df-a7b3b2b4b331 parked after landing crew
+// convergence and building its candidate). Migration 20261231120000
+// re-creates guard_paris_execution identical to production
+// (20261229140000) except the in-process evidence leg: the movable
+// verification keys gain inProcessValidationWait, inProcessCiRerun and
+// inProcessRebase (the Dec-30 validator's own progress records, whose
+// first stamp the old leg rejected with PARIS_INVALID_TRANSITION),
+// and the candidate may change only in the exact rebase shape those
+// writes carry. This landing also updates the execution-guard body
+// pin in verifyExecutionGuard in the same pass, keyed on this
+// version. It carries the highest version in the reviewed set, so
+// the flat list appends it last (the ordering contract requires
+// version order).
+const parisInprocessValidationEvidenceMigrations = Object.freeze([
+  Object.freeze({version:'20261231120000',name:'paris_inprocess_validation_evidence',sha256:'ca019c5d1a1071d15ba6932bc4cd7a51fb50e155df0380bc50688cd17ebd43cb'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1365,6 +1383,7 @@ export const reviewedMigrations = Object.freeze([
   ...lessonWalkEnrollmentGuardMigrations,
   ...stripeIdentifierRenameMigrations,
   ...indeedJobPostingsMigrations,
+  ...parisInprocessValidationEvidenceMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -1858,6 +1877,8 @@ export function parisCoreClaimDigest(history) {
 // (PARIS_EXECUTION_GUARD_READBACK_FAILED). Exact pins only: a body
 // that matches no generation still fails the readback.
 export function parisExecutionGuardDigest(history) {
+  if (history.some(row=>row.version==='20261231120000'))
+    return '53bf892ecb07677c4dab6c73923894d7641f73125960cf41a92aed3f12cebb36';
   if (history.some(row=>row.version==='20261229140000'))
     return '52b399fa7eee1abb714475a8c267163d4c418bdfb9dac8be4f4059c96b8e06a3';
   if (history.some(row=>row.version==='20261229040000'))

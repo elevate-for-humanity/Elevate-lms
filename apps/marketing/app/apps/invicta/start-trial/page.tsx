@@ -162,6 +162,7 @@ export default async function InvictaStartTrialPage() {
             redirectPath="/apps/invicta/start-trial"
             trialDays={INVICTA_TRIAL.days}
             trialCredits={INVICTA_TRIAL.credits}
+            trialWorkCredits={INVICTA_TRIAL.workCredits}
             trialSuccessHref="/apps/invicta/studio"
           />
         </div>

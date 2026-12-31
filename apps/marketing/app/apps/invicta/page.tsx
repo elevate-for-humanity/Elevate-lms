@@ -660,6 +660,7 @@ export default async function InvictaPage() {
             redirectPath="/apps/invicta"
             trialDays={INVICTA_TRIAL.days}
             trialCredits={INVICTA_TRIAL.credits}
+            trialWorkCredits={INVICTA_TRIAL.workCredits}
           />
           <p className="mx-auto mt-10 flex max-w-3xl items-start gap-3 text-left font-medium leading-7 text-slate-700">
             <PauseCircle className="mt-1 h-6 w-6 flex-shrink-0 text-amber-700" />

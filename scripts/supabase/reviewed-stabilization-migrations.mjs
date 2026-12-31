@@ -1133,6 +1133,25 @@ const courseBuilderGenerationResumeMigrations = Object.freeze([
   Object.freeze({version:'20261231021500',name:'unpause_course_builder_generation',sha256:'cb9931a05dd35f66b8a0441239c2c4465150e4d4d93d87d3a171d98989c182e9'}),
 ]);
 
+// Registered Dec 30, 2026 (owner ruling: "go ahead and push the community
+// worker"): the publish migration file and the authored program record
+// landed without a reviewed entry, so the sanctioned apply path skipped
+// the migration and the public.programs row for chw-cert was never
+// created/corrected in production. Registering it makes the reviewed set
+// complete (the Dec-24 ledger-reconciliation precedent above).
+const publishCommunityHealthWorkerMigrations = Object.freeze([
+  Object.freeze({version:'20261231023000',name:'publish_community_health_worker',sha256:'1e2a95a32c5aee24c1a23a0e77029d89ab079ea21c99ac666ef1fb94c349dcc0'}),
+]);
+
+// Registered Dec 30, 2026: sweep 2's partner upload-token fix landed the
+// migration file and the admin upload-link route without a reviewed
+// entry. The route's update payload names partners.upload_token, which
+// the live-production Supabase mutation audit rejects until the reviewed
+// set applies the column. Registering it makes the reviewed set complete.
+const partnerUploadTokenMigrations = Object.freeze([
+  Object.freeze({version:'20261231030000',name:'partner_upload_token',sha256:'df6c7f61a77cebe9487c7fef62d161077cb261202c8c48a22e50985ae1ee1831'}),
+]);
+
 // Registered Dec 30, 2026 (owner ruling): drop the retired Stripe
 // schema now that dd75f31c repointed every live runtime reference to
 // the provider_* twin columns. Highest version in the reviewed set;
@@ -1157,26 +1176,6 @@ const stripeSchemaDropMigrations = Object.freeze([
 // the reviewed set; appended last in the flat list (version order).
 const partnerDocumentCompletionExpirationMigrations = Object.freeze([
   Object.freeze({version:'20261231043000',name:'fix_partner_document_completion_expiration_column',sha256:'64d8f0528e05f6cbde7c1c8ae96a1c30242c03d16f18b9234759c6b4d6f61f13'}),
-]);
-
-// Registered Dec 30, 2026 (signed-in lesson-player walk): two guarded
-// corrections proven live during the walk. (1) module_completion_rules
-// whose required checkpoint lesson lives in the SAME module can never be
-// satisfied — the module stays locked until its own final checkpoint is
-// passed — which locked Business & Entrepreneurship (all 5 modules),
-// EPA 608 (final module) and Welding Foundations (final module) to new
-// learners; the migration shifts each such rule to the previous module's
-// checkpoint and clears a first module's, guarded on the self-referential
-// condition so re-running is a no-op (the same correction was applied to
-// production data during the walk and verified: zero self-referential
-// rules remain). (2) enqueue_active_apprentice_for_rapids fell through
-// its NULL program_slug guard into a CASE with no matching WHEN, killing
-// active enrollment inserts with SQLSTATE 20000; the function is
-// re-created with the one-line NULL guard, body otherwise identical to
-// production. App-side companion fix: /api/enrollments/create now writes
-// program_id + program_slug (commit 4fd0a6d2).
-const lessonWalkEnrollmentGuardMigrations = Object.freeze([
-  Object.freeze({version:'20261231044500',name:'lesson_walk_enrollment_guards',sha256:'9559c9926e1f699ae47007a8149bf33d1ca0d6fdd572f4c061aadd3ea9638b8b'}),
 ]);
 
 // Registered Dec 30, 2026 (owner ruling): rename the 31 Stripe-named
@@ -1314,9 +1313,10 @@ export const reviewedMigrations = Object.freeze([
   ...invictaGeneralReceiptPhasesPreviewMigrations,
   ...workbookEditAccessCourseEnrollmentsMigrations,
   ...courseBuilderGenerationResumeMigrations,
+  ...publishCommunityHealthWorkerMigrations,
+  ...partnerUploadTokenMigrations,
   ...stripeSchemaDropMigrations,
   ...partnerDocumentCompletionExpirationMigrations,
-  ...lessonWalkEnrollmentGuardMigrations,
   ...stripeIdentifierRenameMigrations,
 ]);
 export const hvacWrittenQuery = `select (

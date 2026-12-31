@@ -8,7 +8,6 @@ import {
   DollarSign,
   Users,
   Download,
-  AlertCircle,
   Clock,
   ArrowRight,
   BarChart,
@@ -37,8 +36,8 @@ const complianceAreas = [
     icon: DollarSign,
     title: 'Tax Credits (WOTC)',
     description:
-      'Access Work Opportunity Tax Credits for hiring from eligible populations. Credits range from $2,400 to $9,600 per qualified hire.',
-    status: 'Active',
+      'The Work Opportunity Tax Credit lapsed for employees who begin work after December 31, 2025. Only hires on or before that date can qualify; later hires carry no WOTC credit unless the credit is reauthorized.',
+    status: 'Lapsed for new hires',
     actions: [
       { label: 'View Eligible Hires', href: '/employer/wotc' },
       { label: 'Download Forms', href: '/employer/documents' },
@@ -68,16 +67,9 @@ const complianceAreas = [
   },
 ];
 
-const upcomingDeadlines = [
-  { title: 'Q1 WIOA Performance Report', date: 'March 31, 2026', priority: 'high' },
-  { title: 'Annual EEO-1 Report', date: 'March 31, 2026', priority: 'high' },
-  { title: 'WOTC Certification Renewal', date: 'April 15, 2026', priority: 'medium' },
-  { title: 'Apprenticeship Progress Report', date: 'April 30, 2026', priority: 'medium' },
-];
-
 const quickChecklist = [
   'Signed employer agreement on file',
-  'WOTC pre-screening forms completed for new hires',
+  'WOTC pre-screening forms completed for eligible hires (began work on or before Dec 31, 2025)',
   'EEO poster displayed in workplace',
   'Apprentice training logs up to date',
   'Insurance and workers comp documentation current',
@@ -145,27 +137,22 @@ export default async function EmployerCompliancePage() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8">
-          {/* Upcoming Deadlines */}
+          {/* Reporting Deadlines */}
           <div className="bg-white rounded-xl shadow-sm border p-6">
             <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-              <Clock className="w-5 h-5 text-brand-orange-600" /> Upcoming Deadlines
+              <Clock className="w-5 h-5 text-brand-orange-600" /> Reporting Deadlines
             </h2>
-            <div className="space-y-3">
-              {upcomingDeadlines.map((item, i) => (
-                <div key={i} className="flex items-center justify-between p-3 bg-white rounded-lg">
-                  <div className="flex items-center gap-3">
-                    <AlertCircle
-                      className={`w-4 h-4 ${item.priority === 'high' ? 'text-brand-red-500' : 'text-yellow-500'}`}
-                    />
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">{item.title}</p>
-                      <p className="text-xs text-slate-700">{item.date}</p>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-slate-700" />
-                </div>
-              ))}
-            </div>
+            <p className="text-sm text-slate-700">
+              Your reporting deadlines come from your signed employer agreement and the reports
+              assigned to your account — they are listed with your actual report records, not a
+              generic calendar.
+            </p>
+            <Link
+              href="/employer/reports"
+              className="mt-4 inline-flex items-center gap-2 text-sm px-4 py-2 bg-white rounded-lg hover:bg-brand-blue-50 hover:text-brand-blue-600 transition font-medium"
+            >
+              View Your Reports <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
 
           {/* Quick Checklist */}

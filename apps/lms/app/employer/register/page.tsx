@@ -23,7 +23,7 @@ export default function EmployerRegisterPage() {
             <div className="grid md:grid-cols-2 gap-4 mb-8">
               <div className="flex gap-3"><CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" /><span className="text-slate-700">Access pre-screened candidates</span></div>
               <div className="flex gap-3"><CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" /><span className="text-slate-700">Apprenticeship programs</span></div>
-              <div className="flex gap-3"><CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" /><span className="text-slate-700">Work Opportunity Tax Credits</span></div>
+              <div className="flex gap-3"><CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" /><span className="text-slate-700">Work Opportunity Tax Credits (eligible hires through Dec 31, 2025)</span></div>
               <div className="flex gap-3"><CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" /><span className="text-slate-700">Free recruiting services</span></div>
             </div>
             <div className="rounded-xl border border-purple-200 bg-purple-50 p-5 text-sm leading-6 text-slate-700">

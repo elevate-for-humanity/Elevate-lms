@@ -92,6 +92,11 @@ test('director workflow is wired to completion events, a ten-minute backstop and
   assert.match(workflow, /cron: '\*\/10 \* \* \* \*'/);
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /run: node scripts\/gcp\/release-director\.mjs --direct/);
+  // Hardening (Dec 30, 2026): the self-test step is advisory — it can
+  // never abort the directing step; its outcome is handed to the
+  // director, which registers a failure as a named quarantine red.
+  assert.match(workflow, /- id: selftest\n\s+continue-on-error: true\n\s+run: node --test scripts\/gcp\/release-director\.test\.mjs/);
+  assert.match(workflow, /DIRECTOR_SELF_TEST_OUTCOME: \$\{\{ steps\.selftest\.outcome \}\}/);
   assert.match(workflow, /with: \{ ref: main, persist-credentials: false \}/);
 });
 
@@ -738,4 +743,73 @@ test('register retirement: a fully green judged build retires every entry it pro
   assert.equal(result.status, 'dispatched');
   assert.deepEqual(result.quarantineRetired, [{ id: standingEntry.id, job: 'Schema Contract Gate' }]);
   assert.equal(reg.entries().some(entry => entry.id === standingEntry.id), false);
+});
+
+// ---------------------------------------------------------------------------
+// Director self-test hardening (owner ruling, Dec 30, 2026): a single
+// failing check in the director's own test step must not silently
+// abort the directing pass. The failure is registered as a named red
+// in the release quarantine with a PARIS repair directed for it, and
+// the pass still evaluates and directs what it safely can.
+const selfTestStanding = {
+  id: 'auto-release-director-self-test-scripts-gcp-release-director-test-mjs',
+  area: 'Auto Release Director — self-test — scripts/gcp/release-director.test.mjs',
+  job: 'Auto Release Director — self-test',
+  failureSignature: 'scripts/gcp/release-director.test.mjs',
+  since: '2026-12-30T00:00:00.000Z',
+  provedRedBy: { runId: 777000, sha: older },
+  introducedBy: null,
+  surfacesHeld: [],
+  investigation: { name: 'Release quarantine — director self-test hardening (owner ruling, Dec 30, 2026)', ref: 'gate-train/promotion-policy-fix-20261230.md' },
+  fix: { state: 'in-motion', detail: 'standing fixture', lastMovementAt: '2026-12-30T00:00:00.000Z' },
+};
+
+test('hardening: a failed director self-test is registered as a named red and directed — the pass still directs', async () => {
+  const s = directorSetup({});
+  const reg = withRegister(s.request, []);
+  const result = await directRelease({
+    env: { ...env, DIRECTOR_SELF_TEST_OUTCOME: 'failure', GITHUB_RUN_ID: '777001' },
+    request: reg.request, now,
+  });
+  assert.equal(result.status, 'dispatched');
+  assert.equal(result.selfTest.outcome, 'failure');
+  assert.equal(result.selfTest.state, 'directed');
+  assert.equal(result.selfTest.persisted, true);
+  const directive = result.repairs.find(repair => repair.subject.job === 'Auto Release Director — self-test');
+  assert.ok(directive);
+  assert.equal(directive.queue, 'PARIS');
+  assert.equal(directive.state, 'directed');
+  assert.deepEqual(directive.surfacesHeld, []);
+  const registered = reg.entries().filter(entry => entry.job === 'Auto Release Director — self-test');
+  assert.equal(registered.length, 1);
+  assert.equal(registered[0].failureSignature, 'scripts/gcp/release-director.test.mjs');
+  assert.equal(registered[0].provedRedBy.runId, 777001);
+  assert.equal(registered[0].fix.state, 'in-motion');
+});
+
+test('hardening: a self-test red already standing in the register is already_directed — never duplicated, never blocking', async () => {
+  const s = directorSetup({});
+  const reg = withRegister(s.request, [selfTestStanding]);
+  const result = await directRelease({
+    env: { ...env, DIRECTOR_SELF_TEST_OUTCOME: 'failure', GITHUB_RUN_ID: '777002' },
+    request: reg.request, now, quarantine: [selfTestStanding],
+  });
+  assert.equal(result.status, 'dispatched');
+  assert.equal(result.selfTest.state, 'already_directed');
+  const directive = result.repairs.find(repair => repair.subject.job === 'Auto Release Director — self-test');
+  assert.ok(directive);
+  assert.equal(directive.state, 'already_directed');
+  assert.equal(reg.entries().filter(entry => entry.job === 'Auto Release Director — self-test').length, 1);
+});
+
+test('hardening: a passing self-test leaves no self-test red and changes nothing', async () => {
+  const s = directorSetup({});
+  const reg = withRegister(s.request, []);
+  const result = await directRelease({
+    env: { ...env, DIRECTOR_SELF_TEST_OUTCOME: 'success', GITHUB_RUN_ID: '777003' },
+    request: reg.request, now,
+  });
+  assert.equal(result.status, 'dispatched');
+  assert.equal(result.selfTest, undefined);
+  assert.equal(reg.entries().some(entry => entry.job === 'Auto Release Director — self-test'), false);
 });

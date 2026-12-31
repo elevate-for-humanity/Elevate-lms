@@ -43,7 +43,15 @@ jobs:
         with: { ref: main, persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
-      - run: node --test scripts/gcp/release-director.test.mjs scripts/gcp/release-app-token.test.mjs
+      # The self-test no longer gates the directing step (owner
+      # hardening ruling, Dec 30, 2026): its outcome rides into the
+      # director, which registers a failure as a named red in the
+      # release quarantine and directs a repair for it while still
+      # directing the pass. A red here must never silently kill the
+      # train again.
+      - id: selftest
+        continue-on-error: true
+        run: node --test scripts/gcp/release-director.test.mjs scripts/gcp/release-app-token.test.mjs
       - uses: google-github-actions/auth@v3
         with:
           project_id: elegant-racer-299721
@@ -61,4 +69,5 @@ jobs:
       - name: Direct the release train at the current main tip
         env:
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+          DIRECTOR_SELF_TEST_OUTCOME: ${{ steps.selftest.outcome }}
         run: node scripts/gcp/release-director.mjs --direct

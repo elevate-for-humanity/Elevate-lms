@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url';
-import { selectNewestSurfaceCandidate, isAncestorOrEqual, quarantineRetirements } from './release-candidate.mjs';
+import { selectNewestSurfaceCandidate, isAncestorOrEqual, quarantineRetirements, loadReleaseQuarantine } from './release-candidate.mjs';
 import { inspectExactMainCI } from './require-exact-lms-ci.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
@@ -98,8 +98,52 @@ export async function directRelease({ env, request = fetch, now = Date.now(), qu
   ]);
   const live = { marketing, admin, lms, store };
   const liveApps = Object.entries(live);
+  // Director self-test hardening (owner ruling, Dec 30, 2026): the
+  // workflow's own test step no longer gates this pass. When it failed,
+  // the failure is registered HERE as a named red in the release
+  // quarantine and directed to the PARIS repair queue — visible in the
+  // register and carried in this pass's verdicts — while the pass still
+  // evaluates and directs everything it safely can. A single failing
+  // check inside the director's own validation must never again
+  // silently abort the whole directing pass. Registration itself is
+  // best-effort and never throws: a hardening path that could kill the
+  // pass would be the same defect wearing a new coat.
+  const selfTestOutcome = env.DIRECTOR_SELF_TEST_OUTCOME;
+  let selfTestEntry = null;
+  let selfTestReport = null;
+  if (selfTestOutcome && selfTestOutcome !== 'success') {
+    const job = 'Auto Release Director — self-test';
+    const failureSignature = 'scripts/gcp/release-director.test.mjs';
+    let alreadyRegistered = false;
+    try {
+      const existing = quarantine ?? loadReleaseQuarantine();
+      alreadyRegistered = existing.some(entry => entry?.job === job &&
+        (entry?.failureSignature === failureSignature ||
+          (entry?.fix?.state === 'in-motion' && entry?.fix?.lastMovementAt)));
+    } catch { alreadyRegistered = false; }
+    selfTestEntry = {
+      id: 'auto-release-director-self-test-scripts-gcp-release-director-test-mjs',
+      area: `${job} — ${failureSignature}`,
+      job,
+      failureSignature,
+      since: new Date(now).toISOString(),
+      provedRedBy: { runId: Number.parseInt(env.GITHUB_RUN_ID ?? '', 10) || 0, sha: tip },
+      introducedBy: null,
+      surfacesHeld: [],
+      investigation: { name: 'Release quarantine — director self-test hardening (owner ruling, Dec 30, 2026)', ref: 'gate-train/promotion-policy-fix-20261230.md' },
+      fix: {
+        state: 'in-motion',
+        detail: 'The Auto Release Director test step failed on this pass. Under the hardening ruling the failure is registered as a named red and directed to the PARIS repair queue instead of aborting the directing pass: the director still evaluated and directed what it safely could on the same pass. The PARIS repair queue owns fixing the failing test — or the director code it caught.',
+        lastMovementAt: new Date(now).toISOString(),
+      },
+      alreadyRegistered,
+    };
+    const sync = await syncQuarantineRegister([selfTestEntry], null);
+    selfTestReport = { outcome: selfTestOutcome, entryId: selfTestEntry.id, state: alreadyRegistered ? 'already_directed' : 'directed', persisted: sync.persisted };
+  }
+  const selfTestSpread = selfTestReport ? { selfTest: selfTestReport } : {};
   if (liveApps.every(([, sha]) => sha === tip)) {
-    return { status: 'current', commit: tip, live, deploymentVerified: true };
+    return { status: 'current', commit: tip, live, deploymentVerified: true, ...selfTestSpread };
   }
   // The dispatch list is read before candidate selection: the pending-
   // controller heal below is train mechanics, not candidate admission —
@@ -224,7 +268,7 @@ export async function directRelease({ env, request = fetch, now = Date.now(), qu
     // No commit in the walk window has a completed, judged CI yet.
     // That is a transient state while CI runs (or starves); the next
     // pass re-reads it. Nothing untested is ever dispatched instead.
-    return { status: 'no_completed_green_candidate', commit: null, tip, live, deploymentVerified: false };
+    return { status: 'no_completed_green_candidate', commit: null, tip, live, deploymentVerified: false, ...selfTestSpread };
   }
   const candidate = selection;
   const pin = candidate.sha;
@@ -233,9 +277,9 @@ export async function directRelease({ env, request = fetch, now = Date.now(), qu
   // already on the judged build) still audits that build's checks:
   // fresh reds register, and entries the judged run proves green
   // retire, without waiting for a later promotion to notice.
-  const quarantineSync = await syncQuarantineRegister(candidate.quarantineEntries, candidate.ciRunId);
+  const quarantineSync = await syncQuarantineRegister([...(candidate.quarantineEntries ?? []), ...(selfTestEntry ? [selfTestEntry] : [])], candidate.ciRunId);
   if (liveApps.every(([, sha]) => sha === pin)) {
-    return { status: 'current', commit: pin, tip, live, deploymentVerified: true, quarantineRetired: quarantineSync.retired };
+    return { status: 'current', commit: pin, tip, live, deploymentVerified: true, quarantineRetired: quarantineSync.retired, ...selfTestSpread };
   }
   // Forward-only, per surface: a promotable surface may land only
   // when its live revision is the candidate itself or one of its
@@ -272,12 +316,22 @@ export async function directRelease({ env, request = fetch, now = Date.now(), qu
     subject: { job: entry.job, failureSignature: entry.failureSignature, commit: candidate.sha, provedByRun: candidate.ciRunId, introducedBy: entry.introducedBy },
     surfacesHeld: entry.surfacesHeld,
   }));
+  if (selfTestEntry) {
+    repairs.push({
+      entryId: selfTestEntry.id,
+      queue: 'PARIS',
+      state: selfTestEntry.alreadyRegistered ? 'already_directed' : 'directed',
+      subject: { job: selfTestEntry.job, failureSignature: selfTestEntry.failureSignature, commit: pin, provedByRun: selfTestEntry.provedRedBy.runId, introducedBy: null },
+      surfacesHeld: [],
+    });
+  }
   const admission = {
+    ...(selfTestReport ? { selfTest: selfTestReport } : {}),
     surfaces: candidate.surfaces ?? null,
     heldSurfaces,
     promotedSurfaces,
     repairs,
-    quarantine: (candidate.quarantineEntries ?? []).map(entry => ({ id: entry.id, area: entry.area, job: entry.job, surfacesHeld: entry.surfacesHeld, introducedBy: entry.introducedBy, alreadyRegistered: entry.alreadyRegistered })),
+    quarantine: [...(candidate.quarantineEntries ?? []), ...(selfTestEntry ? [selfTestEntry] : [])].map(entry => ({ id: entry.id, area: entry.area, job: entry.job, surfacesHeld: entry.surfacesHeld, introducedBy: entry.introducedBy, alreadyRegistered: entry.alreadyRegistered })),
     quarantinePersisted: quarantineSync.persisted,
     quarantineRetired: quarantineSync.retired,
   };
@@ -438,7 +492,7 @@ export async function directRelease({ env, request = fetch, now = Date.now(), qu
   if (lastCompleted && ['failure', 'cancelled'].includes(lastCompleted.conclusion) &&
       now - new Date(lastCompleted.updated_at).getTime() < SETTLE_WINDOW_MS) {
     return { status: 'refire_backoff', commit: pin, tip, live, controllerRunId: lastCompleted.id,
-      lastConclusion: lastCompleted.conclusion, deploymentVerified: false };
+      lastConclusion: lastCompleted.conclusion, deploymentVerified: false, ...selfTestSpread };
   }
   if (!promotedSurfaces.length) {
     if (!(candidate.promoted ?? []).length) {

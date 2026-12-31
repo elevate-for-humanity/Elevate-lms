@@ -168,7 +168,7 @@ export default async function AdminBlogPage() {
                       <td className="py-3.5 px-5 text-right flex items-center justify-end gap-3">
                         {p.slug && (
                           <Link
-                            href={`/blog/${p.slug}`}
+                            href={`https://www.elevateforhumanity.org/blog/${p.slug}`}
                             target="_blank"
                             className="text-xs text-slate-400 hover:text-slate-600"
                           >
@@ -176,7 +176,7 @@ export default async function AdminBlogPage() {
                           </Link>
                         )}
                         <Link
-                          href={`/blog/${p.id}/edit`}
+                          href={`/blog/management/${p.slug}`}
                           className="inline-flex items-center gap-1 text-xs font-semibold text-brand-blue-600 hover:text-brand-blue-700"
                         >
                           Edit <ArrowRight className="w-3 h-3" />

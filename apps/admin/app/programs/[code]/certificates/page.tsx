@@ -101,7 +101,7 @@ export default async function ProgramCertificatesPage({
                   <td className="px-4 py-3">
                     {cert.verification_token ? (
                       <Link
-                        href={`/verify/${cert.verification_token}`}
+                        href={`https://www.elevateforhumanity.org/verify/${cert.verification_token}`}
                         className="text-brand-blue-600 hover:underline text-xs"
                       >
                         Verify

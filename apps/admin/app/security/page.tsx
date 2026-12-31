@@ -189,7 +189,7 @@ export default function SecurityPage() {
                 data protection, please contact us immediately:
               </p>
               <a
-                href="/contact"
+                href="https://www.elevateforhumanity.org/contact"
                 className="inline-flex items-center gap-2 text-brand-blue-600 font-medium hover:underline"
               >
                 <Mail className="w-5 h-5" />
@@ -203,21 +203,21 @@ export default function SecurityPage() {
             <h2 className="text-2xl font-bold mb-6">Related Policies</h2>
             <div className="grid md:grid-cols-3 gap-4">
               <Link
-                href="/legal/privacy"
+                href="https://www.elevateforhumanity.org/legal/privacy"
                 className="bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition"
               >
                 <h3 className="font-semibold">Privacy Policy</h3>
                 <p className="text-sm text-slate-600">How we collect and use data</p>
               </Link>
               <Link
-                href="/legal"
+                href="https://www.elevateforhumanity.org/legal"
                 className="bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition"
               >
                 <h3 className="font-semibold">Terms of Service</h3>
                 <p className="text-sm text-slate-600">Platform usage terms</p>
               </Link>
               <Link
-                href="/cookies"
+                href="https://www.elevateforhumanity.org/cookies"
                 className="bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition"
               >
                 <h3 className="font-semibold">Cookie Policy</h3>
@@ -241,13 +241,13 @@ export default function SecurityPage() {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
-                href="/start"
+                href="https://www.elevateforhumanity.org/apply"
                 className="inline-flex items-center justify-center bg-white text-brand-blue-700 px-6 py-3 rounded-lg font-bold hover:bg-white transition"
               >
                 Apply Now
               </Link>
               <a
-                href="/support"
+                href="https://www.elevateforhumanity.org/support"
                 className="inline-flex items-center justify-center gap-2 border-2 border-white text-white px-6 py-3 rounded-lg font-bold hover:bg-brand-blue-800 transition"
               >
                 <Phone className="w-4 h-4" />

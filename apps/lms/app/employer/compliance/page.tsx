@@ -51,7 +51,7 @@ const complianceAreas = [
       'EEO compliance documentation, non-discrimination policies, and required postings for your workplace.',
     status: 'Active',
     actions: [
-      { label: 'View Policy', href: '/equal-opportunity' },
+      { label: 'View Policy', href: 'https://www.elevateforhumanity.org/equal-opportunity' },
       { label: 'Download Poster', href: '/employer/documents' },
     ],
   },
@@ -198,7 +198,7 @@ export default async function EmployerCompliancePage() {
               Contact Compliance Team
             </Link>
             <Link
-              href="/store/compliance"
+              href="https://store.elevateforhumanity.org/store/compliance"
               className="text-sm px-4 py-2 bg-white border rounded-lg hover:bg-white transition font-medium"
             >
               View Compliance Tools

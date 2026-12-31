@@ -158,7 +158,7 @@ export default async function CertificatesPage() {
                     )}
                     {!t.pdf_url && t.certificate_id && (
                       <Link
-                        href={`/certificates/${t.certificate_id}`}
+                        href={`https://www.elevateforhumanity.org/certificates/${t.certificate_id}`}
                         className="inline-flex items-center gap-1.5 border border-slate-300 hover:bg-white text-slate-700 text-sm font-medium px-4 py-2 rounded-lg transition"
                       >
                         View Certificate

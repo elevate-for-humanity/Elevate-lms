@@ -7,7 +7,6 @@ import {
   Download,
   FileSpreadsheet,
   Calendar,
-  Users,
   CheckCircle,
   ArrowLeft,
 } from 'lucide-react';
@@ -24,14 +23,14 @@ export default async function ExportAttendancePage() {
   await requireStaffPortalAccess();
   const supabase = await createClient();
 
-  // Fetch cohorts for filter
-  const { data: cohorts } = await supabase.from('cohorts').select('id, name').order('name');
-
-  const cohortList = cohorts || [];
-
-  // Get summary stats
+  // Summary stats come from the canonical attendance store,
+  // public.attendance_records — the store the Take and Record surfaces
+  // write and the export API reads. (attendance_records has no cohort
+  // column, so the export is filtered by date range only; the previous
+  // cohort filter targeted the dead attendance_hours store and never
+  // matched a real record.)
   const { count: totalRecords } = await supabase
-    .from('attendance_hours')
+    .from('attendance_records')
     .select('*', { count: 'exact', head: true });
 
   return (
@@ -115,22 +114,6 @@ export default async function ExportAttendancePage() {
                   </div>
                 </div>
 
-                {/* Cohort Filter */}
-                <div>
-                  <label className="block text-sm font-medium text-slate-900 mb-2">
-                    <Users className="w-4 h-4 inline mr-2" />
-                    Cohort/Program
-                  </label>
-                  <select name="cohort_id" className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-emerald-500">
-                    <option value="">All Cohorts</option>
-                    {cohortList.map((cohort: any) => (
-                      <option key={cohort.id} value={cohort.id}>
-                        {cohort.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
                 {/* Export Format */}
                 <div>
                   <label className="block text-sm font-medium text-slate-900 mb-2">
@@ -167,7 +150,7 @@ export default async function ExportAttendancePage() {
                   <span className="text-slate-700">Total Records</span>
                   <span className="font-semibold text-slate-900">{totalRecords || 0}</span>
                 </div>
-                <p className="text-sm text-slate-700">The selected date and cohort filters are applied when the CSV is generated.</p>
+                <p className="text-sm text-slate-700">The selected date range is applied when the CSV is generated.</p>
               </div>
             </div>
 
@@ -181,7 +164,7 @@ export default async function ExportAttendancePage() {
                 </li>
                 <li className="flex items-start gap-2">
                   <CheckCircle className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
-                  Exports contain the canonical enrollment ID, date, hours, type, and verification state
+                  Exports contain the canonical enrollment ID, student ID, date, hours, status, and verification state
                 </li>
               </ul>
             </div>

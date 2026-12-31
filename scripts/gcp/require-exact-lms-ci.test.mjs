@@ -175,14 +175,16 @@ test('fork, missing workflow path and untrusted event runs cannot establish exac
 // ---------------------------------------------------------------------------
 // Per-surface judging (owner ruling, Dec 30, 2026): a failed CI run is
 // classified per surface instead of failing every surface closed. A
-// surface is red only when its own app check failed; a red shared
-// check quarantines (promotable, registered) rather than holding.
+// surface is red only when its own app check failed; a red ADVISORY
+// shared check quarantines (promotable, registered) rather than
+// holding; a red BLOCKING shared check (security/privacy/functional —
+// owner scrutiny, Dec 30, 2026) blocks every surface.
 const surfaceJobs = (overrides = {}) => [
-  { name: 'CI Preflight', status: 'completed', conclusion: 'success' },
+  { name: 'CI Preflight', status: 'completed', conclusion: overrides.preflight ?? 'success' },
   { name: 'TypeScript — marketing', status: 'completed', conclusion: overrides.marketing ?? 'success' },
   { name: 'TypeScript — admin', status: 'completed', conclusion: overrides.admin ?? 'success' },
   { name: 'TypeScript — lms', status: 'completed', conclusion: overrides.lms ?? 'success' },
-  { name: 'Lint', status: 'completed', conclusion: 'success' },
+  { name: 'Lint', status: 'completed', conclusion: overrides.lint ?? 'success' },
   { name: 'Functional Tests & Repo Hygiene', status: 'completed', conclusion: overrides.functional ?? 'success' },
   { name: 'Canonical Enrollment Database', status: 'completed', conclusion: 'success' },
   { name: 'Website edit transactions', status: 'completed', conclusion: 'success' },
@@ -197,9 +199,9 @@ test('surface judge: a fully green run leaves every surface green', async () => 
   for (const surface of ['marketing', 'admin', 'lms', 'store']) assert.equal(result.surfaces[surface].state, 'green');
 });
 
-test('surface judge: one app red fails only that surface; a shared red quarantines the rest', async () => {
+test('surface judge: one app red fails only that surface; an advisory shared red quarantines the rest', async () => {
   const failed = { ...ci, conclusion: 'failure' };
-  const jobs = surfaceJobs({ admin: 'failure', functional: 'failure', gate: 'failure' });
+  const jobs = surfaceJobs({ admin: 'failure', lint: 'failure', gate: 'failure' });
   const result = await inspectSurfaceMainCI({ sha, token, request: fixture({ runs: [failed], jobs }).request });
   assert.equal(result.status, 'judged');
   assert.equal(result.surfaces.admin.state, 'red');
@@ -207,7 +209,44 @@ test('surface judge: one app red fails only that surface; a shared red quarantin
   assert.equal(result.surfaces.lms.state, 'quarantined');
   assert.equal(result.surfaces.marketing.state, 'quarantined');
   assert.equal(result.surfaces.store.state, 'quarantined');
-  assert.deepEqual(result.sharedFailures.map(f => f.name), ['Functional Tests & Repo Hygiene']);
+  assert.deepEqual(result.sharedFailures.map(f => f.name), ['Lint']);
+  assert.deepEqual(result.sharedFailures.map(f => f.blocking), [false]);
+});
+
+test('surface judge: a red security-bearing shared check (CI Preflight) blocks EVERY surface', async () => {
+  // Owner scrutiny, Dec 30, 2026: CI Preflight carries the dependency
+  // security audit and the release security gate contracts. No
+  // surface may promote over it — not even the store, which has no
+  // app check of its own.
+  const failed = { ...ci, conclusion: 'failure' };
+  const jobs = surfaceJobs({ preflight: 'failure', gate: 'failure' });
+  const result = await inspectSurfaceMainCI({ sha, token, request: fixture({ runs: [failed], jobs }).request });
+  assert.equal(result.status, 'judged');
+  for (const surface of ['marketing', 'admin', 'lms', 'store']) {
+    assert.equal(result.surfaces[surface].state, 'blocked');
+    assert.deepEqual(result.surfaces[surface].blockingSharedFailures, ['CI Preflight']);
+  }
+  assert.deepEqual(result.sharedFailures.map(f => f.blocking), [true]);
+  assert.deepEqual(result.failingJobs.find(f => f.name === 'CI Preflight').blocking, true);
+});
+
+test('surface judge: a red functional shared check blocks every surface', async () => {
+  const failed = { ...ci, conclusion: 'failure' };
+  const jobs = surfaceJobs({ functional: 'failure', gate: 'failure' });
+  const result = await inspectSurfaceMainCI({ sha, token, request: fixture({ runs: [failed], jobs }).request });
+  for (const surface of ['marketing', 'admin', 'lms', 'store']) {
+    assert.equal(result.surfaces[surface].state, 'blocked');
+    assert.deepEqual(result.surfaces[surface].blockingSharedFailures, ['Functional Tests & Repo Hygiene']);
+  }
+});
+
+test('surface waiter: RELEASE_SURFACE=lms fails closed when a blocking shared check is red', async () => {
+  const failed = { ...ci, conclusion: 'failure' };
+  const jobs = surfaceJobs({ preflight: 'failure', gate: 'failure' });
+  await assert.rejects(
+    requireExactLmsCI({ ...env, RELEASE_SURFACE: 'lms' },
+      { request: fixture({ runs: [failed], jobs }).request, attempts: 2, intervalMs: 1, sleep: async () => {} }),
+    /LMS_RELEASE_SURFACE_CI_FAILED:123/);
 });
 
 test('surface waiter: RELEASE_SURFACE=lms verifies on a run where another app is red', async () => {

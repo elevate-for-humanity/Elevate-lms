@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { inspectExactMainCI, inspectSurfaceMainCI, RELEASE_SURFACES } from './require-exact-lms-ci.mjs';
+import { inspectExactMainCI, inspectSurfaceMainCI, isBlockingSharedJob, RELEASE_SURFACES } from './require-exact-lms-ci.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
 const shaPattern = /^[a-f0-9]{40}$/;
@@ -224,6 +224,11 @@ export async function inspectQuarantineAdmission({ runId, token, request = fetch
   if (!Array.isArray(data?.jobs)) throw Error('RELEASE_QUARANTINE_JOBS_UNAVAILABLE');
   const failing = data.jobs.filter(job => job.status === 'completed' && job.conclusion === 'failure');
   if (!failing.length) return null;
+  // A blocking shared check (security/privacy/functional — owner
+  // scrutiny, Dec 30, 2026) can never be covered by a registry entry,
+  // on this legacy path any more than on the per-surface path: if one
+  // is red, the run is not admissible, full stop.
+  if (failing.some(job => job.name !== requiredGateJob && isBlockingSharedJob(job.name))) return null;
   const admitted = [];
   for (const job of failing) {
     if (job.name === requiredGateJob) continue;
@@ -240,10 +245,12 @@ export async function inspectQuarantineAdmission({ runId, token, request = fetch
 // header in require-exact-lms-ci.mjs). A candidate no longer needs a
 // fully green build: it is the newest commit whose judged CI leaves at
 // least one surface promotable. Promotable means green, or green but
-// for shared reds (those are quarantined — registered below and
-// repaired after), or red in its own checks ONLY inside an area a
+// for ADVISORY shared reds (those are quarantined — registered below
+// and repaired after), or red in its own checks ONLY inside an area a
 // named registry entry already covers (the Dec 28 rule, applied per
-// surface). A surface red in its own checks and not covered is HELD
+// surface). A red BLOCKING shared check (security/privacy/functional
+// — owner scrutiny, Dec 30, 2026) holds every surface and is never
+// registry-covered. A surface red in its own checks and not covered is HELD
 // at its current build and named in the admission; it never blocks
 // the other surfaces. inspectSurfaceCandidate returns null only when
 // the SHA has no judged CI verdict to classify; a judged SHA always
@@ -285,6 +292,14 @@ export async function inspectSurfaceCandidate({ sha, token, request = fetch, qua
         surfaces[surface] = verdict;
         held.push({ surface, reason: 'ci_red', failedJobs: verdict.failedAppJobs });
       }
+    } else if (verdict.state === 'blocked') {
+      // A security/privacy/functional shared check is red (owner
+      // scrutiny, Dec 30, 2026): the surface holds at its current
+      // build. Registry coverage never applies — the Dec 28
+      // quarantine covers a surface's own app areas, not the gates
+      // that vouch for the whole build.
+      surfaces[surface] = verdict;
+      held.push({ surface, reason: 'blocking_shared_red', failedJobs: verdict.blockingSharedFailures ?? [] });
     } else if (verdict.state === 'green' || verdict.state === 'quarantined') {
       surfaces[surface] = verdict;
       promoted.push(surface);
@@ -377,7 +392,7 @@ export async function buildQuarantineEntries({ candidate, commits, index, judge,
       if (!fails) { introducedBy = lastRed; break; }
       lastRed = commits[i];
     }
-    const surfacesHeld = job.kind === 'app' ? [job.surface] : [];
+    const surfacesHeld = job.kind === 'app' ? [job.surface] : (job.blocking ? [...RELEASE_SURFACES] : []);
     const slug = `${job.name}-${failureSignature}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
     const alreadyRegistered = existing.some(entry =>
       entry?.job === job.name &&
@@ -395,7 +410,9 @@ export async function buildQuarantineEntries({ candidate, commits, index, judge,
       investigation: { name: 'Release quarantine — per-surface admission (owner ruling, Dec 30, 2026)', ref: 'gate-train/promotion-policy-fix-20261230.md' },
       fix: {
         state: 'in-motion',
-        detail: surfacesHeld.length
+        detail: job.blocking
+          ? `Registered under per-surface admission: this security/privacy/functional gate is red at ${candidate.sha.slice(0, 10)} and holds EVERY surface at its current build (owner scrutiny, Dec 30, 2026 — a blocking shared check is never bypassed or registry-covered). The PARIS repair queue owns the fix; all surfaces promote on the first candidate whose CI is green for this gate.`
+          : surfacesHeld.length
           ? `Registered under per-surface admission: this area is red at ${candidate.sha.slice(0, 10)} and holds ${surfacesHeld.join(', ')} at its current build while the green surfaces promote on the same candidate. The PARIS repair queue owns the fix; the held surface promotes on the first candidate whose CI is green for it.`
           : `Registered under per-surface admission: this shared area is red at ${candidate.sha.slice(0, 10)} and is quarantined — it holds no surface, and every surface whose own checks are green promotes on the same candidate. The PARIS repair queue owns the fix.`,
         lastMovementAt: now.toISOString(),

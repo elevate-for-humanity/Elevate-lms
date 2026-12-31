@@ -471,10 +471,12 @@ test('a refused CI re-run falls through to candidate selection unchanged', async
 // Per-surface admission (owner ruling, Dec 30, 2026): a candidate no
 // longer needs a fully green build. Green surfaces promote; a surface
 // red in its own checks is held at its current build and registered in
-// the quarantine; a red shared check is quarantined and holds nothing.
+// the quarantine; a red ADVISORY shared check is quarantined and holds
+// nothing; a red BLOCKING shared check (security/privacy/functional —
+// owner scrutiny, Dec 30, 2026) holds every surface.
 const ciJob = (name, conclusion = 'success') => ({ name, status: 'completed', conclusion });
 const fullJobList = (overrides = {}) => [
-  ciJob('CI Preflight'),
+  ciJob('CI Preflight', overrides.preflight ?? 'success'),
   ciJob('TypeScript — marketing', overrides.marketing ?? 'success'),
   ciJob('TypeScript — admin', overrides.admin ?? 'success'),
   ciJob('TypeScript — lms', overrides.lms ?? 'success'),
@@ -509,10 +511,10 @@ test('per-surface: one app red at the tip — the green surfaces promote, the re
   assert.equal(result.quarantine[0].introducedBy, null);
 });
 
-test('per-surface: a red shared check quarantines and holds nothing — every surface promotes, no held input', async () => {
+test('per-surface: a red advisory shared check quarantines and holds nothing — every surface promotes, no held input', async () => {
   const s = directorSetup({
     ciBySha: { [tip]: [ciRun(601, tip, 'failure')] },
-    jobsByRun: { 601: fullJobList({ functional: 'failure', gate: 'failure' }) },
+    jobsByRun: { 601: fullJobList({ lint: 'failure', gate: 'failure' }) },
   });
   const result = await directRelease({ env, request: s.request, now });
   assert.equal(result.status, 'dispatched');
@@ -525,8 +527,36 @@ test('per-surface: a red shared check quarantines and holds nothing — every su
     assert.equal(result.surfaces[surface].state, 'quarantined');
   }
   assert.equal(result.quarantine.length, 1);
-  assert.equal(result.quarantine[0].job, 'Functional Tests & Repo Hygiene');
+  assert.equal(result.quarantine[0].job, 'Lint');
   assert.deepEqual(result.quarantine[0].surfacesHeld, []);
+});
+
+test('per-surface: a red security gate (CI Preflight) holds EVERY surface — nothing promotes, repair directed', async () => {
+  // Owner scrutiny, Dec 30, 2026: per-surface admission must never let
+  // a failed security check be bypassed. CI Preflight carries the
+  // dependency security audit and the release security gate
+  // contracts; with it red, the build is accepted, nothing deploys,
+  // and the red is registered holding all four surfaces.
+  const s = directorSetup({
+    ciBySha: { [tip]: [ciRun(604, tip, 'failure')] },
+    jobsByRun: { 604: fullJobList({ preflight: 'failure', gate: 'failure' }) },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'accepted_no_green_surfaces');
+  assert.equal(result.commit, tip);
+  assert.equal(dispatchPosts(s.calls).length, 0);
+  assert.deepEqual(result.promotedSurfaces, []);
+  const heldBySurface = Object.fromEntries(result.heldSurfaces.map(hold => [hold.surface, hold.reason]));
+  assert.deepEqual(heldBySurface, { marketing: 'blocking_shared_red', admin: 'blocking_shared_red', lms: 'blocking_shared_red', store: 'blocking_shared_red' });
+  for (const surface of ['marketing', 'admin', 'lms', 'store']) {
+    assert.equal(result.surfaces[surface].state, 'blocked');
+  }
+  const entry = result.quarantine.find(e => e.job === 'CI Preflight');
+  assert.ok(entry);
+  assert.deepEqual([...entry.surfacesHeld].sort(), ['admin', 'lms', 'marketing', 'store']);
+  const repair = result.repairs.find(r => r.entryId === entry.id);
+  assert.ok(repair);
+  assert.equal(repair.queue, 'PARIS');
 });
 
 test('per-surface: all three app checks red (tonight\'s CHW shape) — only the store promotes', async () => {
@@ -607,12 +637,16 @@ test('per-surface: a red with no repair already in motion gets a fresh directed 
   // to fail this test — that registry-dependence failed the director's
   // own test step in production on Dec 31, 2026).
   const result = await directRelease({ env, request: s.request, now, quarantine: [] });
-  assert.equal(result.status, 'dispatched');
+  // CI Preflight is a BLOCKING shared check (owner scrutiny, Dec 30,
+  // 2026): with it red, nothing promotes — the build is accepted, all
+  // surfaces hold, and the fresh repair is directed holding all four.
+  assert.equal(result.status, 'accepted_no_green_surfaces');
+  assert.equal(dispatchPosts(s.calls).length, 0);
   const preflight = result.repairs.find(repair => repair.subject.job === 'CI Preflight');
   assert.ok(preflight);
   assert.equal(preflight.state, 'directed');
   assert.equal(preflight.queue, 'PARIS');
-  assert.deepEqual(preflight.surfacesHeld, []);
+  assert.deepEqual([...preflight.surfacesHeld].sort(), ['admin', 'lms', 'marketing', 'store']);
 });
 
 test('the release controller carries the held_surfaces input and guards each app job with it', () => {

@@ -124,7 +124,17 @@ export async function inspectExactMainCI({ sha, token, request = fetch }) {
 // checks are green; a red shared check is quarantined (named,
 // registered, repaired after) and holds no surface; a red in a
 // surface's own checks holds THAT surface only, at its last good
-// build, while the others promote on the same candidate. The judge
+// build, while the others promote on the same candidate.
+//
+// BLOCKING SHARED CHECKS (owner scrutiny, Dec 30, 2026 — the pasted
+// line-by-line assessment, adopted by the owner): the ride-along rule
+// above applies only to genuinely advisory shared checks. A shared
+// check that vouches for the SECURITY, PRIVACY or FUNCTIONAL
+// integrity of the whole build cannot be bypassed by per-surface
+// admission: when one of those is red, EVERY surface holds at its
+// current build — the store included, although it has no app check
+// of its own — and promotion resumes on the first build where it is
+// green. The judge
 // below reads the same judged CI run inspectExactMainCI selects —
 // newest completed failure supersedes an older success, a completed
 // success stands, cancellations are the absence of a verdict — and
@@ -139,6 +149,24 @@ const surfaceAppJobs = {
   lms: ['TypeScript — lms'],
   store: [],
 };
+
+// The shared CI checks that BLOCK every surface when red (owner
+// scrutiny, Dec 30, 2026 — see the header). CI Preflight carries the
+// dependency security audit (pnpm audit --audit-level high), the
+// release security gate source contracts, and the authorization,
+// privacy and payment regression suites; Functional Tests & Repo
+// Hygiene is the functional suite; Schema Contract Gate and the two
+// database contract jobs vouch for schema and data integrity. 'Lint'
+// is the one genuinely advisory shared check in the CI workflow and
+// may still ride quarantined.
+export const BLOCKING_SHARED_JOBS = [
+  'CI Preflight',
+  'Functional Tests & Repo Hygiene',
+  'Schema Contract Gate',
+  'Canonical Enrollment Database',
+  'Website edit transactions',
+];
+export const isBlockingSharedJob = name => BLOCKING_SHARED_JOBS.includes(name);
 
 async function surfaceApiJson(request, token, path) {
   const retryDelaysMs = [1000, 3000, 9000];
@@ -210,7 +238,7 @@ export async function inspectSurfaceMainCI({ sha, token, request = fetch }) {
     if (gate.conclusion !== 'success') throw new Error('LMS_RELEASE_REQUIRED_GATE_FAILED:' + judged.id);
     return {
       status: 'judged', sha, runId: judged.id, conclusion: 'success',
-      surfaces: Object.fromEntries(RELEASE_SURFACES.map(surface => [surface, { state: 'green', failedAppJobs: [], sharedFailures: [] }])),
+      surfaces: Object.fromEntries(RELEASE_SURFACES.map(surface => [surface, { state: 'green', failedAppJobs: [], sharedFailures: [], blockingSharedFailures: [] }])),
       failingJobs: [], sharedFailures: [],
     };
   }
@@ -226,12 +254,13 @@ export async function inspectSurfaceMainCI({ sha, token, request = fetch }) {
     if (job.name === requiredGate) continue;
     const surface = appJobSurface.get(job.name);
     if (job.conclusion === 'failure') {
-      failingJobs.push({ name: job.name, id: job.id, kind: surface ? 'app' : 'shared', ...(surface ? { surface } : {}) });
-      if (!surface) sharedFailures.push({ name: job.name, id: job.id });
+      failingJobs.push({ name: job.name, id: job.id, kind: surface ? 'app' : 'shared', ...(surface ? { surface } : { blocking: isBlockingSharedJob(job.name) }) });
+      if (!surface) sharedFailures.push({ name: job.name, id: job.id, blocking: isBlockingSharedJob(job.name) });
     } else if (!surface && job.conclusion !== 'success') {
       sharedUnevidenced = true;
     }
   }
+  const blockingSharedFailures = sharedFailures.filter(job => job.blocking).map(job => job.name);
   const surfaces = {};
   for (const surface of RELEASE_SURFACES) {
     const ownNames = surfaceAppJobs[surface] ?? [];
@@ -239,10 +268,11 @@ export async function inspectSurfaceMainCI({ sha, token, request = fetch }) {
     const ownJobs = jobs.filter(job => ownNames.includes(job.name));
     let state;
     if (failedAppJobs.length) state = 'red';
+    else if (blockingSharedFailures.length) state = 'blocked';
     else if (ownNames.length && (ownJobs.length !== ownNames.length || ownJobs.some(job => job.conclusion !== 'success'))) state = 'unevidenced';
     else if (sharedUnevidenced) state = 'unevidenced';
     else state = sharedFailures.length ? 'quarantined' : 'green';
-    surfaces[surface] = { state, failedAppJobs, sharedFailures: sharedFailures.map(job => job.name) };
+    surfaces[surface] = { state, failedAppJobs, sharedFailures: sharedFailures.map(job => job.name), blockingSharedFailures };
   }
   return { status: 'judged', sha, runId: judged.id, conclusion: 'failure', surfaces, failingJobs, sharedFailures };
 }
@@ -279,7 +309,9 @@ export async function requireExactLmsCI(
   // of a per-surface release must not re-impose the all-or-nothing
   // rule the owner retired. The surface's own red still refuses it,
   // and every other caller (no RELEASE_SURFACE) keeps the exact
-  // full-CI behavior below, unchanged.
+  // full-CI behavior below, unchanged. A 'blocked' verdict (a
+  // security/privacy/functional shared check red — owner scrutiny,
+  // Dec 30, 2026) refuses the surface exactly like its own red.
   const surface = RELEASE_SURFACES.includes(env.RELEASE_SURFACE || '') ? env.RELEASE_SURFACE : null;
   if (surface) {
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
@@ -289,7 +321,7 @@ export async function requireExactLmsCI(
         if (verdict.state === 'green' || verdict.state === 'quarantined') {
           return { status: 'verified', sha, runId: state.runId, surface, surfaceState: verdict.state };
         }
-        if (verdict.state === 'red') throw new Error('LMS_RELEASE_SURFACE_CI_FAILED:' + state.runId);
+        if (verdict.state === 'red' || verdict.state === 'blocked') throw new Error('LMS_RELEASE_SURFACE_CI_FAILED:' + state.runId);
         // 'unevidenced' is the absence of a verdict for this surface:
         // keep waiting, exactly like a pending run.
       }

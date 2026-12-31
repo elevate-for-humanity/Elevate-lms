@@ -47,7 +47,10 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   await requireRole(['staff', 'admin', 'advisor']);
   const supabase = await createClient();
-  const { data: record } = await supabase.from('staff_processes').select('*').eq('id', id).maybeSingle();
+  // Canonical process store is public.processes (with process_steps);
+  // staff_processes is a separate 0-row store, so every process linked
+  // from the list 404'd here.
+  const { data: record } = await supabase.from('processes').select('*, process_steps(*)').eq('id', id).maybeSingle();
   if (!record) notFound();
   const fields = record as unknown as Record<string, unknown>;
   return (

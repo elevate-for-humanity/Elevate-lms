@@ -1561,9 +1561,43 @@ export async function validateParisRepairInProcess(id:string,runId:number){
  const {data:row,error}=await db.from('paris_code_repairs').select('*').eq('id',id).single();
  if(error)throw error;
  if(row.status!=='validating'||row.workflow_run_id!==runId)throw Error('REPAIR_PUBLICATION_STATE_MISMATCH');
- const candidate=row.candidate;
+ let candidate=row.candidate;
  const ref=await gh('/git/ref/heads/'+encodeURIComponent(candidate.branch.name));
- if(ref.object?.sha!==candidate.branch.sha)throw Error('REPAIR_CANDIDATE_CHANGED_AFTER_VALIDATION');
+ if(ref.object?.sha!==candidate.branch.sha){
+  // Guard-rebase bookkeeping recovery (Dec 31, 2026): the stale-base
+  // guard merges current main into the candidate branch through the
+  // repository merge API and only then records the new head and base
+  // on the row. If that recording write is lost — a compare-and-swap
+  // race or a drive that died between the merge and the write — the
+  // branch carries the guard's merge while the row still names the
+  // pre-merge head, and the bare ref check bricked the repair
+  // permanently: every later validation threw here, before the guard
+  // could re-evaluate, no validation receipt was ever written, and
+  // the row sat in 'validating' while its run flipped failed on the
+  // throw (demonstration repair 1d807d2e, run 9000000000896: guard
+  // merge 27509471 landed 2026-12-30T19:58:42Z; the row never
+  // recorded it). When the branch head is exactly the guard's own
+  // merge of the recorded head — first parent is the recorded head
+  // and the commit carries the guard's message — adopt it: write
+  // the candidate head/base and the rebase stamp the lost write
+  // would have written, then validate the adopted head through the
+  // normal path below. Any other divergence remains the hard stop
+  // this check exists to be.
+  const branchHead=String(ref.object?.sha??'');
+  const headCommit=/^[a-f0-9]{40}$/.test(branchHead)?await gh('/commits/'+branchHead).catch(()=>null):null;
+  const parents=(headCommit?.parents??[]) as any[];
+  const guardMerge=parents.length===2&&String(parents[0]?.sha??'')===candidate.branch.sha&&String(headCommit?.commit?.message??'').startsWith('PARIS stale-base guard:');
+  const adoptedBase=guardMerge?String(parents[1]?.sha??''):'';
+  if(!guardMerge||!/^[a-f0-9]{40}$/.test(adoptedBase))throw Error('REPAIR_CANDIDATE_CHANGED_AFTER_VALIDATION');
+  const {data:freshAdopt,error:freshAdoptError}=await db.from('paris_code_repairs').select('ledger_revision,verification').eq('id',id).maybeSingle();
+  if(freshAdoptError)throw freshAdoptError;
+  if(!freshAdopt)throw Error('REPAIR_CANDIDATE_CHANGED_AFTER_VALIDATION');
+  const adopted={...candidate,base_sha:adoptedBase,branch:{...candidate.branch,sha:branchHead}};
+  await updateOwnedRepair(id,runId,freshAdopt.ledger_revision,'validating',{
+   candidate:adopted,
+   verification:{...(freshAdopt.verification??{}),inProcessRebase:{forHead:branchHead,fromBase:candidate.base_sha,toBase:adoptedBase,at:new Date().toISOString(),recovered:'GUARD_REBASE_BOOKKEEPING_LOST'}}});
+  candidate=adopted;
+ }
  const comparison=await gh(`/compare/${candidate.base_sha}...${candidate.branch.sha}`);
  requirePatchDelta(comparison,candidate);
  const files=(comparison.files??[]) as any[];

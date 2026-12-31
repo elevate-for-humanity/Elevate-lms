@@ -359,6 +359,17 @@ export default async function InvictaPage() {
               The strong autonomous AI that actually gets the work done the first time.
             </figcaption>
           </figure>
+          <div
+            className="invicta-enter mt-8 flex flex-wrap justify-center gap-3"
+            style={{ animationDelay: '60ms' }}
+          >
+            <Link
+              href="/apps/invicta/start-trial"
+              className="rounded-xl bg-amber-500 px-6 py-3 font-black text-slate-950 hover:bg-amber-400"
+            >
+              Start now
+            </Link>
+          </div>
           <p
             className="invicta-enter mt-10 text-sm font-black uppercase tracking-widest text-amber-700"
             style={{ animationDelay: '120ms' }}

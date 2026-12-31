@@ -90,6 +90,7 @@ export const culinaryBlueprint: CredentialBlueprint = {
       quizRequired: true,
       practicalRequired: true,
       isCritical: true,
+      requiredLessonTypes: [{ lessonType: 'lesson', requiredCount: 3 }, { lessonType: 'lab', requiredCount: 1 }, { lessonType: 'checkpoint', requiredCount: 1 }],
       interactionSpecs: {
         includeKnowledgeChecks: true,
         includeScenarios: true,
@@ -129,6 +130,7 @@ export const culinaryBlueprint: CredentialBlueprint = {
       quizRequired: true,
       practicalRequired: true,
       isCritical: true,
+      requiredLessonTypes: [{ lessonType: 'lesson', requiredCount: 4 }, { lessonType: 'lab', requiredCount: 1 }, { lessonType: 'checkpoint', requiredCount: 1 }],
       interactionSpecs: {
         includeKnowledgeChecks: true,
         includeScenarios: false,
@@ -169,6 +171,7 @@ export const culinaryBlueprint: CredentialBlueprint = {
       quizRequired: true,
       practicalRequired: true,
       isCritical: true,
+      requiredLessonTypes: [{ lessonType: 'lesson', requiredCount: 4 }, { lessonType: 'lab', requiredCount: 1 }, { lessonType: 'checkpoint', requiredCount: 1 }],
       interactionSpecs: {
         includeKnowledgeChecks: true,
         includeScenarios: true,
@@ -209,6 +212,7 @@ export const culinaryBlueprint: CredentialBlueprint = {
       quizRequired: true,
       practicalRequired: true,
       isCritical: true,
+      requiredLessonTypes: [{ lessonType: 'lesson', requiredCount: 4 }, { lessonType: 'lab', requiredCount: 1 }],
       interactionSpecs: {
         includeKnowledgeChecks: true,
         includeScenarios: false,
@@ -248,6 +252,7 @@ export const culinaryBlueprint: CredentialBlueprint = {
       quizRequired: true,
       practicalRequired: true,
       isCritical: false,
+      requiredLessonTypes: [{ lessonType: 'lesson', requiredCount: 3 }, { lessonType: 'lab', requiredCount: 1 }, { lessonType: 'checkpoint', requiredCount: 1 }],
       interactionSpecs: {
         includeKnowledgeChecks: true,
         includeScenarios: true,
@@ -287,6 +292,7 @@ export const culinaryBlueprint: CredentialBlueprint = {
       quizRequired: false,
       practicalRequired: true,
       isCritical: true,
+      requiredLessonTypes: [{ lessonType: 'exam', requiredCount: 1 }],
       interactionSpecs: {
         includeKnowledgeChecks: false,
         includeScenarios: false,

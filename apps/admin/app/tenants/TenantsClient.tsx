@@ -8,8 +8,9 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 interface Tenant {
   id: string;
   name: string | null;
-  domain: string | null;
+  slug: string | null;
   status: string | null;
+  active: boolean | null;
   created_at: string;
 }
 
@@ -124,16 +125,16 @@ export default function TenantsClient({
                   </div>
                   <div>
                     <p className="font-medium text-slate-900">{tenant.name ?? '—'}</p>
-                    <p className="text-sm text-slate-500">{tenant.domain ?? 'No domain'}</p>
+                    <p className="text-sm text-slate-500">{tenant.slug ? `${tenant.slug}.elevateforhumanity.org` : 'No domain'}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                    tenant.status === 'active'
+                    tenant.active
                       ? 'bg-green-100 text-green-700'
                       : 'bg-slate-100 text-slate-600'
                   }`}>
-                    {tenant.status ?? 'active'}
+                    {tenant.active ? (tenant.status ?? 'active') : 'disabled'}
                   </span>
                   <span className="text-xs text-slate-400">
                     {new Date(tenant.created_at).toLocaleDateString()}

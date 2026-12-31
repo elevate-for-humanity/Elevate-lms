@@ -201,6 +201,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'JRI', href: '/jri' },
       { label: 'JRI — Participants', href: '/jri/participants' },
       { label: 'Payout Queue', href: '/payout-queue' },
+      { label: 'Operator Earnings — Finance', href: '/hub-operator/earnings-admin' },
       { label: 'Payroll Cards', href: '/payroll-cards' },
       { label: 'Incentives', href: '/incentives' },
       { label: 'WOTC', href: '/wotc' },

@@ -51,9 +51,20 @@
  * prefers-reduced-motion (or the on-panel toggle) turns off the
  * typing effect: lines land whole, and the replay starts paused
  * so the visitor steps it themselves.
+ *
+ * The free-text goal box (owner-approved Dec 31, 2026): beside
+ * the sample tasks, a visitor can type their OWN goal and hand
+ * it to the same replay machinery (buildCustomTask below). The
+ * honest boundary, stated on the panel: for a goal the demo has
+ * no sample for, the crew demonstrably does the first real thing
+ * Invicta does with any goal — turns it into a checked, buildable
+ * job brief (goal verbatim → steps → a done-test ZORA can check).
+ * The demo builds the brief, never a pretend finished product,
+ * and no backend job runs. The goal text itself is rendered
+ * everywhere as plain React text — never as markup.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import dynamic from 'next/dynamic';
 import {
   AlertTriangle,
@@ -442,6 +453,129 @@ const TASKS: SampleTask[] = [
 const STAGES = ['Inspect', 'Plan', 'Build', 'Test', 'Deliver'];
 
 /* ------------------------------------------------------------------ */
+/* The visitor's own goal (owner-approved Dec 31, 2026).              */
+/*                                                                    */
+/* The three tasks above are samples with sample code. A typed goal   */
+/* has no sample, so its replay demonstrates the first thing the      */
+/* real Studio does with ANY goal: ELLIE logs it word for word,       */
+/* PARIS turns it into a buildable brief (steps the crew can work),   */
+/* ZORA checks the brief — and hands it back when the done-test is    */
+/* missing, the one gap every raw one-line goal has — PARIS completes */
+/* the brief at its source, ZORA re-verifies, LIZZY delivers the      */
+/* brief staged for approval. The goal text rides the ticket through  */
+/* the same stations (the floor reads the working agent off these     */
+/* same events) and is the job's title across the panels. It is       */
+/* carried no further than the structure honestly goes: the demo      */
+/* builds the brief, not a pretend product, and the result panel      */
+/* says exactly that.                                                 */
+/* ------------------------------------------------------------------ */
+
+export const GOAL_MAX_LENGTH = 160;
+
+function buildCustomTask(rawGoal: string): SampleTask | null {
+  const goal = rawGoal.replace(/\s+/g, ' ').trim().slice(0, GOAL_MAX_LENGTH);
+  if (!goal) return null;
+  const short = goal.length > 56 ? `${goal.slice(0, 56).trimEnd()}…` : goal;
+  return {
+    id: 'custom',
+    label: goal,
+    short,
+    repoName: 'your-job',
+    files: [
+      {
+        path: 'JOB.md',
+        initial: [
+          ctx('# Your job — in your words'),
+          ctx(goal),
+          ctx(''),
+          ctx('Status: received. No steps yet — PARIS is up.'),
+          ctx('Done means: not set yet.'),
+        ],
+      },
+    ],
+    events: [
+      {
+        at: 0, dur: 3, stage: 'Inspect', caption: 'ELLIE logs your goal word for word and opens the job.',
+        agent: 'ELLIE · Support', file: 'JOB.md',
+        feedTitle: 'Job received — your goal, in your words',
+        feedDetail: `ELLIE logged “${goal}” exactly as you typed it and opened a demo workspace for the crew. Nothing was sent anywhere — this run stays on this page.`,
+        terminal: ['$ invicta run — your goal (demo workspace)', '✓ job received — your words, word for word'],
+      },
+      {
+        at: 3, dur: 4, stage: 'Plan', caption: 'PARIS publishes the plan — your goal, broken into steps.',
+        agent: 'PARIS · Engineering lead',
+        feedTitle: 'Plan published', feedDetail: 'PARIS → ELLIE, LIZZY, ZORA: the build order below is shared with the whole crew. ZORA will check the finished work against your goal — nothing ships on PARIS’s say-so.',
+        plan: [
+          `The goal, exactly as you wrote it: “${goal}”`,
+          'Scope the smallest version that does the job',
+          'Build it in the open, where you can watch it happen',
+          'ZORA checks the result against the goal before delivery',
+          'Staged for your approval — nothing ships without it',
+        ],
+      },
+      {
+        at: 7, dur: 6, stage: 'Build', caption: 'PARIS writes the job brief — watch JOB.md on the left.',
+        agent: 'PARIS · Engineering lead', file: 'JOB.md',
+        feedTitle: 'Writing the job brief', feedDetail: 'PARIS is writing JOB.md: your goal at the top, then the steps the crew will work, in order. In the real Studio this brief is what every agent reads before touching your project.',
+        addLines: [
+          add(''),
+          add('## The crew’s steps'),
+          add('1. Scope it — the smallest version that does the job'),
+          add('2. Build it in the open, step by step'),
+          add('3. ZORA checks it against the goal above'),
+          add('4. Staged for your approval — nothing ships without it'),
+        ],
+        terminal: ['$ edit JOB.md', '+6 lines — your goal, turned into a buildable brief'],
+      },
+      {
+        at: 13, dur: 5, stage: 'Test', caption: 'ZORA checks the brief — one thing is missing. Watch the test board.',
+        agent: 'ZORA · QA & compliance', file: 'JOB.md',
+        feedTitle: 'ZORA is checking the brief', feedDetail: 'Your goal is recorded word for word and every step traces back to it — but the brief never says how anyone will know the job is done. ZORA hands it back: a goal with no done-test is how work drifts.',
+        terminal: ['$ invicta check — job brief', '✗ brief names how “done” is judged', '✓ goal recorded word for word', '✓ every step traces back to the goal', 'Checks: 1 failed, 2 passed'],
+        tests: [
+          { label: 'Goal recorded word for word', result: 'pass' },
+          { label: 'Every step traces back to the goal', result: 'pass' },
+          { label: 'Brief names how “done” is judged', result: 'fail' },
+        ],
+      },
+      {
+        at: 18, dur: 5, stage: 'Fix', caption: 'PARIS completes the brief at its source — the done-test goes into JOB.md itself.',
+        agent: 'PARIS · Engineering lead', file: 'JOB.md',
+        feedTitle: 'Root-cause fix', feedDetail: 'ZORA → PARIS: the missing done-test is written into JOB.md — the one file the whole crew reads — so the check re-runs against the same brief, not a side note.',
+        addLines: [
+          del('Done means: not set yet.'),
+          add('Done means: the steps above are built, ZORA’s checks'),
+          add('pass, and you have reviewed and approved the result.'),
+        ],
+        terminal: ['$ edit JOB.md', '+2 −1 lines — done-test written into the brief'],
+      },
+      {
+        at: 23, dur: 5, stage: 'Test', caption: 'ZORA re-runs every brief check — all green.',
+        agent: 'ZORA · QA & compliance', file: 'JOB.md',
+        feedTitle: 'Re-verified', feedDetail: 'ZORA re-ran the full brief check after the fix — not just the failing line. All 3 pass.',
+        terminal: ['$ invicta check — job brief', 'PASS — brief complete', 'Checks: 3 passed, 3 total'],
+        tests: [
+          { label: 'Goal recorded word for word', result: 'pass' },
+          { label: 'Every step traces back to the goal', result: 'pass' },
+          { label: 'Brief names how “done” is judged', result: 'pass' },
+        ],
+      },
+      {
+        at: 28, dur: 10, stage: 'Deliver', caption: 'LIZZY packages the brief — the finished demonstration is on the right.',
+        agent: 'LIZZY · Admin & media',
+        feedTitle: 'Brief delivered — staged for your approval', feedDetail: 'LIZZY packaged your goal as a checked, buildable job brief — the result below. Carry it into the trial and the crew runs this same flow on the real job, in your own accounts.',
+      },
+    ],
+    result: {
+      summary: `Your goal — “${goal}” — as a checked job brief: your words at the top, the crew’s steps under it, and a done-test the finished work has to pass. This demo built the brief, not the product — nothing was made from your goal here. In the trial, the crew runs this same flow on the real job, in your own accounts.`,
+      changed: [{ file: 'JOB.md', adds: 8, dels: 1 }],
+      testsPassed: 3,
+      testsTotal: 3,
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ */
 
 export function InvictaSimDemo() {
   const [task, setTask] = useState<SampleTask>(TASKS[0]);
@@ -480,6 +614,24 @@ export function InvictaSimDemo() {
     setPlaying(false);
     setStarted(false);
   }, []);
+
+  // The visitor's own goal: typed text becomes a task built by
+  // buildCustomTask and driven through the exact same replay
+  // state as a sample — no parallel demo. It stays on this page;
+  // it travels only via the trial link below, like a sample pick.
+  const [goalDraft, setGoalDraft] = useState('');
+  const [customTask, setCustomTask] = useState<SampleTask | null>(null);
+
+  const submitGoal = useCallback(
+    (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      const built = buildCustomTask(goalDraft);
+      if (!built) return;
+      setCustomTask(built);
+      pickTask(built);
+    },
+    [goalDraft, pickTask],
+  );
 
   const play = useCallback(() => {
     if (elapsedRef.current >= REPLAY_DURATION) setElapsed(0);
@@ -580,8 +732,8 @@ export function InvictaSimDemo() {
         </p>
       </div>
 
-      <div className="mt-5" role="group" aria-label="Choose a sample task">
-        <p className="text-xs font-black uppercase tracking-widest text-slate-400">1 · Choose a harmless sample task</p>
+      <div className="mt-5" role="group" aria-label="Choose a sample task or type your own goal">
+        <p className="text-xs font-black uppercase tracking-widest text-slate-400">1 · Choose a harmless sample task — or hand the crew your own goal</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {TASKS.map((t) => (
             <button
@@ -598,7 +750,47 @@ export function InvictaSimDemo() {
               {t.label}
             </button>
           ))}
+          {customTask && (
+            <button
+              key={customTask.id}
+              type="button"
+              onClick={() => pickTask(customTask)}
+              aria-pressed={task.id === 'custom'}
+              className={`max-w-full truncate rounded-xl border px-4 py-2.5 text-sm font-bold transition ${
+                task.id === 'custom'
+                  ? 'border-amber-400 bg-amber-500/15 text-amber-200'
+                  : 'border-slate-600 bg-slate-800 text-slate-200 hover:border-slate-400'
+              }`}
+            >
+              Your goal: {customTask.short}
+            </button>
+          )}
         </div>
+        <form onSubmit={submitGoal} className="mt-3 flex flex-wrap items-center gap-2">
+          <label htmlFor="invicta-own-goal" className="sr-only">
+            Type your own goal
+          </label>
+          <input
+            id="invicta-own-goal"
+            type="text"
+            value={goalDraft}
+            onChange={(e) => setGoalDraft(e.target.value)}
+            maxLength={GOAL_MAX_LENGTH}
+            placeholder="Type your own goal — e.g. “A page where my clients can book and pay”"
+            className="min-w-[240px] flex-1 rounded-xl border border-slate-600 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-100 placeholder:font-normal placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={!goalDraft.trim()}
+            className="rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-black text-slate-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Hand it to the crew
+          </button>
+        </form>
+        <p className="mt-2 text-xs leading-5 text-slate-400">
+          Typing here sends nothing anywhere — the demo works your goal on this page only, into a checked job brief (not a finished product). It travels
+          only if you tap the trial button below, as your first trial job.
+        </p>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -641,7 +833,11 @@ export function InvictaSimDemo() {
         ))}
       </ol>
       <p aria-live="polite" className="mt-3 min-h-[1.5rem] text-sm font-semibold text-slate-100">
-        {started ? (derived.current?.caption ?? '') : `Press play — Invicta will inspect the ${task.repoName} sample repo, build, test, and finish “${task.short}” while you watch.`}
+        {started
+          ? (derived.current?.caption ?? '')
+          : task.id === 'custom'
+            ? `Press play — the crew takes your goal from one line to a checked, buildable job brief while you watch: logged word for word, planned, checked, and staged for your approval.`
+            : `Press play — Invicta will inspect the ${task.repoName} sample repo, build, test, and finish “${task.short}” while you watch.`}
       </p>
 
       <div className="mt-5 overflow-hidden rounded-3xl border border-slate-700 bg-slate-950 text-left">
@@ -660,7 +856,7 @@ export function InvictaSimDemo() {
       <div className="mt-4 grid items-start gap-5 lg:grid-cols-2">
         <section aria-label="Sample repo and code editor" className="overflow-hidden rounded-3xl border border-slate-700 bg-slate-950 text-left">
           <p className="flex items-center gap-2 border-b border-slate-800 px-4 py-2.5 text-xs font-black uppercase tracking-widest text-slate-400">
-            <FolderOpen className="h-4 w-4 text-amber-400" aria-hidden="true" /> Sample repo · {task.repoName}
+            <FolderOpen className="h-4 w-4 text-amber-400" aria-hidden="true" /> {task.id === 'custom' ? 'Demo workspace' : 'Sample repo'} · {task.repoName}
           </p>
           <div className="grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <ul className="border-b border-slate-800 px-2 py-2 sm:border-b-0 sm:border-r" aria-label="Files in the sample repo">

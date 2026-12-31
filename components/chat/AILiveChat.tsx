@@ -51,6 +51,20 @@ export default function AILiveChat({ userId, userName, userEmail }: AILiveChatPr
     }
   }, [isOpen, userName, messages.length]);
 
+  // Ensure initial message is always present when chat opens
+  useEffect(() => {
+    if (isOpen && messages.length === 0) {
+      setMessages([
+        {
+          id: '1',
+          content: `Hi${userName ? ` ${userName}` : ''}! 👋 I'm your AI assistant. How can I help you today?`,
+          sender: 'bot',
+          timestamp: new Date(),
+        },
+      ]);
+    }
+  }, [isOpen, userName, messages.length]);
+
   useEffect(() => {
     scrollToBottom();
   }, [messages]);

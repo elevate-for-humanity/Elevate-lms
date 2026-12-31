@@ -40,17 +40,25 @@
  * canonical host — the same convention the tenant site's own
  * buttons already use for signup / start-trial.
  *
- * Performance / accessibility: this component is plain 2D —
- * no WebGL, no three.js bundle, no video. It IS the 2D fallback.
+ * The interactive 3D demo: the 3D studio floor (InvictaSimScene,
+ * react-three-fiber) is mounted above the split screen and driven
+ * by this same replay state — the job ticket flies to the station
+ * whose agent is working, the camera follows it, and finished
+ * work lands in the workspace zone. The scene is lazy-loaded
+ * (ssr: false) so its WebGL bundle lands only when this demo
+ * mounts. The split-screen replay remains the no-WebGL fallback
+ * content and carries the same run where the floor cannot start.
  * prefers-reduced-motion (or the on-panel toggle) turns off the
  * typing effect: lines land whole, and the replay starts paused
  * so the visitor steps it themselves.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   AlertTriangle,
   ArrowRight,
+  Boxes,
   CheckCircle2,
   ChevronRight,
   Download,
@@ -64,6 +72,22 @@ import {
   ScrollText,
   TerminalSquare,
 } from 'lucide-react';
+import type { SimStation } from './InvictaSimScene';
+
+/* The 3D studio floor (built Dec 26, 2026) — driven by this
+   replay's state below: the active station, whether the run is
+   animating, and whether the job has been delivered. Lazy-loaded
+   so the three.js bundle only lands when a page mounts the demo. */
+const InvictaSimScene = dynamic(() => import('./InvictaSimScene'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full items-center justify-center bg-slate-950">
+      <p role="status" className="text-sm font-bold text-amber-300">
+        Loading the 3D studio floor…
+      </p>
+    </div>
+  ),
+});
 
 /* ------------------------------------------------------------------ */
 /* Replay data — simulated sample tasks. Every line below is sample   */
@@ -530,6 +554,23 @@ export function InvictaSimDemo() {
       (s === 'Test' && currentStage === 'Review'),
   );
 
+  // The 3D floor follows the replay: before the run the ticket
+  // sits at the front desk, during it the ticket flies to the
+  // working agent's station, and a delivered job lands in the
+  // workspace zone.
+  const sceneStation: SimStation =
+    !started || !derived.current
+      ? 'desk'
+      : finished || currentStage === 'Deliver'
+        ? 'workspace'
+        : derived.current.agent.startsWith('PARIS')
+          ? 'paris'
+          : derived.current.agent.startsWith('ZORA')
+            ? 'zora'
+            : derived.current.agent.startsWith('LIZZY')
+              ? 'lizzy'
+              : 'ellie';
+
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
@@ -602,6 +643,19 @@ export function InvictaSimDemo() {
       <p aria-live="polite" className="mt-3 min-h-[1.5rem] text-sm font-semibold text-slate-100">
         {started ? (derived.current?.caption ?? '') : `Press play — Invicta will inspect the ${task.repoName} sample repo, build, test, and finish “${task.short}” while you watch.`}
       </p>
+
+      <div className="mt-5 overflow-hidden rounded-3xl border border-slate-700 bg-slate-950 text-left">
+        <p className="flex flex-wrap items-center gap-2 border-b border-slate-800 px-4 py-2.5 text-xs font-black uppercase tracking-widest text-slate-400">
+          <Boxes className="h-4 w-4 text-amber-400" aria-hidden="true" /> The interactive 3D demo — the studio floor
+          <span className="ml-auto text-[11px] font-bold normal-case tracking-normal text-slate-500">Drag to look around</span>
+        </p>
+        <div className="h-[280px] sm:h-[330px]">
+          <InvictaSimScene station={sceneStation} palette={null} animating={playing} delivered={finished} reducedMotion={reduceMotion} />
+        </div>
+        <p className="border-t border-slate-800 px-4 py-2.5 text-xs leading-5 text-slate-400">
+          Your job ticket flies to whoever is working — PARIS builds, ZORA checks, ELLIE supports, LIZZY polishes — and finished work lands in your workspace. Drive the replay below and watch the floor move with it.
+        </p>
+      </div>
 
       <div className="mt-4 grid items-start gap-5 lg:grid-cols-2">
         <section aria-label="Sample repo and code editor" className="overflow-hidden rounded-3xl border border-slate-700 bg-slate-950 text-left">

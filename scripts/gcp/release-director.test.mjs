@@ -600,7 +600,13 @@ test('per-surface: a red with no repair already in motion gets a fresh directed 
     ciBySha: { [tip]: [ciRun(605, tip, 'failure')] },
     jobsByRun: { 605: fullJobList({}).map(job => job.name === 'CI Preflight' ? { ...job, conclusion: 'failure' } : job.name === 'CI Required Gate' ? { ...job, conclusion: 'failure' } : job) },
   });
-  const result = await directRelease({ env, request: s.request, now });
+  // Hermetic registry: whether a repair counts as already directed is
+  // judged against the register the caller supplies, never against
+  // whatever the live register happens to hold when the test runs (a
+  // live director pass registering a CI Preflight red must not be able
+  // to fail this test — that registry-dependence failed the director's
+  // own test step in production on Dec 31, 2026).
+  const result = await directRelease({ env, request: s.request, now, quarantine: [] });
   assert.equal(result.status, 'dispatched');
   const preflight = result.repairs.find(repair => repair.subject.job === 'CI Preflight');
   assert.ok(preflight);

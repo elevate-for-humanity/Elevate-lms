@@ -69,7 +69,7 @@ const PENDING_CONTROLLER_BOUND_MS = 20 * 60 * 1000;
 // surface serving a newer revision holds for that pin instead of
 // blocking the whole dispatch. A fully green candidate behaves exactly
 // as before (no holds, the same dispatch shape).
-export async function directRelease({ env, request = fetch, now = Date.now() }) {
+export async function directRelease({ env, request = fetch, now = Date.now(), quarantine }) {
   if (env.GOOGLE_RELEASE_HOLD !== 'false') return { status: 'held', deploymentVerified: false };
   if (!env.GH_TOKEN?.trim()) throw Error('RELEASE_WORKFLOW_TOKEN_REQUIRED');
   const headers = { Authorization: `Bearer ${env.GH_TOKEN}`, Accept: 'application/vnd.github+json',
@@ -194,7 +194,7 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
       return { attempted: true, persisted: true };
     } catch { return { attempted: true, persisted: false }; }
   }
-  const selection = await selectNewestSurfaceCandidate({ token: env.GH_TOKEN, request });
+  const selection = await selectNewestSurfaceCandidate({ token: env.GH_TOKEN, request, quarantine });
   if (!selection) {
     // No commit in the walk window has a completed, judged CI yet.
     // That is a transient state while CI runs (or starves); the next

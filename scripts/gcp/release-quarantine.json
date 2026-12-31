@@ -29,27 +29,25 @@
       }
     },
     {
-      "id": "typescript-marketing-typescript-marketing",
-      "area": "TypeScript — marketing — TypeScript — marketing",
-      "job": "TypeScript — marketing",
-      "failureSignature": "TypeScript — marketing",
-      "since": "2026-12-31T12:59:38.687Z",
+      "id": "lint-lib-invicta-customer-general-executor-ts",
+      "area": "Lint — lib/invicta/customer-general-executor.ts",
+      "job": "Lint",
+      "failureSignature": "lib/invicta/customer-general-executor.ts",
+      "since": "2026-12-31T13:30:31.497Z",
       "provedRedBy": {
-        "runId": 52962404072,
-        "sha": "4a92c65e18422ecf6ea66dc01bfb1c8480e8e63e"
+        "runId": 52968292572,
+        "sha": "8cb3d9113bf46cfb263ee2f7e704b330e36ddd70"
       },
       "introducedBy": null,
-      "surfacesHeld": [
-        "marketing"
-      ],
+      "surfacesHeld": [],
       "investigation": {
         "name": "Release quarantine — per-surface admission (owner ruling, Dec 30, 2026)",
         "ref": "gate-train/promotion-policy-fix-20261230.md"
       },
       "fix": {
         "state": "in-motion",
-        "detail": "Registered under per-surface admission: this area is red at 4a92c65e18 and holds marketing at its current build while the green surfaces promote on the same candidate. The PARIS repair queue owns the fix; the held surface promotes on the first candidate whose CI is green for it.",
-        "lastMovementAt": "2026-12-31T12:59:38.687Z"
+        "detail": "Registered under per-surface admission: this shared area is red at 8cb3d9113b and is quarantined — it holds no surface, and every surface whose own checks are green promotes on the same candidate. The PARIS repair queue owns the fix.",
+        "lastMovementAt": "2026-12-31T13:30:31.497Z"
       }
     }
   ],

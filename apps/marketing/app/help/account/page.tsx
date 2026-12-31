@@ -8,13 +8,15 @@ export const metadata: Metadata = {
   description: 'Help and support for your Elevate account.',
 };
 
+const PORTAL = 'https://app.elevateforhumanity.org';
+
 const topics = [
-  { icon: User, title: 'Managing Your Profile', articles: 8, href: '/help/account' },
-  { icon: Mail, title: 'Email & Notifications', articles: 5, href: '/help/account' },
-  { icon: Lock, title: 'Password & Security', articles: 6, href: '/help/account' },
-  { icon: CreditCard, title: 'Billing & Payments', articles: 10, href: '/help/account' },
-  { icon: Bell, title: 'Notification Settings', articles: 4, href: '/help/account' },
-  { icon: Shield, title: 'Privacy Settings', articles: 7, href: '/help/account' },
+  { icon: User, title: 'Managing Your Profile', description: 'Update your name, contact details, and profile information.', href: `${PORTAL}/account/profile` },
+  { icon: Mail, title: 'Email & Notifications', description: 'Choose which emails and alerts you receive from Elevate.', href: `${PORTAL}/account/settings/notifications` },
+  { icon: Lock, title: 'Password & Security', description: 'Change your password and manage account security settings.', href: `${PORTAL}/account/settings` },
+  { icon: CreditCard, title: 'Billing & Payments', description: 'See your balance, payment schedule, and payment history.', href: `${PORTAL}/account/billing` },
+  { icon: Bell, title: 'Notification Settings', description: 'Control reminders for classes, payments, and deadlines.', href: `${PORTAL}/account/settings/notifications` },
+  { icon: Shield, title: 'Privacy Settings', description: 'Read the privacy policy and manage your information.', href: '/legal/privacy' },
 ];
 
 export default function AccountHelpPage() {
@@ -42,7 +44,7 @@ export default function AccountHelpPage() {
                   </div>
                   <div>
                     <h3 className="text-lg font-bold text-black group-hover:text-brand-blue-700 transition-colors">{topic.title}</h3>
-                    <p className="text-sm text-slate-500">{topic.articles} articles</p>
+                    <p className="text-sm text-slate-500">{topic.description}</p>
                   </div>
                 </div>
               </Link>

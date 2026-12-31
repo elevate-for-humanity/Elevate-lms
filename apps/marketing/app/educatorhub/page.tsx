@@ -3,7 +3,8 @@ import { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import Link from 'next/link';
 import Image from 'next/image';
-import { BookOpen, Award, BarChart, FileText, Video, ArrowRight } from 'lucide-react';
+import { BookOpen, Award, BarChart, FileText, ArrowRight } from 'lucide-react';
+import { getAdminUrl } from '@/lib/config/admin-url';
 
 export const metadata: Metadata = {
   title: 'Educator Hub | Elevate For Humanity',
@@ -19,25 +20,19 @@ const resources = [
     icon: FileText,
     title: 'Course Templates',
     description: 'Ready-to-use templates for building courses',
-    href: '/educatorhub',
-  },
-  {
-    icon: Video,
-    title: 'Video Tutorials',
-    description: 'Learn how to use the LMS effectively',
-    href: '/educatorhub',
+    href: getAdminUrl('/course-builder'),
   },
   {
     icon: BarChart,
     title: 'Analytics Guide',
     description: 'Track and improve student outcomes',
-    href: '/educatorhub',
+    href: getAdminUrl('/instructor/analytics'),
   },
   {
     icon: Award,
     title: 'Best Practices',
     description: 'Tips from successful instructors',
-    href: '/educatorhub',
+    href: getAdminUrl('/instructor'),
   },
 ];
 
@@ -77,7 +72,7 @@ export default function EducatorHubPage() {
           <h2 className="text-2xl font-bold text-center mb-12">Resources for Educators</h2>
           <div className="grid md:grid-cols-2 gap-8">
             {resources.map((r, i) => (
-              <Link
+              <a
                 key={i}
                 href={r.href}
                 className="bg-white rounded-xl p-6 shadow-sm border hover:shadow-md transition-all flex items-start gap-4"
@@ -87,7 +82,7 @@ export default function EducatorHubPage() {
                   <h3 className="font-bold text-slate-900 mb-1">{r.title}</h3>
                   <p className="text-slate-600">{r.description}</p>
                 </div>
-              </Link>
+              </a>
             ))}
           </div>
         </div>

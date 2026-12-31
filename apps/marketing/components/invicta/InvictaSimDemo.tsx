@@ -21,13 +21,20 @@
  * It visibly finishes: the end state is a reviewable result —
  * files changed (+/−), tests passed, and what the task now does.
  *
- * Honest by construction: this is a DEMO REPLAY of simulated
- * sample data, labeled as such on the panel itself. No claim is
- * made that a real sandbox ran. Nothing is submitted anywhere —
- * the chosen task travels into the studio only when the visitor
- * taps the separate trial call to action, carried in the link
- * as their first trial job (the same trial_job wiring the
- * studio page already reads — verified at both ends).
+ * Honest by construction, in two clearly labeled halves:
+ *   - The three sample tasks are a DEMO REPLAY of simulated
+ *     sample data, labeled as such on the panel itself. No claim
+ *     is made that a real sandbox ran for a sample.
+ *   - A goal the visitor TYPES is submitted for real: it is
+ *     POSTed to the engine's demo intake, admitted as a genuine
+ *     job, and this panel follows that job's actual live feed
+ *     and staged preview (see the live-job block below). The
+ *     sample tasks travel into the studio only when the visitor
+ *     taps the trial call to action, carried in the link as
+ *     their first trial job (the trial_job wiring the studio
+ *     page already reads — verified at both ends); a typed
+ *     goal's finished job is claimed into the visitor's own
+ *     account at conversion instead — the same work, continued.
  *
  * Two hosts render this component: the Elevate product page and
  * the joininvicta.com tenant homepage (mounted natively by the
@@ -52,16 +59,18 @@
  * typing effect: lines land whole, and the replay starts paused
  * so the visitor steps it themselves.
  *
- * The free-text goal box (owner-approved Dec 31, 2026): beside
- * the sample tasks, a visitor can type their OWN goal and hand
- * it to the same replay machinery (buildCustomTask below). The
- * honest boundary, stated on the panel: for a goal the demo has
- * no sample for, the crew demonstrably does the first real thing
- * Invicta does with any goal — turns it into a checked, buildable
- * job brief (goal verbatim → steps → a done-test ZORA can check).
- * The demo builds the brief, never a pretend finished product,
- * and no backend job runs. The goal text itself is rendered
- * everywhere as plain React text — never as markup.
+ * The free-text goal box (owner correction, Dec 31, 2026 —
+ * "fix it where if they type it it sends it… it actually does
+ * the job"): a typed goal no longer runs a local replay. It is
+ * transmitted to the real engine (POST /api/apps/invicta/demo/
+ * jobs → lib/invicta/demo-jobs.ts, admitted under the platform
+ * demo fixture through the canonical directInvictaJob path),
+ * the panel polls the job's real live feed, and the staged
+ * deliverable's actual preview is shown in the panel. An earlier
+ * version of this box built a local job-brief replay and said
+ * typing sent nothing anywhere; the owner rejected that
+ * half-done state and it is gone. The goal text itself is
+ * rendered everywhere as plain React text — never as markup.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -453,126 +462,79 @@ const TASKS: SampleTask[] = [
 const STAGES = ['Inspect', 'Plan', 'Build', 'Test', 'Deliver'];
 
 /* ------------------------------------------------------------------ */
-/* The visitor's own goal (owner-approved Dec 31, 2026).              */
+/* The visitor's own goal — a REAL job (owner correction,            */
+/* Dec 31, 2026: "fix it where if they type it it sends it — it      */
+/* actually does the job").                                          */
 /*                                                                    */
-/* The three tasks above are samples with sample code. A typed goal   */
-/* has no sample, so its replay demonstrates the first thing the      */
-/* real Studio does with ANY goal: ELLIE logs it word for word,       */
-/* PARIS turns it into a buildable brief (steps the crew can work),   */
-/* ZORA checks the brief — and hands it back when the done-test is    */
-/* missing, the one gap every raw one-line goal has — PARIS completes */
-/* the brief at its source, ZORA re-verifies, LIZZY delivers the      */
-/* brief staged for approval. The goal text rides the ticket through  */
-/* the same stations (the floor reads the working agent off these     */
-/* same events) and is the job's title across the panels. It is       */
-/* carried no further than the structure honestly goes: the demo      */
-/* builds the brief, not a pretend product, and the result panel      */
-/* says exactly that.                                                 */
+/* A typed goal is POSTed to /api/apps/invicta/demo/jobs, which      */
+/* admits it through the engine's canonical intake under the        */
+/* platform demo fixture (lib/invicta/demo-jobs.ts): a real run,    */
+/* planned, built, and verified by readback in the Invicta-         */
+/* provided workspace — the platform lane. This panel then polls    */
+/* the job's real live feed (the same builder the Studio polls)     */
+/* and the 3D floor follows the job's real steps. When the job      */
+/* stages, the panel shows the actual built page through the        */
+/* demo preview route. The claim token returned at submission is    */
+/* kept in this browser; at conversion it rides into the Studio     */
+/* (demo_claim) and the finished job is re-homed into the           */
+/* visitor's own account — the same work, continued. The three       */
+/* sample tasks above remain what they always were: recorded        */
+/* replays, labeled as samples.                                     */
 /* ------------------------------------------------------------------ */
 
-export const GOAL_MAX_LENGTH = 160;
+export const DEMO_GOAL_MAX_LENGTH = 1000;
 
-function buildCustomTask(rawGoal: string): SampleTask | null {
-  const goal = rawGoal.replace(/\s+/g, ' ').trim().slice(0, GOAL_MAX_LENGTH);
-  if (!goal) return null;
-  const short = goal.length > 56 ? `${goal.slice(0, 56).trimEnd()}…` : goal;
-  return {
-    id: 'custom',
-    label: goal,
-    short,
-    repoName: 'your-job',
-    files: [
-      {
-        path: 'JOB.md',
-        initial: [
-          ctx('# Your job — in your words'),
-          ctx(goal),
-          ctx(''),
-          ctx('Status: received. No steps yet — PARIS is up.'),
-          ctx('Done means: not set yet.'),
-        ],
-      },
-    ],
-    events: [
-      {
-        at: 0, dur: 3, stage: 'Inspect', caption: 'ELLIE logs your goal word for word and opens the job.',
-        agent: 'ELLIE · Support', file: 'JOB.md',
-        feedTitle: 'Job received — your goal, in your words',
-        feedDetail: `ELLIE logged “${goal}” exactly as you typed it and opened a demo workspace for the crew. Nothing was sent anywhere — this run stays on this page.`,
-        terminal: ['$ invicta run — your goal (demo workspace)', '✓ job received — your words, word for word'],
-      },
-      {
-        at: 3, dur: 4, stage: 'Plan', caption: 'PARIS publishes the plan — your goal, broken into steps.',
-        agent: 'PARIS · Engineering lead',
-        feedTitle: 'Plan published', feedDetail: 'PARIS → ELLIE, LIZZY, ZORA: the build order below is shared with the whole crew. ZORA will check the finished work against your goal — nothing ships on PARIS’s say-so.',
-        plan: [
-          `The goal, exactly as you wrote it: “${goal}”`,
-          'Scope the smallest version that does the job',
-          'Build it in the open, where you can watch it happen',
-          'ZORA checks the result against the goal before delivery',
-          'Staged for your approval — nothing ships without it',
-        ],
-      },
-      {
-        at: 7, dur: 6, stage: 'Build', caption: 'PARIS writes the job brief — watch JOB.md on the left.',
-        agent: 'PARIS · Engineering lead', file: 'JOB.md',
-        feedTitle: 'Writing the job brief', feedDetail: 'PARIS is writing JOB.md: your goal at the top, then the steps the crew will work, in order. In the real Studio this brief is what every agent reads before touching your project.',
-        addLines: [
-          add(''),
-          add('## The crew’s steps'),
-          add('1. Scope it — the smallest version that does the job'),
-          add('2. Build it in the open, step by step'),
-          add('3. ZORA checks it against the goal above'),
-          add('4. Staged for your approval — nothing ships without it'),
-        ],
-        terminal: ['$ edit JOB.md', '+6 lines — your goal, turned into a buildable brief'],
-      },
-      {
-        at: 13, dur: 5, stage: 'Test', caption: 'ZORA checks the brief — one thing is missing. Watch the test board.',
-        agent: 'ZORA · QA & compliance', file: 'JOB.md',
-        feedTitle: 'ZORA is checking the brief', feedDetail: 'Your goal is recorded word for word and every step traces back to it — but the brief never says how anyone will know the job is done. ZORA hands it back: a goal with no done-test is how work drifts.',
-        terminal: ['$ invicta check — job brief', '✗ brief names how “done” is judged', '✓ goal recorded word for word', '✓ every step traces back to the goal', 'Checks: 1 failed, 2 passed'],
-        tests: [
-          { label: 'Goal recorded word for word', result: 'pass' },
-          { label: 'Every step traces back to the goal', result: 'pass' },
-          { label: 'Brief names how “done” is judged', result: 'fail' },
-        ],
-      },
-      {
-        at: 18, dur: 5, stage: 'Fix', caption: 'PARIS completes the brief at its source — the done-test goes into JOB.md itself.',
-        agent: 'PARIS · Engineering lead', file: 'JOB.md',
-        feedTitle: 'Root-cause fix', feedDetail: 'ZORA → PARIS: the missing done-test is written into JOB.md — the one file the whole crew reads — so the check re-runs against the same brief, not a side note.',
-        addLines: [
-          del('Done means: not set yet.'),
-          add('Done means: the steps above are built, ZORA’s checks'),
-          add('pass, and you have reviewed and approved the result.'),
-        ],
-        terminal: ['$ edit JOB.md', '+2 −1 lines — done-test written into the brief'],
-      },
-      {
-        at: 23, dur: 5, stage: 'Test', caption: 'ZORA re-runs every brief check — all green.',
-        agent: 'ZORA · QA & compliance', file: 'JOB.md',
-        feedTitle: 'Re-verified', feedDetail: 'ZORA re-ran the full brief check after the fix — not just the failing line. All 3 pass.',
-        terminal: ['$ invicta check — job brief', 'PASS — brief complete', 'Checks: 3 passed, 3 total'],
-        tests: [
-          { label: 'Goal recorded word for word', result: 'pass' },
-          { label: 'Every step traces back to the goal', result: 'pass' },
-          { label: 'Brief names how “done” is judged', result: 'pass' },
-        ],
-      },
-      {
-        at: 28, dur: 10, stage: 'Deliver', caption: 'LIZZY packages the brief — the finished demonstration is on the right.',
-        agent: 'LIZZY · Admin & media',
-        feedTitle: 'Brief delivered — staged for your approval', feedDetail: 'LIZZY packaged your goal as a checked, buildable job brief — the result below. Carry it into the trial and the crew runs this same flow on the real job, in your own accounts.',
-      },
-    ],
-    result: {
-      summary: `Your goal — “${goal}” — as a checked job brief: your words at the top, the crew’s steps under it, and a done-test the finished work has to pass. This demo built the brief, not the product — nothing was made from your goal here. In the trial, the crew runs this same flow on the real job, in your own accounts.`,
-      changed: [{ file: 'JOB.md', adds: 8, dels: 1 }],
-      testsPassed: 3,
-      testsTotal: 3,
-    },
-  };
+const DEMO_STORAGE_KEY = 'invicta-demo-job-v1';
+
+type LiveStep = { ordinal: number; name: string; status: string };
+type LiveEvent = { id: number; level: string; message: string };
+
+type LiveJobState = {
+  goal: string;
+  runId: string;
+  claimToken: string;
+  phase: 'submitting' | 'running' | 'staged' | 'failed';
+  runStatus: string;
+  steps: LiveStep[];
+  events: LiveEvent[];
+  files: string[] | null;
+  platformState: string | null;
+  note: string | null;
+};
+
+function readStoredDemoJob(): { runId: string; claimToken: string; goal: string } | null {
+  try {
+    const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { runId?: unknown; claimToken?: unknown; goal?: unknown };
+    if (
+      typeof parsed.runId === 'string' &&
+      typeof parsed.claimToken === 'string' &&
+      parsed.runId &&
+      parsed.claimToken
+    ) {
+      return {
+        runId: parsed.runId,
+        claimToken: parsed.claimToken,
+        goal: typeof parsed.goal === 'string' ? parsed.goal : '',
+      };
+    }
+  } catch {
+    // Storage is a convenience for resuming the visitor's job,
+    // never the record itself.
+  }
+  return null;
+}
+
+function liveStation(job: LiveJobState | null): SimStation {
+  if (!job) return 'desk';
+  if (job.phase === 'staged') return 'workspace';
+  if (job.phase !== 'running') return 'desk';
+  const active =
+    job.steps.find((s) => s.status === 'running' || s.status === 'in_progress' || s.status === 'active') ??
+    job.steps.find((s) => s.status !== 'completed' && s.status !== 'failed' && s.status !== 'skipped');
+  if (!active) return job.steps.length > 0 ? 'paris' : 'desk';
+  return active.ordinal >= 3 ? 'zora' : 'paris';
 }
 
 /* ------------------------------------------------------------------ */
@@ -615,23 +577,199 @@ export function InvictaSimDemo() {
     setStarted(false);
   }, []);
 
-  // The visitor's own goal: typed text becomes a task built by
-  // buildCustomTask and driven through the exact same replay
-  // state as a sample — no parallel demo. It stays on this page;
-  // it travels only via the trial link below, like a sample pick.
+  // The visitor's own goal: typed text is SUBMITTED to the real
+  // engine (POST /api/apps/invicta/demo/jobs). The panel then
+  // follows that job — not a replay. The claim token the intake
+  // returns is kept in this browser (localStorage) so the job
+  // survives a page reload and can be claimed into the visitor's
+  // own account at conversion.
   const [goalDraft, setGoalDraft] = useState('');
-  const [customTask, setCustomTask] = useState<SampleTask | null>(null);
+  const [liveJob, setLiveJob] = useState<LiveJobState | null>(null);
+  const [showLive, setShowLive] = useState(false);
+  const [submitNote, setSubmitNote] = useState<string | null>(null);
+  const liveCursorRef = useRef(0);
 
   const submitGoal = useCallback(
-    (e: FormEvent<HTMLFormElement>) => {
+    async (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault();
-      const built = buildCustomTask(goalDraft);
-      if (!built) return;
-      setCustomTask(built);
-      pickTask(built);
+      const goal = goalDraft.replace(/\s+/g, ' ').trim().slice(0, DEMO_GOAL_MAX_LENGTH);
+      if (!goal) return;
+      setSubmitNote(null);
+      // A returning visitor's stored token makes the server hand
+      // back THEIR job (one demo job per visitor) instead of
+      // admitting a second one.
+      const stored = readStoredDemoJob();
+      setLiveJob({
+        goal,
+        runId: stored?.runId ?? '',
+        claimToken: stored?.claimToken ?? '',
+        phase: 'submitting',
+        runStatus: '',
+        steps: [],
+        events: [],
+        files: null,
+        platformState: null,
+        note: null,
+      });
+      setShowLive(true);
+      try {
+        const res = await fetch('/api/apps/invicta/demo/jobs', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ goal, claimToken: stored?.claimToken ?? null }),
+        });
+        const payload = (await res.json().catch(() => null)) as
+          | { runId?: string; claimToken?: string; goal?: string; error?: string }
+          | null;
+        if (!res.ok || !payload?.runId || !payload?.claimToken) {
+          setLiveJob(null);
+          setShowLive(false);
+          setSubmitNote(
+            payload?.error ??
+              'The demo could not take your goal just now. Your words are still in the box — try again, or start the free trial and it runs as your first job there.',
+          );
+          return;
+        }
+        try {
+          window.localStorage.setItem(
+            DEMO_STORAGE_KEY,
+            JSON.stringify({
+              runId: payload.runId,
+              claimToken: payload.claimToken,
+              goal: payload.goal ?? goal,
+            }),
+          );
+        } catch {
+          // Storage only resumes the panel; the job itself is real either way.
+        }
+        liveCursorRef.current = 0;
+        setLiveJob({
+          goal: payload.goal ?? goal,
+          runId: payload.runId,
+          claimToken: payload.claimToken,
+          phase: 'running',
+          runStatus: 'queued',
+          steps: [],
+          events: [],
+          files: null,
+          platformState: null,
+          note:
+            payload.goal && payload.goal !== goal
+              ? 'You already have a demo job — here it is. One free demo job per visitor; the trial below takes your next goal.'
+              : null,
+        });
+      } catch {
+        setLiveJob(null);
+        setShowLive(false);
+        setSubmitNote(
+          'The demo could not be reached just now. Your goal is still in the box — try again, or start the free trial and it runs as your first job there.',
+        );
+      }
     },
-    [goalDraft, pickTask],
+    [goalDraft],
   );
+
+  // On mount, a stored demo job comes back to the front of the
+  // panel — the visitor's work is never buried behind the samples.
+  useEffect(() => {
+    const stored = readStoredDemoJob();
+    if (!stored) return;
+    setLiveJob((current) =>
+      current && current.runId
+        ? current
+        : {
+            goal: stored.goal,
+            runId: stored.runId,
+            claimToken: stored.claimToken,
+            phase: 'running',
+            runStatus: '',
+            steps: [],
+            events: [],
+            files: null,
+            platformState: null,
+            note: null,
+          },
+    );
+    setShowLive(true);
+  }, []);
+
+  const liveRunId = liveJob?.runId ?? '';
+  const liveClaimToken = liveJob?.claimToken ?? '';
+  const liveActive = Boolean(liveJob && liveJob.phase === 'running' && liveJob.runId);
+
+  // Poll the job's REAL live feed while it runs — the same feed
+  // builder the customer's Studio polls, cursor-based.
+  useEffect(() => {
+    if (!liveActive) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    const poll = async () => {
+      try {
+        const res = await fetch(
+          `/api/apps/invicta/demo/jobs/${liveRunId}?after=${liveCursorRef.current}`,
+          { headers: { 'x-invicta-demo-claim': liveClaimToken }, cache: 'no-store' },
+        );
+        if (cancelled) return;
+        if (res.status === 404) {
+          setLiveJob((j) =>
+            j
+              ? {
+                  ...j,
+                  phase: 'failed',
+                  note: 'This demo job has moved into an Invicta account, or could not be found. Open the Studio to keep working on it — your goal also rides into the trial below.',
+                }
+              : j,
+          );
+          return;
+        }
+        if (!res.ok) throw new Error('demo feed unavailable');
+        const feed = (await res.json()) as {
+          run: { status: string; goal: string };
+          terminal: boolean;
+          cursor: number;
+          steps: Array<{ ordinal: number; name: string; status: string }>;
+          events: Array<{ id: number; level: string; message: string }>;
+          demo: { state: string | null; files: string[] | null };
+        };
+        if (cancelled) return;
+        liveCursorRef.current = feed.cursor;
+        setLiveJob((j) => {
+          if (!j) return j;
+          const staged =
+            feed.demo.state === 'staged' ||
+            (feed.terminal && feed.run.status === 'completed');
+          const failed = feed.terminal && !staged;
+          return {
+            ...j,
+            goal: feed.run.goal || j.goal,
+            runStatus: feed.run.status,
+            steps: feed.steps.map((s) => ({
+              ordinal: s.ordinal,
+              name: s.name,
+              status: s.status,
+            })),
+            events: [...j.events, ...feed.events].slice(-40),
+            files: feed.demo.files ?? j.files,
+            platformState: feed.demo.state ?? j.platformState,
+            phase: staged ? 'staged' : failed ? 'failed' : 'running',
+            note: failed
+              ? 'This job did not finish. Its record stays right here — and your goal carries into the trial below as your first job, so nothing is lost.'
+              : j.note,
+          };
+        });
+        if (!feed.terminal && !cancelled) {
+          timer = window.setTimeout(() => void poll(), 2500);
+        }
+      } catch {
+        if (!cancelled) timer = window.setTimeout(() => void poll(), 4000);
+      }
+    };
+    void poll();
+    return () => {
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [liveActive, liveRunId, liveClaimToken]);
 
   const play = useCallback(() => {
     if (elapsedRef.current >= REPLAY_DURATION) setElapsed(0);
@@ -698,6 +836,17 @@ export function InvictaSimDemo() {
 
   const trialJobText = `${task.label} (From my demo replay — ${task.result.summary})`;
   const trialHref = `https://www.elevateforhumanity.org/apps/invicta/studio?trial_job=${encodeURIComponent(trialJobText)}&source=sim`;
+
+  // Live mode: the visitor's own real job is on the panel. Its
+  // trial link carries BOTH the goal (trial_job — the words are
+  // never lost) and the claim token (demo_claim — the finished
+  // job itself moves into their account, not a restart).
+  const liveMode = showLive && liveJob !== null;
+  const liveTrialHref = liveJob
+    ? `https://www.elevateforhumanity.org/apps/invicta/studio?trial_job=${encodeURIComponent(liveJob.goal)}&demo_claim=${encodeURIComponent(liveJob.claimToken)}&source=demo`
+    : trialHref;
+  const liveShort =
+    liveJob && liveJob.goal.length > 56 ? `${liveJob.goal.slice(0, 56).trimEnd()}…` : (liveJob?.goal ?? '');
   const currentStage = derived.current?.stage ?? 'Ready';
   const stageIndex = STAGES.findIndex(
     (s) =>
@@ -723,26 +872,40 @@ export function InvictaSimDemo() {
               ? 'lizzy'
               : 'ellie';
 
+  // In live mode the floor follows the REAL job: its active plan
+  // step picks the station, a running job animates, and a staged
+  // job lands in the workspace.
+  const floorStation: SimStation = liveMode ? liveStation(liveJob) : sceneStation;
+  const floorAnimating = liveMode ? liveJob.phase === 'running' || liveJob.phase === 'submitting' : playing;
+  const floorDelivered = liveMode ? liveJob.phase === 'staged' : finished;
+
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-amber-500 px-3 py-1 text-xs font-black text-slate-950">DEMO REPLAY</span>
+        <span className="rounded-full bg-amber-500 px-3 py-1 text-xs font-black text-slate-950">
+          {liveMode ? 'YOUR JOB — LIVE' : 'LIVE DEMO'}
+        </span>
         <p className="text-sm text-slate-300">
-          Simulated sample data — not a live run and not a real sandbox. Nothing is submitted.
+          {liveMode
+            ? 'This is your goal, running as a real Invicta job. The three samples are recorded replays.'
+            : 'The sample tasks are recorded replays with sample data. Type your own goal below and the crew runs it as a real job — live.'}
         </p>
       </div>
 
       <div className="mt-5" role="group" aria-label="Choose a sample task or type your own goal">
-        <p className="text-xs font-black uppercase tracking-widest text-slate-400">1 · Choose a harmless sample task — or hand the crew your own goal</p>
+        <p className="text-xs font-black uppercase tracking-widest text-slate-400">1 · Watch a harmless sample task — or hand the crew your own goal and watch it run for real</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {TASKS.map((t) => (
             <button
               key={t.id}
               type="button"
-              onClick={() => pickTask(t)}
-              aria-pressed={task.id === t.id}
+              onClick={() => {
+                pickTask(t);
+                setShowLive(false);
+              }}
+              aria-pressed={!liveMode && task.id === t.id}
               className={`rounded-xl border px-4 py-2.5 text-sm font-bold transition ${
-                task.id === t.id
+                !liveMode && task.id === t.id
                   ? 'border-amber-400 bg-amber-500/15 text-amber-200'
                   : 'border-slate-600 bg-slate-800 text-slate-200 hover:border-slate-400'
               }`}
@@ -750,19 +913,19 @@ export function InvictaSimDemo() {
               {t.label}
             </button>
           ))}
-          {customTask && (
+          {liveJob && (
             <button
-              key={customTask.id}
+              key="live-job"
               type="button"
-              onClick={() => pickTask(customTask)}
-              aria-pressed={task.id === 'custom'}
+              onClick={() => setShowLive(true)}
+              aria-pressed={liveMode}
               className={`max-w-full truncate rounded-xl border px-4 py-2.5 text-sm font-bold transition ${
-                task.id === 'custom'
+                liveMode
                   ? 'border-amber-400 bg-amber-500/15 text-amber-200'
                   : 'border-slate-600 bg-slate-800 text-slate-200 hover:border-slate-400'
               }`}
             >
-              Your goal: {customTask.short}
+              Your goal: {liveShort}
             </button>
           )}
         </div>
@@ -775,24 +938,32 @@ export function InvictaSimDemo() {
             type="text"
             value={goalDraft}
             onChange={(e) => setGoalDraft(e.target.value)}
-            maxLength={GOAL_MAX_LENGTH}
+            maxLength={DEMO_GOAL_MAX_LENGTH}
             placeholder="Type your own goal — e.g. “A page where my clients can book and pay”"
             className="min-w-[240px] flex-1 rounded-xl border border-slate-600 bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-100 placeholder:font-normal placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
           />
           <button
             type="submit"
-            disabled={!goalDraft.trim()}
+            disabled={!goalDraft.trim() || liveJob?.phase === 'submitting'}
             className="rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-black text-slate-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Hand it to the crew
+            {liveJob?.phase === 'submitting' ? 'Sending…' : 'Run it for real'}
           </button>
         </form>
         <p className="mt-2 text-xs leading-5 text-slate-400">
-          Typing here sends nothing anywhere — the demo works your goal on this page only, into a checked job brief (not a finished product). It travels
-          only if you tap the trial button below, as your first trial job.
+          Type your goal and hand it to the crew: it goes to Invicta as a real job — planned, built, and checked in
+          Invicta’s workspace — and the finished page is staged right here for your preview. One free demo job per
+          visitor. Nothing is published or exported from the demo — publishing and export live in the trial and the plans.
         </p>
+        {submitNote && (
+          <p role="alert" className="mt-2 rounded-xl border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs font-semibold leading-5 text-amber-200">
+            {submitNote}
+          </p>
+        )}
       </div>
 
+      {!liveMode && (
+        <>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <p className="w-full text-xs font-black uppercase tracking-widest text-slate-400">2 · Drive the replay</p>
         {!playing ? (
@@ -832,11 +1003,19 @@ export function InvictaSimDemo() {
           </li>
         ))}
       </ol>
+        </>
+      )}
       <p aria-live="polite" className="mt-3 min-h-[1.5rem] text-sm font-semibold text-slate-100">
-        {started
-          ? (derived.current?.caption ?? '')
-          : task.id === 'custom'
-            ? `Press play — the crew takes your goal from one line to a checked, buildable job brief while you watch: logged word for word, planned, checked, and staged for your approval.`
+        {liveMode
+          ? liveJob.phase === 'submitting'
+            ? 'Sending your goal to Invicta…'
+            : liveJob.phase === 'running'
+              ? 'Your job is live — the crew is working it now, and this page follows the real run as it happens.'
+              : liveJob.phase === 'staged'
+                ? 'Your page is built and staged below — that preview is the actual page the crew made from your goal.'
+                : (liveJob.note ?? 'This job did not finish — its record is below, and your goal carries into the trial.')
+          : started
+            ? (derived.current?.caption ?? '')
             : `Press play — Invicta will inspect the ${task.repoName} sample repo, build, test, and finish “${task.short}” while you watch.`}
       </p>
 
@@ -846,17 +1025,162 @@ export function InvictaSimDemo() {
           <span className="ml-auto text-[11px] font-bold normal-case tracking-normal text-slate-500">Drag to look around</span>
         </p>
         <div className="h-[280px] sm:h-[330px]">
-          <InvictaSimScene station={sceneStation} palette={null} animating={playing} delivered={finished} reducedMotion={reduceMotion} />
+          <InvictaSimScene station={floorStation} palette={null} animating={floorAnimating} delivered={floorDelivered} reducedMotion={reduceMotion} />
         </div>
         <p className="border-t border-slate-800 px-4 py-2.5 text-xs leading-5 text-slate-400">
-          Your job ticket flies to whoever is working — PARIS builds, ZORA checks, ELLIE supports, LIZZY polishes — and finished work lands in your workspace. Drive the replay below and watch the floor move with it.
+          {liveMode
+            ? 'Your job ticket flies to whoever is working on your real job — the plan step, the build, the check — and the finished page lands in the workspace. The floor below follows the job’s actual steps, not a script.'
+            : 'Your job ticket flies to whoever is working — PARIS builds, ZORA checks, ELLIE supports, LIZZY polishes — and finished work lands in your workspace. Drive the replay below and watch the floor move with it.'}
         </p>
       </div>
 
+      {liveMode && liveJob ? (
+        <div className="mt-4 grid items-start gap-5 lg:grid-cols-2">
+          <section aria-label="Your live demo job" className="overflow-hidden rounded-3xl border border-slate-700 bg-slate-950 text-left">
+            <p className="flex items-center gap-2 border-b border-slate-800 px-4 py-2.5 text-xs font-black uppercase tracking-widest text-slate-400">
+              <FolderOpen className="h-4 w-4 text-amber-400" aria-hidden="true" /> Your job — live
+              <span className="ml-auto rounded-full bg-slate-800 px-2.5 py-1 text-[11px] font-black normal-case tracking-normal text-amber-200 ring-1 ring-slate-700">
+                {liveJob.phase === 'submitting'
+                  ? 'Sending…'
+                  : liveJob.phase === 'running'
+                    ? `Running${liveJob.runStatus ? ` · ${liveJob.runStatus}` : ''}`
+                    : liveJob.phase === 'staged'
+                      ? 'Staged for your preview'
+                      : 'Did not finish'}
+              </span>
+            </p>
+            <div className="px-4 py-3">
+              <p className="text-xs font-black uppercase tracking-widest text-slate-500">Your goal, in your words</p>
+              <p className="mt-1 text-sm font-semibold leading-6 text-slate-100">{liveJob.goal}</p>
+              <p className="mt-4 text-xs font-black uppercase tracking-widest text-slate-500">The crew’s plan — real steps, real statuses</p>
+              {liveJob.steps.length > 0 ? (
+                <ol className="mt-2 space-y-2">
+                  {liveJob.steps.map((s) => (
+                    <li key={s.ordinal} className="flex items-start gap-2 text-sm text-slate-200">
+                      {s.status === 'completed' ? (
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                      ) : s.status === 'failed' ? (
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                      ) : (
+                        <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                      )}
+                      <span>
+                        <span className="font-semibold text-white">{s.name}</span>{' '}
+                        <span className="text-xs font-bold text-slate-400">— {s.status}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="mt-2 text-sm leading-6 text-slate-400">
+                  The crew is picking up your job — its plan appears here the moment work starts.
+                </p>
+              )}
+              {liveJob.phase === 'staged' && liveJob.files && (
+                <>
+                  <p className="mt-4 text-xs font-black uppercase tracking-widest text-slate-500">Files the crew built</p>
+                  <ul className="mt-2 space-y-1">
+                    {liveJob.files.map((f) => (
+                      <li key={f} className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
+                        <FileCode2 className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+                        <span className="truncate">{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {liveJob.note && (
+                <p className="mt-4 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs leading-5 text-slate-300">
+                  {liveJob.note}
+                </p>
+              )}
+            </div>
+          </section>
+
+          <section aria-label="Live activity and your staged preview" className="rounded-3xl border border-slate-700 bg-slate-900 p-5 text-left">
+            <p className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-400">
+              <ScrollText className="h-4 w-4 text-amber-400" aria-hidden="true" /> Live activity — from the job’s own record
+            </p>
+            {liveJob.events.length > 0 ? (
+              <ol className="mt-4 space-y-2.5" aria-label="Live job events">
+                {liveJob.events.slice(-10).map((ev) => (
+                  <li key={ev.id} className="flex items-start gap-2 text-sm leading-6 text-slate-300">
+                    {ev.level === 'error' || ev.level === 'warn' ? (
+                      <AlertTriangle className="mt-1 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                    ) : (
+                      <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                    )}
+                    <span>{ev.message}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-4 text-sm leading-6 text-slate-400">
+                Events from your job’s record appear here as the crew works — the plan, the build, and the readback check.
+              </p>
+            )}
+
+            {liveJob.phase === 'staged' && (
+              <div className="mt-5">
+                <p className="text-xs font-black uppercase tracking-widest text-emerald-300">Your page — staged preview</p>
+                <p className="mt-1.5 text-sm leading-6 text-slate-300">
+                  This is the actual page the crew built from your goal, served from Invicta’s workspace — not a mockup.
+                </p>
+                <iframe
+                  title="Your staged page — live preview"
+                  src={`/api/apps/invicta/demo/jobs/${liveJob.runId}/preview?claim=${encodeURIComponent(liveJob.claimToken)}`}
+                  className="mt-3 h-[420px] w-full rounded-2xl border border-slate-700 bg-white"
+                  loading="lazy"
+                />
+                <p className="mt-2 text-xs leading-5 text-slate-400">
+                  Preview only — the demo does not publish or export. Publishing your page live at its own URL is a step
+                  inside the Studio when you’re ready.
+                </p>
+              </div>
+            )}
+
+            {(liveJob.phase === 'staged' || liveJob.phase === 'failed') && (
+              <div className="mt-5 rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4">
+                <p className="text-sm font-black text-white">Keep going with this job</p>
+                <p className="mt-1.5 text-sm leading-6 text-slate-300">
+                  Start the free trial and this exact job moves into your own account — same files, same history — so you
+                  can talk to it, change it, and keep building on it. The trial is 20 regular + 5 work credits or 14 days,
+                  whichever runs out first. No card.
+                </p>
+                <a
+                  href={liveTrialHref}
+                  className="mt-3 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-3 text-sm font-black text-slate-950 hover:bg-amber-400"
+                >
+                  Start my free trial — bring my job with me <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+                <p className="mt-4 text-sm leading-6 text-slate-300">
+                  When the trial’s credits or days run out, your account pauses — your work stays. Two doors, and your job
+                  comes with you either way:
+                </p>
+                <ul className="mt-2 space-y-2 text-sm leading-6 text-slate-300">
+                  <li>
+                    <strong className="text-white">Add credits — no plan needed.</strong> Regular packs: 25 for $25 · 100 for
+                    $100 · 250 for $250. Work credits: 25 for $50 · 100 for $200 · 250 for $500.{' '}
+                    <a href="https://www.elevateforhumanity.org/store/apps/invicta?reason=credits" className="font-bold text-amber-300 underline">
+                      Get credits
+                    </a>
+                  </li>
+                  <li>
+                    <strong className="text-white">Pick a plan.</strong> Personal $20/mo · Pro $60/mo · Business $120/mo.{' '}
+                    <a href="https://www.elevateforhumanity.org/apps/invicta/studio" className="font-bold text-amber-300 underline">
+                      See the plans in the Studio
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            )}
+          </section>
+        </div>
+      ) : (
       <div className="mt-4 grid items-start gap-5 lg:grid-cols-2">
         <section aria-label="Sample repo and code editor" className="overflow-hidden rounded-3xl border border-slate-700 bg-slate-950 text-left">
           <p className="flex items-center gap-2 border-b border-slate-800 px-4 py-2.5 text-xs font-black uppercase tracking-widest text-slate-400">
-            <FolderOpen className="h-4 w-4 text-amber-400" aria-hidden="true" /> {task.id === 'custom' ? 'Demo workspace' : 'Sample repo'} · {task.repoName}
+            <FolderOpen className="h-4 w-4 text-amber-400" aria-hidden="true" /> Sample repo · {task.repoName}
           </p>
           <div className="grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <ul className="border-b border-slate-800 px-2 py-2 sm:border-b-0 sm:border-r" aria-label="Files in the sample repo">
@@ -958,17 +1282,20 @@ export function InvictaSimDemo() {
           )}
         </section>
       </div>
+      )}
 
       <div className="mt-6 rounded-3xl border border-slate-700 bg-slate-900 p-5 text-left sm:p-6">
-        <p className="text-base font-black text-white">Run your own job for real</p>
+        <p className="text-base font-black text-white">{liveMode ? 'Your demo job is real — keep it going' : 'Run your own job for real'}</p>
         <p className="mt-1.5 text-sm leading-6 text-slate-300">
-          {finished
-            ? 'That was a demo replay with sample data. In the trial, this same flow runs on your real job, in your own accounts — and the task you picked above comes with you as your first job.'
-            : 'This replay uses sample data. Your real job runs in the trial, in your own accounts — and the task you pick above comes with you as your first job.'}
+          {liveMode
+            ? 'The job above is a real Invicta job, built from your goal and staged in Invicta’s workspace. Start the free trial and it moves into your own account — same job, same files — so you keep building on it instead of starting over.'
+            : finished
+              ? 'That was a demo replay with sample data. Type your own goal above and the crew runs it as a real job right here — or start the trial and the task you picked comes with you as your first job.'
+              : 'The samples use sample data. Type your own goal above and the crew runs it as a real job right here — or start the trial and the task you pick comes with you as your first job.'}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <a href={trialHref} className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-3.5 text-base font-black text-slate-950 hover:bg-amber-400">
-            Try it out for free — start my 14-day trial <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          <a href={liveMode ? liveTrialHref : trialHref} className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-3.5 text-base font-black text-slate-950 hover:bg-amber-400">
+            Start my free trial — 20 + 5 credits or 14 days, whichever comes first <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </a>
           <a href="https://www.elevateforhumanity.org/apps/invicta#get-the-app" className="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-slate-500 px-5 py-3 text-sm font-black text-white hover:bg-slate-800">
             <Download className="h-4 w-4" aria-hidden="true" /> Download the app
@@ -977,8 +1304,10 @@ export function InvictaSimDemo() {
       </div>
 
       <p className="mt-4 text-xs leading-5 text-slate-400">
-        Demo replay — simulated sample tasks, files, code, terminal output, and test results, shown the way a real
-        Invicta run presents them in the studio. Your real job runs in the trial, in your own accounts.
+        The three sample tasks are recorded replays — simulated files, code, terminal output, and test results, shown the
+        way a real Invicta run presents them in the studio. A goal you type runs as a real job in Invicta’s demo
+        workspace, and its preview is the actual page the crew built. Your own projects live in your account, in the
+        trial and the plans.
       </p>
     </div>
   );

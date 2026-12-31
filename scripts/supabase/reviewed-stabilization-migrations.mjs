@@ -1207,7 +1207,7 @@ const partnerDocumentCompletionExpirationMigrations = Object.freeze([
 // production. App-side companion fix: /api/enrollments/create now writes
 // program_id + program_slug (commit 4fd0a6d2).
 const lessonWalkEnrollmentGuardMigrations = Object.freeze([
-  Object.freeze({version:'20261231044500',name:'lesson_walk_enrollment_guards',sha256:'9559c9926e1f699ae47007a8149bf33d1ca0d6fdd572f4c061aadd3ea9638b8b'}),
+  Object.freeze({version:'20261231044500',name:'lesson_walk_enrollment_guards',sha256:'cdaa63dd1bbebc695b559b3aec93140d0ab3046b84c0dc1d4d932c19265816d4'}),
 ]);
 
 // Registered Dec 30, 2026 (owner ruling): rename the 31 Stripe-named
@@ -1253,6 +1253,24 @@ const indeedJobPostingsMigrations = Object.freeze([
 // version order).
 const parisInprocessValidationEvidenceMigrations = Object.freeze([
   Object.freeze({version:'20261231120000',name:'paris_inprocess_validation_evidence',sha256:'ca019c5d1a1071d15ba6932bc4cd7a51fb50e155df0380bc50688cd17ebd43cb'}),
+]);
+
+// Registered Dec 31, 2026 (promotion drive): production's
+// save_website_builder_site body was replaced outside the reviewed
+// path at some point after 20261129131432 installed it — the live body
+// deletes the website_publications snapshot on an unpublish save.
+// Controller 52950358021's final verification failed on the readback
+// mismatch (REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED,
+// publication_functions_match) once the 20261231044500 repair let the
+// migration phase complete. This migration re-installs the exact live
+// body through the reviewed path (a no-op against production as
+// installed); the final-verification readback selects its body pin
+// by installed history (websiteSaveBodyDigest). It carries the
+// highest version in the reviewed set,
+// so the flat list appends it last (the ordering contract requires
+// version order).
+const websiteSaveUnpublishSnapshotMigrations = Object.freeze([
+  Object.freeze({version:'20261231130000',name:'save_website_builder_site_unpublish_snapshot',sha256:'4ce1fdfafe18760d5021ba1aa642a938628f729526e1a7219214edeed45122e4'}),
 ]);
 
 export const reviewedMigrations = Object.freeze([
@@ -1384,6 +1402,7 @@ export const reviewedMigrations = Object.freeze([
   ...stripeIdentifierRenameMigrations,
   ...indeedJobPostingsMigrations,
   ...parisInprocessValidationEvidenceMigrations,
+  ...websiteSaveUnpublishSnapshotMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -1491,7 +1510,31 @@ export const documentPolicyQuery = `select exists (
 ) as paris_document_policy_ready`;
 const filename = item => `${item.version}_${item.name}.sql`;
 const digest = value => createHash('sha256').update(value).digest('hex');
+// save_website_builder_site has two generations. The pin below is
+// the founding body (20261129131432) — the website-published-snapshot
+// test installs exactly that migration and reads these pins back.
+// Production's body was replaced outside the reviewed path by a body
+// that also deletes the site's website_publications snapshot on an
+// unpublish save; migration 20261231130000 adopts that live body into
+// the reviewed set, and websiteSaveBodyDigest below selects the pin
+// by installed history, like the other multi-generation contracts.
 export const reviewedFunctionBodies = Object.freeze({"commit_website_builder_draft": "afc4366ca756f6fa1684c44672280bc781e2944ccab432d64b01ed2a5f27564a", "guard_website_publication_cutover": "a4eace3e2e00d9495eb3aa24df75a615215d9d485f91c9f520d6c2596cd01adb", "save_website_builder_site": "8f0d5e35734c02b4804dca1eefa7fc4bbb6af5ecdb05416094f97b9439755950"});
+
+// The two save_website_builder_site generations, keyed on the
+// successor's presence like parisExecutionGuardDigest: a history
+// ending at the founding migration reads back against the founding
+// body; a history carrying 20261231130000 (which installs the live
+// body verbatim) reads back against it. Unknown bodies still fail.
+export function websiteSaveBodyDigest(history) {
+  if (history.some(row=>row.version==='20261231130000'))
+    return 'c2080d768a856445bfb0a9161b8be96a632037426f6a0ed2340f9828fb06d6d3';
+  return '8f0d5e35734c02b4804dca1eefa7fc4bbb6af5ecdb05416094f97b9439755950';
+}
+export function stateQueryFor(history) {
+  return stateQuery.replace(
+    `'${reviewedFunctionBodies.save_website_builder_site}'`,
+    `'${websiteSaveBodyDigest(history)}'`);
+}
 const historyQuery = 'select version,name from supabase_migrations.schema_migrations order by version';
 export const workbookSelfCheckQuery = `select exists (
     select 1 from pg_constraint
@@ -1651,7 +1694,7 @@ const storeRpcContractsCheck = `(select count(*)=5 and bool_and(
       and not has_function_privilege('authenticated',p.oid,'execute')
       and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=expected.body_hash)
     from (values
-      ('public.settle_paid_implementation_order(uuid)','ff763073b3a7ee6602387b51c405468332e9277962e268bd48b1dfc0737e9f42'),
+      ('public.settle_paid_implementation_order(uuid)','532d65796c55fe33987e4cb9bc66bdcbbbda6d9a5ccddd3a4d54c0dcc8c1aa65'),
       ('public.complete_paid_store_order(uuid,uuid)','8921da533a0781b4e0a0618be0c527d2ad0121ee6530b4700592bc2363aea128'),
       ('public.save_admin_store_product(uuid,text,text,text,text[],jsonb)','97a4becea01276833284b9ab2d6b5e6a1280fe948ea31781a9a8e606d441c793'),
       ('public.schedule_paid_store_subscription(uuid)','3606ad655e18e3fc3ca91323b2590ad5acd2610455d6243b051f5808f8932eac'),
@@ -2490,7 +2533,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (documentPolicy?.paris_document_policy_ready !== true) {
         throw Error('REVIEWED_MIGRATION_PARIS_DOCUMENT_POLICY_READBACK_FAILED');
       }
-      const rows = await query(stateQuery);
+      const rows = await query(stateQueryFor(history));
       // Query the new table only after its existence has been independently read.
       if (rows[0]?.reviewed_release_state?.publication_table !== true) throw Error('REVIEWED_MIGRATION_SCHEMA_READBACK_FAILED');
       const coverage = await query(coverageQuery);

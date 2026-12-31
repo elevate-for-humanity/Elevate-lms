@@ -110,13 +110,16 @@ async function loadSession(request: NextRequest, body?: z.infer<typeof requestSc
 
   // Explicit project requests from an authenticated user must belong to that
   // user. Anonymous resume stays token-bound to the browser session.
+  // viaToken marks sessions resolved by the anonymous resume token (cookie or
+  // request body) rather than by account ownership — the completed-interview
+  // guard below applies only to those.
   if (projectId && userId) {
     const owned = await loadAgenticProject({ projectId, userId });
-    if (owned) return { project: owned, resumeToken: null as string | null };
+    if (owned) return { project: owned, resumeToken: null as string | null, viaToken: false };
   }
   if (projectId && resumeToken) {
     const project = await loadAgenticProject({ projectId, resumeToken });
-    if (project) return { project, resumeToken };
+    if (project) return { project, resumeToken, viaToken: true };
   }
 
   // After submission the database attaches the PARIS project to the provisioned
@@ -124,10 +127,29 @@ async function loadSession(request: NextRequest, body?: z.infer<typeof requestSc
   // application conversation without relying on the original anonymous cookie.
   if (userId) {
     const project = await loadLatestAgenticProjectForUser({ userId, targetType: 'application' });
-    if (project) return { project, resumeToken: null as string | null };
+    if (project) return { project, resumeToken: null as string | null, viaToken: false };
   }
 
   return null;
+}
+
+function interviewIsComplete(state: ApplicationInterviewState): boolean {
+  // Complete means review-ready: every required answer present and the
+  // certification confirmed — the same test responsePayload exposes as
+  // readyForSubmission. (The engine still offers optional questions such
+  // as referral after that point, so "no next question" never fires.)
+  return applicationInterviewReadyForSubmission(state);
+}
+
+function clearResumeCookie(response: NextResponse): NextResponse {
+  response.cookies.set(COOKIE_NAME, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 0,
+  });
+  return response;
 }
 
 export async function GET(request: NextRequest) {
@@ -145,6 +167,22 @@ export async function GET(request: NextRequest) {
       );
     const locale = (session.project.locale === 'es' ? 'es' : 'en') as ApplicationInterviewLocale;
     const state = stateFromMetadata(session.project.metadata, locale);
+    // A COMPLETED anonymous interview is closed (Dec 31, 2026 sweep fix).
+    // The resume cookie lives 30 days on the browser, so any later visitor
+    // on the same browser — a shared or library computer, a QA profile —
+    // was handed the finished conversation, summary and all, as if it were
+    // their own application. A token-resumed session that has no next
+    // question is therefore not resumable: answer as a fresh visitor and
+    // clear the cookie. In-progress anonymous interviews still resume, and
+    // account-owned sessions are unaffected (viaToken is false for them).
+    if (session.viaToken && interviewIsComplete(state)) {
+      return clearResumeCookie(
+        NextResponse.json(
+          { ok: false, error: noResumableInterview },
+          { status: 200, headers: { 'Cache-Control': 'no-store' } },
+        ),
+      );
+    }
     const [messages, events] = await Promise.all([
       listAgenticMessages(session.project.id),
       listAgenticEvents(session.project.id),
@@ -173,13 +211,18 @@ export async function POST(request: NextRequest) {
       if (existing) {
         const locale = (existing.project.locale === 'es' ? 'es' : 'en') as ApplicationInterviewLocale;
         const state = stateFromMetadata(existing.project.metadata, locale);
-        const [messages, events] = await Promise.all([
-          listAgenticMessages(existing.project.id),
-          listAgenticEvents(existing.project.id),
-        ]);
-        return NextResponse.json(responsePayload(state, existing.project.id, messages, events), {
-          headers: { 'Cache-Control': 'no-store' },
-        });
+        // Same completed-interview guard as GET: a token-resumed completed
+        // interview is closed, so fall through and start a fresh one (the
+        // creation below replaces the resume cookie).
+        if (!existing.viaToken || !interviewIsComplete(state)) {
+          const [messages, events] = await Promise.all([
+            listAgenticMessages(existing.project.id),
+            listAgenticEvents(existing.project.id),
+          ]);
+          return NextResponse.json(responsePayload(state, existing.project.id, messages, events), {
+            headers: { 'Cache-Control': 'no-store' },
+          });
+        }
       }
 
       const state = createApplicationInterviewState(requestedLocale);

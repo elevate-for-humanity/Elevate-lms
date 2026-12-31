@@ -39,6 +39,7 @@ interface InvictaPurchasePanelProps {
   mode?: 'full' | 'trial';
   trialDays?: number;
   trialCredits?: number;
+  trialWorkCredits?: number;
   /** Where a successful trial start sends the user. */
   trialSuccessHref?: string;
 }
@@ -70,6 +71,7 @@ export function InvictaPurchasePanel({
   mode = 'full',
   trialDays = 14,
   trialCredits,
+  trialWorkCredits,
   trialSuccessHref = '/apps/invicta/studio',
 }: InvictaPurchasePanelProps) {
   const [agreementAccepted, setAgreementAccepted] = useState(false);
@@ -303,7 +305,11 @@ export function InvictaPurchasePanel({
         >
           {pending === 'trial' ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
           Start {trialDays}-day free trial
-          {typeof trialCredits === 'number' ? ` — ${trialCredits} credits included` : ''}
+          {typeof trialCredits === 'number'
+            ? typeof trialWorkCredits === 'number'
+              ? ` — ${trialCredits} studio credits + ${trialWorkCredits} Browser work credits included`
+              : ` — ${trialCredits} credits included`
+            : ''}
         </button>
         <p className="mt-3 text-center text-xs leading-5 text-slate-500">
           The free trial is free — no charge is made for starting or ending a trial. When the

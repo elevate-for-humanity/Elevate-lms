@@ -15,11 +15,13 @@ interface ProgramCohortFlyerProps {
 /** Readable page copy replaces dated promotional text embedded in tiny flyers. */
 export default function ProgramCohortFlyer({ programSlug, programTitle }: ProgramCohortFlyerProps) {
   if (!FEATURED_PROGRAMS.has(programSlug)) return null;
+  const hero = getProgramHeroImage(programSlug);
   return (
     <section aria-label={`${programTitle} enrollment information`} className="bg-white px-4 py-6">
       <div className="mx-auto grid max-w-6xl items-center gap-4 sm:grid-cols-[160px_1fr]">
         <Image
-          src={getProgramHeroImage(programSlug)}
+          src={hero}
+          unoptimized={hero === '/images/hvac-hero.webp'}
           alt={getProgramImageAlt(programSlug, programTitle)}
           width={320}
           height={200}

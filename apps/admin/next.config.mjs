@@ -200,7 +200,19 @@ const adminConfig = {
   outputFileTracingExcludes: { '*': sharedStandaloneTraceExcludes },
   outputFileTracingIncludes: {
     '/api/admin/site-audit': ['app/**/*.ts','app/**/*.tsx'],
-    '/api/**': ['lib/logger.ts', 'lib/video/kokoro-narration-worker.mjs'],
+    '/api/**': [
+      'lib/logger.ts',
+      'lib/video/kokoro-narration-worker.mjs',
+      // The lesson video renderer reaches @remotion/* only through
+      // require.resolve (lib/video/remotion-host-compat.mjs) and dynamic
+      // imports (lib/video/remotion-render.ts), which standalone tracing
+      // cannot follow. Without these explicit includes the deployed Admin
+      // cannot resolve '@remotion/renderer' and every video render fails
+      // with "Cannot find module '@remotion/renderer'".
+      'lib/video/remotion-host-compat.mjs',
+      'node_modules/@remotion/**/*',
+      'node_modules/remotion/**/*',
+    ],
     '/studio/**': ['lib/logger.ts'],
   },
 

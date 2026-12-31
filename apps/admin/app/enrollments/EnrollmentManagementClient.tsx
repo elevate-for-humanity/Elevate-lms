@@ -21,6 +21,8 @@ interface Enrollment {
   at_risk: boolean;
   enrolled_at: string;
   completed_at: string | null;
+  program_slug?: string | null;
+  provider_notified_at?: string | null;
   student?: { id: string; full_name: string | null; email: string } | null;
   course?: { id: string; title: string; course_name?: string } | null;
 }
@@ -200,6 +202,29 @@ export default function EnrollmentManagementClient({
       );
     } catch (err: any) {
       setError(err.message || 'An error occurred');
+    }
+  };
+
+  const notifyProvider = async (enrollment: Enrollment) => {
+    try {
+      const res = await fetch('/api/admin/enrollments/notify-provider', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enrollment_id: enrollment.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error((data as { error?: string }).error || 'Failed to mark provider notified');
+      }
+      setEnrollments(
+        enrollments.map((e) =>
+          e.id === enrollment.id
+            ? { ...e, provider_notified_at: (data as { provider_notified_at?: string }).provider_notified_at ?? new Date().toISOString() }
+            : e,
+        ),
+      );
+    } catch (err: any) {
+      setError(err.message || 'Failed to mark provider notified');
     }
   };
 
@@ -420,6 +445,21 @@ export default function EnrollmentManagementClient({
                           Approve
                         </button>
                       )}
+                      {enrollment.program_slug === 'cdl-training' &&
+                        (enrollment.provider_notified_at ? (
+                          <span className="px-3 py-1 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded font-medium">
+                            Provider notified{' '}
+                            {new Date(enrollment.provider_notified_at).toLocaleDateString()}
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() => notifyProvider(enrollment)}
+                            className="px-3 py-1 text-sm text-brand-blue-700 border border-brand-blue-200 rounded hover:bg-brand-blue-50 font-medium"
+                            title="Record that Elevate owns this enrollment before the training provider is contacted"
+                          >
+                            Notify Provider
+                          </button>
+                        ))}
                       <button
                         onClick={() => openEditModal(enrollment)}
                         className="px-3 py-1 text-sm border rounded hover:bg-slate-50"

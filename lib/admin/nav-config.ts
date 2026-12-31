@@ -231,6 +231,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Provider Applications', href: '/provider-applications' },
       { label: 'Tenants', href: '/tenants' },
       { label: 'Jobs', href: '/jobs' },
+      { label: 'Indeed Job Postings', href: '/jobs/indeed' },
       { label: 'Affiliates', href: '/affiliates' },
       { label: 'Marketplace', href: '/marketplace' },
       { label: 'Delegates', href: '/delegates' },

@@ -1213,6 +1213,18 @@ const stripeIdentifierRenameMigrations = Object.freeze([
   Object.freeze({version:'20261231050000',name:'rename_retired_stripe_identifiers_to_provider',sha256:'69982b0e390d968782d2ebbc0dde76940779b99b6c746c97351dcd197cb719a4'}),
 ]);
 
+// Registered Dec 30, 2026 (owner order): the Indeed job-postings
+// register behind Admin /jobs/indeed. Creates public.indeed_job_postings
+// (our own company hiring, distinct from partner job_postings) with RLS
+// enabled and no public policies — all access is through Admin server
+// routes on the service-role client. Seeds exactly one row: the Jasper
+// cleaner posting the owner approved that night ($25/hour, Tuesdays,
+// Jasper MO, starts 2027-02-01), as a draft — it goes live on Indeed
+// only when staff post it there after the AST award.
+const indeedJobPostingsMigrations = Object.freeze([
+  Object.freeze({version:'20261231053000',name:'indeed_job_postings',sha256:'a85352fb9453c568ee2d0320454a589489a0d5eadcd1bda166c6c14676e22c24'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1339,6 +1351,7 @@ export const reviewedMigrations = Object.freeze([
   ...partnerDocumentCompletionExpirationMigrations,
   ...lessonWalkEnrollmentGuardMigrations,
   ...stripeIdentifierRenameMigrations,
+  ...indeedJobPostingsMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

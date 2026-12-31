@@ -270,6 +270,12 @@ const SERVICE_GROUPS: ServiceGroup[] = [
     ],
   },
   {
+    label: 'Indeed — Job Postings',
+    keys: [
+      'INDEED_EMPLOYER_EMAIL',
+    ],
+  },
+  {
     label: 'HubSpot',
     keys: [
       'HUBSPOT_API_KEY',

@@ -83,6 +83,11 @@ export default async function EmployerApprenticeshipsPage() {
                         <CheckCircle2 className="h-6 w-6 shrink-0 text-green-700" />
                       </div>
                       <p className="mt-4 text-xs font-bold uppercase tracking-wide text-green-800">{mapping.status ?? 'mapped'}</p>
+                      {program ? (
+                        <Link href={`/employer/programs/${program.id}`} className="mt-3 inline-block text-sm font-bold text-brand-blue-700 hover:underline">
+                          View program details →
+                        </Link>
+                      ) : null}
                     </article>
                   ))}
                 </div>
@@ -106,6 +111,9 @@ export default async function EmployerApprenticeshipsPage() {
                       {program.required_hours ? <span>{program.required_hours.toLocaleString()} required hours</span> : null}
                       {program.duration ? <span>{program.duration}</span> : null}
                     </div>
+                    <Link href={`/employer/programs/${program.id}`} className="mt-4 inline-block text-sm font-bold text-brand-blue-700 hover:underline">
+                      View program details →
+                    </Link>
                   </article>
                 ))}
               </div>

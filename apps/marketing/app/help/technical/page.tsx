@@ -9,12 +9,12 @@ export const metadata: Metadata = {
 };
 
 const topics = [
-  { icon: Monitor, title: 'Browser Requirements', description: 'Supported browsers and settings.', articles: 5, href: '/help/technical' },
-  { icon: Wifi, title: 'Internet Connection', description: 'Troubleshooting connection issues.', articles: 4, href: '/help/technical' },
-  { icon: Download, title: 'App Installation', description: 'Installing the mobile or desktop app.', articles: 6, href: '/help/technical' },
-  { icon: Lock, title: 'Security Settings', description: 'Firewall, pop-ups, and permissions.', articles: 3, href: '/help/technical' },
-  { icon: RefreshCw, title: 'Clear Cache', description: 'How to clear your browser cache.', articles: 2, href: '/help/technical' },
-  { icon: HelpCircle, title: 'General Troubleshooting', description: 'Common issues and solutions.', articles: 8, href: '/help/technical' },
+  { icon: Monitor, title: 'Browser Requirements', description: 'Supported browsers and settings for getting set up.', href: '/help/getting-started' },
+  { icon: Wifi, title: 'Internet Connection', description: 'Troubleshooting connection issues with our support team.', href: '/support/contact?topic=technical' },
+  { icon: Download, title: 'App Installation', description: 'Open the Elevate learning app on any device.', href: 'https://app.elevateforhumanity.org/lms' },
+  { icon: Lock, title: 'Security Settings', description: 'Password, firewall, pop-ups, and permission settings in your account.', href: 'https://app.elevateforhumanity.org/account/settings' },
+  { icon: RefreshCw, title: 'Clear Cache', description: 'Get guided help clearing your browser cache from support.', href: '/support/contact?topic=technical' },
+  { icon: HelpCircle, title: 'General Troubleshooting', description: 'Common issues and solutions from the support center.', href: '/support' },
 ];
 
 export default function TechnicalHelpPage() {
@@ -43,7 +43,6 @@ export default function TechnicalHelpPage() {
                   <div>
                     <h3 className="text-lg font-bold text-black group-hover:text-brand-blue-700 transition-colors">{topic.title}</h3>
                     <p className="text-sm text-slate-500 mt-1">{topic.description}</p>
-                    <p className="text-xs text-slate-400 mt-2">{topic.articles} articles</p>
                   </div>
                 </div>
               </Link>

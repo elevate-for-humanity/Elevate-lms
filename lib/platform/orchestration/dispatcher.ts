@@ -91,7 +91,7 @@ async function hydrateEventContext(
     const table = event.subject_type === 'application' ? 'applications' : 'host_shop_applications';
     const fields = event.subject_type === 'application'
       ? 'id,user_id,first_name,last_name,email,phone,status,program_id,program_slug,program_interest,reference_number,source,funding_source,funding_type'
-      : 'id,shop_name,business_name,owner_name,email,contact_email,phone,status,course_slug,approved_at,stripe_session_id';
+      : 'id,shop_name,business_name,owner_name,email,contact_email,phone,status,course_slug,approved_at,provider_session_id';
     const { data } = await db.from(table).select(fields).eq('id', event.subject_id).maybeSingle();
     const record = asRecord(data);
     if (record) return { ...base, ...record, record };
@@ -133,7 +133,7 @@ async function hydrateEventContext(
     if (userId) {
       const { data } = await db
         .from('user_app_subscriptions')
-        .select('id,user_id,app_slug,plan,status,trial_ends_at,current_period_end,stripe_subscription_id,stripe_customer_id')
+        .select('id,user_id,app_slug,plan,status,trial_ends_at,current_period_end,provider_subscription_id,provider_customer_id')
         .eq('user_id', userId)
         .eq('app_slug', appSlug)
         .maybeSingle();

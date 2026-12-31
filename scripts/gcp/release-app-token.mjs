@@ -13,7 +13,10 @@ const REPO = 'elevate-for-humanity/Elevate-lms';
  * automatic token, whose dispatch calls GitHub refuses with 403.
  *
  * The token is downscoped to exactly what the release train needs on this
- * one repository: read refs/runs, write workflow dispatches. It is printed
+ * one repository: read refs/runs, write workflow dispatches, and write
+ * the release train's own records (the quarantine register the director
+ * files red items into, scripts/gcp/release-quarantine.json — per-surface
+ * admission, owner ruling, Dec 30, 2026). It is printed
  * to stdout ONLY so the calling workflow step can mask it and place it in
  * the job environment; nothing else is emitted on any path.
  */
@@ -81,7 +84,7 @@ export async function mintReleaseAppToken({ run = google, request = fetch,
     || installation.id < 1 || installation.suspended_at) throw Error('RELEASE_APP_INSTALLATION_INVALID');
   const issued = await api(`/app/installations/${installation.id}/access_tokens`, jwt, {
     repositories: ['Elevate-lms'],
-    permissions: { contents: 'read', actions: 'write' },
+    permissions: { contents: 'write', actions: 'write' },
   });
   if (typeof issued.token !== 'string' || issued.token.length < 20 || /\s/.test(issued.token)
     || !Number.isFinite(Date.parse(issued.expires_at)) || Date.parse(issued.expires_at) <= Date.now() + 60_000) {

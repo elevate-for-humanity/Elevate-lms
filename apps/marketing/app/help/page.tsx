@@ -1,7 +1,8 @@
 import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 export const dynamic = 'force-dynamic';
 import { Metadata } from 'next';
-import { HelpCircle, MessageCircle, Mail, Phone, Book, Video } from 'lucide-react';
+import Link from 'next/link';
+import { HelpCircle, MessageCircle, Mail, Phone, Book, Video, User, Wrench } from 'lucide-react';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 export const metadata: Metadata = {
@@ -69,6 +70,26 @@ export default function HelpPage() {
               <h3 className="font-bold mb-1">Chat</h3>
               <p className="text-sm text-slate-500">Available 8am-5pm EST</p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Help Topics */}
+      <section className="py-12 px-6">
+        <div className="max-w-4xl mx-auto">
+          <h2 className="text-2xl font-bold mb-8 text-center">Help Topics</h2>
+          <div className="grid md:grid-cols-3 gap-6">
+            {[
+              { icon: User, title: 'Account Help', description: 'Managing your profile, password, billing, notifications, and your Elevate Card.', href: '/help/account' },
+              { icon: Book, title: 'Courses Help', description: 'Applying for training, accessing your courses, and tracking your progress.', href: '/help/courses' },
+              { icon: Wrench, title: 'Technical Help', description: 'Browser requirements, sign-in problems, and getting the platform working on your device.', href: '/help/technical' },
+            ].map((topic) => (
+              <Link key={topic.href} href={topic.href} className="bg-white rounded-xl p-6 border border-slate-200 hover:shadow-md hover:border-brand-blue-300 transition-all block">
+                <topic.icon className="w-8 h-8 text-blue-600 mb-3" />
+                <h3 className="font-bold mb-1">{topic.title}</h3>
+                <p className="text-sm text-slate-500">{topic.description}</p>
+              </Link>
+            ))}
           </div>
         </div>
       </section>

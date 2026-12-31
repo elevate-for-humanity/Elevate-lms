@@ -142,7 +142,7 @@ export default async function CertificatesPage() {
                       </td>
                       <td className="py-3.5 px-5 text-right">
                         <Link
-                          href={`/verify/${c.id}`}
+                          href={`https://www.elevateforhumanity.org/verify/${c.id}`}
                           target="_blank"
                           className="inline-flex items-center gap-1 text-xs font-semibold text-brand-blue-600 hover:text-brand-blue-700"
                         >

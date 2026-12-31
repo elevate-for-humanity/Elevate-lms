@@ -699,7 +699,7 @@ export async function loadLearnerDashboard(): Promise<LearnerDashboardData> {
   );
   if (paidApp) {
     const { data: legacySession } = await supabase
-      .from('stripe_sessions_staging')
+      .from('provider_sessions_staging')
       .select('session_id')
       .eq('application_id', paidApp.id)
       .eq('payment_status', 'paid')

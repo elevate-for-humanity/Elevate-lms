@@ -4,6 +4,7 @@ import { loadCourseActivity } from '@/lib/learner/course-activity';
 import { loadLessonAvailability } from '@/lib/lms/lesson-availability';
 import { visibleObjectives } from '@/lib/lms/visible-objectives';
 import BookkeepingStudyGuide from '@/components/learner/BookkeepingStudyGuide';
+import EPA608StudyLab from '@/components/hvac-labs/EPA608StudyLab';
 import { BOOKKEEPING_COURSE_ID } from '@/lib/lms/bookkeeping-workbook-contract';
 import Image from 'next/image';
 import { getPrestigeCourseCover } from '@/lib/lms/prestige-course-covers';
@@ -415,6 +416,9 @@ export default async function CourseLandingPage({
                 and review before finishing the lesson.
               </p>
             </section>
+          )}
+          {(course.slug === 'epa608-replacement-20261019' || course.slug?.startsWith('hvac')) && (
+            <EPA608StudyLab />
           )}
           {(pacing as any)?.theoryWindow ? (
             <TheoryWindowNotice access={(pacing as any).theoryWindow} />

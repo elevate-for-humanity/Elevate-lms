@@ -46,13 +46,16 @@ export default function ProgressCompliance({ userId }: { userId?: string }) {
         return;
       }
 
-      // Fetch enrollment progress
+      // Fetch the learner's most recent active enrollment (a learner can
+      // hold more than one, so .single() would error the whole panel).
       const { data: enrollments } = await supabase
         .from('program_enrollments')
-        .select('id, progress, status, programs(required_hours)')
+        .select('id, status, programs(required_hours)')
         .eq('user_id', targetUserId)
         .eq('status', 'active')
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
       // Fetch completed lessons/modules
       const { data: completedLessons, count: completedCount } = await supabase
@@ -66,12 +69,12 @@ export default function ProgressCompliance({ userId }: { userId?: string }) {
         .from('lms_lessons')
         .select('*', { count: 'exact', head: true });
 
-      // Fetch hour logs
+      // Fetch hour logs (hour_logs has no status column — every row is a
+      // logged-hours record for the user).
       const { data: hourLogs } = await supabase
         .from('hour_logs')
         .select('hours')
-        .eq('user_id', targetUserId)
-        .eq('status', 'approved');
+        .eq('user_id', targetUserId);
 
       const totalHours = hourLogs?.reduce((sum, log) => sum + (log.hours || 0), 0) || 0;
       const enrollmentWithProgram = enrollments as EnrollmentWithProgram | null;

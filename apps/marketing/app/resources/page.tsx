@@ -53,6 +53,7 @@ const sections = [
       { label: 'Registered Apprenticeships', href: '/apprenticeships' },
       { label: 'Job Ready Indy', href: ROUTES.fundingJobReadyIndy },
       { label: 'Career Services', href: '/career-services' },
+      { label: 'Webinars', href: '/webinars' },
       { label: 'Student FAQ', href: '/faq' },
     ],
   },

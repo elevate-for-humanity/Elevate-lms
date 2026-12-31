@@ -7,8 +7,10 @@ type EPA608Question = any;
 
 interface EPA608SectionDef {
   id: string;
-  label: string;
+  title: string;
   description?: string;
+  passingScore: number;
+  questionCount?: number;
 }
 
 interface EPA608PracticeExamProps {
@@ -19,8 +21,8 @@ interface EPA608PracticeExamProps {
 type ExamSection = string;
 type ExamPhase = 'select' | 'exam' | 'review';
 
-const getQuestionsBySection = (sectionId: string) =>
-  EPA608_QUESTIONS.filter((q: any) => q.section === sectionId || q.sectionId === sectionId);
+const getQuestionsBySection = (pool: EPA608Question[], sectionId: string) =>
+  pool.filter((q: any) => q.section === sectionId || q.sectionId === sectionId);
 
 export default function EPA608PracticeExam({
   questions: EPA608_QUESTIONS = [],
@@ -35,7 +37,7 @@ export default function EPA608PracticeExam({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const startExam = useCallback((sec: ExamSection) => {
-    const qs = getQuestionsBySection(sec);
+    const qs = getQuestionsBySection(EPA608_QUESTIONS, sec);
     // Shuffle
     const shuffled = [...qs].sort(() => Math.random() - 0.5);
     setSection(sec);
@@ -45,7 +47,7 @@ export default function EPA608PracticeExam({
     // 2 minutes per question
     setTimeLeft(shuffled.length * 120);
     setPhase('exam');
-  }, []);
+  }, [EPA608_QUESTIONS]);
 
   // Timer
   useEffect(() => {
@@ -96,7 +98,7 @@ export default function EPA608PracticeExam({
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
           {EPA608_SECTIONS.map((sec) => {
-            const qs = getQuestionsBySection(sec.id);
+            const qs = getQuestionsBySection(EPA608_QUESTIONS, sec.id);
             return (
               <button
                 key={sec.id}

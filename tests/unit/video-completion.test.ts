@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   VIDEO_EFFECTIVE_COMPLETION_PERCENT,
+  clampCheckpointsToDuration,
   effectiveRequiredWatchPercent,
   isSecondsEvidenceEffectivelyComplete,
   isVideoEffectivelyComplete,
@@ -42,6 +43,27 @@ describe('video completion threshold (owner ruling, Dec 24 2026)', () => {
     expect(isVideoEffectivelyComplete(undefined)).toBe(false);
     expect(isVideoEffectivelyComplete('abc')).toBe(false);
     expect(isVideoEffectivelyComplete(0)).toBe(false);
+  });
+
+  it('checkpoints beyond the film duration are clamped back inside it', () => {
+    // Exhibit: ESB v2 Orientation — checkpoint authored at t=300 against a
+    // 243.7-second film; unreachable, so the checkpoint could never fire.
+    const checkpoints = [{ id: 'q1', timestamp: 300, type: 'quiz' as const }];
+    const clamped = clampCheckpointsToDuration(checkpoints, 243.7);
+    expect(clamped).toHaveLength(1);
+    expect(clamped[0].timestamp).toBeCloseTo(242.7);
+    expect(clamped[0].id).toBe('q1');
+  });
+
+  it('in-range checkpoints pass through untouched; unknown duration is a no-op', () => {
+    const checkpoints = [
+      { id: 'a', timestamp: 120 },
+      { id: 'b', timestamp: 300 },
+    ];
+    expect(clampCheckpointsToDuration(checkpoints, 373.1)).toEqual(checkpoints);
+    expect(clampCheckpointsToDuration(checkpoints, null)).toEqual(checkpoints);
+    expect(clampCheckpointsToDuration(checkpoints, undefined)).toEqual(checkpoints);
+    expect(clampCheckpointsToDuration(checkpoints, 0)).toEqual(checkpoints);
   });
 
   it('duration comes from the authored timeline scenes, else the film record', () => {

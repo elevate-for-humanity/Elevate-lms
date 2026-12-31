@@ -165,7 +165,7 @@ export async function handleRefund(paymentIntentId: string): Promise<void> {
   const { data: purchase } = await supabase
     .from('license_purchases')
     .select('tenant_id, license_id')
-    .eq('stripe_payment_intent_id', paymentIntentId)
+    .eq('provider_payment_intent_id', paymentIntentId)
     .maybeSingle();
 
   if (!purchase?.tenant_id) {
@@ -177,7 +177,7 @@ export async function handleRefund(paymentIntentId: string): Promise<void> {
   await supabase
     .from('license_purchases')
     .update({ status: 'refunded' })
-    .eq('stripe_payment_intent_id', paymentIntentId);
+    .eq('provider_payment_intent_id', paymentIntentId);
 
   // Suspend the license (already has its own audit context + L1 event)
   await suspendLicense(purchase.tenant_id, 'refund_processed');
@@ -209,7 +209,7 @@ export async function handleDispute(paymentIntentId: string): Promise<void> {
   const { data: purchase } = await supabase
     .from('license_purchases')
     .select('tenant_id, license_id')
-    .eq('stripe_payment_intent_id', paymentIntentId)
+    .eq('provider_payment_intent_id', paymentIntentId)
     .maybeSingle();
 
   if (!purchase?.tenant_id) {
@@ -221,7 +221,7 @@ export async function handleDispute(paymentIntentId: string): Promise<void> {
   await supabase
     .from('license_purchases')
     .update({ status: 'disputed' })
-    .eq('stripe_payment_intent_id', paymentIntentId);
+    .eq('provider_payment_intent_id', paymentIntentId);
 
   // Suspend the license immediately (already has its own audit context + L1 event)
   await suspendLicense(purchase.tenant_id, 'dispute_opened');

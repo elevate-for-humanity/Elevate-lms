@@ -30,8 +30,15 @@ const execAsync = promisify(exec);
  */
 
 async function _POST(request: NextRequest) {
-  // Kill switch: disabled by default in production.
-  // Set AVATAR_GENERATION_ENABLED=true to temporarily enable.
+  // Runtime config is canonical in platform_secrets (scope='runtime'):
+  // hydrate before reading the enable flag or any provider key — the same
+  // pattern the AI service uses. Owner ruling Dec 30, 2026: avatar
+  // generation is LIVE; AVATAR_GENERATION_ENABLED in the vault is the switch.
+  const { hydrateProcessEnv } = await import('@/lib/secrets');
+  await hydrateProcessEnv();
+
+  // Kill switch: AVATAR_GENERATION_ENABLED in platform_secrets controls
+  // this endpoint. It is set to 'true' under the Dec 30, 2026 live ruling.
   if (process.env.AVATAR_GENERATION_ENABLED !== 'true') {
     logger.info('Avatar generation endpoint called while disabled', {
       ip: request.headers.get('x-forwarded-for'),

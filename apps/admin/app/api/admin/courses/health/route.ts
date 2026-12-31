@@ -3,7 +3,11 @@ import { probeOwnedModel } from '@/lib/ai/providers/owned-model-health.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { isCourseBuilderGenerationPaused } from '@/lib/course-builder/generation-control';
+import {
+  isCourseBuilderGenerationPaused,
+  parseCourseBuilderGenerationControl,
+  setCourseBuilderGenerationControl,
+} from '@/lib/course-builder/generation-control';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { getActiveProviderName, isAIAvailable } from '@/lib/ai/ai-service';
 import { refreshSecrets } from '@/lib/secrets';
@@ -180,4 +184,36 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const response: CapabilityHealth = { capability: 'course-builder', status, configured: true, checks, checkedAt: new Date().toISOString() };
   return NextResponse.json(response, { status: status === 'unavailable' ? 503 : 200 });
+}
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  const rateLimited = await applyRateLimit(request, 'api');
+  if (rateLimited) return rateLimited;
+  const auth = await apiRequireAdmin(request);
+  if (auth.error) return auth.error;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+  const input = (body ?? {}) as { paused?: unknown; allowedCourseIds?: unknown };
+  if (typeof input.paused !== 'boolean') {
+    return NextResponse.json({ error: 'paused (boolean) is required' }, { status: 400 });
+  }
+  const control = parseCourseBuilderGenerationControl({
+    paused: input.paused,
+    allowedCourseIds: input.allowedCourseIds,
+  });
+  const supabase = await requireAdminClient();
+  try {
+    const updated = await setCourseBuilderGenerationControl(supabase, control);
+    return NextResponse.json({ generationControl: updated });
+  } catch (error) {
+    logger.error('Course Builder generation control update failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return NextResponse.json({ error: 'Unable to update generation control' }, { status: 500 });
+  }
 }

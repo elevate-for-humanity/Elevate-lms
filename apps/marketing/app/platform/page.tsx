@@ -62,6 +62,39 @@ const capabilities = [
   },
 ];
 
+const exploreLinks = [
+  {
+    title: 'Platform Partners',
+    description: 'The organizations and partner roles that deliver training, hosting, and workforce services on the platform.',
+    href: '/platform/partners',
+  },
+  {
+    title: 'Platform Standards',
+    description: 'The standards the platform is built and operated against for records, evidence, and delivery.',
+    href: '/platform/standards',
+  },
+  {
+    title: 'Platform Sponsors',
+    description: 'Sponsorship options and the organizations supporting workforce training through Elevate.',
+    href: '/platform/sponsors',
+  },
+  {
+    title: 'How It Works',
+    description: 'How intake, training, review, completion, and reporting fit together for each role on the platform.',
+    href: '/platform/how-it-works',
+  },
+  {
+    title: 'Student Portal Handbook',
+    description: 'The handbook for students using the portal: access, coursework, progress, and support.',
+    href: '/platform/student-portal/handbook',
+  },
+  {
+    title: 'Implementation',
+    description: 'How Elevate is implemented for an organization: process, timeline, and onboarding steps.',
+    href: '/implementation',
+  },
+];
+
 const pipeline = [
   ['01', 'Intake', 'Application, identity, program, funding, and document records.'],
   ['02', 'Training', 'Courses, lessons, assessments, attendance, and apprenticeship records.'],
@@ -144,6 +177,34 @@ export default function PlatformPage() {
                 <h3 className="font-bold text-slate-950">{title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
               </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="border-b py-16 sm:py-20">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="mb-12">
+            <p className="mb-2 text-xs font-bold uppercase tracking-widest text-brand-red-600">
+              Explore the platform
+            </p>
+            <h2 className="text-3xl font-extrabold text-slate-900">
+              Partners, standards, and how it works
+            </h2>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {exploreLinks.map(({ title, description, href }) => (
+              <Link
+                key={href}
+                href={href}
+                className="group rounded-xl border border-slate-200 bg-slate-50 p-6 hover:border-brand-red-300 hover:shadow-md transition-all"
+              >
+                <h3 className="font-bold text-slate-950 group-hover:text-brand-red-700">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
+                <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-brand-red-600">
+                  Learn more <ArrowRight className="h-4 w-4" />
+                </span>
+              </Link>
             ))}
           </div>
         </div>

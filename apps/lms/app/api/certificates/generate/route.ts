@@ -63,7 +63,7 @@ async function _POST(request: Request) {
       const { data: enrollmentRow, error: enrollmentError } = await db
         .from('program_enrollments')
         .select(
-          'id,user_id,student_id,course_id,program_id,status,funding_source,funding_status,amount_paid_cents,stripe_payment_intent_id',
+          'id,user_id,student_id,course_id,program_id,status,funding_source,funding_status,amount_paid_cents,provider_payment_intent_id',
         )
         .eq('program_id', program.id)
         .or(`user_id.eq.${user.id},student_id.eq.${user.id}`)
@@ -74,7 +74,7 @@ async function _POST(request: Request) {
       const { data: enrollmentRow, error: enrollmentError } = await db
         .from('program_enrollments')
         .select(
-          'id,user_id,student_id,course_id,program_id,status,funding_source,funding_status,amount_paid_cents,stripe_payment_intent_id',
+          'id,user_id,student_id,course_id,program_id,status,funding_source,funding_status,amount_paid_cents,provider_payment_intent_id',
         )
         .eq('id', enrollmentId)
         .or(`user_id.eq.${user.id},student_id.eq.${user.id}`)
@@ -208,7 +208,7 @@ async function _POST(request: Request) {
         funding_source: enrollment.funding_source || null,
         funding_status_at_issuance: enrollment.funding_status || null,
         amount_paid_cents: enrollment.amount_paid_cents || null,
-        payment_reference: enrollment.stripe_payment_intent_id || null,
+        payment_reference: enrollment.provider_payment_intent_id || null,
         enrollment_id: enrollment.id,
         enrollment_status_at_issuance: enrollment.status || null,
         issuance_policy: 'course_certificate',

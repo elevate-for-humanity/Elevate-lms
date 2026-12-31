@@ -196,7 +196,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
               {relatedPosts.map((related: any) => (
                 <Link
                   key={related.slug}
-                  href={`/blog/${related.slug}`}
+                  href={`/blog/management/${related.slug}`}
                   className="bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-lg transition group"
                 >
                   <div className="relative h-48 overflow-hidden">

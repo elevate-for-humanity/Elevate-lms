@@ -79,8 +79,8 @@ overrides:
   undici: 7.30.1
   uuid: ^11.0.0
   vite: 6.4.6
-  ws@>=7.0.0 <7.5.15: 7.5.15
-  ws@>=8.0.0 <8.23.2: 8.23.2
+  ws@>=7.0.0 <7.5.16: 7.5.16
+  ws@>=8.0.0 <8.23.4: 8.23.4
   yaml: ^2.8.3
   zod@>=4.0.0 <4.6.6: 4.6.6
 
@@ -432,7 +432,7 @@ importers:
         version: 2.2.6
       openai:
         specifier: 6.42.0
-        version: 6.42.0(ws@8.23.2)(zod@4.6.6)
+        version: 6.42.0(ws@8.23.4)(zod@4.6.6)
       passport-google-oauth20:
         specifier: 2.0.0
         version: 2.0.0
@@ -522,7 +522,7 @@ importers:
         version: 1.0.7(tailwindcss@3.4.18(tsx@4.23.13)(yaml@2.9.1))
       telnyx:
         specifier: ^7.21.0
-        version: 7.21.0(ws@8.23.2)
+        version: 7.21.0(ws@8.23.4)
       tesseract.js:
         specifier: 7.0.0
         version: 7.0.0
@@ -753,8 +753,8 @@ importers:
         specifier: 0.35.5
         version: 0.35.5(@types/node@26.6.12)
       ws:
-        specifier: 8.23.2
-        version: 8.23.2
+        specifier: 8.23.4
+        version: 8.23.4
     devDependencies:
       '@types/node':
         specifier: 26.6.12
@@ -902,7 +902,7 @@ importers:
         version: 1.2.1(@types/node@26.6.12)
       openai:
         specifier: 6.42.0
-        version: 6.42.0(ws@8.23.2)(zod@4.6.6)
+        version: 6.42.0(ws@8.23.4)(zod@4.6.6)
       remotion:
         specifier: ^4.0.454
         version: 4.0.525(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -8199,7 +8199,7 @@ packages:
   openai@6.42.0:
     resolution: {integrity: sha512-1WFEt/uXMXOLhYRNkgJWo08Y2YNvNwpVU72K7ibrWgWpNOXd4VojXLbe6SQ4bLiUQ3Y8jz4IiyVkylJCL1DtZg==}
     peerDependencies:
-      ws: 8.23.2
+      ws: 8.23.4
       zod: 4.6.6
     peerDependenciesMeta:
       ws:
@@ -9580,7 +9580,7 @@ packages:
   telnyx@7.21.0:
     resolution: {integrity: sha512-qRzvhFnkdYH+ijbQNIgMLYGhHfH7T+1CSMuSNaIcXy8nprEwaJ35XK+2Hg8lTkJWKbsYzY46wbXwLgNlC4qWww==}
     peerDependencies:
-      ws: 8.23.2
+      ws: 8.23.4
     peerDependenciesMeta:
       ws:
         optional: true
@@ -10291,8 +10291,8 @@ packages:
     resolution: {integrity: sha512-OTIk8iR8/aCRWBqvxrzxR0hgxWpnYBblY1S5hDWBQfk/VFmJwzmJgQFN3WsoUKHISv2eAwe+PpbUzyL1CKTLXg==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
-  ws@7.5.15:
-    resolution: {integrity: sha512-BJnqpJuX9+Jc4vWQXoqKT7rjr5k5kc6PfFjtc8MeMgZGRaEBVcMwOpXqh5JIfSnm27PDlllxHggyUvB8CSMM1g==}
+  ws@7.5.16:
+    resolution: {integrity: sha512-8CbXTtQSYrAg8TnuSFQ6ZDRN/hNd5hgzFIaB5M+qintUkMQdDJZ0tfKFUP7J4ZMpv4QKhSohzr+DJvxOJx75PQ==}
     engines: {node: '>=8.3.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -10303,8 +10303,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.23.2:
-    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -13336,7 +13336,7 @@ snapshots:
       react-dom: 19.2.7(react@19.2.7)
       remotion: 4.0.525(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       source-map: 0.8.0
-      ws: 8.23.2
+      ws: 8.23.4
     optionalDependencies:
       '@remotion/compositor-darwin-arm64': 4.0.525
       '@remotion/compositor-darwin-x64': 4.0.525
@@ -13957,7 +13957,7 @@ snapshots:
       '@types/phoenix': 1.6.7
       '@types/ws': 8.18.1
       tslib: 2.8.1
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -15944,7 +15944,7 @@ snapshots:
   edge-tts@1.0.1(typescript@5.9.3):
     dependencies:
       typescript: 5.9.3
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -15979,7 +15979,7 @@ snapshots:
       '@socket.io/component-emitter': 3.1.2
       debug: 4.4.3(supports-color@11.0.0)
       engine.io-parser: 5.2.3
-      ws: 8.23.2
+      ws: 8.23.4
       xmlhttprequest-ssl: 2.1.2
     transitivePeerDependencies:
       - bufferutil
@@ -16916,7 +16916,7 @@ snapshots:
       buffer-image-size: 0.6.4
       entities: 7.0.1
       whatwg-mimetype: 3.0.0
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -18399,9 +18399,9 @@ snapshots:
       is-docker: 2.2.1
       is-wsl: 2.2.0
 
-  openai@6.42.0(ws@8.23.2)(zod@4.6.6):
+  openai@6.42.0(ws@8.23.4)(zod@4.6.6):
     optionalDependencies:
-      ws: 8.23.2
+      ws: 8.23.4
       zod: 4.6.6
 
   opencollective-postinstall@2.0.3: {}
@@ -20033,9 +20033,9 @@ snapshots:
 
   tapable@2.3.3: {}
 
-  telnyx@7.21.0(ws@8.23.2):
+  telnyx@7.21.0(ws@8.23.4):
     optionalDependencies:
-      ws: 8.23.2
+      ws: 8.23.4
 
   terser-webpack-plugin@5.6.1(esbuild@0.28.1)(postcss@8.5.28)(webpack@5.105.0(postcss@8.5.28)):
     dependencies:
@@ -20602,7 +20602,7 @@ snapshots:
       opener: 1.5.2
       picocolors: 1.1.1
       sirv: 2.0.4
-      ws: 7.5.15
+      ws: 7.5.16
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -20851,9 +20851,9 @@ snapshots:
     dependencies:
       signal-exit: 4.1.0
 
-  ws@7.5.15: {}
+  ws@7.5.16: {}
 
-  ws@8.23.2: {}
+  ws@8.23.4: {}
 
   wsl-utils@1.0.1:
     dependencies:

@@ -30,6 +30,9 @@ export const AdminAction = {
   ROLE_CHANGED: 'role.changed',
   SSO_CONFIG_CREATED: 'sso.config_created',
 
+  // Tenants
+  TENANT_CLONED: 'tenant.cloned',
+
   // Document & verification review
   DOCUMENT_REVIEWED: 'document.reviewed',
   VERIFICATION_REVIEWED: 'verification.reviewed',

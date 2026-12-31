@@ -34,7 +34,7 @@ test('mints a downscoped installation token for the release train', async () => 
   const token = await mintReleaseAppToken({ run: f.run, request: f.request });
   assert.equal(token, 'ghs_' + 'x'.repeat(30));
   const mint = f.calls.find(c => c.url.endsWith('/access_tokens'));
-  assert.deepEqual(mint.body, { repositories: ['Elevate-lms'], permissions: { contents: 'read', actions: 'write' } });
+  assert.deepEqual(mint.body, { repositories: ['Elevate-lms'], permissions: { contents: 'write', actions: 'write' } });
 });
 
 test('refuses a foreign or suspended installation', async () => {

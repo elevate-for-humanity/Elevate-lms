@@ -24,6 +24,7 @@ import { EMERGENCY_HEALTH_SAFETY } from './emergency-health-safety';
 import { ENTREPRENEURSHIP } from './entrepreneurship';
 import { GRAPHIC_DESIGN } from './graphic-design';
 import { HOME_HEALTH_AIDE } from './home-health-aide';
+import { COMMUNITY_HEALTH_WORKER } from './community-health-worker';
 import { IT_HELP_DESK } from './it-help-desk';
 import { NETWORK_ADMIN } from './network-administration';
 import { NETWORK_SUPPORT } from './network-support-technician';
@@ -83,6 +84,7 @@ const STATIC_PROGRAMS: ProgramSchema[] = [
   ENTREPRENEURSHIP,
   GRAPHIC_DESIGN,
   HOME_HEALTH_AIDE,
+  COMMUNITY_HEALTH_WORKER,
   IT_HELP_DESK,
   NETWORK_ADMIN,
   NETWORK_SUPPORT,
@@ -167,26 +169,26 @@ export function normalizePublicProgram(program: ProgramSchema): ProgramSchema {
         .filter(Boolean),
       ...(registrationDisclosure ? [registrationDisclosure] : []),
     ],
-    curriculum: program.curriculum.map((module) => ({
+    curriculum: (program.curriculum || []).map((module) => ({
       ...module,
       title: replaceUnverifiedRegisteredLanguage(module.title, canonicalSlug),
-      topics: module.topics.map((topic) => normalizeCopy(topic)).filter(Boolean),
+      topics: (module.topics || []).map((topic) => normalizeCopy(topic)).filter(Boolean),
     })),
-    outcomes: program.outcomes.map((outcome) => ({
+    outcomes: (program.outcomes || []).map((outcome) => ({
       ...outcome,
       statement: normalizeCopy(outcome.statement),
     })),
-    weeklySchedule: program.weeklySchedule.map((entry) => ({
+    weeklySchedule: (program.weeklySchedule || []).map((entry) => ({
       ...entry,
       title: replaceUnverifiedRegisteredLanguage(entry.title, canonicalSlug),
       competencyMilestone: normalizeCopy(entry.competencyMilestone),
     })),
-    careerPathway: program.careerPathway.map((step) => ({
+    careerPathway: (program.careerPathway || []).map((step) => ({
       ...step,
       title: replaceUnverifiedRegisteredLanguage(step.title, canonicalSlug),
       requirements: normalizeCopy(step.requirements),
     })),
-    credentials: program.credentials.map((credential) => ({
+    credentials: (program.credentials || []).map((credential) => ({
       ...credential,
       name: replaceUnverifiedRegisteredLanguage(credential.name, canonicalSlug),
       description: normalizeCopy(credential.description),
@@ -195,7 +197,7 @@ export function normalizePublicProgram(program: ProgramSchema): ProgramSchema {
       ...phase,
       title: replaceUnverifiedRegisteredLanguage(phase.title, canonicalSlug),
       focus: normalizeCopy(phase.focus),
-      labCompetencies: phase.labCompetencies.map((item) => normalizeCopy(item)).filter(Boolean),
+      labCompetencies: (phase.labCompetencies || []).map((item) => normalizeCopy(item)).filter(Boolean),
     })),
     credentialPipeline: program.credentialPipeline?.map((item) => ({
       ...item,
@@ -203,12 +205,12 @@ export function normalizePublicProgram(program: ProgramSchema): ProgramSchema {
       certification: replaceUnverifiedRegisteredLanguage(item.certification, canonicalSlug),
       jobRole: replaceUnverifiedRegisteredLanguage(item.jobRole, canonicalSlug),
     })),
-    faqs: program.faqs.map((faq) => ({
+    faqs: (program.faqs || []).map((faq) => ({
       ...faq,
       question: replaceUnverifiedRegisteredLanguage(faq.question, canonicalSlug),
       answer: normalizeCopy(faq.answer, 'Contact admissions for current program details.'),
     })),
-    complianceAlignment: program.complianceAlignment
+    complianceAlignment: (program.complianceAlignment || [])
       .map((item) => ({
         standard: replaceUnverifiedRegisteredLanguage(item.standard, canonicalSlug),
         description: normalizeCopy(item.description),
@@ -253,10 +255,11 @@ export function normalizePublicProgram(program: ProgramSchema): ProgramSchema {
     },
     enrollmentTracks: undefined,
     cta: {
-      ...program.cta,
+      ...(program.cta ?? {}),
+      applyHref: program.cta?.applyHref ?? `/apply?program=${program.slug}`,
       quickbooksCheckoutHref: hasNumericSelfPayPrice(program)
         ? `/programs/${encodeURIComponent(program.slug)}/apply`
-        : program.cta.quickbooksCheckoutHref,
+        : program.cta?.quickbooksCheckoutHref,
     },
   };
 }

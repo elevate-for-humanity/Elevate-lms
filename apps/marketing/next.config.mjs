@@ -173,6 +173,11 @@ const nextConfig = {
       { source: '/course-factory', destination: '/ai/course-factory', permanent: true },
       { source: '/compare', destination: '/store#marketplace', permanent: true },
       { source: '/store/white-label', destination: '/white-label', permanent: true },
+      // First-generation store demo pages retired Dec 30, 2026 (owner
+      // ruling): the demo center is the one demo home, and the old
+      // addresses keep permanent redirects to it.
+      { source: '/store/demo/enterprise', destination: '/store/demo', permanent: true },
+      { source: '/store/demo/instructor', destination: '/store/demo', permanent: true },
       { source: '/wioa-training', destination: '/wioa-eligibility', permanent: false },
       { source: '/wioa-funded-training', destination: '/wioa-eligibility', permanent: false },
       { source: '/programs/wioa', destination: '/wioa-eligibility', permanent: false },

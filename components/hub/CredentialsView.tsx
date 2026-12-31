@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import Link from 'next/link';
 import { Award, ExternalLink, Download, Clock, Shield, CheckCircle } from 'lucide-react';
 
@@ -36,10 +37,14 @@ export default function CredentialsView({ userId }: { userId?: string }) {
         return;
       }
 
-      // Fetch certificates/credentials
+      // Fetch certificates/credentials. The unified certificates store has
+      // no `title` column — the display title is the course/program name —
+      // and each row carries its own verification_url when one was issued.
       const { data: certs } = await supabase
         .from('certificates')
-        .select('id, title, issued_at, expires_at, status, verification_code, certificate_url')
+        .select(
+          'id, course_title, program_name, course_name, issued_at, expires_at, status, verification_code, verification_url, certificate_url',
+        )
         .eq('user_id', targetUserId)
         .order('issued_at', { ascending: false });
 
@@ -47,13 +52,15 @@ export default function CredentialsView({ userId }: { userId?: string }) {
         setCredentials(
           certs.map((cert: any) => ({
             id: cert.id,
-            title: cert.title,
+            title: cert.course_title || cert.program_name || cert.course_name || 'Certificate',
             issueDate: cert.issued_at,
             expiryDate: cert.expires_at,
-            status: cert.status || 'active',
-            verificationUrl: cert.verification_code
-              ? `/verify/${cert.verification_code}`
-              : undefined,
+            status: (cert.status || 'active') as Credential['status'],
+            verificationUrl:
+              cert.verification_url ||
+              (cert.verification_code
+                ? `${PLATFORM_DEFAULTS.siteUrl}/verify/${String(cert.verification_code).toLowerCase()}`
+                : undefined),
             certificateUrl: cert.certificate_url,
           })),
         );
@@ -82,7 +89,10 @@ export default function CredentialsView({ userId }: { userId?: string }) {
         <Award aria-label="award" className="w-12 h-12 text-slate-300 mx-auto mb-3" />
         <h3 className="font-bold text-slate-900 mb-2">No Credentials Yet</h3>
         <p className="text-slate-600 mb-4">Complete your program to earn credentials</p>
-        <Link href="/programs" className="text-brand-blue-600 font-medium hover:underline">
+        <Link
+          href={`${PLATFORM_DEFAULTS.siteUrl}/programs`}
+          className="text-brand-blue-600 font-medium hover:underline"
+        >
           Browse Programs →
         </Link>
       </div>

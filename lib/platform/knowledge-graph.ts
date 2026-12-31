@@ -106,7 +106,7 @@ export const SYSTEMS: SystemNode[] = [
     description: 'Payment lifecycle, checkout, subscriptions, revenue and funding state.',
     routes: ['/billing'],
     apis: ['/api/payments/*', '/api/checkout/*'],
-    tables: ['program_enrollments','payments','stripe_sessions_staging','barber_subscriptions','cosmetology_subscriptions','barber_payments'],
+    tables: ['program_enrollments','payments','provider_sessions_staging','barber_subscriptions','cosmetology_subscriptions','barber_payments'],
     status: 'active',
   },
   {

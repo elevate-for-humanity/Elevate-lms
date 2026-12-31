@@ -1118,6 +1118,101 @@ const workbookEditAccessCourseEnrollmentsMigrations = Object.freeze([
   Object.freeze({version:'20261230134500',name:'workbook_edit_access_course_enrollments',sha256:'5104f28d5df959597e564d99b8f2b874889e6e1e1672efe3a80c0f5f6fd5ddf2'}),
 ]);
 
+// Registered Dec 30, 2026 (unfinished-code sweep 2, finding F-1): the
+// 2026-09-05 Course Builder generation pause seed
+// (20260905120000) was a temporary measure while the single-authority
+// architecture deployed; that consolidation landed, but no writer for
+// system_settings.course_builder_generation_paused ever existed, so the
+// pause could never be lifted through the product. This migration
+// performs the resume the seed promised ("Resuming is an explicit
+// operator action"); the operator surface itself is the new admin
+// writer on POST /api/admin/courses/health
+// (setCourseBuilderGenerationControl). Highest version in the reviewed
+// set; appended last in the flat list (version order).
+const courseBuilderGenerationResumeMigrations = Object.freeze([
+  Object.freeze({version:'20261231021500',name:'unpause_course_builder_generation',sha256:'cb9931a05dd35f66b8a0441239c2c4465150e4d4d93d87d3a171d98989c182e9'}),
+]);
+
+// Registered Dec 30, 2026 (owner ruling: "go ahead and push the community
+// worker"): the publish migration file and the authored program record
+// landed without a reviewed entry, so the sanctioned apply path skipped
+// the migration and the public.programs row for chw-cert was never
+// created/corrected in production. Registering it makes the reviewed set
+// complete (the Dec-24 ledger-reconciliation precedent above).
+const publishCommunityHealthWorkerMigrations = Object.freeze([
+  Object.freeze({version:'20261231023000',name:'publish_community_health_worker',sha256:'1e2a95a32c5aee24c1a23a0e77029d89ab079ea21c99ac666ef1fb94c349dcc0'}),
+]);
+
+// Registered Dec 30, 2026: sweep 2's partner upload-token fix landed the
+// migration file and the admin upload-link route without a reviewed
+// entry. The route's update payload names partners.upload_token, which
+// the live-production Supabase mutation audit rejects until the reviewed
+// set applies the column. Registering it makes the reviewed set complete.
+const partnerUploadTokenMigrations = Object.freeze([
+  Object.freeze({version:'20261231030000',name:'partner_upload_token',sha256:'df6c7f61a77cebe9487c7fef62d161077cb261202c8c48a22e50985ae1ee1831'}),
+]);
+
+// Registered Dec 30, 2026 (owner ruling): drop the retired Stripe
+// schema now that dd75f31c repointed every live runtime reference to
+// the provider_* twin columns. Highest version in the reviewed set;
+// appended last in the flat list (version order). SEQUENCING: this
+// migration is applied only after a serving build containing dd75f31c
+// is verified on the services' /api/health surfaces — the previously
+// serving build still wrote stripe-named columns. See the migration
+// header for the census, the drop set, and the named exclusions.
+const stripeSchemaDropMigrations = Object.freeze([
+  Object.freeze({version:'20261231040000',name:'drop_retired_stripe_schema',sha256:'4711bf39527f31e538cc42c800b6a4284ac64a5e0150d0a36e8fd68cf5b419e8'}),
+]);
+
+// Registered Dec 30, 2026 (cross-shop isolation verification, adjacent
+// defect): the live body of check_partner_document_completion — the
+// original 20260124000001 definition, never superseded in production —
+// tests document expiry against doc.expires_at, a column that does not
+// exist on partner_documents (the column is expiration_date). Every call
+// failed with 42703, breaking partner document inserts/acceptance via
+// trigger_auto_activate_partner and the host-shop staff-review path.
+// This migration replaces the function with identical logic and the
+// expiry predicate corrected to doc.expiration_date. Highest version in
+// the reviewed set; appended last in the flat list (version order).
+const partnerDocumentCompletionExpirationMigrations = Object.freeze([
+  Object.freeze({version:'20261231043000',name:'fix_partner_document_completion_expiration_column',sha256:'64d8f0528e05f6cbde7c1c8ae96a1c30242c03d16f18b9234759c6b4d6f61f13'}),
+]);
+
+// Registered Dec 30, 2026 (signed-in lesson-player walk): two guarded
+// corrections proven live during the walk. (1) module_completion_rules
+// whose required checkpoint lesson lives in the SAME module can never be
+// satisfied — the module stays locked until its own final checkpoint is
+// passed — which locked Business & Entrepreneurship (all 5 modules),
+// EPA 608 (final module) and Welding Foundations (final module) to new
+// learners; the migration shifts each such rule to the previous module's
+// checkpoint and clears a first module's, guarded on the self-referential
+// condition so re-running is a no-op (the same correction was applied to
+// production data during the walk and verified: zero self-referential
+// rules remain). (2) enqueue_active_apprentice_for_rapids fell through
+// its NULL program_slug guard into a CASE with no matching WHEN, killing
+// active enrollment inserts with SQLSTATE 20000; the function is
+// re-created with the one-line NULL guard, body otherwise identical to
+// production. App-side companion fix: /api/enrollments/create now writes
+// program_id + program_slug (commit 4fd0a6d2).
+const lessonWalkEnrollmentGuardMigrations = Object.freeze([
+  Object.freeze({version:'20261231044500',name:'lesson_walk_enrollment_guards',sha256:'9559c9926e1f699ae47007a8149bf33d1ca0d6fdd572f4c061aadd3ea9638b8b'}),
+]);
+
+// Registered Dec 30, 2026 (owner ruling): rename the 31 Stripe-named
+// columns/tables the drop migration had to exclude (live objects still
+// read them) to the platform's provider_* payment naming. 23 columns
+// converge onto their in-sync provider twins; store_entitlements gets
+// a true rename; two tables and three RPCs are renamed with every
+// dependent view/trigger/function updated in the same transaction.
+// Highest version in the reviewed set; appended last in the flat list
+// (version order). SEQUENCING: applies after 20261231040000 (the drop)
+// in version order; the two migrations are object-disjoint. Proven
+// behavior-identical against production in a rolled-back transaction
+// (17/17 before/after smokes equal) before landing.
+const stripeIdentifierRenameMigrations = Object.freeze([
+  Object.freeze({version:'20261231050000',name:'rename_retired_stripe_identifiers_to_provider',sha256:'69982b0e390d968782d2ebbc0dde76940779b99b6c746c97351dcd197cb719a4'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1237,6 +1332,13 @@ export const reviewedMigrations = Object.freeze([
   ...courseVideoSchedulerCleanAdminMigrations,
   ...invictaGeneralReceiptPhasesPreviewMigrations,
   ...workbookEditAccessCourseEnrollmentsMigrations,
+  ...courseBuilderGenerationResumeMigrations,
+  ...publishCommunityHealthWorkerMigrations,
+  ...partnerUploadTokenMigrations,
+  ...stripeSchemaDropMigrations,
+  ...partnerDocumentCompletionExpirationMigrations,
+  ...lessonWalkEnrollmentGuardMigrations,
+  ...stripeIdentifierRenameMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

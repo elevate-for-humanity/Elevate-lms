@@ -54,7 +54,7 @@ export async function syncIndividualAppSubscription(
   // Free/manual trials are authoritative locally. Once the deadline passes,
   // transition the record immediately so every page/API using this shared gate
   // stops access instead of relying on a stale `trial` status forever.
-  if (!row.stripe_subscription_id) {
+  if (!row.provider_subscription_id) {
     if (row.status === 'trial') {
       const trialEnd = row.trial_ends_at ? new Date(row.trial_ends_at).getTime() : NaN;
       const expired = !Number.isFinite(trialEnd) || trialEnd <= Date.now();

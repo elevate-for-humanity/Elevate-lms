@@ -89,8 +89,8 @@ export async function buildStudentEllieContext(
         .order('created_at', { ascending: false })
         .limit(5),
       db
-        .from('program_completion_certificates')
-        .select('id, certificate_number, programs(name)')
+        .from('certificates')
+        .select('id, certificate_number, program_name')
         .eq('user_id', studentId)
         .limit(10),
       db
@@ -129,7 +129,7 @@ export async function buildStudentEllieContext(
     certificates: ((certificatesRes.data ?? []) as Record<string, unknown>[]).map((row) => ({
       id: String(row.id),
       certificate_number: (row.certificate_number as string | null) ?? null,
-      programName: programName(row),
+      programName: (row.program_name as string | null) ?? programName(row),
     })),
     examBookings: ((examsRes.data ?? []) as Record<string, unknown>[]).map((row) => ({
       id: String(row.id),

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { inspectExactMainCI } from './require-exact-lms-ci.mjs';
+import { inspectExactMainCI, inspectSurfaceMainCI, RELEASE_SURFACES } from './require-exact-lms-ci.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
 const shaPattern = /^[a-f0-9]{40}$/;
@@ -200,7 +200,7 @@ export function evaluateQuarantine(entries, now = new Date()) {
 // "Process completed with exit code N" annotation carries no area
 // information and is not counted either way). Any other failure
 // signature on the same job leaves the job uncovered — fail closed.
-async function matchQuarantineEntry(job, { token, request, quarantine }) {
+export async function matchQuarantineEntry(job, { token, request, quarantine }) {
   const candidates = (quarantine || []).filter(entry => entry?.job === job.name && entry?.failureSignature);
   if (!candidates.length) return null;
   const annotations = await apiJson(request, token, `check-runs/${job.id}/annotations?per_page=100`);
@@ -233,6 +233,177 @@ export async function inspectQuarantineAdmission({ runId, token, request = fetch
   }
   if (!admitted.length) return null;
   return { runId, admitted };
+}
+
+// ---------------------------------------------------------------------------
+// Per-surface candidate selection (owner ruling, Dec 30, 2026 — see the
+// header in require-exact-lms-ci.mjs). A candidate no longer needs a
+// fully green build: it is the newest commit whose judged CI leaves at
+// least one surface promotable. Promotable means green, or green but
+// for shared reds (those are quarantined — registered below and
+// repaired after), or red in its own checks ONLY inside an area a
+// named registry entry already covers (the Dec 28 rule, applied per
+// surface). A surface red in its own checks and not covered is HELD
+// at its current build and named in the admission; it never blocks
+// the other surfaces. inspectSurfaceCandidate returns null only when
+// the SHA has no judged CI verdict to classify; a judged SHA always
+// returns its per-surface record, even when nothing on it promotes.
+export async function inspectSurfaceCandidate({ sha, token, request = fetch, quarantine, judged } = {}) {
+  let state = judged;
+  if (!state) {
+    try {
+      state = await inspectSurfaceMainCI({ sha, token, request });
+    } catch { return null; }
+  }
+  if (state?.status !== 'judged') return null;
+  if (state.conclusion === 'success') {
+    return { sha, ciRunId: state.runId, fullyGreen: true, surfaces: state.surfaces,
+      promoted: [...RELEASE_SURFACES], held: [], failingJobs: [], sharedFailures: [] };
+  }
+  const entries = quarantine ?? loadReleaseQuarantine();
+  const surfaces = {};
+  const held = [];
+  const promoted = [];
+  for (const surface of RELEASE_SURFACES) {
+    const verdict = state.surfaces[surface];
+    if (verdict.state === 'red') {
+      // Dec 28 coverage, per surface: every failing app job of this
+      // surface must be covered by a named registry entry (strict
+      // job + failure-signature match, as before).
+      const failedJobs = state.failingJobs.filter(job => job.kind === 'app' && job.surface === surface);
+      const coveredBy = [];
+      let covered = failedJobs.length > 0;
+      for (const job of failedJobs) {
+        const entry = await matchQuarantineEntry(job, { token, request, quarantine: entries }).catch(() => null);
+        if (!entry) { covered = false; break; }
+        coveredBy.push(entry.id);
+      }
+      if (covered) {
+        surfaces[surface] = { ...verdict, state: 'quarantined', coveredBy };
+        promoted.push(surface);
+      } else {
+        surfaces[surface] = verdict;
+        held.push({ surface, reason: 'ci_red', failedJobs: verdict.failedAppJobs });
+      }
+    } else if (verdict.state === 'green' || verdict.state === 'quarantined') {
+      surfaces[surface] = verdict;
+      promoted.push(surface);
+    } else {
+      surfaces[surface] = verdict;
+      held.push({ surface, reason: 'unevidenced', failedJobs: verdict.failedAppJobs });
+    }
+  }
+  return { sha, ciRunId: state.runId, fullyGreen: false, surfaces, promoted, held,
+    failingJobs: state.failingJobs, sharedFailures: state.sharedFailures };
+}
+
+// The newest judged build on main is THE candidate (owner restatement,
+// Dec 30, 2026): acceptance is at the BUILD level — no build is rejected
+// wholesale for red checks, ever. The walk stops at the first commit
+// whose CI has a verdict; that build is accepted, its green surfaces
+// deploy, its red surfaces hold, and a repair is directed for every red
+// on it. An older build is never substituted for a redder newer one:
+// the held surfaces wait for the fix on the newest build, which carries
+// every older change anyway. Returns null only when no commit in the
+// walk window has a judged CI at all (CIs still running — a transient
+// state the next pass re-reads). The candidate carries the quarantine
+// entries its reds register (buildQuarantineEntries), so a red is
+// named the moment it is judged, whether or not anything deploys.
+export async function selectNewestSurfaceCandidate({ token, request = fetch, walkLimit = RELEASE_CANDIDATE_WALK_LIMIT, quarantine, now = new Date() } = {}) {
+  const commits = await listMainCommits({ token, request, walkLimit });
+  const judgedBySha = new Map();
+  const judge = async sha => {
+    if (!judgedBySha.has(sha)) {
+      let state = null;
+      try { state = await inspectSurfaceMainCI({ sha, token, request }); } catch { state = null; }
+      judgedBySha.set(sha, state);
+    }
+    return judgedBySha.get(sha);
+  };
+  for (let index = 0; index < commits.length; index += 1) {
+    const sha = commits[index];
+    const candidate = await inspectSurfaceCandidate({ sha, token, request, quarantine, judged: await judge(sha) });
+    if (!candidate) continue;
+    candidate.tip = commits[0] ?? null;
+    candidate.quarantineEntries = candidate.fullyGreen ? [] :
+      await buildQuarantineEntries({ candidate, commits, index, judge, token, request, now, quarantine });
+    return candidate;
+  }
+  return null;
+}
+
+// Best-effort failure signature for a failing job, from its check-run
+// annotations: the first substantive failure annotation's file path
+// (the field that names the area), else its title, else its first
+// message line. The generic exit-code annotation carries no area
+// information and is never used. When annotations carry nothing
+// substantive (some jobs report only in their logs), the job name
+// itself is the signature — the entry still names what's red, proved
+// by run and SHA, even when the strict matcher cannot use it.
+async function failureSignatureFor(job, { token, request }) {
+  try {
+    const annotations = await apiJson(request, token, `check-runs/${job.id}/annotations?per_page=100`);
+    const substantive = (Array.isArray(annotations) ? annotations : []).filter(annotation =>
+      annotation?.annotation_level === 'failure' &&
+      !/^Process completed with exit code/.test(annotation?.message || ''));
+    const first = substantive[0];
+    if (first?.path && first.path !== '.github') return first.path;
+    if (first?.title) return first.title.slice(0, 120);
+    if (first?.message) return first.message.split('\n')[0].slice(0, 120);
+  } catch { /* the job name is the fallback signature */ }
+  return job.name;
+}
+
+// Build the named register entries for a candidate's reds (owner
+// ruling, Dec 30, 2026): what's red (job + failure signature), the
+// run and SHA that proved it, which commit introduced it (bisected
+// over the walk window: the oldest consecutive red commit for that
+// job, or null when the red predates the window), and which surface
+// it holds (an app job holds its own surface; a shared job holds
+// none — it is quarantined across all of them). An entry whose job
+// already stands registered with a fix in motion is flagged
+// alreadyRegistered so the register is never duplicated.
+export async function buildQuarantineEntries({ candidate, commits, index, judge, token, request = fetch, now = new Date(), quarantine } = {}) {
+  const entries = [];
+  const existing = quarantine ?? loadReleaseQuarantine();
+  for (const job of candidate.failingJobs ?? []) {
+    const failureSignature = await failureSignatureFor(job, { token, request });
+    let introducedBy = null;
+    let lastRed = candidate.sha;
+    for (let i = index + 1; i < commits.length; i += 1) {
+      const older = await judge(commits[i]);
+      if (older?.status !== 'judged') break;
+      const fails = (older.failingJobs ?? []).some(failing => failing.name === job.name);
+      if (!fails) { introducedBy = lastRed; break; }
+      lastRed = commits[i];
+    }
+    const surfacesHeld = job.kind === 'app' ? [job.surface] : [];
+    const slug = `${job.name}-${failureSignature}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+    const alreadyRegistered = existing.some(entry =>
+      entry?.job === job.name &&
+      (entry?.failureSignature === failureSignature ||
+        (entry?.fix?.state === 'in-motion' && entry?.fix?.lastMovementAt)));
+    entries.push({
+      id: slug || `release-red-${candidate.ciRunId}-${job.id}`,
+      area: `${job.name} — ${failureSignature}`,
+      job: job.name,
+      failureSignature,
+      since: now.toISOString(),
+      provedRedBy: { runId: candidate.ciRunId, sha: candidate.sha },
+      introducedBy,
+      surfacesHeld,
+      investigation: { name: 'Release quarantine — per-surface admission (owner ruling, Dec 30, 2026)', ref: 'gate-train/promotion-policy-fix-20261230.md' },
+      fix: {
+        state: 'in-motion',
+        detail: surfacesHeld.length
+          ? `Registered under per-surface admission: this area is red at ${candidate.sha.slice(0, 10)} and holds ${surfacesHeld.join(', ')} at its current build while the green surfaces promote on the same candidate. The PARIS repair queue owns the fix; the held surface promotes on the first candidate whose CI is green for it.`
+          : `Registered under per-surface admission: this shared area is red at ${candidate.sha.slice(0, 10)} and is quarantined — it holds no surface, and every surface whose own checks are green promotes on the same candidate. The PARIS repair queue owns the fix.`,
+        lastMovementAt: now.toISOString(),
+      },
+      alreadyRegistered,
+    });
+  }
+  return entries;
 }
 
 // The bridge from inspectExactMainCI's coded failure (which names the

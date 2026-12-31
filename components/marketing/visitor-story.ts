@@ -339,6 +339,48 @@ const paths: [RegExp, Story][] = [
 ];
 // Narration is selected by canonical path, never by user-supplied text.
 const introductions: Record<string, string> = {
+  '/metrics': 'Want to see how Elevate is doing? Start with the numbers the platform publishes.',
+  '/implementation':
+    'Bringing Elevate to your organization? Walk through how implementation works, step by step.',
+  '/platform/standards': 'See the standards the Elevate platform is built and checked against.',
+  '/platform/sponsors':
+    'Thinking about sponsoring training? See how sponsors support learners and programs.',
+  '/platform/how-it-works':
+    'How does Elevate fit together? Follow a learner from application to credential.',
+  '/platform/student-portal/handbook':
+    'New to the student portal? The handbook walks through what you can do there.',
+  '/webinars': 'Join a live session to hear training topics explained and questions answered.',
+  '/alumni': 'Finished your program? Stay connected with Elevate after graduation.',
+  '/for-partners':
+    'Looking to work with Elevate as a partner? Tell us what your organization offers.',
+  '/industries':
+    'Which industries are hiring trained graduates? Browse the fields Elevate prepares people for.',
+  '/partner-directory':
+    'Searching for an organization in the Elevate partner network? Browse the directory.',
+  '/partners/referral': 'Know someone who could use training? Refer them and the team will follow up.',
+  '/texas':
+    'Located in Texas and looking at training? See how to explore Elevate programs from where you are.',
+  '/gary-indiana':
+    'In Gary or Northwest Indiana? See the training options within reach of your neighborhood.',
+  '/barber-apprenticeship-indianapolis':
+    'Want to train as a barber in Indianapolis? Train in a real shop while you learn.',
+  '/cdl-training-indianapolis':
+    'Ready to earn your CDL in Indianapolis? See how the training is scheduled.',
+  '/cna-training-indianapolis':
+    'Thinking about CNA training in Indianapolis? See what the program covers and how clinicals work.',
+  '/hvac-training-indianapolis':
+    'Interested in HVAC training in Indianapolis? See how hands-on lab practice is built in.',
+  '/programs/financial-literacy':
+    'Want a steadier handle on money? This class covers budgeting, credit and everyday decisions.',
+  '/fssa': 'Connected with an FSSA program? See how training and support services fit together.',
+  '/find-workone/central-indiana':
+    'In Central Indiana? Find your WorkOne office and what to bring to your first visit.',
+  '/find-workone/northwest-indiana':
+    'In Northwest Indiana? Find your WorkOne office and what to bring to your first visit.',
+  '/find-workone/northeast-indiana':
+    'In Northeast Indiana? Find your WorkOne office and what to bring to your first visit.',
+  '/find-workone/southern-indiana':
+    'In Southern Indiana? Find your WorkOne office and what to bring to your first visit.',
   '/partners/host-shops/barber':
     'Have a chair and time to teach? Show a new barber how you take a client from consultation to a finished cut.',
   '/partners/host-shops/cosmetology':

@@ -1,7 +1,6 @@
 export const dynamic = 'force-dynamic';
 
 import { Metadata } from 'next';
-import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { FileText, Shield, Users, ClipboardList, CheckCircle, Clock } from 'lucide-react';
@@ -121,22 +120,22 @@ export default async function FERPAPortal() {
           <div className="bg-white rounded-xl p-8 shadow-sm">
             <h2 className="text-xl font-bold text-slate-900 mb-6">Quick Actions</h2>
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Link href="/ferpa" className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
+              <a href={getAdminUrl("/ferpa/access-requests")} className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
                 <ClipboardList className="w-5 h-5 text-brand-blue-600" />
                 <span className="font-medium text-slate-900">View Requests</span>
-              </Link>
-              <Link href="/ferpa" className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
+              </a>
+              <a href={getAdminUrl("/ferpa/audit-log")} className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
                 <FileText className="w-5 h-5 text-brand-blue-600" />
                 <span className="font-medium text-slate-900">Audit Logs</span>
-              </Link>
-              <Link href="/ferpa" className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
+              </a>
+              <a href={getAdminUrl("/ferpa/training")} className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
                 <Shield className="w-5 h-5 text-brand-blue-600" />
                 <span className="font-medium text-slate-900">Training Materials</span>
-              </Link>
-              <Link href="/ferpa" className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
+              </a>
+              <a href={getAdminUrl("/compliance/exports")} className="flex items-center gap-3 p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
                 <FileText className="w-5 h-5 text-brand-blue-600" />
                 <span className="font-medium text-slate-900">Generate Report</span>
-              </Link>
+              </a>
             </div>
           </div>
           

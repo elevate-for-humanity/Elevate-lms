@@ -31,16 +31,22 @@ export default function CohortView({
 
       if (groupBy === 'program') {
         // Group by program
-        const { data: programs } = await supabase.from('programs').select('id, name');
+        const { data: programs } = await supabase.from('programs').select('id, name, title');
 
         if (programs) {
           const cohortData: CohortStats[] = [];
 
           for (const program of programs) {
-            const { data: enrollments } = await supabase
+            // Progress lives in progress_percentage (the `progress` column
+            // is free text); normalize it onto `progress` for the stats math.
+            const { data: rawEnrollments } = await supabase
               .from('program_enrollments')
-              .select('id, status, progress')
+              .select('id, status, progress_percentage')
               .eq('program_id', program.id);
+            const enrollments = (rawEnrollments ?? []).map((e: any) => ({
+              ...e,
+              progress: Number(e.progress_percentage ?? 0),
+            }));
 
             if (enrollments && enrollments.length > 0) {
               const total = enrollments.length;
@@ -55,7 +61,7 @@ export default function CohortView({
 
               cohortData.push({
                 id: program.id,
-                name: program.name,
+                name: program.name || program.title || 'Program',
                 type: 'program',
                 total,
                 on_track: onTrack,
@@ -102,12 +108,16 @@ export default function CohortView({
         }
       } else {
         // Group by start month
-        const { data: enrollments } = await supabase
+        const { data: rawEnrollments } = await supabase
           .from('program_enrollments')
-          .select('id, status, progress, created_at');
+          .select('id, status, progress_percentage, created_at');
+        const enrollments = (rawEnrollments ?? []).map((e: any) => ({
+          ...e,
+          progress: Number(e.progress_percentage ?? 0),
+        }));
 
         if (enrollments) {
-          const monthMap: Record<string, any[]> = {};
+          const monthMap: Record<string, { name: string; items: any[] }> = {};
           enrollments.forEach((e: any) => {
             const date = new Date(e.created_at);
             const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;

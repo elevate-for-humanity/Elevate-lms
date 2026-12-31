@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   Building2, Zap, Clock, AlertTriangle, CheckCircle,
-  XCircle, Users, ArrowLeft, ExternalLink, Copy,
+  XCircle, Users, ArrowLeft, ExternalLink,
 } from 'lucide-react';
 import { tenantAdminUrl, tenantPublicHost } from '@/lib/tenant/public-site-url';
+import CloneTenantButton from './CloneTenantButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,25 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
 
   const { data: tenant } = await db.from('tenants').select('*').eq('id', id).single();
   if (!tenant) notFound();
+
+  // tenants has no subdomain/enabled/plan/contact_email/cloned_from columns:
+  // the host key is `slug`, the on/off switch is `active`, and plan /
+  // cloned_from / contact_email live in the settings jsonb when recorded.
+  const tenantSettings =
+    tenant.settings && typeof tenant.settings === 'object' && !Array.isArray(tenant.settings)
+      ? (tenant.settings as Record<string, unknown>)
+      : {};
+  const tenantEnabled = tenant.active === true;
+  const tenantPlan =
+    typeof tenantSettings.plan === 'string' && tenantSettings.plan ? tenantSettings.plan : 'Not recorded';
+  const tenantClonedFrom =
+    typeof tenantSettings.cloned_from === 'string' && tenantSettings.cloned_from
+      ? tenantSettings.cloned_from
+      : null;
+  const tenantContactEmail =
+    typeof tenantSettings.contact_email === 'string' && tenantSettings.contact_email
+      ? tenantSettings.contact_email
+      : null;
 
   const since30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -62,7 +82,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
   const enrollCount = enrollments.status === 'fulfilled' ? (enrollments.value.count ?? 0) : 0;
   const riskCount   = riskStudents.status === 'fulfilled' ? (riskStudents.value.count ?? 0) : 0;
 
-  const dashboardUrl = tenantAdminUrl(tenant.subdomain, '/admin');
+  const dashboardUrl = tenantAdminUrl(tenant.slug, '/admin');
 
   const STATUS_BADGE: Record<string, string> = {
     success: 'bg-emerald-100 text-emerald-700',
@@ -87,30 +107,25 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
             <div className="flex items-center gap-3">
               <Building2 className="w-6 h-6 text-brand-blue-600" />
               <h1 className="text-2xl font-bold text-slate-900">{tenant.name}</h1>
-              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${tenant.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
-                {tenant.enabled ? 'Active' : 'Disabled'}
+              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${tenantEnabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                {tenantEnabled ? 'Active' : 'Disabled'}
               </span>
             </div>
             <div className="flex items-center gap-4 mt-2">
-              <span className="text-sm text-slate-500 font-mono">{tenantPublicHost(tenant.subdomain)}</span>
+              <span className="text-sm text-slate-500 font-mono">{tenantPublicHost(tenant.slug)}</span>
               <a href={dashboardUrl} target="_blank" rel="noopener noreferrer"
                 className="flex items-center gap-1 text-xs text-brand-blue-600 hover:text-brand-blue-800">
                 Open Dashboard <ExternalLink className="w-3 h-3" />
               </a>
             </div>
           </div>
-          <Link
-            href={`/api/admin/tenants/${id}/clone`}
-            className="text-sm bg-slate-900 text-white px-4 py-2 rounded-lg hover:bg-slate-700 transition-colors"
-          >
-            Clone Tenant
-          </Link>
+          <CloneTenantButton tenantId={id} />
         </div>
 
         {/* Stats strip */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
-            { label: 'Plan',         value: tenant.plan ?? 'starter' },
+            { label: 'Plan',         value: tenantPlan },
             { label: 'Enrollments',  value: String(enrollCount) },
             { label: 'At-Risk',      value: String(riskCount) },
             { label: 'Workflows',    value: String(wfList.length) },
@@ -202,11 +217,11 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
         <div className="bg-white border border-slate-200 rounded-xl p-5 text-sm text-slate-500 space-y-1">
           <p><span className="font-medium text-slate-700">ID:</span> <span className="font-mono">{tenant.id}</span></p>
           <p><span className="font-medium text-slate-700">Created:</span> {new Date(tenant.created_at).toLocaleString()}</p>
-          {tenant.contact_email && <p><span className="font-medium text-slate-700">Contact:</span> {tenant.contact_email}</p>}
-          {tenant.cloned_from && (
+          {tenantContactEmail && <p><span className="font-medium text-slate-700">Contact:</span> {tenantContactEmail}</p>}
+          {tenantClonedFrom && (
             <p><span className="font-medium text-slate-700">Cloned from:</span>{' '}
-              <Link href={`/tenants/${tenant.cloned_from}`} className="text-brand-blue-600 hover:underline font-mono">
-                {tenant.cloned_from}
+              <Link href={`/tenants/${tenantClonedFrom}`} className="text-brand-blue-600 hover:underline font-mono">
+                {tenantClonedFrom}
               </Link>
             </p>
           )}

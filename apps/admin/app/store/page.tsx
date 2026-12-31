@@ -199,6 +199,21 @@ export default async function AdminStorePage() {
           </div>
         </div>
 
+        <Link
+          href="/store/meri-inventory"
+          className="mb-6 flex items-center justify-between gap-4 rounded-xl border bg-white p-5 shadow-sm hover:bg-slate-50"
+        >
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Meri-Gold-Round Inventory</h2>
+            <p className="text-sm text-slate-700 mt-1">
+              Stock counts, movements, and profit &amp; loss for Meri-Go-Round products
+            </p>
+          </div>
+          <span className="flex items-center gap-1 text-sm font-medium text-brand-blue-600">
+            Open inventory <ArrowRight size={14} />
+          </span>
+        </Link>
+
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           {/* Products */}
           <div className="bg-white rounded-xl shadow-sm border">

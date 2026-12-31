@@ -64,6 +64,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Calendar', href: '/calendar' },
       { label: 'SMS Delivery', href: '/operations/sms-logs' },
       { label: 'Inbox', href: '/inbox' },
+      { label: 'Automation Log', href: '/autopilot' },
     ],
   },
   {
@@ -75,6 +76,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Paid Inference Approvals', href: '/paid-inference' },
       { label: 'System Health', href: '/system-health' },
       { label: 'Snapshots', href: '/snapshots' },
+      { label: 'PARIS Quality', href: '/paris/quality' },
     ],
   },
   {
@@ -119,6 +121,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Announcements', href: '/instructor/announcements' },
       { label: 'Analytics', href: '/instructor/analytics' },
       { label: 'Instructor Programs', href: '/instructor/programs' },
+      { label: 'Documents', href: '/instructor/documents' },
       { label: 'Settings', href: '/instructor/settings' },
     ],
   },
@@ -161,6 +164,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'WorkOne Queue', href: '/workone-queue' },
       { label: 'Referrals', href: '/referrals' },
       { label: 'WorkOne Survey', href: '/surveys/workone' },
+      { label: 'Student Access', href: '/student-access' },
     ],
   },
   {
@@ -181,6 +185,8 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Instructors — Performance', href: '/instructors/performance' },
       { label: 'ETPL Dashboard', href: '/dashboard/etpl' },
       { label: 'External Completions', href: '/external-course-completions' },
+      { label: 'Course Completeness', href: '/courses/completeness' },
+      { label: 'Education Workflow', href: '/education-workflow' },
     ],
   },
   {
@@ -228,6 +234,9 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Affiliates', href: '/affiliates' },
       { label: 'Marketplace', href: '/marketplace' },
       { label: 'Delegates', href: '/delegates' },
+      { label: 'CMI Program', href: '/cmi' },
+      { label: 'Program Holder Acknowledgements', href: '/program-holder-acknowledgements' },
+      { label: 'Program Holder Applications', href: '/program-holder-applications' },
     ],
   },
   {
@@ -246,6 +255,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Blog', href: '/blog' },
       { label: 'Content Management', href: '/content' },
       { label: 'Store', href: '/store' },
+      { label: 'Commerce', href: '/commerce' },
       { label: 'Live Chat', href: '/live-chat' },
     ],
   },
@@ -268,6 +278,9 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'HR — Employees', href: '/hr/employees' },
       { label: 'HR — Payroll', href: '/hr/payroll' },
       { label: 'Barber Shop Applications', href: '/barber-shop-applications' },
+      { label: 'Data Deletions', href: '/compliance/deletions' },
+      { label: 'Internal Docs', href: '/internal-docs' },
+      { label: 'Data Governance', href: '/governance/data' },
     ],
   },
   {
@@ -292,6 +305,9 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Files', href: '/files' },
       { label: 'Navigation Settings', href: '/settings/nav' },
       { label: 'Impersonate', href: '/impersonate' },
+      { label: 'Site Stats', href: '/settings/site-stats' },
+      { label: 'Site Audit', href: '/site-audit' },
+      { label: 'Evaluation', href: '/evaluation' },
     ],
   },
 ];

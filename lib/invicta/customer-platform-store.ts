@@ -30,6 +30,7 @@ function failureDetailOf(cause: unknown): PlatformFailureDetail | null {
     stage: detail.stage as PlatformFailureDetail['stage'],
     defects: detail.defects.filter((d): d is string => typeof d === 'string').slice(0, 8).map((d) => d.slice(0, 600)),
     ...(typeof detail.outputExcerpt === 'string' ? { outputExcerpt: detail.outputExcerpt.slice(0, 400) } : {}),
+    ...(typeof detail.outputTail === 'string' ? { outputTail: detail.outputTail.slice(0, 200) } : {}),
   };
 }
 import type { CandidateJob } from './customer-coding-candidate';

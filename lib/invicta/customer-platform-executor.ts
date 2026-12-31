@@ -172,6 +172,13 @@ export type PlatformFailureDetail = {
   stage: 'manifest' | 'file' | 'plan';
   defects: string[];
   outputExcerpt?: string;
+  /** The rejected answer's LAST 200 characters, recorded alongside
+   * the head excerpt since Dec 31, 2026: every manifest failure on
+   * record that day showed a valid JSON head in the excerpt while
+   * the actual violation (a parse break or shape defect past the
+   * head) sat in the unrecorded tail, so the failure could never
+   * be diagnosed from the record afterward. */
+  outputTail?: string;
 };
 
 const failWithDetail = (code: string, detail: PlatformFailureDetail): never => {
@@ -336,17 +343,40 @@ function filePrompt(job: PlatformJob, budget: { promptBytes: number }, manifest:
  * not a correctable defect. */
 function parsePlatformManifest(content: string):
   | { ok: true; files: Array<{ path: string; brief: string }>; rawAssets: unknown; assets: AssetNeed[] }
-  | { ok: false } {
+  | { ok: false; defect: string } {
+  // Every rejection NAMES its specific violation (Dec 31, 2026):
+  // until today each of these branches returned the same generic
+  // shape text, so the correction loop re-asked with a prompt that
+  // told the model nothing about what to change — at temperature
+  // 0.1 the re-ask regenerated a materially identical manifest
+  // and the same unnamed violation burned all four turns (proof
+  // job 06ccf0f8: four identical generic defects, then refund;
+  // job 980d0029 converged only on its fourth turn, by variation,
+  // not by correction). The gates are unchanged — same checks, in
+  // the same order, with the same verdicts — only the defect text
+  // now carries the parse error or the broken rule, so a re-ask
+  // can actually correct it. The generic sentence stays as the
+  // prefix so the defect reads identically in kind to the one the
+  // plan backstop has always used.
+  const defect = (specific: string): { ok: false; defect: string } =>
+    ({ ok: false, defect: PLATFORM_SHAPE_DEFECT + ' Specifically: ' + specific });
   let out: any;
-  try { out = JSON.parse(content); } catch { return { ok: false }; }
-  if (!Array.isArray(out?.files) || out.files.length < 1 || out.files.length > GENERAL_JOB_CAPS.maxFiles) return { ok: false };
+  try { out = JSON.parse(content); } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    return defect('the manifest answer did not parse as JSON (' + message.slice(0, 160) + '). Return the manifest object alone, exactly in the shape asked.');
+  }
+  if (!Array.isArray(out?.files)) return defect('the manifest carried no "files" list. Return {"files":[...],"assets":[...]} with one entry per file.');
+  if (out.files.length < 1) return defect('the manifest "files" list was empty. Plan at least one file.');
+  if (out.files.length > GENERAL_JOB_CAPS.maxFiles) return defect('the manifest listed ' + out.files.length + ' files; the limit is ' + GENERAL_JOB_CAPS.maxFiles + '. Plan fewer files — combine related styles and scripts instead of splitting them.');
   const seen = new Set<string>();
   const files: Array<{ path: string; brief: string }> = [];
-  for (const entry of out.files as Array<any>) {
-    if (typeof entry?.path !== 'string' || typeof entry?.brief !== 'string' || !entry.brief.trim() || entry.brief.length > 600 ||
-      Object.hasOwn(entry ?? {}, 'content')) return { ok: false };
+  for (const [index, entry] of (out.files as Array<any>).entries()) {
+    if (typeof entry?.path !== 'string') return defect('file ' + (index + 1) + ' in the manifest had no usable "path" string.');
+    if (typeof entry?.brief !== 'string' || !entry.brief.trim()) return defect('the brief for "' + entry.path + '" was missing or empty. Give every file a one-sentence brief.');
+    if (entry.brief.length > 600) return defect('the brief for "' + entry.path + '" was ' + entry.brief.length + ' characters; the limit is 600. Shorten that brief to one sentence.');
+    if (Object.hasOwn(entry ?? {}, 'content')) return defect('"' + entry.path + '" carried its content inside the manifest. The manifest is paths and briefs only — contents are asked for separately, one file at a time.');
     assertGeneralPath(entry.path);
-    if (seen.has(entry.path)) return { ok: false };
+    if (seen.has(entry.path)) return defect('"' + entry.path + '" appeared more than once in the manifest. List each file exactly once.');
     seen.add(entry.path);
     files.push({ path: entry.path, brief: entry.brief });
   }
@@ -358,11 +388,22 @@ function parsePlatformManifest(content: string):
  * correctable defect for the loop, like the manifest's). Size
  * and total caps are enforced by parsePlatformPlan on the
  * assembled answer, as before. */
-function parsePlatformFileAnswer(content: string, expectedPath: string): string | null {
+function parsePlatformFileAnswer(content: string, expectedPath: string):
+  | { ok: true; content: string }
+  | { ok: false; defect: string } {
+  // Same named-violation rule as the manifest parse (Dec 31,
+  // 2026): a bare null told the correction loop nothing, so an
+  // off-shape file answer was re-asked blind. Verdicts unchanged.
+  const defect = (specific: string): { ok: false; defect: string } =>
+    ({ ok: false, defect: PLATFORM_SHAPE_DEFECT + ' Specifically: ' + specific });
   let out: any;
-  try { out = JSON.parse(content); } catch { return null; }
-  if (out?.path !== expectedPath || typeof out?.content !== 'string' || !out.content.trim() || out.content.includes('\0')) return null;
-  return out.content as string;
+  try { out = JSON.parse(content); } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    return defect('the answer for "' + expectedPath + '" did not parse as JSON (' + message.slice(0, 160) + '). Return the file object alone, exactly in the shape asked.');
+  }
+  if (out?.path !== expectedPath) return defect('the answer named "' + String(out?.path ?? '') + '" instead of the requested "' + expectedPath + '". Write exactly the one file named in "write".');
+  if (typeof out?.content !== 'string' || !out.content.trim() || out.content.includes('\0')) return defect('the answer for "' + expectedPath + '" carried no usable content. Return its complete content as a string.');
+  return { ok: true, content: out.content as string };
 }
 
 /** The one shape-defect text every parse failure in a turn is
@@ -438,8 +479,11 @@ async function invokePlatformTurn(
   const manifest = parsePlatformManifest(manifestResult.content);
   if (!manifest.ok) {
     return {
-      kind: 'defects', defects: [PLATFORM_SHAPE_DEFECT], receipt: combineReceipt(),
-      detail: { stage: 'manifest', defects: [PLATFORM_SHAPE_DEFECT], outputExcerpt: manifestResult.content.slice(0, 400) },
+      kind: 'defects', defects: [manifest.defect], receipt: combineReceipt(),
+      detail: {
+        stage: 'manifest', defects: [manifest.defect], outputExcerpt: manifestResult.content.slice(0, 400),
+        ...(manifestResult.content.length > 400 ? { outputTail: manifestResult.content.slice(-200) } : {}),
+      },
     };
   }
   const files: Array<{ path: string; content: string }> = [];
@@ -447,13 +491,16 @@ async function invokePlatformTurn(
     const result = await adapter.invoke({ dispatchId, prompt: filePrompt(job, budget, manifest.files, entry, correction), model: route.model, maxTokens: budget.completionTokens, intensity: job.intensity });
     receipts.push(exactUsage(result, route, budget.completionTokens, dispatchId));
     const parsedFile = parsePlatformFileAnswer(result.content, entry.path);
-    if (parsedFile === null) {
+    if (!parsedFile.ok) {
       return {
-        kind: 'defects', defects: [PLATFORM_SHAPE_DEFECT], receipt: combineReceipt(),
-        detail: { stage: 'file', defects: [PLATFORM_SHAPE_DEFECT], outputExcerpt: result.content.slice(0, 400) },
+        kind: 'defects', defects: [parsedFile.defect], receipt: combineReceipt(),
+        detail: {
+          stage: 'file', defects: [parsedFile.defect], outputExcerpt: result.content.slice(0, 400),
+          ...(result.content.length > 400 ? { outputTail: result.content.slice(-200) } : {}),
+        },
       };
     }
-    files.push({ path: entry.path, content: parsedFile });
+    files.push({ path: entry.path, content: parsedFile.content });
   }
   return { kind: 'answer', content: JSON.stringify({ files, assets: manifest.rawAssets ?? [] }), receipt: combineReceipt() };
 }

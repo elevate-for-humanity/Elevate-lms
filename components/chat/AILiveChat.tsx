@@ -51,6 +51,25 @@ export default function AILiveChat({ userId, userName, userEmail }: AILiveChatPr
     }
   }, [isOpen, userName, messages.length]);
 
+  // Handle case where userName is undefined
+  useEffect(() => {
+    if (userName === undefined && isOpen) {
+      setMessages(prev => {
+        if (prev.length === 0) {
+          return [
+            {
+              id: '1',
+              content: "👋 I'm your AI assistant. How can I help you today?",
+              sender: 'bot',
+              timestamp: new Date(),
+            },
+          ];
+        }
+        return prev;
+      });
+    }
+  }, [isOpen, userName]);
+
   useEffect(() => {
     scrollToBottom();
   }, [messages]);

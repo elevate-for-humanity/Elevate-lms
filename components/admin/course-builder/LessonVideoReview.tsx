@@ -46,6 +46,27 @@ export default function LessonVideoReview({ buildId, lessonBuildId, review, onSa
     }
   }
 
+  async function rollback() {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const response = await fetch(`/api/admin/video-versions/${review.artifactVersionId}/rollback`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(25000),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'The rollback could not be completed.');
+      setMessage('This video version is now the active lesson video.');
+      onSaved();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'The rollback could not be completed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return <div className="rounded-lg border border-cyan-700 p-3">
     <p>Video version {review.version} · Review: {review.decision.replaceAll('_', ' ')}</p>
     <p className="mt-1 text-xs text-slate-300">Review applies only to this saved video. Publishing still requires the course quality checks.</p>
@@ -62,6 +83,10 @@ export default function LessonVideoReview({ buildId, lessonBuildId, review, onSa
       <button type="button" disabled={busy} onClick={() => { setEditing(true); setError(''); setMessage(''); }}
         className="min-h-11 rounded-lg border border-amber-500 px-3">
         {review.decision === 'request_change' ? 'Edit change request' : 'Request changes'}
+      </button>
+      <button type="button" disabled={busy} onClick={() => void rollback()}
+        className="min-h-11 rounded-lg border border-cyan-500 px-3">
+        Roll back to this version
       </button>
     </div>
     {editing && <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); void save('request_change'); }}>

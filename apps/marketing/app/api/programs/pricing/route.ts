@@ -27,8 +27,8 @@ function invoicePricing(slug: string, programName: string, tuitionCents: number,
     deposit_default_cents: terms.downPaymentCents,
     payment_frequency: terms.cadence,
     payment_weeks: terms.installmentCount,
-    stripe_deposit_url: null,
-    stripe_full_url: null,
+    provider_deposit_url: null,
+    provider_full_url: null,
     notes: 'Review the remaining balance and invoice schedule before payment.',
     source,
   };
@@ -61,8 +61,8 @@ function buildStaticPricing(slug: string) {
     deposit_default_cents: invoiceDeposit,
     payment_frequency: schedule.cadence,
     payment_weeks: schedule.installmentCount,
-    stripe_deposit_url: null,
-    stripe_full_url: null,
+    provider_deposit_url: null,
+    provider_full_url: null,
     notes: programInstallmentNotes(slug, tuitionCents),
     source: 'static-program' as const,
   };
@@ -142,6 +142,12 @@ export async function GET(request: NextRequest) {
     ]);
     const program = catalog.error ? null : catalog.data;
     const data = legacy.error ? null : legacy.data;
+    // Stripe was retired Dec 24, 2026 (owner order): never let the legacy
+    // stripe_* URL columns ride along in the public pricing response.
+    if (data) {
+      delete (data as Record<string, unknown>).stripe_deposit_url;
+      delete (data as Record<string, unknown>).stripe_full_url;
+    }
     if (program?.enrollment_state === 'closed') return safeError('Pricing not found', 404);
     const catalogTuition = program ? Math.round(catalogTuitionDollars(program) * 100) : 0;
     if (program && Number.isSafeInteger(catalogTuition) && catalogTuition > 0) {
@@ -159,8 +165,8 @@ export async function GET(request: NextRequest) {
         legacy_deposit_default_cents: matchingLegacy?.deposit_default_cents ?? null,
         payment_frequency: matchingLegacy?.payment_frequency ?? terms.cadence,
         payment_weeks: matchingLegacy?.payment_weeks ?? terms.installmentCount,
-        stripe_deposit_url: null,
-        stripe_full_url: null,
+        provider_deposit_url: null,
+        provider_full_url: null,
         notes: matchingLegacy?.notes ?? 'Review the remaining balance and invoice schedule before payment.',
         source: 'programs',
       });
@@ -178,8 +184,8 @@ export async function GET(request: NextRequest) {
           deposit_default_cents: deposit,
           legacy_deposit_min_cents: data.deposit_min_cents,
           legacy_deposit_default_cents: data.deposit_default_cents,
-          stripe_deposit_url: null,
-          stripe_full_url: null,
+          provider_deposit_url: null,
+          provider_full_url: null,
           source: 'program_pricing',
         });
       }

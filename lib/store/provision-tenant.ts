@@ -169,7 +169,7 @@ export async function provisionTenant(
         organization_name: orgName,
         product_id: productId,
         license_id: licenseId,
-        stripe_event_id: providerEventId,
+        provider_event_id: providerEventId,
         admin_user_id: adminUserId,
         new_user_created: !!temporaryPassword,
       },

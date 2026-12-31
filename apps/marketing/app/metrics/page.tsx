@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Image from 'next/image';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { createClient } from '@/lib/supabase/server';
 
@@ -63,6 +64,9 @@ export default async function MetricsPage() {
           Real outcomes from our workforce development platform
         </p>
 
+        <div className="relative aspect-[21/9] w-full overflow-hidden rounded-2xl mb-12">
+          <Image src="/images/heroes/metrics-outcomes-2026.webp" alt="Illustrative scene of graduates celebrating in a modern training center with colorful outcome charts on a display wall" fill priority sizes="100vw" className="object-cover" />
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
           <div className="bg-blue-50 border border-blue-200 rounded-xl p-8 text-center">
             <div className="text-5xl font-bold text-blue-600 mb-2">

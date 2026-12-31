@@ -226,6 +226,9 @@ export default function PlatformStandardsPage() {
           </div>
         </div>
       </section>
+      <div className="relative aspect-[21/9] w-full overflow-hidden">
+        <Image src="/images/heroes/platform-standards-2026.webp" alt="Illustrative scene of an instructor reviewing a digital course dashboard with adult learners in a modern classroom" fill priority sizes="100vw" className="object-cover" />
+      </div>
 
       {/* E-Learning Standards */}
       <section className="py-16 bg-white">

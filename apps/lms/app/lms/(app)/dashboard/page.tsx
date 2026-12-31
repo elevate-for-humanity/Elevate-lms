@@ -460,7 +460,7 @@ export default async function StudentDashboard() {
       href: '/syllabi',
       label: 'Course Syllabi',
       text: 'View and download syllabi generated from the live course structure.',
-      image: '/images/pages/training-classroom.webp',
+      image: '/images/pages/course-syllabi-2026.webp',
     },
     {
       href: '/lms/assignments',

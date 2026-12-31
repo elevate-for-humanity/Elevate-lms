@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Building2, Zap, KeyRound, ClipboardList, Rocket } from 'lucide-react';
 import EmployerApplicationForm from '../apply/employer/EmployerApplicationForm';
@@ -44,7 +45,8 @@ export default async function EmployerOnboardingPage() {
     <div className="min-h-screen bg-slate-50">
       {/* Hero */}
       <div className="relative h-[200px] sm:h-[260px] overflow-hidden bg-slate-900">
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-slate-800 to-brand-orange-900" />
+        <Image src="/images/heroes/employer-onboarding-2026.webp" alt="Illustrative scene of an employer shaking hands with a workforce advisor while welcoming a new employee" fill priority sizes="100vw" className="object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-900/80 via-slate-800/70 to-brand-orange-900/80" />
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="text-center text-white px-4">
             <Building2 className="w-12 h-12 mx-auto mb-4 text-brand-orange-400" />

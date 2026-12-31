@@ -958,7 +958,7 @@ export async function publishCustomerGeneralJob(deps: GeneralDeps, runId: string
   // Checks this publish ran are also counted locally, as the
   // closing summary's fallback when the store did not wire the
   // ledger count.
-  let localChecks = 1;
+  const localChecks = 1;
   await narrate(deps, fileReadbackNarration(c.files.length));
   const route = exactInvictaModelRoute(job.modelId);
   if (!route) fail('SELECTED_MODEL_UNAVAILABLE');

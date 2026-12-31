@@ -146,10 +146,10 @@ export async function readVerifiedGeneralBlobBytes(args: {
   repo: string;
   blobSha: string;
   contentDigest: string;
-}): Promise<Buffer | null> {
+}): Promise<Buffer<ArrayBuffer> | null> {
   const credential = await getConnectionCredentialForUser({ userId: args.userId, provider: 'github' });
   if (!credential?.token) return null;
-  let bytes: Buffer;
+  let bytes: Buffer<ArrayBuffer>;
   try {
     const response = await fetch(
       `https://api.github.com/repos/${args.repo}/git/blobs/${args.blobSha}`,

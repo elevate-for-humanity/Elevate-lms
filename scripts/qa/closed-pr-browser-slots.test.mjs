@@ -32,21 +32,30 @@ test('current PR checks and manual acceptance retain all browser jobs', () => {
   assert.deepEqual(workflow.jobs['desktop-chrome'].needs, ['desktop-chrome-shard', 'e2e-apprenticeship-authenticated']);
 });
 
-test('browser work has seven shared slots across PRs without cancelling another PR', () => {
+test('each ref has seven independent browser slots and retries reuse the same slots', () => {
   const shards = workflow.jobs['desktop-chrome-shard'];
-  assert.equal(shards.concurrency.group, 'desktop-browser-shard-${{ matrix.shard }}');
-  const groups = new Set(shards.strategy.matrix.shard.map(shard => shards.concurrency.group.replace('${{ matrix.shard }}', shard)));
-  for (const name of ['e2e-apprenticeship-authenticated', 'public-host-shop-category', 'email-device-browsers']) groups.add(workflow.jobs[name].concurrency.group);
-  assert.equal(groups.size, 7);
+  function slots(ref) {
+    const groups = shards.strategy.matrix.shard.map(shard =>
+      shards.concurrency.group.replace('${{ matrix.shard }}', shard));
+    for (const name of ['e2e-apprenticeship-authenticated', 'public-host-shop-category', 'email-device-browsers']) {
+      groups.push(workflow.jobs[name].concurrency.group);
+    }
+    return groups.map(group => group.replace('${{ github.ref }}', ref));
+  }
+
+  const first = slots('refs/pull/1/merge');
+  const second = slots('refs/pull/2/merge');
+  const manual = slots('refs/heads/main');
+  assert.equal(new Set([...first, ...second, ...manual]).size, 21);
+  for (const group of first) assert.ok(!group.includes('${{'), group);
   for (const job of Object.values(workflow.jobs).filter(job => job.concurrency)) {
     assert.equal(job.concurrency['cancel-in-progress'], false);
     assert.equal(job.concurrency.queue, 'max');
-    assert.doesNotMatch(job.concurrency.group, /github\.(head_ref|ref|event)/);
   }
 });
 
 test('one PR runs all four shards in one wave inside the gate budget', () => {
-  // Global per-shard slots already cap cross-PR concurrency at four shard
+  // The per-ref matrix caps each run at four concurrent shard
   // jobs. max-parallel 2 forced two waves (66-117m makespan) past the
   // 55-minute CI Required Gate evidence budget on every PR.
   assert.equal(workflow.jobs['desktop-chrome-shard'].strategy['max-parallel'], 4);

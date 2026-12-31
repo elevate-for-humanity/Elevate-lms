@@ -107,12 +107,26 @@ export async function loadProgramForPage(rawSlug: string): Promise<LoadedProgram
   // embedded calculator and enrollment invoice must quote the same amount.
   const authored = staticProgram?.slug === slug ? staticProgram : null;
   let program = authored ?? buildProgramSchemaFromDb(lookup.row);
-  if (isVehicleTraining(slug)) {
-    const cents = Math.round(catalogTuitionDollars(lookup.row) * 100);
-    const selfPayCost = Number.isSafeInteger(cents) && cents > 0
-      ? (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 })
-      : 'Contact admissions';
+  // Canonical tuition: the published program row is the single source every
+  // surface quotes. catalogTuitionDollars applies the price-first precedence
+  // (public.programs.price before tuition/total_cost), so a static record's
+  // authored figure never overrides the published row on any program page.
+  // Vehicle training has applied this rule since its Dec 2026 correction; it
+  // now applies to every program. When the row carries no positive price the
+  // authored/derived figure stands — a missing price is never invented here —
+  // except vehicle training, which keeps its governed 'Contact admissions'
+  // fallback exactly as before.
+  const catalogDollars = catalogTuitionDollars(lookup.row);
+  const catalogCents = Math.round(catalogDollars * 100);
+  if (Number.isSafeInteger(catalogCents) && catalogCents > 0) {
+    const selfPayCost = (catalogCents / 100).toLocaleString('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+    });
     program = { ...program, selfPayCost };
+  } else if (isVehicleTraining(slug)) {
+    program = { ...program, selfPayCost: 'Contact admissions' };
   }
 
   return {

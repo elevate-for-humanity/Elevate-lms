@@ -265,6 +265,8 @@ const SERVICE_GROUPS: ServiceGroup[] = [
       'YOUTUBE_API_KEY',
       'YOUTUBE_ACCESS_TOKEN',
       'YOUTUBE_CHANNEL_ID',
+      'GOOGLE_BUSINESS_CLIENT_ID',
+      'GOOGLE_BUSINESS_CLIENT_SECRET',
     ],
   },
   {

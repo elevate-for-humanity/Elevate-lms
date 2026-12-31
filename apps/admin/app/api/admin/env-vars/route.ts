@@ -34,6 +34,10 @@ function isSecret(key: string): boolean {
     // below, so classify the whole pair explicitly, exactly like the
     // GitHub OAuth pair the Supabase pair follows.
     /_OAUTH_CLIENT_(ID|SECRET)$/.test(key) ||
+    // Same rule for the Google OAuth pairs, whose names do not carry the
+    // _OAUTH_CLIENT_ marker: the Google Business Profile flow and the shared
+    // Google sign-in client resolve both halves from the vault.
+    /^GOOGLE_(BUSINESS_)?CLIENT_(ID|SECRET)$/.test(key) ||
     SECRET_PATTERNS.some((pattern) => pattern.test(key));
 }
 

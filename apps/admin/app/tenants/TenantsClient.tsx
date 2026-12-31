@@ -33,9 +33,11 @@ const EMPTY_FORM: ProvisionForm = {
 export default function TenantsClient({
   initialTenants,
   totalCount,
+  siteHosts,
 }: {
   initialTenants: Tenant[];
   totalCount: number;
+  siteHosts?: Record<string, string>;
 }) {
   const [tenants, setTenants] = useState(initialTenants);
   const [count, setCount] = useState(totalCount);
@@ -125,7 +127,7 @@ export default function TenantsClient({
                   </div>
                   <div>
                     <p className="font-medium text-slate-900">{tenant.name ?? '—'}</p>
-                    <p className="text-sm text-slate-500">{tenant.slug ? `${tenant.slug}.elevateforhumanity.org` : 'No domain'}</p>
+                    <p className="text-sm text-slate-500">{siteHosts?.[tenant.id] ?? (tenant.slug ? `${tenant.slug}.elevateforhumanity.org` : 'No domain')}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">

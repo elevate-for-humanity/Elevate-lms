@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { Building2, Mail, Phone, ShieldCheck, Users, BookOpen, ArrowLeft } from 'lucide-react';
+import { Building2, Mail, Phone, ShieldCheck, Users, BookOpen, ArrowLeft, DollarSign } from 'lucide-react';
 import { ACHIEVE_HOLDER_ID } from '@/lib/program-holder/achieve-holder';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -63,6 +63,31 @@ export default async function ProgramHolderDetailPage({
     .select('id,document_type,file_name,status,approved,created_at')
     .eq('user_id', holder.user_id)
     .order('created_at', { ascending: false });
+  // Funding & payouts: the holder's payout schedules are its invoices in
+  // substance (half up front / half on completion from the signed agreement).
+  // This page carried no funding section at all — the Dec 30 signed-in walk
+  // found no invoice view on the holder detail and /invoices 404'd. The
+  // schedule read mirrors lib/program-holder/workspace.ts (same table, same
+  // columns) so Admin and the holder portal can never disagree.
+  const { data: payoutSchedules, error: payoutSchedulesError } = await db
+    .from('payout_schedules')
+    .select('id,enrollment_id,program_id,total_payout_cents,increment_1_cents,increment_2_cents,increment_1_status,increment_2_status,created_at')
+    .eq('program_holder_id', id)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  const { data: payoutAccount } = holder.user_id
+    ? await db
+        .from('program_holder_payouts')
+        .select('payout_provider,payouts_enabled,transfers_enabled,verification_status,quickbooks_sync_status')
+        .eq('user_id', holder.user_id)
+        .maybeSingle()
+    : { data: null };
+  const learnerNameByEnrollment = new Map(
+    learners.map((learner: any) => [learner.id, learner.full_name || learner.email || 'Learner']),
+  );
+  const formatMoney = (cents: unknown) =>
+    `$${(Number(cents ?? 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatPayoutStatus = (value: unknown) => String(value ?? 'pending').replaceAll('_', ' ');
   const isHvac = (assignments ?? []).some(
     (assignment) => assignment.status === 'active' && programById.get(assignment.program_id)?.slug === 'hvac-technician',
   );
@@ -446,6 +471,76 @@ export default async function ProgramHolderDetailPage({
               </p>
             )}
           </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-lg font-black text-slate-950">
+              <DollarSign className="h-5 w-5 text-emerald-700" />
+              Funding &amp; payouts
+            </h2>
+            <Link href="/funding" className="text-sm font-bold text-brand-blue-700 hover:underline">
+              ITA vouchers
+            </Link>
+          </div>
+          <p className="mt-2 text-sm text-slate-700">
+            {payoutAccount
+              ? `Payout account: ${payoutAccount.payout_provider ?? 'No provider selected'} · verification ${formatPayoutStatus(payoutAccount.verification_status)} · payouts ${payoutAccount.payouts_enabled ? 'enabled' : 'not enabled'}`
+              : 'No payout account is on file for this Program Holder.'}
+          </p>
+          {payoutSchedulesError ? (
+            <p role="alert" className="mt-3 text-sm font-bold text-rose-700">
+              The payout schedules could not be loaded.
+            </p>
+          ) : payoutSchedules?.length ? (
+            <div className="mt-4 overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <thead className="bg-slate-50 text-xs font-black uppercase tracking-wide text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3">Learner</th>
+                    <th className="px-4 py-3">Program</th>
+                    <th className="px-4 py-3">Total</th>
+                    <th className="px-4 py-3">First installment</th>
+                    <th className="px-4 py-3">On completion</th>
+                    <th className="px-4 py-3">Created</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {payoutSchedules.map((schedule: any) => (
+                    <tr key={schedule.id}>
+                      <td className="px-4 py-3 font-semibold text-slate-800">
+                        {learnerNameByEnrollment.get(schedule.enrollment_id) ?? 'Learner'}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">
+                        {programById.get(schedule.program_id)?.title || programById.get(schedule.program_id)?.name || 'Program'}
+                      </td>
+                      <td className="px-4 py-3 font-bold text-slate-900">{formatMoney(schedule.total_payout_cents)}</td>
+                      <td className="px-4 py-3 text-slate-700">
+                        {formatMoney(schedule.increment_1_cents)}{' '}
+                        <span className="text-xs font-semibold capitalize text-slate-500">
+                          ({formatPayoutStatus(schedule.increment_1_status)})
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">
+                        {formatMoney(schedule.increment_2_cents)}{' '}
+                        <span className="text-xs font-semibold capitalize text-slate-500">
+                          ({formatPayoutStatus(schedule.increment_2_status)})
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {schedule.created_at ? new Date(schedule.created_at).toLocaleDateString() : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="mt-4 rounded-xl border border-dashed border-slate-300 p-5 text-sm text-slate-500">
+              No payout schedules have been created for this Program Holder yet. A schedule is created
+              from the signed agreement when a learner is assigned.
+            </p>
+          )}
         </section>
 
         <section className="grid gap-6 lg:grid-cols-[1fr_340px]">

@@ -190,6 +190,12 @@ const adminConfig = {
       { source: '/start', destination: 'https://www.elevateforhumanity.org/apply', permanent: false },
       { source: '/support', destination: 'https://www.elevateforhumanity.org/support', permanent: false },
       { source: '/terms-of-service', destination: 'https://www.elevateforhumanity.org/legal/terms', permanent: false },
+      { source: '/email', destination: '/mail', permanent: false },
+      { source: '/invoices', destination: '/billing/invoices', permanent: false },
+      // Partners-admin surfaces live on the marketing app (route group
+      // (partner)); the Admin subdomain has no such route, so send staff to
+      // the canonical surface instead of the Admin 404 (Dec 30 walk finding).
+      { source: '/partners/admin/placements', destination: 'https://www.elevateforhumanity.org/partners/admin/placements', permanent: false },
       { source: '/announcements/new', destination: '/instructor/announcements/new', permanent: false },
       { source: '/lms/attendance', destination: '/instructor/attendance', permanent: false },
       { source: '/organization/edit', destination: '/organization/profile', permanent: false },

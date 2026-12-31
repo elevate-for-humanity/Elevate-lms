@@ -21,8 +21,31 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
   const { id } = await params;
   const db = await requireAdminClient();
 
-  const { data: tenant } = await db.from('tenants').select('*').eq('id', id).single();
+  // The route segment accepts the tenant UUID or its slug: staff reach this
+  // page by the human key (e.g. /tenants/legacy83-business), and an id-only
+  // lookup sent every slug to the Admin 404 (Dec 30 walk finding).
+  const { data: tenantById } = await db.from('tenants').select('*').eq('id', id).maybeSingle();
+  const tenant =
+    tenantById ?? (await db.from('tenants').select('*').eq('slug', id).maybeSingle()).data;
   if (!tenant) notFound();
+  const tenantId = tenant.id as string;
+
+  // The public site is served from user_websites by subdomain, not from the
+  // tenant slug — for Legacy 83 the slug (legacy83-business) is not the
+  // serving host (legacy83). Display the real published site host when a
+  // published website carries this tenant's name.
+  const { data: siteMatch } = tenant.name
+    ? await db
+        .from('user_websites')
+        .select('subdomain')
+        .eq('is_published', true)
+        .ilike('site_name', tenant.name)
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+  const publicSiteHost = siteMatch?.subdomain
+    ? `${siteMatch.subdomain}.elevateforhumanity.org`
+    : null;
 
   // tenants has no subdomain/enabled/plan/contact_email/cloned_from columns:
   // the host key is `slug`, the on/off switch is `active`, and plan /
@@ -45,7 +68,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
 
   const since30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-  const { data: tenantProfiles, error: tenantProfilesError } = await db.from('profiles').select('id').eq('tenant_id', id);
+  const { data: tenantProfiles, error: tenantProfilesError } = await db.from('profiles').select('id').eq('tenant_id', tenantId);
   if (tenantProfilesError) throw new Error('Tenant student identities could not load.');
   const tenantUserIds = (tenantProfiles ?? []).map(row => row.id);
 
@@ -56,20 +79,20 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
     enrollments,
     riskStudents,
   ] = await Promise.allSettled([
-    db.from('workflows').select('id, name, status, last_run_at, last_run_status').eq('tenant_id', id).order('name'),
+    db.from('workflows').select('id, name, status, last_run_at, last_run_status').eq('tenant_id', tenantId).order('name'),
     db.from('workflow_runs')
       .select('id, status, triggered_by, started_at, error_message')
-      .eq('tenant_id', id)
+      .eq('tenant_id', tenantId)
       .order('started_at', { ascending: false })
       .limit(15),
     db.from('cron_job_runs')
       .select('id, job_name, status, started_at, duration_ms')
-      .eq('tenant_id', id)
+      .eq('tenant_id', tenantId)
       .order('started_at', { ascending: false })
       .limit(10),
     db.from('program_enrollments')
       .select('id', { count: 'exact', head: true })
-      .eq('tenant_id', id),
+      .eq('tenant_id', tenantId),
     db.from('student_risk_status')
       .select('id, status', { count: 'exact' })
       .in('user_id', tenantUserIds)
@@ -112,14 +135,17 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
               </span>
             </div>
             <div className="flex items-center gap-4 mt-2">
-              <span className="text-sm text-slate-500 font-mono">{tenantPublicHost(tenant.slug)}</span>
+              <span className="text-sm text-slate-500 font-mono">{publicSiteHost ?? tenantPublicHost(tenant.slug)}</span>
+              {publicSiteHost && publicSiteHost !== tenantPublicHost(tenant.slug) ? (
+                <span className="text-xs text-slate-400">Tenant key: {tenant.slug}</span>
+              ) : null}
               <a href={dashboardUrl} target="_blank" rel="noopener noreferrer"
                 className="flex items-center gap-1 text-xs text-brand-blue-600 hover:text-brand-blue-800">
                 Open Dashboard <ExternalLink className="w-3 h-3" />
               </a>
             </div>
           </div>
-          <CloneTenantButton tenantId={id} />
+          <CloneTenantButton tenantId={tenantId} />
         </div>
 
         {/* Stats strip */}

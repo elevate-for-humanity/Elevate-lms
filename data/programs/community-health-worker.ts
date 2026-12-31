@@ -71,6 +71,39 @@ export const COMMUNITY_HEALTH_WORKER: ProgramSchema = {
     },
   ],
   weeklySchedule: [],
+  // Summarize the existing authored outcomes and legacy catalog topics;
+  // do not invent hours, credentials, placement partners or a weekly schedule.
+  curriculum: [
+    { title: 'Community Outreach & Navigation', topics: ['Community needs assessment', 'Connecting clients to health and social services', 'Advocacy'] },
+    { title: 'Health Education & Communication', topics: ['Preventive care education', 'Cultural competency', 'Effective communication'] },
+    { title: 'Client Documentation & Practicum', topics: ['Client encounter documentation', 'Confidential records', 'Supervised community practicum and competency sign-off'] },
+  ],
+  complianceAlignment: [
+    { standard: 'HIPAA privacy practices', description: 'Protect client information and maintain confidential encounter records, consistent with the documented program outcome.' },
+  ],
+  // National occupational data, not an Indiana-specific or graduate wage promise.
+  laborMarket: {
+    medianSalary: 51850,
+    salaryRange: '$38,810–$77,180 (10th–90th percentile)',
+    growthRate: '13% projected growth, 2025–2035',
+    source: 'U.S. Bureau of Labor Statistics, Occupational Outlook Handbook, Community Health Workers (https://www.bls.gov/ooh/community-and-social-service/community-health-workers.htm)',
+    sourceYear: 2025,
+    region: 'United States',
+  },
+  careers: [
+    { title: 'Community Health Worker', salary: 'Employer-set' },
+    { title: 'Health Educator', salary: 'Employer-set; role requirements vary' },
+    { title: 'Outreach Coordinator', salary: 'Employer-set; role requirements vary' },
+  ],
+  cta: {
+    applyHref: '/programs/chw-cert/apply',
+    advisorHref: '/contact',
+  },
+  breadcrumbs: [
+    { label: 'Home', href: '/' },
+    { label: 'Programs', href: '/programs' },
+    { label: 'Community Health Worker (CHW) Certification' },
+  ],
   faqs: [],
   metaTitle: 'Community Health Worker (CHW) Certification | Elevate for Humanity',
   metaDescription:

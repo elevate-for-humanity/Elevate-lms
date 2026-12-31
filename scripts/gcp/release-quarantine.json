@@ -43,28 +43,6 @@
       "area": "Community Health Worker ProgramSchema incomplete — CHW blueprint build crash (buildProgramBlueprint)",
       "job": "Functional Tests & Repo Hygiene",
       "failureSignature": "lib/curriculum/blueprints/program-blueprint-factory.ts"
-    },
-    {
-      "id": "ci-preflight-ci-preflight",
-      "area": "CI Preflight — CI Preflight",
-      "job": "CI Preflight",
-      "failureSignature": "CI Preflight",
-      "since": "2026-12-31T04:21:29.539Z",
-      "provedRedBy": {
-        "runId": 52899038036,
-        "sha": "454d7ee81838d8cb1eb8df8e6f00d9f78c0b9bcd"
-      },
-      "introducedBy": null,
-      "surfacesHeld": [],
-      "investigation": {
-        "name": "Release quarantine — per-surface admission (owner ruling, Dec 30, 2026)",
-        "ref": "gate-train/promotion-policy-fix-20261230.md"
-      },
-      "fix": {
-        "state": "in-motion",
-        "detail": "Registered under per-surface admission: this shared area is red at 454d7ee818 and is quarantined — it holds no surface, and every surface whose own checks are green promotes on the same candidate. The PARIS repair queue owns the fix.",
-        "lastMovementAt": "2026-12-31T04:21:29.539Z"
-      }
     }
   ],
   "version": 1

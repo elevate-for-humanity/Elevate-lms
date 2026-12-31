@@ -81,6 +81,7 @@ export async function setCourseBuilderGenerationControl(
 export async function assertCourseBuilderGenerationEnabled(
   db: SupabaseClient,
   courseId?: string | null,
+  options?: { requireCourseExists?: boolean },
 ): Promise<void> {
   const control = await getCourseBuilderGenerationControl(db);
   const normalizedCourseId = typeof courseId === 'string' ? courseId.trim() : '';
@@ -101,7 +102,13 @@ export async function assertCourseBuilderGenerationEnabled(
   if (error) throw new Error(`Unable to read course generation control: ${error.message}`);
   // A course with no row yet is not paused: the per-course column defaults to
   // false, and flows that assert before the row is inserted (start-course with
-  // a new id) must not fail closed on a missing row.
+  // a new id) must not fail closed on a missing row. Flows that operate on a
+  // course that must already exist (an explicit Resume of a saved build) pass
+  // requireCourseExists so a missing row fails closed under the same hold:
+  // generation for an unverifiable course cannot be confirmed enabled.
+  if (!data && options?.requireCourseExists) {
+    throw new Error('COURSE_GENERATION_PAUSED');
+  }
   if (data?.generation_paused === true) {
     throw new Error('COURSE_GENERATION_PAUSED');
   }

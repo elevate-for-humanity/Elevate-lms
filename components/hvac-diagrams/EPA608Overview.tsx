@@ -8,6 +8,7 @@
 
 import { useState } from 'react';
 import { CheckCircle, Shield, Wrench, Thermometer, Building2 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 interface SectionInfo {
   id: string;
@@ -20,7 +21,7 @@ interface SectionInfo {
   color: string;
   bg: string;
   border: string;
-  icon: React.ElementType;
+  icon: LucideIcon;
 }
 
 const SECTIONS: SectionInfo[] = [

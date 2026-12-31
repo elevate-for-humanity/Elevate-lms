@@ -132,16 +132,6 @@ export default async function CompliancePage() {
               </p>
             </Link>
             <Link
-              href="/compliance/competency-verification"
-              className="bg-white rounded-xl shadow-sm p-4 hover:shadow-md transition block"
-            >
-              <h3 className="font-semibold text-slate-900">Competency Verification</h3>
-              <p className="text-sm text-slate-700 mt-1">
-                Rubric matrix and verification forms for barber and cosmetology apprenticeship
-                competencies
-              </p>
-            </Link>
-            <Link
               href="/compliance/credential-partners"
               className="bg-white rounded-xl shadow-sm p-4 hover:shadow-md transition block"
             >

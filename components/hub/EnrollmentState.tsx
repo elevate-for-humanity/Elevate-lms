@@ -158,7 +158,12 @@ export default function EnrollmentState({ userId }: { userId?: string }) {
         .order('created_at', { ascending: false });
 
       if (enrollmentData) {
-        const processed: EnrollmentData[] = enrollmentData.map((e: EnrollmentWithRelations) => {
+        // The untyped client infers the embedded many-to-one programs
+        // relation as an array; PostgREST returns a single object for it.
+        // Cast at the boundary to the local row type (the same pattern
+        // ProgressCompliance uses for its enrollment relation).
+        const rows = enrollmentData as unknown as EnrollmentWithRelations[];
+        const processed: EnrollmentData[] = rows.map((e) => {
           const program = e.programs;
           const progress = Number(e.progress_percentage ?? 0);
 
@@ -175,7 +180,7 @@ export default function EnrollmentState({ userId }: { userId?: string }) {
             program_name: program?.name || program?.title || 'Program',
             program_id: program?.id || '',
             progress_percent: progress,
-            enrolled_at: e.created_at,
+            enrolled_at: e.created_at || '',
             next_action: nextAction.action,
             next_action_url: nextAction.url,
           };

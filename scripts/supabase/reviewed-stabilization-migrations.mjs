@@ -1139,6 +1139,18 @@ const courseBuilderGenerationResumeMigrations = Object.freeze([
 // the migration and the public.programs row for chw-cert was never
 // created/corrected in production. Registering it makes the reviewed set
 // complete (the Dec-24 ledger-reconciliation precedent above).
+// Registered Dec 30, 2026: applying 20261231023000 is rejected by
+// production's publication-readiness guard because program chw-cert has a
+// published catalog outline but no linked course passing
+// course_publication_ready. This follow-up builds the real CHW course
+// (5 modules / 31 lessons of authored curriculum from the program record)
+// and fixes the program title the pinned UPDATE never sets. Versioned
+// immediately before 20261231023000 so the reviewed apply order builds
+// the course first, then the price update passes the guard.
+const chwCourseAndTitleMigrations = Object.freeze([
+  Object.freeze({version:'20261231022500',name:'build_chw_course_and_fix_program_title',sha256:'4ee13d11e5bc2f4b671434e40881decffe85dcd898fda6d038ae8153ad2d8e11'}),
+]);
+
 const publishCommunityHealthWorkerMigrations = Object.freeze([
   Object.freeze({version:'20261231023000',name:'publish_community_health_worker',sha256:'1e2a95a32c5aee24c1a23a0e77029d89ab079ea21c99ac666ef1fb94c349dcc0'}),
 ]);
@@ -1345,6 +1357,7 @@ export const reviewedMigrations = Object.freeze([
   ...invictaGeneralReceiptPhasesPreviewMigrations,
   ...workbookEditAccessCourseEnrollmentsMigrations,
   ...courseBuilderGenerationResumeMigrations,
+  ...chwCourseAndTitleMigrations,
   ...publishCommunityHealthWorkerMigrations,
   ...partnerUploadTokenMigrations,
   ...stripeSchemaDropMigrations,

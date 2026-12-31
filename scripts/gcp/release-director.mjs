@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url';
-import { selectNewestGreenCandidate, isAncestorOrEqual } from './release-candidate.mjs';
+import { selectNewestSurfaceCandidate, isAncestorOrEqual } from './release-candidate.mjs';
 import { inspectExactMainCI } from './require-exact-lms-ci.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
@@ -54,6 +54,21 @@ const PENDING_CONTROLLER_BOUND_MS = 20 * 60 * 1000;
 // release behind. The pinned SHA is an ancestor of main by construction
 // (selected from main's own commit list), and forward-only admission
 // (below) guarantees it is never deployed over a newer live revision.
+//
+// Per-surface admission (owner ruling, Dec 30, 2026): "Change what a
+// promotion can pin — it doesn't have to just be a green build.
+// Anything that's red, let everything green pass, and red you fix
+// after the green passes. Do not block a build because it's not fully
+// green." The fully-green rule above starved the whole train behind
+// ONE red file: a candidate is now the newest commit whose judged CI
+// leaves at least one surface promotable (selectNewestSurfaceCandidate).
+// A surface red in its own checks is HELD at its current build — named
+// in the verdict, registered in the quarantine, repaired after — while
+// the green surfaces promote on the same candidate; a red shared check
+// is quarantined and holds nothing. Forward-only is per surface: a
+// surface serving a newer revision holds for that pin instead of
+// blocking the whole dispatch. A fully green candidate behaves exactly
+// as before (no holds, the same dispatch shape).
 export async function directRelease({ env, request = fetch, now = Date.now() }) {
   if (env.GOOGLE_RELEASE_HOLD !== 'false') return { status: 'held', deploymentVerified: false };
   if (!env.GH_TOKEN?.trim()) throw Error('RELEASE_WORKFLOW_TOKEN_REQUIRED');
@@ -152,30 +167,89 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
     if (!match) throw Error('RELEASE_CLAIM_TAG_INVALID');
     return { runId: Number(match[1] ?? match[2]), creationAttempt: match[3] ? Number(match[3]) : null };
   }
-  const candidate = await selectNewestGreenCandidate({ token: env.GH_TOKEN, request });
-  if (!candidate) {
-    // No commit in the walk window has a completed, fully green CI yet.
+  // Persist a candidate's reds into the named quarantine register
+  // (scripts/gcp/release-quarantine.json, the same file candidate
+  // selection reads). The write is best-effort and its outcome is
+  // named in the verdict — a red is registered the moment it is
+  // judged, whether or not this pass dispatches, and a failed write
+  // never hides: the verdict carries the entries either way.
+  async function persistQuarantineEntries(entries) {
+    const fresh = (entries ?? []).filter(entry => !entry.alreadyRegistered);
+    if (!fresh.length) return { attempted: false, persisted: true };
+    try {
+      const path = 'contents/scripts/gcp/release-quarantine.json';
+      const current = await api(path);
+      const registry = JSON.parse(Buffer.from(String(current?.content ?? '').replace(/\s/g, ''), 'base64').toString('utf8'));
+      if (!Array.isArray(registry?.entries)) return { attempted: true, persisted: false };
+      const known = new Set(registry.entries.map(entry => `${entry?.job}\n${entry?.failureSignature}`));
+      const adding = fresh.filter(entry => !known.has(`${entry.job}\n${entry.failureSignature}`));
+      if (!adding.length) return { attempted: true, persisted: true };
+      const records = adding.map(({ alreadyRegistered, ...record }) => record);
+      registry.entries = [...registry.entries, ...records];
+      await api(path, 'PUT', {
+        message: `release quarantine: register ${records.map(record => record.id).join(', ')}`,
+        sha: current.sha,
+        content: Buffer.from(`${JSON.stringify(registry, null, 2)}\n`, 'utf8').toString('base64'),
+      });
+      return { attempted: true, persisted: true };
+    } catch { return { attempted: true, persisted: false }; }
+  }
+  const selection = await selectNewestSurfaceCandidate({ token: env.GH_TOKEN, request });
+  if (!selection) {
+    // No commit in the walk window has a completed, judged CI yet.
     // That is a transient state while CI runs (or starves); the next
     // pass re-reads it. Nothing untested is ever dispatched instead.
     return { status: 'no_completed_green_candidate', commit: null, tip, live, deploymentVerified: false };
   }
+  const candidate = selection;
   const pin = candidate.sha;
   if (liveApps.every(([, sha]) => sha === pin)) {
     return { status: 'current', commit: pin, tip, live, deploymentVerified: true };
   }
-  // Forward-only: the candidate may land only on services whose live
-  // revision is the candidate itself or one of its ancestors. A service
-  // already serving a NEWER revision (deployed from a commit whose CI
-  // never completed green, under the former no-CI-gate era) blocks the
-  // dispatch and names itself; the next green candidate — which by
-  // construction sits at or past that revision — carries it forward.
-  for (const [app, sha] of liveApps) {
-    if (!sha || sha === pin) continue;
-    if (!await isAncestorOrEqual({ token: env.GH_TOKEN, request, ancestor: sha, descendant: pin })) {
-      return { status: 'live_ahead_of_candidate', commit: pin, tip, live,
-        app, liveSha: sha, deploymentVerified: false };
+  // Forward-only, per surface: a promotable surface may land only
+  // when its live revision is the candidate itself or one of its
+  // ancestors. A service already serving a NEWER revision (deployed
+  // from a commit whose CI never completed green, under the former
+  // no-CI-gate era) is HELD for this pin and names itself in the
+  // verdict; the next candidate at or past that revision carries it
+  // forward. Held surfaces never block the others (Dec 30 ruling).
+  const heldSurfaces = [...(candidate.held ?? [])];
+  const promotedSurfaces = [];
+  const satisfiedSurfaces = [];
+  for (const surface of candidate.promoted ?? []) {
+    const sha = live[surface];
+    if (sha === pin) { satisfiedSurfaces.push(surface); continue; }
+    if (sha && !await isAncestorOrEqual({ token: env.GH_TOKEN, request, ancestor: sha, descendant: pin })) {
+      heldSurfaces.push({ surface, reason: 'live_ahead_of_candidate', liveSha: sha });
+      continue;
     }
+    promotedSurfaces.push(surface);
   }
+  const quarantinePersist = await persistQuarantineEntries(candidate.quarantineEntries);
+  // Direct the red into repair (owner restatement, Dec 30, 2026): the
+  // director does not merely register a red — it directs a repair for
+  // it. Each directive is a PARIS repair carrying the red item as its
+  // subject (what's red: job + failure signature; which commit proved
+  // it and which commit introduced it; which surface it holds),
+  // filed into the named quarantine register above and carried in this
+  // verdict, which is the release line's record the repair loop works
+  // from. A red already standing in the register with a fix in motion
+  // is reported as already directed — never duplicated.
+  const repairs = (candidate.quarantineEntries ?? []).map(entry => ({
+    entryId: entry.id,
+    queue: 'PARIS',
+    state: entry.alreadyRegistered ? 'already_directed' : 'directed',
+    subject: { job: entry.job, failureSignature: entry.failureSignature, commit: candidate.sha, provedByRun: candidate.ciRunId, introducedBy: entry.introducedBy },
+    surfacesHeld: entry.surfacesHeld,
+  }));
+  const admission = {
+    surfaces: candidate.surfaces ?? null,
+    heldSurfaces,
+    promotedSurfaces,
+    repairs,
+    quarantine: (candidate.quarantineEntries ?? []).map(entry => ({ id: entry.id, area: entry.area, job: entry.job, surfacesHeld: entry.surfacesHeld, introducedBy: entry.introducedBy, alreadyRegistered: entry.alreadyRegistered })),
+    quarantinePersisted: quarantinePersist.persisted,
+  };
   // Cancelled-CI heal (owner ruling, Dec 27, 2026, restated Dec 28:
   // anything that is cancelled is automatically rerun — a cancellation
   // is never a terminal state). Candidate selection can only admit a
@@ -284,7 +358,7 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
       // deploys every leg to its own pinned SHA.
       const lagging = liveApps.filter(([, sha]) => sha !== pin).map(([app]) => app);
       return { status: 'deployed_unverified', commit: pin, tip, live, controllerRunId: owner.id,
-        lagging, deploymentVerified: false };
+        lagging, ...admission, deploymentVerified: false };
     }
     if (owner?.status === 'completed') {
       // The candidate's only owning attempt failed or was cancelled.
@@ -293,7 +367,7 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
       // files it) and waits for the next green candidate to carry
       // production forward.
       return { status: 'candidate_failed', commit: pin, tip, live, controllerRunId: owner.id,
-        lastConclusion: owner.conclusion, deploymentVerified: false };
+        lastConclusion: owner.conclusion, ...admission, deploymentVerified: false };
     }
   }
   const activeAny = dispatches.find(r => activeStates.includes(r.status));
@@ -335,9 +409,40 @@ export async function directRelease({ env, request = fetch, now = Date.now() }) 
     return { status: 'refire_backoff', commit: pin, tip, live, controllerRunId: lastCompleted.id,
       lastConclusion: lastCompleted.conclusion, deploymentVerified: false };
   }
-  await api(`actions/workflows/${releaseWorkflow}/dispatches`, 'POST', { ref: 'main', inputs: { requested_sha: pin } });
-  return { status: 'dispatched', commit: pin, tip, live,
-    ci: { runId: candidate.ciRunId, status: 'completed', conclusion: 'success' }, deploymentVerified: false };
+  if (!promotedSurfaces.length) {
+    if (!(candidate.promoted ?? []).length) {
+      // The accepted build has NO green surface: every surface is red
+      // in its own checks or unevidenced. The build is still accepted
+      // (owner restatement, Dec 30, 2026) — nothing deploys from it,
+      // every surface holds at its last good build, and a repair is
+      // directed for every red (admission.repairs). The run fails so
+      // the state is loud in the Actions record, exactly like a burned
+      // candidate; the train moves on the first build whose fix lands.
+      return { status: 'accepted_no_green_surfaces', commit: pin, tip, live, ...admission,
+        deploymentVerified: false };
+    }
+    // Every promotable surface already serves the pin, or is held
+    // ahead of it: dispatching would deploy nothing. Name the state —
+    // the held surfaces are carried by the next candidate whose CI is
+    // green for them (or, for a live-ahead surface, at or past its
+    // revision).
+    const ahead = heldSurfaces.find(hold => hold.reason === 'live_ahead_of_candidate');
+    if (ahead && !satisfiedSurfaces.length) {
+      return { status: 'live_ahead_of_candidate', commit: pin, tip, live, ...admission,
+        app: ahead.surface, liveSha: ahead.liveSha, deploymentVerified: false };
+    }
+    return { status: 'deployed_unverified', commit: pin, tip, live, ...admission,
+      lagging: heldSurfaces.map(hold => hold.surface), deploymentVerified: false };
+  }
+  const inputs = { requested_sha: pin };
+  const heldNames = heldSurfaces.map(hold => hold.surface);
+  if (heldNames.length) inputs.held_surfaces = heldNames.join(',');
+  await api(`actions/workflows/${releaseWorkflow}/dispatches`, 'POST', { ref: 'main', inputs });
+  return { status: 'dispatched', commit: pin, tip, live, ...admission,
+    ci: candidate.fullyGreen
+      ? { runId: candidate.ciRunId, status: 'completed', conclusion: 'success' }
+      : { runId: candidate.ciRunId, status: 'completed', conclusion: 'failure', surfaceAdmission: true },
+    deploymentVerified: false };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -350,7 +455,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     // burned, fails this run so the state is visible in the Actions
     // record (and filed to the repair loop) instead of passing as a
     // green no-op forever.
-    if (result.status === 'candidate_failed' || result.status === 'controller_stalled') process.exitCode = 1;
+    if (result.status === 'candidate_failed' || result.status === 'controller_stalled' || result.status === 'accepted_no_green_surfaces') process.exitCode = 1;
   } catch (error) {
     console.error(JSON.stringify({ error: /^RELEASE_[A-Z0-9_]+$/.test(error?.message || '') ? error.message : 'RELEASE_DIRECTOR_FAILED' }));
     process.exitCode = 1;

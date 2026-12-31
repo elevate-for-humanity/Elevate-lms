@@ -170,16 +170,21 @@ test('a SHA whose newest CI failed is never admitted, even over an older success
   assert.equal(result.commit, green);
 });
 
-test('forward-only: a service already serving a newer revision blocks the older candidate', async () => {
+test('forward-only, per surface: a service serving a newer revision is held for the pin while the others promote (Dec 30, 2026 ruling)', async () => {
+  // Supersedes the pre-ruling behavior, where one ahead service blocked
+  // the whole dispatch. The store holds at its newer revision, named in
+  // the admission; marketing, admin and lms still promote on the pin.
   const s = directorSetup({
     live: { store: storeNewer },
     compare: { [storeNewer]: 'behind' },
   });
   const result = await directRelease({ env, request: s.request, now });
-  assert.equal(result.status, 'live_ahead_of_candidate');
-  assert.equal(result.app, 'store');
-  assert.equal(result.liveSha, storeNewer);
-  assert.equal(dispatchPosts(s.calls).length, 0);
+  assert.equal(result.status, 'dispatched');
+  assert.equal(result.commit, green);
+  assert.deepEqual(result.heldSurfaces, [{ surface: 'store', reason: 'live_ahead_of_candidate', liveSha: storeNewer }]);
+  assert.deepEqual(result.promotedSurfaces, ['marketing', 'admin', 'lms']);
+  assert.deepEqual(dispatchPosts(s.calls).map(c => c.body),
+    [{ ref: 'main', inputs: { requested_sha: green, held_surfaces: 'store' } }]);
 });
 
 test('production fully on the candidate is current even while the tip runs ahead', async () => {
@@ -460,4 +465,155 @@ test('a refused CI re-run falls through to candidate selection unchanged', async
   assert.equal(result.commit, green);
   assert.deepEqual(s.refired, []);
   assert.equal(dispatchPosts(s.calls).length, 1);
+});
+
+// ---------------------------------------------------------------------------
+// Per-surface admission (owner ruling, Dec 30, 2026): a candidate no
+// longer needs a fully green build. Green surfaces promote; a surface
+// red in its own checks is held at its current build and registered in
+// the quarantine; a red shared check is quarantined and holds nothing.
+const ciJob = (name, conclusion = 'success') => ({ name, status: 'completed', conclusion });
+const fullJobList = (overrides = {}) => [
+  ciJob('CI Preflight'),
+  ciJob('TypeScript — marketing', overrides.marketing ?? 'success'),
+  ciJob('TypeScript — admin', overrides.admin ?? 'success'),
+  ciJob('TypeScript — lms', overrides.lms ?? 'success'),
+  ciJob('Lint', overrides.lint ?? 'success'),
+  ciJob('Functional Tests & Repo Hygiene', overrides.functional ?? 'success'),
+  ciJob('Canonical Enrollment Database'),
+  ciJob('Website edit transactions'),
+  ciJob('Schema Contract Gate'),
+  ciJob('CI Required Gate', overrides.gate ?? 'success'),
+];
+
+test('per-surface: one app red at the tip — the green surfaces promote, the red app is held and quarantined', async () => {
+  const s = directorSetup({
+    ciBySha: { [tip]: [ciRun(600, tip, 'failure')] },
+    jobsByRun: { 600: fullJobList({ admin: 'failure', gate: 'failure' }) },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'dispatched');
+  assert.equal(result.commit, tip);
+  assert.deepEqual(dispatchPosts(s.calls).map(c => c.body),
+    [{ ref: 'main', inputs: { requested_sha: tip, held_surfaces: 'admin' } }]);
+  assert.deepEqual(result.promotedSurfaces, ['marketing', 'lms', 'store']);
+  assert.deepEqual(result.heldSurfaces, [{ surface: 'admin', reason: 'ci_red', failedJobs: ['TypeScript — admin'] }]);
+  assert.equal(result.surfaces.admin.state, 'red');
+  assert.equal(result.surfaces.marketing.state, 'green');
+  assert.equal(result.surfaces.lms.state, 'green');
+  assert.equal(result.surfaces.store.state, 'green');
+  assert.deepEqual(result.ci, { runId: 600, status: 'completed', conclusion: 'failure', surfaceAdmission: true });
+  assert.equal(result.quarantine.length, 1);
+  assert.equal(result.quarantine[0].job, 'TypeScript — admin');
+  assert.deepEqual(result.quarantine[0].surfacesHeld, ['admin']);
+  assert.equal(result.quarantine[0].introducedBy, null);
+});
+
+test('per-surface: a red shared check quarantines and holds nothing — every surface promotes, no held input', async () => {
+  const s = directorSetup({
+    ciBySha: { [tip]: [ciRun(601, tip, 'failure')] },
+    jobsByRun: { 601: fullJobList({ functional: 'failure', gate: 'failure' }) },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'dispatched');
+  assert.equal(result.commit, tip);
+  assert.deepEqual(dispatchPosts(s.calls).map(c => c.body),
+    [{ ref: 'main', inputs: { requested_sha: tip } }]);
+  assert.deepEqual(result.heldSurfaces, []);
+  assert.deepEqual(result.promotedSurfaces, ['marketing', 'admin', 'lms', 'store']);
+  for (const surface of ['marketing', 'admin', 'lms', 'store']) {
+    assert.equal(result.surfaces[surface].state, 'quarantined');
+  }
+  assert.equal(result.quarantine.length, 1);
+  assert.equal(result.quarantine[0].job, 'Functional Tests & Repo Hygiene');
+  assert.deepEqual(result.quarantine[0].surfacesHeld, []);
+});
+
+test('per-surface: all three app checks red (tonight\'s CHW shape) — only the store promotes', async () => {
+  const s = directorSetup({
+    ciBySha: { [tip]: [ciRun(602, tip, 'failure')] },
+    jobsByRun: { 602: fullJobList({ marketing: 'failure', admin: 'failure', lms: 'failure', gate: 'failure' }) },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'dispatched');
+  assert.equal(result.commit, tip);
+  const posts = dispatchPosts(s.calls);
+  assert.equal(posts.length, 1);
+  assert.deepEqual(posts[0].body.inputs.requested_sha, tip);
+  assert.deepEqual(posts[0].body.inputs.held_surfaces.split(',').sort(), ['admin', 'lms', 'marketing']);
+  assert.deepEqual(result.promotedSurfaces, ['store']);
+  assert.equal(result.quarantine.length, 3);
+  assert.deepEqual(result.quarantine.map(entry => entry.job).sort(),
+    ['TypeScript — admin', 'TypeScript — lms', 'TypeScript — marketing']);
+});
+
+test('per-surface: every surface red or unevidenced — the build is still accepted, nothing deploys, repairs are directed', async () => {
+  const s = directorSetup({
+    commits: [tip],
+    ciBySha: { [tip]: [ciRun(603, tip, 'failure')] },
+    jobsByRun: { 603: fullJobList({ marketing: 'failure', admin: 'failure', lms: 'failure', lint: 'skipped', gate: 'failure' }) },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'accepted_no_green_surfaces');
+  assert.equal(result.commit, tip);
+  assert.equal(dispatchPosts(s.calls).length, 0);
+  const heldBySurface = Object.fromEntries(result.heldSurfaces.map(hold => [hold.surface, hold.reason]));
+  assert.deepEqual(heldBySurface, { marketing: 'ci_red', admin: 'ci_red', lms: 'ci_red', store: 'unevidenced' });
+  assert.ok(result.quarantine.length >= 3);
+  // The director directs a repair for every red: a PARIS directive
+  // carrying the red item as its subject (job, commit, surfaces held).
+  assert.equal(result.repairs.length, result.quarantine.length);
+  for (const repair of result.repairs) {
+    assert.equal(repair.queue, 'PARIS');
+    assert.ok(['directed', 'already_directed'].includes(repair.state));
+    assert.equal(repair.subject.commit, tip);
+    assert.equal(repair.subject.provedByRun, 603);
+    assert.ok(repair.subject.job.length > 0);
+  }
+  assert.deepEqual(result.repairs.map(r => r.subject.job).sort(),
+    ['TypeScript — admin', 'TypeScript — lms', 'TypeScript — marketing']);
+});
+
+test('build-level acceptance: a fully red newest build is the candidate — an older green build is never substituted', async () => {
+  // Owner restatement, Dec 30, 2026: acceptance is at the BUILD level.
+  // The newest judged build is accepted as-is; its reds are directed
+  // into repair and its surfaces hold. Rolling the train back to the
+  // older green build would reject the newer build wholesale.
+  const s = directorSetup({
+    ciBySha: {
+      [tip]: [ciRun(604, tip, 'failure')],
+      [green]: [ciRun(501, green, 'success')],
+    },
+    jobsByRun: { 604: fullJobList({ marketing: 'failure', admin: 'failure', lms: 'failure', gate: 'failure' }), 501: gateJobs },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'dispatched');
+  assert.equal(result.commit, tip);
+  assert.deepEqual(result.promotedSurfaces, ['store']);
+  assert.deepEqual(dispatchPosts(s.calls).map(c => c.body),
+    [{ ref: 'main', inputs: { requested_sha: tip, held_surfaces: 'marketing,admin,lms' } }]);
+  assert.equal(result.repairs.length, 3);
+});
+
+test('per-surface: a red with no repair already in motion gets a fresh directed repair', async () => {
+  const s = directorSetup({
+    ciBySha: { [tip]: [ciRun(605, tip, 'failure')] },
+    jobsByRun: { 605: fullJobList({}).map(job => job.name === 'CI Preflight' ? { ...job, conclusion: 'failure' } : job.name === 'CI Required Gate' ? { ...job, conclusion: 'failure' } : job) },
+  });
+  const result = await directRelease({ env, request: s.request, now });
+  assert.equal(result.status, 'dispatched');
+  const preflight = result.repairs.find(repair => repair.subject.job === 'CI Preflight');
+  assert.ok(preflight);
+  assert.equal(preflight.state, 'directed');
+  assert.equal(preflight.queue, 'PARIS');
+  assert.deepEqual(preflight.surfacesHeld, []);
+});
+
+test('the release controller carries the held_surfaces input and guards each app job with it', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/release-approved-google-web.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /held_surfaces:/);
+  assert.match(workflow, /held_surfaces: \$\{\{ steps\.gate\.outputs\.held_surfaces \}\}/);
+  for (const surface of ['marketing', 'admin', 'lms', 'store']) {
+    assert.ok(workflow.includes(`',${surface},'`), `controller guards the ${surface} job on held_surfaces`);
+  }
 });

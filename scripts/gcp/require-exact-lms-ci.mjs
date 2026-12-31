@@ -115,6 +115,138 @@ export async function inspectExactMainCI({ sha, token, request = fetch }) {
   return { status: 'verified', sha, runId: run.id, gate: requiredGate };
 }
 
+// ---------------------------------------------------------------------------
+// Per-surface judging (owner ruling, Dec 30, 2026): "Change what a
+// promotion can pin — it doesn't have to just be a green build.
+// Anything that's red, let everything green pass, and red you fix
+// after the green passes. Do not block a build because it's not fully
+// green." Admission is per surface: a surface promotes when its OWN
+// checks are green; a red shared check is quarantined (named,
+// registered, repaired after) and holds no surface; a red in a
+// surface's own checks holds THAT surface only, at its last good
+// build, while the others promote on the same candidate. The judge
+// below reads the same judged CI run inspectExactMainCI selects —
+// newest completed failure supersedes an older success, a completed
+// success stands, cancellations are the absence of a verdict — and
+// classifies that run's jobs: each app's TypeScript job belongs to
+// that app; every other job except the Required Gate rollup is
+// shared. The store has no app-specific CI job, so its verdict rides
+// on the shared jobs alone (its deploy build remains its own gate).
+export const RELEASE_SURFACES = ['marketing', 'admin', 'lms', 'store'];
+const surfaceAppJobs = {
+  marketing: ['TypeScript — marketing'],
+  admin: ['TypeScript — admin'],
+  lms: ['TypeScript — lms'],
+  store: [],
+};
+
+async function surfaceApiJson(request, token, path) {
+  const retryDelaysMs = [1000, 3000, 9000];
+  for (let attempt = 0; ; attempt += 1) {
+    let response;
+    try {
+      response = await request('https://api.github.com/repos/' + repository + '/' + path, {
+        method: 'GET',
+        redirect: 'error',
+        headers: {
+          Authorization: 'Bearer ' + token,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch (error) {
+      if (attempt < retryDelaysMs.length) {
+        await new Promise(resolve => setTimeout(resolve, retryDelaysMs[attempt]));
+        continue;
+      }
+      throw error;
+    }
+    if (!response.ok) {
+      if ((response.status === 429 || response.status >= 500) && attempt < retryDelaysMs.length) {
+        await new Promise(resolve => setTimeout(resolve, retryDelaysMs[attempt]));
+        continue;
+      }
+      throw new Error('LMS_RELEASE_GITHUB_HTTP_' + response.status);
+    }
+    return response.json();
+  }
+}
+
+// Judge one exact SHA's CI per surface. Returns the same pending
+// contract as inspectExactMainCI when no completed verdict exists;
+// otherwise { status: 'judged', runId, conclusion, surfaces,
+// failingJobs, sharedFailures } — or { status: 'unevidenced' } when a
+// completed failure run's job inventory is empty and nothing can be
+// classified from it (fail closed: no surface is promotable on
+// evidence that does not exist).
+export async function inspectSurfaceMainCI({ sha, token, request = fetch }) {
+  if (!shaPattern.test(sha || '') || !token?.trim()) throw new Error('LMS_RELEASE_CI_IDENTITY_REQUIRED');
+  const data = await surfaceApiJson(request, token, 'actions/workflows/ci.yml/runs?head_sha=' + sha + '&per_page=50');
+  if (!Array.isArray(data.workflow_runs)) throw new Error('LMS_RELEASE_CI_INVENTORY_UNAVAILABLE');
+  const runs = data.workflow_runs
+    .filter(run => run.head_sha === sha && ['push', 'workflow_dispatch'].includes(run.event) && run.name === 'CI' &&
+      run.path === workflowFile && run.head_branch === 'main' && run.head_repository?.full_name === repository)
+    .sort((a, b) => b.id - a.id || (b.run_attempt || 1) - (a.run_attempt || 1));
+  if (!runs.length) return { status: 'pending', reason: 'LMS_RELEASE_EXACT_MAIN_CI_MISSING' };
+  const completed = runs.filter(run => run.status === 'completed');
+  const newestSuccess = completed.find(run => run.conclusion === 'success');
+  const newestFailure = completed.find(run => run.conclusion === 'failure');
+  if (!newestSuccess && !newestFailure) {
+    const inFlight = runs.find(run => run.status !== 'completed');
+    if (inFlight) return { status: 'pending', reason: 'LMS_RELEASE_CI_PENDING', runId: inFlight.id };
+    const cancelled = completed.find(run => run.conclusion === 'cancelled');
+    if (cancelled) return { status: 'pending', reason: 'LMS_RELEASE_CI_CANCELLED', runId: cancelled.id, cancelledRunId: cancelled.id };
+    return { status: 'pending', reason: 'LMS_RELEASE_EXACT_MAIN_CI_MISSING' };
+  }
+  const judged = (newestFailure && (!newestSuccess || newestFailure.id > newestSuccess.id)) ? newestFailure : newestSuccess;
+  const jobsData = await surfaceApiJson(request, token, 'actions/runs/' + judged.id + '/jobs?per_page=100');
+  if (!Array.isArray(jobsData.jobs)) throw new Error('LMS_RELEASE_REQUIRED_JOBS_UNAVAILABLE');
+  const jobs = jobsData.jobs;
+  if (judged.conclusion === 'success') {
+    const gate = jobs.find(job => job.name === requiredGate);
+    if (!gate) throw new Error('LMS_RELEASE_REQUIRED_GATE_MISSING');
+    if (gate.status !== 'completed') return { status: 'pending', reason: 'LMS_RELEASE_REQUIRED_GATE_PENDING', runId: judged.id };
+    if (gate.conclusion !== 'success') throw new Error('LMS_RELEASE_REQUIRED_GATE_FAILED:' + judged.id);
+    return {
+      status: 'judged', sha, runId: judged.id, conclusion: 'success',
+      surfaces: Object.fromEntries(RELEASE_SURFACES.map(surface => [surface, { state: 'green', failedAppJobs: [], sharedFailures: [] }])),
+      failingJobs: [], sharedFailures: [],
+    };
+  }
+  if (!jobs.length) return { status: 'unevidenced', runId: judged.id, conclusion: 'failure' };
+  const appJobSurface = new Map();
+  for (const [surface, names] of Object.entries(surfaceAppJobs)) {
+    for (const name of names) appJobSurface.set(name, surface);
+  }
+  const failingJobs = [];
+  const sharedFailures = [];
+  let sharedUnevidenced = false;
+  for (const job of jobs) {
+    if (job.name === requiredGate) continue;
+    const surface = appJobSurface.get(job.name);
+    if (job.conclusion === 'failure') {
+      failingJobs.push({ name: job.name, id: job.id, kind: surface ? 'app' : 'shared', ...(surface ? { surface } : {}) });
+      if (!surface) sharedFailures.push({ name: job.name, id: job.id });
+    } else if (!surface && job.conclusion !== 'success') {
+      sharedUnevidenced = true;
+    }
+  }
+  const surfaces = {};
+  for (const surface of RELEASE_SURFACES) {
+    const ownNames = surfaceAppJobs[surface] ?? [];
+    const failedAppJobs = failingJobs.filter(job => job.kind === 'app' && job.surface === surface).map(job => job.name);
+    const ownJobs = jobs.filter(job => ownNames.includes(job.name));
+    let state;
+    if (failedAppJobs.length) state = 'red';
+    else if (ownNames.length && (ownJobs.length !== ownNames.length || ownJobs.some(job => job.conclusion !== 'success'))) state = 'unevidenced';
+    else if (sharedUnevidenced) state = 'unevidenced';
+    else state = sharedFailures.length ? 'quarantined' : 'green';
+    surfaces[surface] = { state, failedAppJobs, sharedFailures: sharedFailures.map(job => job.name) };
+  }
+  return { status: 'judged', sha, runId: judged.id, conclusion: 'failure', surfaces, failingJobs, sharedFailures };
+}
+
 export async function requireExactLmsCI(
   env = process.env,
   { request = fetch, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
@@ -122,27 +254,54 @@ export async function requireExactLmsCI(
 ) {
   const sha = validateLmsReleaseIdentity(env);
   const rerunAttempted = new Set();
+  // A cancelled exact-SHA CI is re-run once per run id: the re-run
+  // keeps the same head SHA, so the release's evidence can still be
+  // produced after CI's concurrency group discarded the queued run.
+  async function rerunCancelledOnce(state) {
+    if (state?.reason !== 'LMS_RELEASE_CI_CANCELLED' || !state.cancelledRunId || rerunAttempted.has(state.cancelledRunId)) return;
+    rerunAttempted.add(state.cancelledRunId);
+    try {
+      await request('https://api.github.com/repos/' + repository + '/actions/runs/' + state.cancelledRunId + '/rerun', {
+        method: 'POST',
+        redirect: 'error',
+        headers: {
+          'Authorization': 'Bearer ' + env.GH_TOKEN,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch { /* A refused re-run leaves the wait to time out closed. */ }
+  }
+  // Per-surface mode (owner ruling, Dec 30, 2026): when RELEASE_SURFACE
+  // names a surface, this gate verifies THAT surface's verdict on the
+  // pinned SHA instead of demanding a fully green build — the LMS leg
+  // of a per-surface release must not re-impose the all-or-nothing
+  // rule the owner retired. The surface's own red still refuses it,
+  // and every other caller (no RELEASE_SURFACE) keeps the exact
+  // full-CI behavior below, unchanged.
+  const surface = RELEASE_SURFACES.includes(env.RELEASE_SURFACE || '') ? env.RELEASE_SURFACE : null;
+  if (surface) {
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      const state = await inspectSurfaceMainCI({ sha, token: env.GH_TOKEN, request });
+      if (state.status === 'judged') {
+        const verdict = state.surfaces[surface];
+        if (verdict.state === 'green' || verdict.state === 'quarantined') {
+          return { status: 'verified', sha, runId: state.runId, surface, surfaceState: verdict.state };
+        }
+        if (verdict.state === 'red') throw new Error('LMS_RELEASE_SURFACE_CI_FAILED:' + state.runId);
+        // 'unevidenced' is the absence of a verdict for this surface:
+        // keep waiting, exactly like a pending run.
+      }
+      await rerunCancelledOnce(state);
+      if (attempt < attempts) await sleep(intervalMs);
+    }
+    throw new Error('LMS_RELEASE_REQUIRED_CI_TIMEOUT');
+  }
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     const state = await inspectExactMainCI({ sha, token: env.GH_TOKEN, request });
     if (state.status === 'verified') return state;
-    // A cancelled exact-SHA CI is re-run once per run id: the re-run
-    // keeps the same head SHA, so the release's evidence can still be
-    // produced after CI's concurrency group discarded the queued run.
-    if (state.reason === 'LMS_RELEASE_CI_CANCELLED' && state.cancelledRunId && !rerunAttempted.has(state.cancelledRunId)) {
-      rerunAttempted.add(state.cancelledRunId);
-      try {
-        await request('https://api.github.com/repos/' + repository + '/actions/runs/' + state.cancelledRunId + '/rerun', {
-          method: 'POST',
-          redirect: 'error',
-          headers: {
-            'Authorization': 'Bearer ' + env.GH_TOKEN,
-            Accept: 'application/vnd.github+json',
-            'X-GitHub-Api-Version': '2022-11-28',
-          },
-          signal: AbortSignal.timeout(15000),
-        });
-      } catch { /* A refused re-run leaves the wait to time out closed. */ }
-    }
+    await rerunCancelledOnce(state);
     if (attempt < attempts) await sleep(intervalMs);
   }
   throw new Error('LMS_RELEASE_REQUIRED_CI_TIMEOUT');

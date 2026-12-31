@@ -27,7 +27,7 @@ const sections = [
       { label: 'Community Hub', href: '/community' },
       { label: 'Barber & Beauty Network', href: '/barber-beauty-network' },
       { label: 'Community Services', href: '/services' },
-      { label: 'Rise Forward Foundation', href: '/rise-forward-foundation' },
+      { label: 'Rise Forward Foundation', href: 'https://rise-forward-foundation.elevateforhumanity.org' },
       { label: 'Supersonic Fast Cash Tax Services', href: ROUTES.supersonicFastCash },
     ],
   },

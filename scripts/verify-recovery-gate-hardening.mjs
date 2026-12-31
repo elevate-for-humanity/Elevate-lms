@@ -149,7 +149,9 @@ for (const file of [
 requireText('scripts/gcp/update-candidate-image.mjs', 'run.googleapis.com/v2', 'Candidate creation must update Google Cloud Run.');
 requireText('scripts/gcp/update-candidate-image.mjs', 'updateMask=template', 'Candidate creation must be one template update.');
 requireText('.github/workflows/deploy-admin.yml', 'node scripts/gcp/verify-admin-revision.mjs', 'Admin release must execute the live exact revision verifier.');
-requireText('scripts/gcp/verify-admin-revision.mjs', 'verifyAdminRevision(process.env.GOOGLE_ADMIN_URL, process.env.GITHUB_SHA)', 'Admin verifier must receive the Google URL and exact release SHA.');
+requireText('scripts/gcp/verify-admin-revision.mjs', 'verifyAdminRevision(process.env.GOOGLE_ADMIN_URL, expectedAdminVerificationCommit())', 'Admin verifier must receive the Google URL and exact release SHA.');
+requireText('scripts/gcp/verify-admin-revision.mjs', 'env.IMAGE_SHA || env.RELEASE_PINNED_SHA || env.GITHUB_SHA', 'Admin verifier must resolve the exact release SHA from the image SHA or the release pin before the run head.');
+forbidText('scripts/gcp/verify-admin-revision.mjs', 'verifyAdminRevision(process.env.GOOGLE_ADMIN_URL, process.env.GITHUB_SHA)', 'Admin verification must use the pinned release SHA, not the controller run SHA.');
 requireText('scripts/gcp/verify-admin-revision.mjs', "response.status === 200 && body.service === 'admin' && body.commit === commit && body.healthy === true && body.dependencies?.supabase?.ok === true", 'Admin verifier must require the exact commit, Admin identity and healthy Supabase.');
 requireText('scripts/gcp/verify-admin-revision.mjs', 'process.exitCode = 1', 'Admin verification failures must fail the release.');
 requireText('.github/workflows/deploy-google-marketing-trigger.yml', 'git merge-base --is-ancestor', 'Marketing SHA must belong to main.');

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Plus, ExternalLink, Pencil, Globe2, Upload, Sparkles, X } from 'lucide-react';
 import { PromptWebsiteCreator } from '@/components/website-builder/PromptWebsiteCreator';
+import { ParisWebsiteChatInterview } from '@/components/website-builder/ParisWebsiteChatInterview';
 import { ParisWebsiteInterview } from '@/components/store/ParisWebsiteInterview';
 import { tenantPublicHost, tenantPublicSiteUrl } from '@/lib/tenant/public-site-url';
 import { WEBSITE_BUILDER_CREDIT_COSTS, WEBSITE_BUILDER_TRIAL } from '@/lib/apps/website-builder-credit-policy';
@@ -40,6 +41,7 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showInterview, setShowInterview] = useState(false);
+  const [interviewMode, setInterviewMode] = useState<'chat' | 'form'>('chat');
   const isTrial = subscription.status === 'trial';
   const generationCost = WEBSITE_BUILDER_CREDIT_COSTS.initial_site_generation;
   const cannotGenerate = isTrial && trialCreditBalance !== null && trialCreditBalance < generationCost;
@@ -130,9 +132,24 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
               </div>
             ) : null}
             <PromptWebsiteCreator />
-            <details className="mt-6 rounded-2xl bg-white p-5"><summary className="cursor-pointer font-bold text-slate-800">Prefer guided questions? Open the detailed interview</summary>
-            <ParisWebsiteInterview onCreated={(website) => { setWebsites((current) => [website, ...current]); setShowInterview(false); }} />
-            </details>
+            <div className="mt-6 flex flex-wrap items-center gap-2" role="tablist" aria-label="How PARIS gathers your brief">
+              <span className="text-sm font-bold text-slate-700">Guided interview:</span>
+              <button type="button" role="tab" aria-selected={interviewMode === 'chat'} onClick={() => setInterviewMode('chat')} className={`rounded-full px-4 py-2 text-sm font-bold transition ${interviewMode === 'chat' ? 'bg-slate-950 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}>
+                Chat with PARIS
+              </button>
+              <button type="button" role="tab" aria-selected={interviewMode === 'form'} onClick={() => setInterviewMode('form')} className={`rounded-full px-4 py-2 text-sm font-bold transition ${interviewMode === 'form' ? 'bg-slate-950 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}>
+                Guided form
+              </button>
+            </div>
+            {interviewMode === 'chat' ? (
+              <div className="mt-4">
+                <ParisWebsiteChatInterview onCreated={(website) => { setWebsites((current) => [website, ...current]); setShowInterview(false); }} />
+              </div>
+            ) : (
+              <details open className="mt-4 rounded-2xl bg-white p-5"><summary className="cursor-pointer font-bold text-slate-800">The detailed interview, one question at a time</summary>
+              <ParisWebsiteInterview onCreated={(website) => { setWebsites((current) => [website, ...current]); setShowInterview(false); }} />
+              </details>
+            )}
           </section>
         ) : null}
 

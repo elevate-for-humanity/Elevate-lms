@@ -304,7 +304,7 @@ export function InvictaPurchasePanel({
           className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 py-3 text-center font-bold text-slate-950 transition-colors hover:bg-amber-400 disabled:opacity-60"
         >
           {pending === 'trial' ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
-          Start {trialDays}-day free trial
+          Start free trial — up to {trialDays} days
           {typeof trialCredits === 'number'
             ? typeof trialWorkCredits === 'number'
               ? ` — ${trialCredits} studio credits + ${trialWorkCredits} Browser work credits included`
@@ -312,8 +312,8 @@ export function InvictaPurchasePanel({
             : ''}
         </button>
         <p className="mt-3 text-center text-xs leading-5 text-slate-500">
-          The free trial is free — no charge is made for starting or ending a trial. When the
-          trial ends, studio access stops unless you hold a paid subscription or a positive balance of purchased credits.
+          The free trial is free — no card is required, and no charge is made for starting or ending a trial. The trial ends when the
+          trial credits run out or the {trialDays} days are up, whichever comes first. When the trial ends, studio access stops unless you hold a paid subscription or a positive balance of purchased credits — with purchased credits you keep working pay-as-you-go until the balance reaches zero, and you can add credits at any time to keep going without a plan.
         </p>
       </div>
     </div>

@@ -71,7 +71,7 @@ export const metadata: Metadata = {
 const onboarding = [
   {
     title: 'Sign up now — subscribe or start the free trial today',
-    desc: `Sign up now and start the ${INVICTA_TRIAL.days}-day free trial today (includes ${INVICTA_TRIAL.credits} build credits and ${INVICTA_TRIAL.workCredits} Browser work credits) or pick a plan below. Accepting the Invicta User Agreement is part of starting — your acceptance is recorded.`,
+    desc: `Sign up now and start the free trial today — ${INVICTA_TRIAL.credits} build credits and ${INVICTA_TRIAL.workCredits} Browser work credits, in two separate purses, for up to ${INVICTA_TRIAL.days} days; whichever runs out first — the credits or the days — ends the trial. Or pick a plan below. Accepting the Invicta User Agreement is part of starting — your acceptance is recorded.`,
   },
   {
     title: 'Connect your GitHub and Supabase',
@@ -206,7 +206,7 @@ const INVICTA_FAQ_ITEMS = [
   {
     question: 'Is there a free trial?',
     answer:
-      'Yes. Invicta is live — sign up now and your free trial — 14 days, 20 build credits and 5 Browser work credits, no card required to look around — starts today. When the trial ends, studio access stops unless you hold a paid subscription or a positive balance of purchased credits — with purchased credits you keep working pay-as-you-go until the balance reaches zero.',
+      'Yes. Invicta is live — sign up now and your free trial — 20 build credits and 5 Browser work credits, in two separate purses, for up to 14 days, no card required to look around — starts today. Whichever runs out first — the credits or the 14 days — ends the trial. When the trial ends, studio access stops unless you hold a paid subscription or a positive balance of purchased credits — with purchased credits you keep working pay-as-you-go until the balance reaches zero, and you can add credits at any time to keep going without a plan.',
   },
 ] as const;
 
@@ -418,8 +418,8 @@ export default async function InvictaPage() {
             className="invicta-enter mt-5 text-sm font-semibold text-slate-500"
             style={{ animationDelay: '740ms' }}
           >
-            Sign-ups open now · your {INVICTA_TRIAL.days}-day free trial and
-            {INVICTA_TRIAL.credits} build credits and {INVICTA_TRIAL.workCredits} Browser work credits start today · no card required
+            Sign-ups open now · your free trial — {INVICTA_TRIAL.credits} build credits and
+            {INVICTA_TRIAL.workCredits} Browser work credits, for up to {INVICTA_TRIAL.days} days, whichever runs out first — starts today · no card required
           </p>
         </div>
       </section>
@@ -736,10 +736,10 @@ export default async function InvictaPage() {
       {/* Closing CTA */}
       <section className="border-t border-slate-200 bg-slate-950 px-4 py-16 text-center">
         <InvictaReveal>
-        <h2 className="text-3xl font-black text-white">Sign up now — your {INVICTA_TRIAL.days} free days start today</h2>
+        <h2 className="text-3xl font-black text-white">Sign up now — your free trial starts today</h2>
         <p className="mx-auto mt-3 max-w-2xl leading-7 text-slate-300">
-          Invicta is live — launched December 27, 2026. Sign up now, and your free trial — including {INVICTA_TRIAL.credits} build credits and {INVICTA_TRIAL.workCredits} Browser work credits — starts
-          today. When the trial ends, studio access stops unless you hold a paid subscription or a positive balance of purchased credits. Invicta purchases are covered by the{' '}
+          Invicta is live — launched December 27, 2026. Sign up now, and your free trial — {INVICTA_TRIAL.credits} build credits and {INVICTA_TRIAL.workCredits} Browser work credits, for up to {INVICTA_TRIAL.days} days — starts
+          today; whichever runs out first, the credits or the days, ends the trial. When the trial ends, studio access stops unless you hold a paid subscription or a positive balance of purchased credits — and you can add credits at any time to keep working pay-as-you-go without a plan. Invicta purchases are covered by the{' '}
           <Link href={INVICTA_REFUND_POLICY_URL} className="font-semibold text-amber-400 underline">
             Invicta Refund Policy
           </Link>

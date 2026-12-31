@@ -22,7 +22,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Invicta — Autonomous Coding Studio | Elevate Store',
   description:
-    'Direct a job and the PARIS agent team builds, repairs and ships it inside your own GitHub repository and Supabase project. Start with a 14-day free trial, then choose the plan with the credits and capacity you need.',
+    'Direct a job and the PARIS agent team builds, repairs and ships it inside your own GitHub repository and Supabase project. Start with a free trial — 20 studio credits plus 5 Browser work credits for up to 14 days, whichever runs out first — then choose the plan with the credits and capacity you need.',
   keywords: [
     'autonomous coding studio',
     'AI coding agents',
@@ -229,7 +229,7 @@ export default async function InvictaStorePage({
               </Link>
             </div>
             <p className="mt-5 text-sm font-semibold text-slate-400">
-              {INVICTA_TRIAL.days}-day free trial · {INVICTA_TRIAL.credits} studio credits + {INVICTA_TRIAL.workCredits} Browser work credits included ·
+              Free trial · {INVICTA_TRIAL.credits} studio credits + {INVICTA_TRIAL.workCredits} Browser work credits included, for up to {INVICTA_TRIAL.days} days — whichever runs out first ends the trial ·
               works in your own GitHub and Supabase · no charge to start or end a trial
             </p>
           </div>
@@ -249,15 +249,18 @@ export default async function InvictaStorePage({
       <section className="border-b border-slate-200 bg-amber-50 px-4 py-14">
         <div className="mx-auto max-w-6xl">
           <p className="text-xs font-black uppercase tracking-[0.22em] text-amber-700">
-            {INVICTA_TRIAL.days}-day free trial
+            The free trial
           </p>
           <h2 className="mt-2 text-3xl font-black text-slate-950">Try Invicta before you subscribe.</h2>
           <p className="mt-4 max-w-3xl leading-7 text-slate-700">
-            The Invicta trial runs {INVICTA_TRIAL.days} days and includes {INVICTA_TRIAL.credits}{' '}
-            trial credits, recorded in your credit ledger. No charge is made for starting or
+            The Invicta trial includes {INVICTA_TRIAL.credits} build credits and {INVICTA_TRIAL.workCredits} Browser
+            work credits, in two separate purses, and runs for up to {INVICTA_TRIAL.days} days —
+            whichever runs out first, the credits or the days, ends the trial. The grant is
+            recorded in your credit ledger. No charge is made for starting or
             ending a trial. When the trial ends, access to studio work stops unless you hold a
             paid subscription or a positive balance of purchased credits — with purchased
-            credits you keep working pay-as-you-go until the balance reaches zero — and
+            credits you keep working pay-as-you-go until the balance reaches zero, and you
+            can add credits at any time to keep going without a plan — and
             trial credits do not carry into a paid plan.
           </p>
           <Link

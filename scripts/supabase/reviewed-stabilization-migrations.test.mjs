@@ -979,3 +979,15 @@ test('the instructor read query follows the installed workbook generation',()=>{
   const full=workbookGenerations.map(([version,name])=>({version,name}));
   assert.equal(hvacInstructorReadQueryFor(full),hvacInstructorReadQuery);
 });
+
+// The UPDATE target is not in scope inside a FROM join's ON clause in PostgreSQL.
+// Keep the target correlation in WHERE; retain every original course/module guard.
+test('lesson walk checkpoint repair uses legal target correlation and exact reviewed digest',()=>{
+ const item=reviewedMigrations.find(({version})=>version==='20261231044500');
+ assert.ok(item);
+ const source=readFileSync(join(root,'supabase/migrations',filename(item)),'utf8');
+ assert.equal(createHash('sha256').update(source).digest('hex'),item.sha256);
+ const first=source.match(/update public\.module_completion_rules r[\s\S]*?;/i)?.[0];
+ assert.ok(first);
+ assert.match(first,/from public\.module_completion_rules prev, public\.course_lessons cl\s+where cl\.id = r\.required_checkpoint_lesson_id\s+and r\.required_checkpoint_lesson_id is not null\s+and cl\.module_id = r\.module_id\s+and prev\.course_id = r\.course_id\s+and prev\.module_id = r\.required_previous_module_id;/i);
+});

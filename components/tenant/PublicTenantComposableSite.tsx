@@ -46,7 +46,7 @@ const InvictaSimDemo = dynamic(
     loading: () => (
       <div className="flex min-h-[320px] items-center justify-center rounded-3xl bg-slate-950 px-6 text-center">
         <p role="status" className="rounded-full bg-slate-950/85 px-4 py-2 text-sm font-bold text-amber-300 ring-1 ring-amber-500/40">
-          Loading the simulation…
+          Loading the live demo…
         </p>
       </div>
     ),
@@ -325,7 +325,7 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
     return (
       <section {...narration} data-section-id={section.id} className="border-y border-amber-500/20 bg-black px-4 py-14">
         <div className="mx-auto max-w-6xl">
-          <p className="text-sm font-black uppercase tracking-widest text-amber-400">{text(c.eyebrow) || 'The simulation'}</p>
+          <p className="text-sm font-black uppercase tracking-widest text-amber-400">{text(c.eyebrow) || 'Live demo'}</p>
           <h2 className="mt-2 text-3xl font-black text-white">{text(c.title) || 'Try it out for free'}</h2>
           {text(c.text) ? <p className="mt-3 max-w-3xl leading-7 text-slate-300">{text(c.text)}</p> : null}
           <div className="mt-8"><InvictaSimDemo /></div>

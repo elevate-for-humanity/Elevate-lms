@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import {
   DEMO_GOAL_MAX_LENGTH,
+  demoSubmitFailed,
   hashDemoIp,
   submitDemoJob,
 } from '@/lib/invicta/demo-jobs';
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
     ipHash: hashDemoIp(ip),
     claimToken,
   });
-  if (!result.ok) {
+  if (demoSubmitFailed(result)) {
     return NextResponse.json(
       { error: result.error, code: result.code },
       { status: result.status },

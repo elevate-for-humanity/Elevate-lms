@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
-import { claimDemoJob, demoClaimAccessAllowed } from '@/lib/invicta/demo-jobs';
+import { claimDemoJob, demoClaimAccessAllowed, demoClaimFailed } from '@/lib/invicta/demo-jobs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   }
 
   const result = await claimDemoJob(db, { userId: user.id, claimToken });
-  if (!result.ok) {
+  if (demoClaimFailed(result)) {
     return NextResponse.json(
       { error: result.error, code: result.code },
       { status: result.status },

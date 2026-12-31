@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { directInvictaJob, type DirectInvictaJobResult } from './direct-job';
 import { getInvictaAccess } from './access';
 import { getInvictaCreditBalance, grantInvictaCredits } from './credits';
@@ -117,7 +117,7 @@ export function resolveInvictaDemoUserId(db: SupabaseClient<any>): Promise<strin
           const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
           if (error || !data) break;
           const found = data.users.find(
-            (u) => (u.email ?? '').toLowerCase() === INVICTA_DEMO_EMAIL,
+            (u: User) => (u.email ?? '').toLowerCase() === INVICTA_DEMO_EMAIL,
           );
           if (found) return found.id;
           if (data.users.length < 1000) break;
@@ -224,6 +224,17 @@ export async function verifyDemoClaim(
 export type DemoSubmitResult =
   | { ok: true; runId: string; claimToken: string; goal: string; resumed: boolean }
   | { ok: false; status: number; code: string; error: string };
+
+// The repo typechecks with strictNullChecks off, under which boolean
+// literal discriminants do not narrow — consumers must not rely on
+// `if (!result.ok)` to reach the failure fields. These guards are the
+// narrowing idiom for the demo result unions (same reason
+// submitDemoJob extracts DirectInvictaJobResult failures explicitly).
+export function demoSubmitFailed(
+  result: DemoSubmitResult,
+): result is Extract<DemoSubmitResult, { ok: false }> {
+  return !result.ok;
+}
 
 export async function submitDemoJob(
   db: SupabaseClient<any>,
@@ -345,6 +356,12 @@ export async function submitDemoJob(
 export type DemoClaimResult =
   | { ok: true; runId: string; goal: string; alreadyClaimed: boolean }
   | { ok: false; status: number; code: string; error: string };
+
+export function demoClaimFailed(
+  result: DemoClaimResult,
+): result is Extract<DemoClaimResult, { ok: false }> {
+  return !result.ok;
+}
 
 async function listBucketFiles(
   db: SupabaseClient<any>,

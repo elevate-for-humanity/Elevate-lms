@@ -21,6 +21,11 @@ import {
 import {
   cureGoalPage, drawnHeroArt, extractGoalAsks, goalConformanceDefects, imageCreationFailureDefects, insertHeroIntoPage,
 } from './goal-cure';
+import {
+  closingSummaryNarration, fileReadbackNarration, filesBuiltNarration, needsDetailsNarration,
+  placeholderNeeds, planNarration, planReadbackNarration,
+  type JobNarrationEvent,
+} from './job-narration';
 
 /**
  * Invicta's general customer job executor — the multi-file sibling of
@@ -120,7 +125,26 @@ export type GeneralDeps = {
    * the store to the run's event ledger): defects named, pictures
    * created. Best-effort — recording never fails a job. */
   recordTurn?: (record: GeneralTurnRecord) => Promise<void>;
+  /** The crew talking through its work (lib/invicta/job-
+   * narration.ts), wired by the store to the run's event ledger —
+   * the same seam the platform lane carries. Events are emitted
+   * only where the work or the check they describe actually
+   * happened: this lane runs no rendered-page gate at publish,
+   * so no page-check event exists here. Best-effort — narration
+   * never fails a job. */
+  recordNarration?: (event: JobNarrationEvent) => Promise<void>;
+  /** Count this run's recorded check rounds and corrections
+   * from the event ledger itself (wired by the store), so the
+   * closing summary's numbers are the ledger's own, even when
+   * prepare and publish ran in different worker passes. */
+  countJobChecks?: () => Promise<{ checks: number; corrections: number }>;
 };
+
+/** Emit one narration event, best-effort exactly like the turn
+ * record: the telling never fails the job it describes. */
+async function narrate(deps: GeneralDeps, event: JobNarrationEvent): Promise<void> {
+  try { await deps.recordNarration?.(event); } catch { /* narration never fails the job */ }
+}
 
 /** One turn of the in-job correction loop, as recorded on the job. */
 export type GeneralTurnRecord = {
@@ -462,6 +486,10 @@ export async function prepareCustomerGeneralJob(deps: GeneralDeps, runId: string
     accepted = { planned: evaluation.planned, inference: combineGeneralReceipts(receipts, route, dispatchId) };
   }
   const { planned, inference } = accepted as { planned: GeneralPlanFile[]; inference: InferenceReceipt };
+  // The build, told as it stands: the accepted turn's files were
+  // written as immutable blobs in the customer's own repository
+  // during its evaluation, whatever the plan recording below does.
+  await narrate(deps, filesBuiltNarration(planned.map((f) => f.path), 'your repository'));
   const refreshed = await repository(deps, job);
   if (refreshed.baseHead !== repo.baseHead) fail('BASE_MOVED');
   await refreshed.assertStagingSafe(repo.baseHead);
@@ -473,6 +501,10 @@ export async function prepareCustomerGeneralJob(deps: GeneralDeps, runId: string
   if (!await deps.store.savePlan(job, checkpoint)) fail('PLAN_NOT_DURABLE');
   const saved = await deps.store.loadCheckpoint(runId, ownerId);
   if (!saved || canonical(saved) !== canonical(checkpoint)) fail('PLAN_NOT_DURABLE');
+  // The plan, and its readback check, told only now that the
+  // comparison above has actually passed.
+  await narrate(deps, planNarration(planned.map((f) => f.path), 'your repository'));
+  await narrate(deps, planReadbackNarration(planned.length));
   return checkpoint;
 }
 
@@ -903,6 +935,7 @@ export async function publishCustomerGeneralJob(deps: GeneralDeps, runId: string
         return !planned || f.sha !== planned.newBlobSha ||
           f.status !== (planned.action === 'create' ? 'added' : 'modified');
       })) fail('BRANCH_CONTENT_CONFLICT');
+  const readContents = new Map<string, string>();
   for (const f of c.files) {
     if (isImagePath(f.path)) {
       // Pictures read back through the blob API (the contents API
@@ -917,8 +950,16 @@ export async function publishCustomerGeneralJob(deps: GeneralDeps, runId: string
     const file = await repo.call('/contents/' + pathUrl(f.path) + '?ref=' + head);
     const verify = bytesFromGit(file, f.newBlobSha);
     if (file.path !== f.path || digest(verify) !== f.contentDigest) fail('COMMIT_READBACK_UNVERIFIED');
+    readContents.set(f.path, verify.toString('utf8'));
   }
   if (await getHead() !== head) fail('COMMIT_READBACK_UNVERIFIED');
+  // The file verification, told now that every staged file has
+  // actually been read back from the branch commit and matched.
+  // Checks this publish ran are also counted locally, as the
+  // closing summary's fallback when the store did not wire the
+  // ledger count.
+  let localChecks = 1;
+  await narrate(deps, fileReadbackNarration(c.files.length));
   const route = exactInvictaModelRoute(job.modelId);
   if (!route) fail('SELECTED_MODEL_UNAVAILABLE');
   const receipt: GeneralResult = {
@@ -928,5 +969,31 @@ export async function publishCustomerGeneralJob(deps: GeneralDeps, runId: string
     status: 'general_staged', testsVerified: false, deploymentVerified: false, readyToMerge: false,
   };
   if (!await deps.store.recordStaged(job, receipt)) fail('COMMIT_RECEIPT_NOT_DURABLE');
+  // The closing word, from the ledger's own counts — the same
+  // contract the platform lane closes with (files delivered,
+  // checks recorded on the run, corrections the loop actually
+  // made). Without the store's count the line falls back to
+  // this publish's own checks and claims no corrections it
+  // cannot see.
+  const ledgerCounts = await (async () => {
+    try { return await deps.countJobChecks?.(); } catch { return undefined; }
+  })();
+  await narrate(deps, closingSummaryNarration({
+    filesDelivered: c.files.length,
+    checksRun: ledgerCounts?.checks ?? localChecks,
+    correctionsMade: ledgerCounts?.corrections ?? 0,
+  }));
+  // The post-build clarifying question: the staged files, as
+  // read back from the branch, are scanned for details that are
+  // still placeholders, and the question names exactly those —
+  // the deliverable is already in front of the customer.
+  const needs = placeholderNeeds(
+    c.files
+      .filter((f) => !isImagePath(f.path))
+      .map((f) => ({ path: f.path, content: readContents.get(f.path) ?? '' })),
+  );
+  if (needs.length) {
+    await narrate(deps, needsDetailsNarration(needs, 'your work is built and staged on its branch in your repository'));
+  }
   return receipt;
 }

@@ -20,6 +20,11 @@ import {
 import {
   cureGoalPage, drawnHeroArt, extractGoalAsks, goalConformanceDefects, imageCreationFailureDefects, insertHeroIntoPage,
 } from './goal-cure';
+import {
+  closingSummaryNarration, fileReadbackNarration, filesBuiltNarration, needsDetailsNarration,
+  pageCheckNarration, placeholderNeeds, planNarration, planReadbackNarration,
+  type JobNarrationEvent,
+} from './job-narration';
 
 /**
  * Invicta's platform-workspace job executor — the sibling of the
@@ -114,7 +119,27 @@ export type PlatformDeps = {
    * to the run's event ledger): defects named, pictures created,
    * stand-ins flagged. Best-effort — recording never fails a job. */
   recordTurn?: (record: PlatformTurnRecord) => Promise<void>;
+  /** The crew talking through its work (lib/invicta/job-
+   * narration.ts), wired by the store to the run's event ledger.
+   * Events are emitted only where the work or the check they
+   * describe actually happened — the plan readback after the
+   * checkpoint comparison passes, the file readback after the
+   * last staged file matches, the rendered-page check only for
+   * a page deliverable. Best-effort — narration never fails a
+   * job. */
+  recordNarration?: (event: JobNarrationEvent) => Promise<void>;
+  /** Count this run's recorded check rounds and corrections
+   * from the event ledger itself (wired by the store), so the
+   * closing summary's numbers are the ledger's own, even when
+   * prepare and publish ran in different worker passes. */
+  countJobChecks?: () => Promise<{ checks: number; corrections: number }>;
 };
+
+/** Emit one narration event, best-effort exactly like the turn
+ * record: the telling never fails the job it describes. */
+async function narrate(deps: PlatformDeps, event: JobNarrationEvent): Promise<void> {
+  try { await deps.recordNarration?.(event); } catch { /* narration never fails the job */ }
+}
 
 /** One turn of the in-job correction loop, as recorded on the job. */
 export type PlatformTurnRecord = {
@@ -764,6 +789,9 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
   for (const file of planned) {
     await deps.files.put(ownerId, runId, file.path, contents.get(file.path) as Buffer);
   }
+  // The build, told as it stands: the files exist in the job's
+  // workspace folder now, whatever the plan recording below does.
+  await narrate(deps, filesBuiltNarration(planned.map((f) => f.path), 'your Invicta workspace'));
   const checkpoint: PlatformCheckpoint = {
     runId, ownerId, workspace: 'invicta_platform',
     files: planned, inference: inference as InferenceReceipt, creditReceiptId: job.creditReceiptId,
@@ -771,6 +799,10 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
   if (!await deps.store.savePlan(job, checkpoint)) fail('PLAN_NOT_DURABLE');
   const saved = await deps.store.loadCheckpoint(runId, ownerId);
   if (!saved || canonical(saved) !== canonical(checkpoint)) fail('PLAN_NOT_DURABLE');
+  // The plan, and its readback check, told only now that the
+  // comparison above has actually passed.
+  await narrate(deps, planNarration(planned.map((f) => f.path), 'your Invicta workspace'));
+  await narrate(deps, planReadbackNarration(planned.length));
   return checkpoint;
 }
 
@@ -821,6 +853,12 @@ export async function publishCustomerPlatformJob(deps: PlatformDeps, runId: stri
     if (!readback || digest(readback) !== f.contentDigest || readback.length !== f.bytes) fail('READBACK_UNVERIFIED');
     readbacks.set(f.path, readback);
   }
+  // The file verification, told now that every staged file has
+  // actually been read back and matched. Checks this publish ran
+  // are also counted locally, as the closing summary's fallback
+  // when the store did not wire the ledger count.
+  let localChecks = 1;
+  await narrate(deps, fileReadbackNarration(c.files.length));
   const paths = c.files.map((f) => f.path);
   const previewFile = paths.includes('index.html') ? 'index.html'
     : paths.includes('src/index.html') ? 'src/index.html'
@@ -853,6 +891,11 @@ export async function publishCustomerPlatformJob(deps: PlatformDeps, runId: stri
       content: readbacks.get(f.path)?.toString('utf8') ?? '',
     }));
     if (unresolvedLocalReferences(deliveredFiles).length) fail('PHANTOM_ASSET_DELIVERY');
+    // The rendered-page check, told now that both of its gates
+    // (real visible content; every reference delivered) have
+    // actually run on the read-back bytes and passed.
+    localChecks += 1;
+    await narrate(deps, pageCheckNarration());
   }
   const route = exactInvictaModelRoute(job.modelId);
   if (!route) fail('SELECTED_MODEL_UNAVAILABLE');
@@ -864,5 +907,33 @@ export async function publishCustomerPlatformJob(deps: PlatformDeps, runId: stri
     status: 'platform_staged', testsVerified: false, deploymentVerified: false,
   };
   if (!await deps.store.recordStaged(job, receipt)) fail('COMMIT_RECEIPT_NOT_DURABLE');
+  // The closing word, from the ledger's own counts: files
+  // delivered (the staged receipt), checks recorded on the run
+  // (every correction-loop turn ran the delivery gates; each
+  // named check event is a check that ran and passed — the
+  // store's count includes the ones this publish just emitted),
+  // and corrections the loop actually made. Without the store's
+  // count the line falls back to this publish's own checks and
+  // claims no corrections it cannot see.
+  const ledgerCounts = await (async () => {
+    try { return await deps.countJobChecks?.(); } catch { return undefined; }
+  })();
+  await narrate(deps, closingSummaryNarration({
+    filesDelivered: c.files.length,
+    checksRun: ledgerCounts?.checks ?? localChecks,
+    correctionsMade: ledgerCounts?.corrections ?? 0,
+  }));
+  // The post-build clarifying question: the staged files
+  // themselves are scanned for details that are still
+  // placeholders, and the question names exactly those — the
+  // deliverable is already in front of the customer.
+  const needs = placeholderNeeds(
+    c.files
+      .filter((f) => !isImagePath(f.path))
+      .map((f) => ({ path: f.path, content: readbacks.get(f.path)?.toString('utf8') ?? '' })),
+  );
+  if (needs.length) {
+    await narrate(deps, needsDetailsNarration(needs, 'your page is built and staged above'));
+  }
   return receipt;
 }

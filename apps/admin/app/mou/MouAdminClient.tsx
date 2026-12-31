@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { mouVersionLabel } from '@/lib/program-holder/status-labels';
+import { PartnerMouPanel } from './PartnerMouPanel';
 import {
   FileText,
   Plus,
@@ -214,6 +215,7 @@ export default function MouAdminClient({
           </Link>
         </p>
       )}
+      <PartnerMouPanel />
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {[

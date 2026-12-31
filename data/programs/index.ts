@@ -256,6 +256,7 @@ export function normalizePublicProgram(program: ProgramSchema): ProgramSchema {
     enrollmentTracks: undefined,
     cta: {
       ...(program.cta ?? {}),
+      applyHref: program.cta?.applyHref ?? `/apply?program=${program.slug}`,
       quickbooksCheckoutHref: hasNumericSelfPayPrice(program)
         ? `/programs/${encodeURIComponent(program.slug)}/apply`
         : program.cta?.quickbooksCheckoutHref,

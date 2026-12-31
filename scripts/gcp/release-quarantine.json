@@ -2,33 +2,6 @@
   "comment": "Named release quarantine (owner rulings, Dec 28, 2026). A build is admissible when every CI area is green EXCEPT an area recorded here: the failing area is named, set aside, and the rest of the build promotes; when the area's fix lands green it promotes on the next admission like anything else, and its entry is retired. An entry is NOT a parking lot (companion ruling, same day: 'Nothing should stay red'): every entry carries a named investigation, a fix in motion or the one named blocker, and a last-movement timestamp. evaluateQuarantine() in release-candidate.mjs surfaces an entry as defective when any of those is missing, or when it ages past maxAgeHoursWithoutMovement with no fix movement. Admission matching is strict: the entry's job must be among the run's failing jobs AND every substantive failure annotation on that job must carry the entry's failureSignature. Nothing here weakens, skips, or edits the failing tests themselves.",
   "entries": [
     {
-      "id": "functional-tests-repo-hygiene-tests-unit-hvac-3d-scene-adapter-test-tsx",
-      "area": "Functional Tests & Repo Hygiene — tests/unit/hvac-3d-scene-adapter.test.tsx",
-      "job": "Functional Tests & Repo Hygiene",
-      "failureSignature": "tests/unit/hvac-3d-scene-adapter.test.tsx",
-      "since": "2026-12-31T11:21:43.002Z",
-      "provedRedBy": {
-        "runId": 52952077003,
-        "sha": "dd8f4be64a9b3bcdb36f50707fae51fa720fa13c"
-      },
-      "introducedBy": "dd8f4be64a9b3bcdb36f50707fae51fa720fa13c",
-      "surfacesHeld": [
-        "marketing",
-        "admin",
-        "lms",
-        "store"
-      ],
-      "investigation": {
-        "name": "Release quarantine — per-surface admission (owner ruling, Dec 30, 2026)",
-        "ref": "gate-train/promotion-policy-fix-20261230.md"
-      },
-      "fix": {
-        "state": "in-motion",
-        "detail": "Registered under per-surface admission: this security/privacy/functional gate is red at dd8f4be64a and holds EVERY surface at its current build (owner scrutiny, Dec 30, 2026 — a blocking shared check is never bypassed or registry-covered). The PARIS repair queue owns the fix; all surfaces promote on the first candidate whose CI is green for this gate.",
-        "lastMovementAt": "2026-12-31T11:21:43.002Z"
-      }
-    },
-    {
       "id": "ci-preflight-tests-unit-student-lms-access-integration-test-ts",
       "area": "CI Preflight — tests/unit/student-lms-access-integration.test.ts",
       "job": "CI Preflight",
@@ -53,6 +26,30 @@
         "state": "in-motion",
         "detail": "Registered under per-surface admission: this security/privacy/functional gate is red at b7112c7b27 and holds EVERY surface at its current build (owner scrutiny, Dec 30, 2026 — a blocking shared check is never bypassed or registry-covered). The PARIS repair queue owns the fix; all surfaces promote on the first candidate whose CI is green for this gate.",
         "lastMovementAt": "2026-12-31T12:14:56.932Z"
+      }
+    },
+    {
+      "id": "typescript-marketing-typescript-marketing",
+      "area": "TypeScript — marketing — TypeScript — marketing",
+      "job": "TypeScript — marketing",
+      "failureSignature": "TypeScript — marketing",
+      "since": "2026-12-31T12:59:38.687Z",
+      "provedRedBy": {
+        "runId": 52962404072,
+        "sha": "4a92c65e18422ecf6ea66dc01bfb1c8480e8e63e"
+      },
+      "introducedBy": null,
+      "surfacesHeld": [
+        "marketing"
+      ],
+      "investigation": {
+        "name": "Release quarantine — per-surface admission (owner ruling, Dec 30, 2026)",
+        "ref": "gate-train/promotion-policy-fix-20261230.md"
+      },
+      "fix": {
+        "state": "in-motion",
+        "detail": "Registered under per-surface admission: this area is red at 4a92c65e18 and holds marketing at its current build while the green surfaces promote on the same candidate. The PARIS repair queue owns the fix; the held surface promotes on the first candidate whose CI is green for it.",
+        "lastMovementAt": "2026-12-31T12:59:38.687Z"
       }
     }
   ],

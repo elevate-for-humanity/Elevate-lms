@@ -110,6 +110,12 @@ export default async function AdminProgramHoldersPage() {
             <h1 className="text-3xl font-bold text-slate-900">Program Holders</h1>
             <p className="text-slate-700 mt-1">Manage program holder organizations and approvals</p>
           </div>
+          <Link
+            href="/program-holders/reset-login"
+            className="flex items-center gap-2 border border-slate-300 text-slate-900 px-4 py-2 rounded-lg hover:bg-slate-50 text-sm font-medium"
+          >
+            Reset Holder Login
+          </Link>
         </div>
 
         {/* Stats */}

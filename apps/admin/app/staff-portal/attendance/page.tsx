@@ -71,6 +71,12 @@ export default async function StaffPortalAttendancePage() {
           >
             Export Report
           </Link>
+          <Link
+            href="/staff-portal/attendance/record"
+            className="border border-slate-300 px-4 py-2 rounded-lg hover:bg-white"
+          >
+            Record Attendance
+          </Link>
         </div>
 
         {/* Active Cohorts */}

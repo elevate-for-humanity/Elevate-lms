@@ -68,6 +68,34 @@ const REPORTS = [
     icon: FileText,
     format: 'CSV',
   },
+  {
+    title: 'Charts & Visualizations',
+    desc: 'Enrollment and outcome charts across programs',
+    href: '/reports/charts',
+    icon: TrendingUp,
+    format: 'Web',
+  },
+  {
+    title: 'Lead Generation Report',
+    desc: 'Lead sources, volume, and conversions',
+    href: '/reports/leads',
+    icon: Users,
+    format: 'CSV / PDF',
+  },
+  {
+    title: 'Partner Reports',
+    desc: 'Partner completions and performance by organization',
+    href: '/reports/partners',
+    icon: HeartHandshake,
+    format: 'CSV / PDF',
+  },
+  {
+    title: 'Sample Reports',
+    desc: 'Sample report layouts and examples',
+    href: '/reports/samples',
+    icon: FileText,
+    format: 'Web',
+  },
 ];
 
 export default async function ReportsPage() {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Plus, Building2, CheckCircle, XCircle, Loader2, X } from 'lucide-react';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
@@ -137,6 +138,12 @@ export default function TenantsClient({
                   <span className="text-xs text-slate-400">
                     {new Date(tenant.created_at).toLocaleDateString()}
                   </span>
+                  <Link
+                    href={`/tenants/${tenant.id}`}
+                    className="text-sm font-semibold text-brand-blue-600 hover:text-brand-blue-700"
+                  >
+                    View
+                  </Link>
                 </div>
               </div>
             ))

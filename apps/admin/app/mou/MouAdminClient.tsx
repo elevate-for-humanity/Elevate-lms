@@ -194,12 +194,20 @@ export default function MouAdminClient({
             Manage partnership agreements, signatures, and templates
           </p>
         </div>
-        <button
-          onClick={() => setTab('create')}
-          className="flex items-center gap-2 px-4 py-2 bg-brand-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-brand-blue-700 transition"
-        >
-          <Plus className="w-4 h-4" /> New MOU
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/docs/mou"
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-semibold rounded-xl hover:bg-slate-50 transition"
+          >
+            <FileText className="w-4 h-4" /> MOU Documents
+          </Link>
+          <button
+            onClick={() => setTab('create')}
+            className="flex items-center gap-2 px-4 py-2 bg-brand-blue-600 text-white text-sm font-semibold rounded-xl hover:bg-brand-blue-700 transition"
+          >
+            <Plus className="w-4 h-4" /> New MOU
+          </button>
+        </div>
       </div>
 
       {unavailable && (

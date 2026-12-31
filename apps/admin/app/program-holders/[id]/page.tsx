@@ -186,6 +186,9 @@ export default async function ProgramHolderDetailPage({
             Publish Achieve CNA agreements
           </Link>
         )}
+        <Link href={`/program-holders/${id}/countersign-mou`} className="ml-3 inline-block rounded-lg border bg-white px-4 py-2 font-bold text-blue-800">
+          Countersign MOU
+        </Link>
         {messages.success && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-800">
             {messages.success}

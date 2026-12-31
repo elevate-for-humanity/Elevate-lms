@@ -274,6 +274,7 @@ export const DEFAULT_NAV: NavSection[] = [
     items: [
       { label: 'Settings', href: '/settings' },
       { label: 'Staff', href: '/staff' },
+      { label: 'Role Definitions', href: '/users/roles' },
       { label: 'Licenses', href: '/licenses' },
       { label: 'API Keys', href: '/api-keys' },
       { label: 'System Secrets', href: '/system-secrets' },

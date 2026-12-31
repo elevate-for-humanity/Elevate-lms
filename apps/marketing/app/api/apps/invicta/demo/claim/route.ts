@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   }
 
   const result = await claimDemoJob(db, { userId: user.id, claimToken });
-  if (!result.ok) {
+  if (result.ok === false) {
     return NextResponse.json(
       { error: result.error, code: result.code },
       { status: result.status },

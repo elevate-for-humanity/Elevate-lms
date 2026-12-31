@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { directInvictaJob, type DirectInvictaJobResult } from './direct-job';
 import { getInvictaAccess } from './access';
 import { getInvictaCreditBalance, grantInvictaCredits } from './credits';
@@ -116,7 +116,9 @@ export function resolveInvictaDemoUserId(db: SupabaseClient<any>): Promise<strin
         for (let page = 1; page <= 10; page++) {
           const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
           if (error || !data) break;
-          const found = data.users.find(
+          // Auth returns User[] on success or an empty array on error.
+          const users: User[] = data.users;
+          const found = users.find(
             (u) => (u.email ?? '').toLowerCase() === INVICTA_DEMO_EMAIL,
           );
           if (found) return found.id;

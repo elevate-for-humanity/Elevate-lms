@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     ipHash: hashDemoIp(ip),
     claimToken,
   });
-  if (!result.ok) {
+  if (result.ok === false) {
     return NextResponse.json(
       { error: result.error, code: result.code },
       { status: result.status },

@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Plus, Building2, CheckCircle, XCircle, Loader2, X } from 'lucide-react';
-import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 interface Tenant {
   id: string;
@@ -81,8 +80,9 @@ export default function TenantsClient({
         {
           id: data.tenantId ?? crypto.randomUUID(),
           name: form.organizationName,
-          domain: form.subdomain ? `${form.subdomain}.${PLATFORM_DEFAULTS.canonicalDomain}` : null,
+          slug: form.subdomain || null,
           status: 'active',
+          active: true,
           created_at: new Date().toISOString(),
         },
         ...prev,

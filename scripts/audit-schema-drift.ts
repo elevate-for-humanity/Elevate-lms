@@ -261,6 +261,37 @@ function parseMigrations(migrationsDir: string): TableSchema {
       }
     }
 
+    // Renames: a migration that renames a table or column (e.g.
+    // 20261231050000 renaming stripe_sessions_staging to
+    // provider_sessions_staging) moves the object in the real schema, so the
+    // parsed schema must move it too — otherwise every reference to the new
+    // name reads as drift and every reference to the old name reads as fine.
+    // ALTER INDEX / RENAME CONSTRAINT statements are not table renames and
+    // are deliberately not matched (the patterns anchor on ALTER TABLE with
+    // RENAME TO / RENAME COLUMN directly after the table name).
+    const renameTableRe =
+      /ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:public\.)?"?(\w+)"?\s+RENAME\s+TO\s+"?(\w+)"?/gi;
+    while ((m = renameTableRe.exec(sql)) !== null) {
+      const from = m[1].toLowerCase();
+      const to = m[2].toLowerCase();
+      if (schema.has(from)) {
+        schema.set(to, schema.get(from)!);
+        schema.delete(from);
+      }
+    }
+    const renameColumnRe =
+      /ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:public\.)?"?(\w+)"?\s+RENAME\s+COLUMN\s+"?(\w+)"?\s+TO\s+"?(\w+)"?/gi;
+    while ((m = renameColumnRe.exec(sql)) !== null) {
+      const cols = schema.get(m[1].toLowerCase());
+      if (!cols) continue;
+      const from = m[2].toLowerCase();
+      const to = m[3].toLowerCase();
+      if (cols.has(from)) {
+        cols.delete(from);
+        cols.add(to);
+      }
+    }
+
     mergeMigrationViews(schema, sql);
   }
   return schema;

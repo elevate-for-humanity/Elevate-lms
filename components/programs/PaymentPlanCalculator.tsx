@@ -64,7 +64,12 @@ export default function PaymentPlanCalculator({
   const [confirmed, setConfirmed] = useState<{ slug: string; refresh: number } | null>(
     initialPricing ? { slug: programSlug, refresh: 0 } : null,
   );
-  const pricingConfirmed = confirmed?.slug === programSlug && confirmed.refresh === refresh;
+  // React event handlers are unavailable in streamed HTML before hydration.
+  // Keep the controls inert until mounted without blocking on a refresh of
+  // the published tuition. The enrollment endpoint independently re-prices.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => { setHydrated(true); }, []);
+  const pricingConfirmed = hydrated && confirmed?.slug === programSlug && confirmed.refresh === refresh;
   const retryPricing = () => {
     const nextRefresh = refresh + 1;
     // A retry re-checks the figures; it must not re-disable payment when

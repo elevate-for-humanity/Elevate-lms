@@ -27,6 +27,33 @@
         "detail": "Registered under per-surface admission: this security/privacy/functional gate is red at dd8f4be64a and holds EVERY surface at its current build (owner scrutiny, Dec 30, 2026 — a blocking shared check is never bypassed or registry-covered). The PARIS repair queue owns the fix; all surfaces promote on the first candidate whose CI is green for this gate.",
         "lastMovementAt": "2026-12-31T11:21:43.002Z"
       }
+    },
+    {
+      "id": "ci-preflight-ci-preflight",
+      "area": "CI Preflight — CI Preflight",
+      "job": "CI Preflight",
+      "failureSignature": "CI Preflight",
+      "since": "2026-12-31T11:26:40.661Z",
+      "provedRedBy": {
+        "runId": 52955200817,
+        "sha": "9f3a7aad0a1838a64d573ad4bdb7a17eb232ab58"
+      },
+      "introducedBy": null,
+      "surfacesHeld": [
+        "marketing",
+        "admin",
+        "lms",
+        "store"
+      ],
+      "investigation": {
+        "name": "Release quarantine — per-surface admission (owner ruling, Dec 30, 2026)",
+        "ref": "gate-train/promotion-policy-fix-20261230.md"
+      },
+      "fix": {
+        "state": "in-motion",
+        "detail": "Registered under per-surface admission: this security/privacy/functional gate is red at 9f3a7aad0a and holds EVERY surface at its current build (owner scrutiny, Dec 30, 2026 — a blocking shared check is never bypassed or registry-covered). The PARIS repair queue owns the fix; all surfaces promote on the first candidate whose CI is green for this gate.",
+        "lastMovementAt": "2026-12-31T11:26:40.661Z"
+      }
     }
   ],
   "version": 1

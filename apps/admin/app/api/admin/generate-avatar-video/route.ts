@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { createTalk, pollTalkResult } from '@/lib/d-id/generate-talk';
+import { ensurePaidInferenceContext } from '@/lib/ai/paid-inference-context';
 import { logger } from '@/lib/logger';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -34,8 +35,10 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
  *   ffmpeg -f concat -safe 0 -i concat.txt -c copy orientation-guide.mp4
  */
 /**
- * Disabled by default. Enable temporarily via env var when generating
- * a new avatar video, then disable again.
+ * Gated by AVATAR_GEN_ENABLED in platform_secrets (scope='runtime').
+ * Owner ruling Dec 30, 2026: avatar generation is LIVE — the flag is set
+ * to 'true' in the vault and this route hydrates it (plus DID_API_KEY)
+ * from the vault before reading either.
  *
  *   AVATAR_GEN_ENABLED=true  → endpoint active
  *   AVATAR_GEN_ENABLED unset → 404
@@ -44,6 +47,9 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
 async function _POST(req: NextRequest) {
   const rateLimited = await applyRateLimit(req, 'strict');
   if (rateLimited) return rateLimited;
+
+  const { hydrateProcessEnv } = await import('@/lib/secrets');
+  await hydrateProcessEnv();
 
   if (process.env.AVATAR_GEN_ENABLED !== 'true') {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -112,8 +118,11 @@ async function _POST(req: NextRequest) {
 
     // Single file mode
     if (audioUrl) {
-      const talk = await createTalk({ photoUrl, audioUrl });
-      const result = await pollTalkResult(talk.id, 60, 5000);
+      const { talk, result } = await ensurePaidInferenceContext('avatar-video', async () => {
+        const talk = await createTalk({ photoUrl, audioUrl });
+        const result = await pollTalkResult(talk.id, 60, 5000);
+        return { talk, result };
+      });
 
       await db.from('audit_logs').insert({
         actor_id: user.id,
@@ -144,8 +153,11 @@ async function _POST(req: NextRequest) {
 
     for (let i = 0; i < audioUrls.length; i++) {
       try {
-        const talk = await createTalk({ photoUrl, audioUrl: audioUrls[i] });
-        const result = await pollTalkResult(talk.id, 60, 5000);
+        const { talk, result } = await ensurePaidInferenceContext('avatar-video', async () => {
+          const talk = await createTalk({ photoUrl, audioUrl: audioUrls[i] });
+          const result = await pollTalkResult(talk.id, 60, 5000);
+          return { talk, result };
+        });
         results.push({
           part: i,
           talkId: talk.id,

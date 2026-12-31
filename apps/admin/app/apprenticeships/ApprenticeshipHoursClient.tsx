@@ -92,6 +92,8 @@ export default function ApprenticeshipHoursClient() {
     } catch (e) {
       failure = `${approved ? `${approved} entries were approved. ` : ''}${e instanceof Error ? e.message : 'Approval failed'}`;
     } finally {
+      // Ensure we reset the detail view after approval to prevent stale data issues
+      setDetail(null);
       await load();
       router.refresh();
       setError(failure);

@@ -256,6 +256,8 @@ export function normalizePublicProgram(program: ProgramSchema): ProgramSchema {
     enrollmentTracks: undefined,
     cta: {
       ...(program.cta ?? {}),
+      // Legacy program metadata may omit the CTA object; keep the canonical application entry.
+      applyHref: program.cta?.applyHref || `/apply?program=${encodeURIComponent(canonicalSlug)}`,
       quickbooksCheckoutHref: hasNumericSelfPayPrice(program)
         ? `/programs/${encodeURIComponent(program.slug)}/apply`
         : program.cta?.quickbooksCheckoutHref,

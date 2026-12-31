@@ -39,53 +39,9 @@
         "lastMovementAt": "2026-12-31T03:00:00Z"
       },
       "maxAgeHoursWithoutMovement": 24,
-      "id": "chw-programschema-ts2740-marketing",
-      "area": "Community Health Worker ProgramSchema incomplete (TS2740) — TypeScript — marketing",
-      "job": "TypeScript — marketing",
-      "failureSignature": "data/programs/community-health-worker.ts"
-    },
-    {
-      "since": "2026-12-31T03:00:00Z",
-      "provedRedBy": {
-        "runId": 52889042292,
-        "sha": "2fb344f11f04bb002413ed8eec3e8ebaeeb7d3a6"
-      },
-      "introducedBy": "e494e4e2041c1d493d4514e64616117637996434",
-      "investigation": {
-        "name": "CHW ProgramSchema completion lane (gate-train lane be6c345e)",
-        "ref": "gate-train/promotion-policy-fix-20261230.md"
-      },
-      "fix": {
-        "state": "in-motion",
-        "detail": "The authored Community Health Worker program record (data/programs/community-health-worker.ts, landed in e494e4e2) is missing six ProgramSchema sections (curriculum, complianceAlignment, laborMarket, careers, cta, breadcrumbs), so every app's typecheck fails TS2740 and the CHW blueprint build crashes in Functional Tests. The CHW completion lane (be6c345e) is completing the six sections from the program's own facts; under per-surface admission (owner ruling, Dec 30, 2026) the affected surfaces hold at their current build until that fix lands green, and this entry retires then.",
-        "lastMovementAt": "2026-12-31T03:00:00Z"
-      },
-      "maxAgeHoursWithoutMovement": 24,
       "id": "chw-programschema-ts2740-admin",
       "area": "Community Health Worker ProgramSchema incomplete (TS2740) — TypeScript — admin",
       "job": "TypeScript — admin",
-      "failureSignature": "data/programs/community-health-worker.ts"
-    },
-    {
-      "since": "2026-12-31T03:00:00Z",
-      "provedRedBy": {
-        "runId": 52889042292,
-        "sha": "2fb344f11f04bb002413ed8eec3e8ebaeeb7d3a6"
-      },
-      "introducedBy": "e494e4e2041c1d493d4514e64616117637996434",
-      "investigation": {
-        "name": "CHW ProgramSchema completion lane (gate-train lane be6c345e)",
-        "ref": "gate-train/promotion-policy-fix-20261230.md"
-      },
-      "fix": {
-        "state": "in-motion",
-        "detail": "The authored Community Health Worker program record (data/programs/community-health-worker.ts, landed in e494e4e2) is missing six ProgramSchema sections (curriculum, complianceAlignment, laborMarket, careers, cta, breadcrumbs), so every app's typecheck fails TS2740 and the CHW blueprint build crashes in Functional Tests. The CHW completion lane (be6c345e) is completing the six sections from the program's own facts; under per-surface admission (owner ruling, Dec 30, 2026) the affected surfaces hold at their current build until that fix lands green, and this entry retires then.",
-        "lastMovementAt": "2026-12-31T03:00:00Z"
-      },
-      "maxAgeHoursWithoutMovement": 24,
-      "id": "chw-programschema-ts2740-lms",
-      "area": "Community Health Worker ProgramSchema incomplete (TS2740) — TypeScript — lms",
-      "job": "TypeScript — lms",
       "failureSignature": "data/programs/community-health-worker.ts"
     },
     {

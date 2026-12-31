@@ -56,13 +56,22 @@ export default function GuidedSimulationShell({
   onDemoTargetChange,
   children,
 }: Props) {
-  const [phase, setPhase] = useState<'demonstrate' | 'guide'>('demonstrate');
   const stepId = step?.id ?? null;
+  const [phaseState, setPhaseState] = useState<{
+    stepId: string | null;
+    phase: 'demonstrate' | 'guide';
+  }>({ stepId, phase: 'demonstrate' });
 
-  // A new step always starts with its demonstration.
-  useEffect(() => {
-    setPhase('demonstrate');
-  }, [stepId]);
+  // Reset synchronously on a step transition, before the new controls can
+  // receive input. A deferred effect can overwrite an already-clicked
+  // handoff and leave the scene inert on a slow render.
+  const phase = phaseState.stepId === stepId ? phaseState.phase : 'demonstrate';
+  if (phaseState.stepId !== stepId) {
+    setPhaseState({ stepId, phase: 'demonstrate' });
+  }
+  const setPhase = (nextPhase: 'demonstrate' | 'guide') => {
+    setPhaseState({ stepId, phase: nextPhase });
+  };
 
   useEffect(() => {
     if (!onDemoTargetChange) return;

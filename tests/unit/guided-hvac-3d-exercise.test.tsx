@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Hvac3dGuidedExercise from '@/components/lms/Hvac3dGuidedExercise';
+import GuidedSimulationShell from '@/components/lms/GuidedSimulationShell';
 import {
   buildHvac3dTaskView,
   replayHvac3dActions,
@@ -142,12 +143,8 @@ describe('Hvac3dGuidedExercise (guided 3D player in the lesson flow)', () => {
     expect(await screen.findByText('Demonstration — Find the compressor')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Your turn — try this step' }));
-    // The handoff is a synchronous local phase flip in the shell (no
-    // timers, no fetch): assert it synchronously. Polling for it with
-    // findByText burned the file's whole 30s async budget on a loaded
-    // CI runner and timed out a healthy component (Dec 30, 2026).
-    expect(screen.getByText(/Your turn — Find the compressor/)).toBeTruthy();
-    expect(document.querySelector('[inert]')).toBeNull();
+    expect(await screen.findByText(/Your turn — Find the compressor/)).toBeTruthy();
+    await waitFor(() => expect(document.querySelector('[inert]')).toBeNull());
 
     fireEvent.click(screen.getByTestId('scene-part-compressor'));
     // Next task arrives and the guide returns to demonstration for it.
@@ -159,8 +156,6 @@ describe('Hvac3dGuidedExercise (guided 3D player in the lesson flow)', () => {
     renderExercise();
     expect(await screen.findByText('Demonstration — Find the compressor')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Your turn — try this step' }));
-    // Same synchronous handoff as above — assert it before the attempt.
-    expect(screen.getByText(/Your turn — Find the compressor/)).toBeTruthy();
     fireEvent.click(screen.getByTestId('scene-part-compressor'));
     expect(await screen.findByText('Demonstration — Find the capacitor')).toBeTruthy();
 
@@ -171,5 +166,40 @@ describe('Hvac3dGuidedExercise (guided 3D player in the lesson flow)', () => {
     expect(screen.getAllByText(/That is not the capacitor/).length).toBeGreaterThan(0);
     // Still on the same task — feedback teaches, it does not advance or reset.
     expect(screen.getByText(/Your turn — Find the capacitor/)).toBeTruthy();
+  });
+});
+
+describe('GuidedSimulationShell step handoff', () => {
+  it('keeps the current handoff on rerender, but demonstrates again on every step transition', () => {
+    const stepA = { id: 'a', title: 'Step A', prompt: 'Inspect the first part.' };
+    const stepB = { id: 'b', title: 'Step B', prompt: 'Inspect the next part.' };
+    const view = (step: typeof stepA, stepNumber: number) => (
+      <GuidedSimulationShell
+        title="Practice"
+        step={step}
+        stepNumber={stepNumber}
+        stepCount={2}
+        finished={false}
+        feedback={null}
+      >
+        <button type="button">Activity</button>
+      </GuidedSimulationShell>
+    );
+    const { rerender } = render(view(stepA, 1));
+    expect(screen.getByRole('heading', { name: 'Demonstration — Step A' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Your turn — try this step' }));
+    rerender(view({ ...stepA }, 1));
+    expect(screen.getByRole('heading', { name: /Your turn — Step A/ })).toBeTruthy();
+    expect(document.querySelector('[inert]')).toBeNull();
+
+    rerender(view(stepB, 2));
+    expect(screen.getByRole('heading', { name: 'Demonstration — Step B' })).toBeTruthy();
+    expect(document.querySelector('[inert]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Your turn — try this step' }));
+    expect(screen.getByRole('heading', { name: /Your turn — Step B/ })).toBeTruthy();
+
+    rerender(view(stepA, 1));
+    expect(screen.getByRole('heading', { name: 'Demonstration — Step A' })).toBeTruthy();
+    expect(document.querySelector('[inert]')).not.toBeNull();
   });
 });

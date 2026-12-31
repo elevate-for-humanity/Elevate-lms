@@ -92,3 +92,46 @@ test('no scheduling page if no published contact page', () => {
   const original=fixture();original.pages=original.pages!.filter(x=>x.slug!=='/contact');
   assert.equal(apply(original).pages!.some(x=>x.slug==='/schedule-a-call'),false);
 });
+test('journal entries gain 2026 dates, article links, the full-articles index and article pages', () => {
+  const original=fixture();
+  original.pages!.push({ id:'journal', slug:'/journal', title:'Journal', sections:[
+    { id:'journal-feed', type:'journal', content:{ title:'From the Legacy Journal', items:[
+      { title:'Turn Vision Into Priorities Your Team Can Execute', category:'Strategy & Goals', excerpt:'A strong vision becomes useful when it is translated into a small set of measurable priorities, clear ownership, and a consistent review rhythm.', image:'/images/legacy83/review-growth-iq.webp', imageAlt:'Illustration of strategic thinking with chess pieces', href:'/contact' },
+      { title:'Build Leadership Capacity Beyond the Owner', category:'Leadership & Workforce', excerpt:'A business becomes more resilient when decisions, accountability, and leadership do not depend on one person.', image:'/images/legacy83/review-events.webp', imageAlt:'Illustrative business leadership conversation', href:'/contact' },
+      { title:'Document the Systems That Make Growth Repeatable', category:'Operations & Growth', excerpt:'Growth becomes harder to sustain when core processes live only in people’s heads.', image:'/images/legacy83/service-photography.webp', imageAlt:'Notebook representing business systems and operations', imageSegment:3, href:'/contact' },
+      { title:'Succession Planning Starts Before You Are Ready to Leave', category:'Succession & Legacy', excerpt:'Succession is not only an exit event.', image:'/images/legacy83/review-continuity.webp', imageAlt:'Seedling representing continuity and long-term growth', href:'/contact' },
+    ] } },
+  ] });
+  const result=apply(original);
+  const journal=result.pages!.find(page=>page.slug==='/journal')!;
+  const feed=journal.sections.find(section=>section.id==='journal-feed')!;
+  const feedItems=feed.content.items as Record<string,unknown>[];
+  assert.equal(feedItems.length,4);
+  for (const item of feedItems) {
+    assert.equal(item.date,'2026-12-01');
+    assert.match(String(item.articleHref),/^\/legacy-journal\/[a-z0-9-]+$/);
+    const page=result.pages!.find(p=>p.slug===item.articleHref)!;
+    assert.ok(page,'article page exists for '+String(item.articleHref));
+    assert.match(JSON.stringify(page.sections),/Back to The Legacy Journal/);
+    assert.ok(JSON.stringify(page.sections).includes(String(item.excerpt).slice(0,40)),'article page renders the complete entry');
+  }
+  const full=journal.sections.find(section=>section.id==='journal-full-articles')!;
+  assert.ok(full,'full-articles index section appended');
+  const fullItems=full.content.items as Record<string,unknown>[];
+  assert.equal(fullItems.length,9);
+  const bySlug=Object.fromEntries(fullItems.map(item=>[String(item.articleHref),item]));
+  assert.equal(bySlug['/legacy-journal/90-day-business-transformation-blueprint'].date,'2026-11-20');
+  assert.equal(bySlug['/legacy-journal/why-most-business-coaches-fail'].date,'2026-11-15');
+  assert.equal(bySlug['/legacy-journal/5-signs-business-would-collapse-without-you'].date,'2026-12-01');
+  const signs=result.pages!.find(p=>p.slug==='/legacy-journal/5-signs-business-would-collapse-without-you')!;
+  assert.match(JSON.stringify(signs.sections),/house of cards/);
+  assert.match(JSON.stringify(signs.sections),/Take the Assessment/);
+  const blueprint=result.pages!.find(p=>p.slug==='/legacy-journal/90-day-business-transformation-blueprint')!;
+  assert.match(JSON.stringify(blueprint.sections),/Schedule Your Free Strategy Call/);
+  assert.match(JSON.stringify(blueprint.sections),/November 20, 2026/);
+  assert.equal(result.pages!.filter(p=>p.slug.startsWith('/legacy-journal/')).length,13);
+  // The stored config object is never mutated, and the pass is idempotent.
+  const storedFeed=(original.pages!.find(page=>page.slug==='/journal')!.sections[0].content.items as Record<string,unknown>[]);
+  assert.equal(storedFeed[0].date,undefined);
+  assert.deepEqual(apply(result),result);
+});

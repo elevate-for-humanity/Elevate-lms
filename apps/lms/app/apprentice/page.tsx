@@ -715,7 +715,7 @@ export default async function ApprenticePortalPage({
         <TheorySchedulePanel
           schedule={theorySchedule}
           courseHref={courseHref}
-          syllabusHref={beautyProgram?.syllabusHref || '/apprentice/rti'}
+          syllabusHref={'/apprentice/syllabus'}
           completedLessons={completedLessons}
           totalLessons={totalLessons}
           recordedOjlHours={recordedOjlHours}
@@ -994,7 +994,7 @@ export default async function ApprenticePortalPage({
       <TheorySchedulePanel
         schedule={theorySchedule}
         courseHref={courseHref}
-        syllabusHref={beautyProgram?.syllabusHref || '/apprentice/rti'}
+        syllabusHref={'/apprentice/syllabus'}
         completedLessons={completedLessons}
         totalLessons={totalLessons}
         recordedOjlHours={recordedOjlHours}

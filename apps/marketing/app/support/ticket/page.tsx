@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { Metadata } from 'next';
 import Link from 'next/link';
+import SupportForm from '@/components/support/SupportForm';
 
 export const metadata: Metadata = {
   title: 'Ticket',
@@ -18,8 +19,11 @@ export default function TicketPage() {
         </div>
       </section>
       <section className="py-12">
-        <div className="max-w-4xl mx-auto px-4 text-center">
-          <Link href="/support" className="bg-brand-blue-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-brand-blue-700">Back to Support</Link>
+        <div className="max-w-4xl mx-auto px-4">
+          <SupportForm />
+          <p className="mt-8 text-center">
+            <Link href="/support" className="font-bold text-brand-blue-700 hover:underline">Back to Support</Link>
+          </p>
         </div>
       </section>
     </div>

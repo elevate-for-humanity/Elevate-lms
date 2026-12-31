@@ -1,4 +1,8 @@
 import type { TenantSiteConfig, TenantSitePage } from './site-types';
+import {
+  LEGACY83_FULL_ARTICLES, LEGACY83_JOURNAL_FEED_DATE, buildLegacy83FeedArticlePage,
+  buildLegacy83FullArticlePage, buildLegacy83FullArticlesSection, legacy83JournalSlug,
+} from './legacy83-journal-articles';
 
 export const LEGACY83_WEBSITE_ID = '7ebfae31-6d45-43fc-b45c-8110b703d382';
 
@@ -221,6 +225,81 @@ const PILOT_PAGES: TenantSitePage[] = [
     ],
   },
 ];
+/**
+ * Journal repair (acceptance walk, Dec 30, 2026): the published journal
+ * page showed its four perspectives with no publication date and no link
+ * to a full article page. Icy Williams asked for journal dates in 2026
+ * (Dec 24, 2026). This pass dates every journal-feed entry from the
+ * publication record, links each entry to its own article page rendering
+ * the complete entry, appends the pilot's "Read the full articles" index,
+ * and adds the pilot's nine full article pages (see
+ * legacy83-journal-articles.ts for provenance). Idempotent and
+ * reference-stable like the rest of this pass: a config that already
+ * carries every date, link, section and page comes back untouched.
+ */
+function enrichLegacy83JournalPages(pages: TenantSitePage[]): TenantSitePage[] {
+  const journalIndex = pages.findIndex(page => page.slug === '/journal');
+  if (journalIndex === -1) return pages;
+  const journalPage = pages[journalIndex];
+  let sections = journalPage.sections;
+  const feedIndex = sections.findIndex(section => section.type === 'journal' && section.id === 'journal-feed');
+  if (feedIndex !== -1) {
+    const feed = sections[feedIndex];
+    const items = Array.isArray(feed.content.items) ? feed.content.items as Record<string, unknown>[] : [];
+    let itemsChanged = false;
+    const enrichedItems = items.map(item => {
+      const needsDate = typeof item.date !== 'string' || !item.date;
+      const needsHref = typeof item.articleHref !== 'string' || !item.articleHref;
+      if (!needsDate && !needsHref) return item;
+      itemsChanged = true;
+      const title = typeof item.title === 'string' ? item.title : '';
+      return {
+        ...item,
+        ...(needsDate ? { date: LEGACY83_JOURNAL_FEED_DATE } : {}),
+        ...(needsHref ? { articleHref: `/legacy-journal/${legacy83JournalSlug(title)}` } : {}),
+      };
+    });
+    if (itemsChanged) {
+      sections = sections.map((section, index) =>
+        index === feedIndex ? { ...section, content: { ...section.content, items: enrichedItems } } : section);
+    }
+  }
+  if (!sections.some(section => section.id === 'journal-full-articles')) {
+    sections = [...sections, buildLegacy83FullArticlesSection()];
+  }
+  let nextPages = pages;
+  if (sections !== journalPage.sections) {
+    nextPages = pages.map((page, index) => index === journalIndex ? { ...page, sections } : page);
+  }
+  const existingSlugs = new Set(nextPages.map(page => page.slug));
+  const additions: TenantSitePage[] = [];
+  if (feedIndex !== -1) {
+    const feedSection = sections[feedIndex];
+    const items = Array.isArray(feedSection.content.items) ? feedSection.content.items as Record<string, unknown>[] : [];
+    for (const item of items) {
+      const title = typeof item.title === 'string' ? item.title : '';
+      if (!title) continue;
+      const slug = `/legacy-journal/${legacy83JournalSlug(title)}`;
+      if (!existingSlugs.has(slug)) {
+        additions.push(buildLegacy83FeedArticlePage({
+          ...item,
+          date: typeof item.date === 'string' && item.date ? item.date : LEGACY83_JOURNAL_FEED_DATE,
+        }));
+        existingSlugs.add(slug);
+      }
+    }
+  }
+  for (const article of LEGACY83_FULL_ARTICLES) {
+    const slug = `/legacy-journal/${article.slug}`;
+    if (!existingSlugs.has(slug)) {
+      additions.push(buildLegacy83FullArticlePage(article));
+      existingSlugs.add(slug);
+    }
+  }
+  if (additions.length) nextPages = [...nextPages, ...additions];
+  return nextPages;
+}
+
 const OLD_PORTRAIT = '/images/legacy83/icy-williams-full-portrait.webp';
 const SANDBOX_PORTRAIT = '/images/legacy83/icy-williams-full-portrait-dec.webp';
 const SANDBOX_FLAG = '/images/legacy83/veterans-flag.svg';
@@ -317,6 +396,7 @@ export function applyLegacy83SandboxParity(
   for (const pilotPage of PILOT_PAGES) {
     if (!pilotPages.some(page => page.slug === pilotPage.slug)) pilotPages.push(pilotPage);
   }
+  const finalPages = enrichLegacy83JournalPages(pilotPages);
   const homepage = replacePortrait && config.homepage.heroImage === OLD_PORTRAIT ?
     { ...config.homepage, heroImage: SANDBOX_PORTRAIT } : config.homepage;
   const navigation = schedule && !config.navigation.some(item => item.href === schedule.slug) ?
@@ -325,7 +405,7 @@ export function applyLegacy83SandboxParity(
   // changes in no way comes back as the same object, so callers can
   // tell "already applied" from "rewritten" by reference.
   if (homepage === config.homepage && navigation === config.navigation &&
-      pilotPages.length === config.pages.length &&
-      pilotPages.every((page, index) => page === config.pages[index])) return config;
-  return { ...config, pages: pilotPages, homepage, navigation };
+      finalPages.length === config.pages.length &&
+      finalPages.every((page, index) => page === config.pages[index])) return config;
+  return { ...config, pages: finalPages, homepage, navigation };
 }

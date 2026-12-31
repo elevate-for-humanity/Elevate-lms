@@ -13,6 +13,7 @@ import {
   Play,
   Search,
 } from 'lucide-react';
+import EPA608StudyLab from '@/components/hvac-labs/EPA608StudyLab';
 
 type Lesson = {
   id: string;
@@ -228,6 +229,25 @@ export default function CanonicalHvacCourseHome({
             </p>
           </section>
         ) : null}
+        <section
+          aria-label="EPA 608 study lab"
+          className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+        >
+          <p className="text-sm font-bold uppercase tracking-wide text-blue-800">
+            EPA Section 608 study lab
+          </p>
+          <h2 className="mt-2 text-2xl font-bold">
+            Study the diagrams, drill the labs, sit the practice exam
+          </h2>
+          <p className="mt-3 max-w-3xl text-base leading-7 text-slate-700">
+            Work through the EPA 608 study diagrams for Core and Types I, II, and III, practise
+            with the hands-on labs, then take the timed practice exam before your proctored
+            certification test.
+          </p>
+          <div className="mt-5">
+            <EPA608StudyLab />
+          </div>
+        </section>
         <div className="mb-8 max-w-2xl">
           <label
             htmlFor="hvac-course-search"

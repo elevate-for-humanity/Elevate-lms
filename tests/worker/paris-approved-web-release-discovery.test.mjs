@@ -81,6 +81,7 @@ function queuedRebindHarness(){
     return code.slice(from,to);
   };
   const guard=stripTypeScriptTypes(section('function executionGuard(', '\nfunction requireLease('));
+  const collector=stripTypeScriptTypes(section(' const pendingCandidates:', '\n const queueScan='));
   const block=section('     const correction=canonicalGoal?queuedWorkflowRepairRebind(',
     '     // A listing/direct-read disagreement');
   // Execute the production block and its real guard without importing the
@@ -89,9 +90,11 @@ function queuedRebindHarness(){
     return async function(db,candidate,canonicalRun,canonicalGoal){
       const sourceRunCache=new Map([[canonicalRun.id,canonicalRun]]);
       const disposition={currentRunId:canonicalRun.id};
-      let pending=null,awaitingCurrentWorkflowEvidence=0;
+      const activeSourceIds=new Set();
+      ${collector}
+      let awaitingCurrentWorkflowEvidence=0;
       for(const iteration of [0]){${block}}
-      return {pending,awaitingCurrentWorkflowEvidence};
+      return {pendingCandidates,awaitingCurrentWorkflowEvidence};
     };
   `)(queuedWorkflowRepairRebind);
 }
@@ -132,7 +135,7 @@ test('queued rebind writes the real monitor guard and carries only the returned 
   const candidate=pristineQueuedRepair(),db=queuedRebindDatabase(candidate);
   const correction=queuedWorkflowRepairRebind(candidate,run,goal);
   const result=await queuedRebindHarness()(db,candidate,run,goal);
-  assert.deepEqual(result,{pending:{...candidate,ledger_revision:1},awaitingCurrentWorkflowEvidence:0});
+  assert.deepEqual(result,{pendingCandidates:[{...candidate,ledger_revision:1}],awaitingCurrentWorkflowEvidence:0});
   assert.equal(db.writes.length,1);
   const [{values,predicates}]=db.writes;
   assert.deepEqual(predicates,[['id',candidate.id],['ledger_revision',0],['status','queued'],['attempt_count',0]]);
@@ -155,7 +158,7 @@ test('each queued rebind CAS predicate preserves a concurrently changed row and 
     {ledger_revision:1,status:'dispatched',attempt_count:1,workflow_run_id:run.id,verification:{receipt:'protected'}}]){
     const current={...candidate,...change},db=queuedRebindDatabase(current);
     const result=await execute(db,candidate,run,goal);
-    assert.deepEqual(result,{pending:null,awaitingCurrentWorkflowEvidence:1});
+    assert.deepEqual(result,{pendingCandidates:[],awaitingCurrentWorkflowEvidence:1});
     assert.equal(db.writes.length,1);
     assert.deepEqual(db.row,current,'A lost compare-and-swap must preserve the entire newer row');
   }
@@ -167,7 +170,7 @@ test('queued rebind never writes a nonpristine snapshot or hides a database reje
     {attempt_history:[{}]},{candidate:{}},{release_sha:sha},{verification:{receipt:'protected'}},
     {fingerprint:'another-incident'},{dispatched_at:'2026-11-30'},{error_code:'REPAIR_DISPATCH_FAILED'}]){
     const current={...candidate,...change},db=queuedRebindDatabase(current);
-    assert.deepEqual(await execute(db,current,run,goal),{pending:null,awaitingCurrentWorkflowEvidence:0});
+    assert.deepEqual(await execute(db,current,run,goal),{pendingCandidates:[],awaitingCurrentWorkflowEvidence:0});
     assert.equal(db.writes.length,0);
     assert.deepEqual(db.row,current);
   }

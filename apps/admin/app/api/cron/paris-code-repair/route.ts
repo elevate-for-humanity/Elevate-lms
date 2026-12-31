@@ -104,7 +104,12 @@ export async function POST(request:NextRequest){
    const drives=[];
    const deferred=[];
    try{
-    const actives=(result as any)?.inProcess
+    // When the tick claimed several repairs this round (cap > 1),
+    // drive every active up to the drive cap, not only the first
+    // claim: the inventory read covers the just-claimed rows because
+    // the claim already moved them into an active status.
+    const multiClaim=Array.isArray((result as any)?.claimedRepairIds)&&(result as any).claimedRepairIds.length>1;
+    const actives=(result as any)?.inProcess&&!multiClaim
      ? [{repairId:(result as any).repairId,runId:(result as any).runId}]
      : await findActiveParisInProcessRepairs(3);
     for(const active of actives){

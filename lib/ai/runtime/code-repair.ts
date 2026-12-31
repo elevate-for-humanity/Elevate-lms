@@ -47,7 +47,7 @@ import {classifyOwnedModelFailure} from './repair-inference-fallback.mjs';
 import {buildVerifiedWrite,resolveCertificationReleaseSha} from './repair-certification-write.mjs';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
-import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,canResumeDeliverableGateRepair,PLANNER_DELIVERABLE_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,maxConcurrentParisRepairs,PARIS_REPAIR_AT_CAPACITY,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion,classifyParisGoalIntake,PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,candidateValidationBaseDecision,inProcessValidationReceipt} from './code-repair-policy.mjs';
+import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,canResumeDeliverableGateRepair,PLANNER_DELIVERABLE_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,maxConcurrentParisRepairs,PARIS_REPAIR_AT_CAPACITY,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion,classifyParisGoalIntake,PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,candidateValidationBaseDecision,inProcessValidationReceipt,inProcessCiGateDecision,inProcessValidationWaitDecision,parisCrewConvergenceSignature,parisBoundedWaitDecision,VERIFYING_RUNTIME_WAIT_LIMIT_MS,VERIFYING_COURSE_WAIT_LIMIT_MS} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -107,7 +107,11 @@ export async function diagnoseParisGitHubCredential(explicitHeaders?: HeadersIni
 async function gh(path:string,init:RequestInit={}) {
  const response=await fetch(`https://api.github.com/repos/${REPAIR_REPOSITORY}${path}`,{...init,headers:{...await getGitHubHeaders(),...init.headers},cache:'no-store',signal:AbortSignal.timeout(20000)});
  if(!response.ok)throw Error(`PARIS_GITHUB_HTTP_${response.status}`);
- return response.status===204?{}:response.json();
+ if(response.status===204)return {};
+ // Accepted-with-no-body answers (a run rerun returns 201 and no
+ // content) are successes, not parse failures.
+ const text=await response.text();
+ return text?JSON.parse(text):{};
 }
 /** In-process execution (owner order, Dec 26, 2026 — "take the fresh
  * worker out and make PARIS be the worker"): a repair claimed for
@@ -411,10 +415,21 @@ export async function recordParisCheckpoint1(id:string,runId:number){
 export async function recordParisCrewConvergence(id:string,runId:number){
  const db=await requireAdminClient();
  const convergence=await readParisCrewConvergence(db,id,runId);
- const {data:fresh,error}=await db.from('paris_code_repairs').select('ledger_revision,verification').eq('id',id).maybeSingle();
+ const {data:fresh,error}=await db.from('paris_code_repairs').select('ledger_revision,verification,candidate').eq('id',id).maybeSingle();
  if(error)throw error;
+ // Idempotent per signature (cancelled-gate root fix, Dec 30, 2026):
+ // the drive calls this every cycle, and the lanes' latest tasks do
+ // not change while validation waits — so an unchanged convergence
+ // was re-recorded every few minutes for hours (48 identical
+ // lane-verdict events per lane on the demonstration repair), each
+ // write re-stamping updated_at and renewing the lease the stall
+ // timeouts read, which is why no timeout could ever fire on a
+ // waiting repair. Same head, same pieces, same verdicts: the record
+ // already stands — write nothing, append nothing.
+ const signature=parisCrewConvergenceSignature(convergence,(fresh as any)?.candidate?.branch?.sha);
+ if((fresh.verification as any)?.crewConvergence?.signature===signature)return convergence;
  await updateOwnedRepair(id,runId,fresh.ledger_revision,'validating',{
-  verification:{...(fresh.verification??{}),crewConvergence:{...convergence,signing:{PARIS:CREW_SIGNING_APPS.PARIS,ELLIE:CREW_SIGNING_APPS.ELLIE,LIZZY:CREW_SIGNING_APPS.LIZZY,ZORA:CREW_SIGNING_APPS.ZORA},at:new Date().toISOString()}},
+  verification:{...(fresh.verification??{}),crewConvergence:{...convergence,signature,signing:{PARIS:CREW_SIGNING_APPS.PARIS,ELLIE:CREW_SIGNING_APPS.ELLIE,LIZZY:CREW_SIGNING_APPS.LIZZY,ZORA:CREW_SIGNING_APPS.ZORA},at:new Date().toISOString()}},
  });
  // Governed event log: each lane's verdict joins the repair's shared
  // record under the same repair ID. A verdict is a recorded signal
@@ -1625,14 +1640,65 @@ export async function validateParisRepairInProcess(id:string,runId:number){
    verification:{...(freshBase.verification??{}),inProcessRebase:{forHead:rebasedHead,fromBase:candidate.base_sha,toBase:mainTipSha,at:new Date().toISOString()}}});
   return {status:'pending',reason:'CANDIDATE_REBASED_ONTO_CURRENT_MAIN',validatedBaseSha:mainTipSha,pullRequest};
  }
+ // Bounded validation wait (cancelled-gate root fix, Dec 30, 2026):
+ // a pending answer stamps its (head, reason) once; the same wait
+ // past the limit settles as a failed receipt instead of cycling
+ // forever. The stamp is written once per wait — repeated pending
+ // cycles write nothing, so the wait ages in silence and the stall
+ // machinery can also see it.
+ const settleValidationWaitExhausted=async(reason:string)=>{
+  const receipt=inProcessValidationReceipt({status:'failed',reason:'VALIDATION_WAIT_EXHAUSTED:'+reason,headSha:candidate.branch.sha,tests,validatedBaseSha:baseDecision.validatedBaseSha});
+  const {data:freshWait,error:freshWaitError}=await db.from('paris_code_repairs').select('ledger_revision,verification').eq('id',id).maybeSingle();
+  if(freshWaitError)throw freshWaitError;
+  await updateOwnedRepair(id,runId,freshWait.ledger_revision,'validating',{status:'blocked',error_code:'PARIS_INPROCESS_CANDIDATE_CI_FAILED',verification:{...(freshWait.verification??{}),inProcessValidation:receipt}});
+  await completeParisInProcessRun(runId,'failed');
+  return {status:'failed',reason:'VALIDATION_WAIT_EXHAUSTED:'+reason,pullRequest};
+ };
+ const pendingValidation=async(reason:string,ciRunId?:number)=>{
+  const waitDecision=inProcessValidationWaitDecision({stamp:(row.verification as any)?.inProcessValidationWait,headSha:candidate.branch.sha,reason,now:Date.now()});
+  if(waitDecision.action==='exhaust')return settleValidationWaitExhausted(reason);
+  if(waitDecision.action==='stamp'){
+   const {data:freshStamp,error:freshStampError}=await db.from('paris_code_repairs').select('ledger_revision,verification').eq('id',id).maybeSingle();
+   if(freshStampError)throw freshStampError;
+   await updateOwnedRepair(id,runId,freshStamp.ledger_revision,'validating',{verification:{...(freshStamp.verification??{}),inProcessValidationWait:{forHead:candidate.branch.sha,reason,since:waitDecision.since,ciRunId:ciRunId??null}}});
+  }
+  return {status:'pending',reason,...(ciRunId?{ciRunId}:{}),pullRequest};
+ };
  const runs=await gh(`/actions/workflows/ci.yml/runs?branch=${encodeURIComponent(candidate.branch.name)}&event=pull_request&per_page=20`);
  const ciRun=(runs.workflow_runs??[]).find((run:any)=>run.head_sha===candidate.branch.sha&&run.path==='.github/workflows/ci.yml');
- if(!ciRun)return {status:'pending',reason:'CI_RUN_NOT_YET_VISIBLE',pullRequest};
- if(ciRun.status!=='completed')return {status:'pending',reason:'CI_RUN_IN_PROGRESS',ciRunId:ciRun.id,pullRequest};
- const jobs=await gh(`/actions/runs/${ciRun.id}/jobs?per_page=100`);
- const gate=(jobs.jobs??[]).find((job:any)=>job.name==='CI Required Gate');
- if(!gate||gate.status!=='completed')return {status:'pending',reason:'CI_GATE_NOT_COMPLETE',ciRunId:ciRun.id,pullRequest};
- const passed=gate.conclusion==='success';
+ if(!ciRun)return pendingValidation('CI_RUN_NOT_YET_VISIBLE');
+ // Cancelled-gate law (owner regime, Dec 30, 2026): a cancelled run or
+ // gate is not a verdict and never a parking state. The pure decision
+ // in inProcessCiGateDecision governs: the machinery re-runs the
+ // cancelled work itself (bounded per candidate head and run by the
+ // inProcessCiRerun stamp) and the next cycle reads the fresh verdict;
+ // a cancellation that outlives the bound settles as a failed receipt
+ // on the same path a substantive gate failure takes.
+ const rerunStamp=(row.verification as any)?.inProcessCiRerun??null;
+ const rerunsUsed=rerunStamp&&rerunStamp.forHead===candidate.branch.sha&&Number(rerunStamp.ciRunId)===Number(ciRun.id)?Number(rerunStamp.count??0):0;
+ let gate:any=null;
+ if(ciRun.status==='completed'&&ciRun.conclusion!=='cancelled'){
+  const jobs=await gh(`/actions/runs/${ciRun.id}/jobs?per_page=100`);
+  gate=(jobs.jobs??[]).find((job:any)=>job.name==='CI Required Gate')??null;
+ }
+ const gateDecision=inProcessCiGateDecision({runStatus:ciRun.status,runConclusion:ciRun.conclusion,gateStatus:gate?.status,gateConclusion:gate?.conclusion,rerunsUsed});
+ if(gateDecision.action==='pending')return pendingValidation(gateDecision.reason,ciRun.id);
+ if(gateDecision.action==='rerun'){
+  await gh(`/actions/runs/${ciRun.id}/${gateDecision.scope==='failed'?'rerun-failed-jobs':'rerun'}`,{method:'POST'});
+  const {data:freshRerun,error:freshRerunError}=await db.from('paris_code_repairs').select('ledger_revision,verification').eq('id',id).maybeSingle();
+  if(freshRerunError)throw freshRerunError;
+  await updateOwnedRepair(id,runId,freshRerun.ledger_revision,'validating',{verification:{...(freshRerun.verification??{}),inProcessCiRerun:{forHead:candidate.branch.sha,ciRunId:ciRun.id,count:gateDecision.rerunCount,scope:gateDecision.scope,reason:gateDecision.reason,at:new Date().toISOString()}}});
+  return {status:'pending',reason:gateDecision.reason+'_RERUN_REQUESTED',ciRunId:ciRun.id,pullRequest};
+ }
+ if(gateDecision.action==='fail'){
+  const receipt=inProcessValidationReceipt({status:'failed',reason:gateDecision.reason,ciRunId:ciRun.id,ciGateJobId:gate?.id??null,headSha:candidate.branch.sha,tests,validatedBaseSha:baseDecision.validatedBaseSha});
+  const {data:freshExhausted,error:freshExhaustedError}=await db.from('paris_code_repairs').select('ledger_revision,verification').eq('id',id).maybeSingle();
+  if(freshExhaustedError)throw freshExhaustedError;
+  await updateOwnedRepair(id,runId,freshExhausted.ledger_revision,'validating',{status:'blocked',error_code:'PARIS_INPROCESS_CANDIDATE_CI_FAILED',verification:{...(freshExhausted.verification??{}),inProcessValidation:receipt}});
+  await completeParisInProcessRun(runId,'failed');
+  return {status:'failed',reason:gateDecision.reason,ciRunId:ciRun.id,pullRequest};
+ }
+ const passed=gateDecision.action==='passed';
  const receipt=inProcessValidationReceipt({status:passed?'passed':'failed',ciRunId:ciRun.id,ciGateJobId:gate.id,headSha:candidate.branch.sha,tests,validatedBaseSha:baseDecision.validatedBaseSha});
  const {data:fresh,error:freshError}=await db.from('paris_code_repairs').select('ledger_revision,verification').eq('id',id).maybeSingle();
  if(freshError)throw freshError;
@@ -2616,11 +2682,25 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
     const errorCode=terminalErrors[releaseReconciliation.state];
     // Terminal evidence releases the queue but preserves the immutable SHA,
     // attempted dispatches, cumulative history and the successor diagnostic.
-    await update(repair,{
-     status:errorCode?'blocked':'verifying',
-     ...(errorCode?{error_code:errorCode}:{}),
-     verification:{...repair.verification,releaseReconciliation}
-    });
+    // A NON-terminal reconciliation of an unchanged successor target is a
+    // wait, and a wait writes nothing (cycling class root fix, Dec 30,
+    // 2026): this write re-stamped checkedAt and updated_at on every
+    // monitor tick while the successor observation aged. The observation
+    // bound itself is keyed on the preserved observationStartedAt inside
+    // the receipt, so skipping the identical rewrite loses no evidence —
+    // the first write of a state (or of a new target) still lands, and
+    // every terminal state still lands.
+    const priorReconciliation=(repair.verification as any)?.releaseReconciliation;
+    const reconciliationWaitUnchanged=!errorCode&&repair.status==='verifying'&&
+     priorReconciliation?.state===releaseReconciliation.state&&
+     priorReconciliation?.currentMainSha===releaseReconciliation.currentMainSha;
+    if(!reconciliationWaitUnchanged){
+     await update(repair,{
+      status:errorCode?'blocked':'verifying',
+      ...(errorCode?{error_code:errorCode}:{}),
+      verification:{...repair.verification,releaseReconciliation}
+     });
+    }
     continue;
    }
    // Only exact-main CI with a successful required gate can advance release.
@@ -2693,7 +2773,35 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
     webDeploymentEvidence,courseDeploymentEvidence,exactRuntimeSha:runtimeEvidence.passed,runtimeLastCheckedAt:runtimeEvidence.checkedAt,
     runtimeOrigins:runtimeEvidence.origins,
     runtimeVerifiedAt:runtimeEvidence.passed?runtimeEvidence.checkedAt:null};
-   if(!runtimeEvidence.passed){await update(repair,{status:'verifying',verification});continue;}
+   if(!runtimeEvidence.passed){
+    // Bounded runtime wait (cycling class root fix, Dec 30, 2026):
+    // this branch used to rewrite the row on EVERY monitor tick while
+    // the origins did not serve the target SHA — the verification
+    // payload carries fresh probe timestamps each pass, and update()
+    // stamps a fresh updated_at, so the verifying stall leg (which
+    // reads updated_at, and whose settler defers for verifying rows)
+    // could never see the wait age. A release stuck behind a jammed
+    // promotion cycled forever, re-probing every tick. The wait is
+    // now stamped once per (target SHA, failing-origin signature):
+    // an unchanged wait inside the limit writes nothing, a changed
+    // failure signature is new evidence and re-stamps, and past the
+    // limit the wait settles blocked under REPAIR_RUNTIME_NOT_OBSERVED
+    // — the same named-settle vocabulary as the deployment and
+    // main-CI observation bounds — where the cure pass owns it.
+    const failingSignature=runtimeEvidence.origins.filter((o:any)=>!o.verified)
+     .map((o:any)=>`${o.origin}:${o.reason}`).sort().join('|');
+    const waitDecision=parisBoundedWaitDecision({stamp:(repair.verification as any)?.runtimeWait,
+     key:`${targetSha}:${failingSignature}`,now:Date.now(),limitMs:VERIFYING_RUNTIME_WAIT_LIMIT_MS});
+    if(waitDecision.action==='exhaust'){
+     await update(repair,{status:'blocked',error_code:'REPAIR_RUNTIME_NOT_OBSERVED',
+      verification:{...verification,runtimeWait:{key:waitDecision.key,since:waitDecision.since,exhaustedAt:new Date().toISOString()}}});
+    }else if(waitDecision.action==='stamp'){
+     await update(repair,{status:'verifying',verification:{...verification,
+      runtimeWait:{key:waitDecision.key,since:waitDecision.since}}});
+    }
+    continue;
+   }
+   delete verification.runtimeWait;
    // ZORA — independent verification, recorded in parallel (Item 4,
    // 2026-12-07, decoupled by Elizabeth's NO-BOTTLENECK rule,
    // 2026-12-08). Zora re-derives the completion accounting herself
@@ -2788,9 +2896,42 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
     const outcome=await readCourseOutcome(db,repair,targetSha,resumed,build);
     verification.courseExecution=outcome;
     verification.symptom=outcome.reason;
-    if(outcome.state==='passed')await certifyVerifiedRepair(repair,verification,targetSha);
-    else await update(repair,{status:outcome.state==='failed'?'blocked':'verifying',verification,
-     ...(outcome.state==='failed'?{error_code:'COURSE_REPAIR_EXECUTION_FAILED'}:{})});
+    if(outcome.state==='passed'){
+     delete verification.courseWait;
+     await certifyVerifiedRepair(repair,verification,targetSha);
+    }else if(outcome.state==='failed'){
+     delete verification.courseWait;
+     await update(repair,{status:'blocked',error_code:'COURSE_REPAIR_EXECUTION_FAILED',verification});
+    }else{
+     // Bounded course-execution wait (cycling class root fix, Dec 30,
+     // 2026): the pending outcome is a pure {state, reason} pair —
+     // byte-identical on every tick while the resumed job works — yet
+     // this branch rewrote the row (and its updated_at) on every tick,
+     // the same self-refreshing wait as the runtime branch above. An
+     // unchanged pending outcome inside the limit writes nothing; the
+     // wait is stamped once per (target SHA, outcome reason), and past
+     // the limit it settles blocked under
+     // COURSE_REPAIR_EXECUTION_NOT_OBSERVED.
+     // Settling the repair never touches the course job itself: its
+     // own record stands, and the cure pass re-drives the repair row.
+     // One payload must never be swallowed by the skip: a ZORA ledger
+     // stamp recorded THIS tick (the signature guard above re-records
+     // the compliance event whenever the row lacks the stamp, so
+     // losing the stamp would duplicate the ledger row next tick).
+     const priorOutcome=(repair.verification as any)?.courseExecution;
+     const outcomeUnchanged=priorOutcome?.state===outcome.state&&priorOutcome?.reason===outcome.reason;
+     const ledgerRecordedThisTick=Boolean(zoraRecord)&&
+      (repair.verification as any)?.zoraLedger?.signature!==(zoraRecord as any)?.signature;
+     const waitDecision=parisBoundedWaitDecision({stamp:(repair.verification as any)?.courseWait,
+      key:`${targetSha}:${outcome.reason}`,now:Date.now(),limitMs:VERIFYING_COURSE_WAIT_LIMIT_MS});
+     if(waitDecision.action==='exhaust'){
+      await update(repair,{status:'blocked',error_code:'COURSE_REPAIR_EXECUTION_NOT_OBSERVED',
+       verification:{...verification,courseWait:{key:waitDecision.key,since:waitDecision.since,exhaustedAt:new Date().toISOString()}}});
+     }else if(waitDecision.action==='stamp'||!outcomeUnchanged||ledgerRecordedThisTick){
+      await update(repair,{status:'verifying',verification:{...verification,
+       courseWait:{key:waitDecision.key,since:waitDecision.since}}});
+     }
+    }
    }else{
     await certifyVerifiedRepair(repair,{...verification,symptom:'Independent regression tests and exact production runtime verified.'},targetSha);
    }
@@ -2999,6 +3140,15 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
  if(queued.data?.length===1000)throw Error('PARIS_QUEUED_REPAIR_SCAN_LIMIT');
  if(queued.error)throw queued.error;
  let pending: {id:string;ledger_revision:number;attempt_count:number;source_job_id:string|null;attempt_history:unknown;workflow_run_id:number|null;candidate:unknown}|null=null;
+ // Claim rounds (Dec 30, 2026): the scan collects EVERY claimable
+ // candidate, not only the first, so one tick can fill every free
+ // slot up to the concurrency cap instead of claiming a single
+ // repair per tick and leaving the other slots for later ticks.
+ const pendingCandidates: NonNullable<typeof pending>[]=[];
+ const collectPending=(candidate: NonNullable<typeof pending>)=>{
+  pendingCandidates.push(candidate);
+  if(candidate.source_job_id)activeSourceIds.add(candidate.source_job_id);
+ };
  const queueScan={scanned:0,attemptBudgetExhausted:0,replayForbidden:0,workflowEvidenceRejected:0,courseEvidenceRejected:0,targetOccupied:0};
  // Targets already under repair, from the stall pass's inventory (its
  // local status mutations reflect this tick's dispositions): a queued
@@ -3069,7 +3219,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
        .select('id,ledger_revision').maybeSingle();
       if(rebound.error)throw rebound.error;
       if(!rebound.data){awaitingCurrentWorkflowEvidence++;continue;}
-      pending={...candidate,ledger_revision:rebound.data.ledger_revision};break;
+      collectPending({...candidate,ledger_revision:rebound.data.ledger_revision});continue;
      }
      // A listing/direct-read disagreement must not turn the original row into
      // a permanent block before the provider has settled on the real attempt.
@@ -3092,7 +3242,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
      continue;
     }
    }
-   pending=candidate;break;
+   collectPending(candidate);continue;
   }
   const source=await db.from('ultimate_build_jobs').select('id,build_id,job_type,status,last_error').eq('id',candidate.source_job_id).single();
   if(source.error)throw source.error;
@@ -3109,7 +3259,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   // fell through to courseDefectDisposition — whose failed-latest rule
   // never examines the error text — and were claimed again.
   const disposition=(isCourseDependencyFailure(source.data.last_error)||isCourseDependencyFailure(candidate.goal))?'dependency':courseDefectDisposition({source:source.data,latest:latest.data,build:build.data});
-  if(disposition==='repair'){pending=candidate;break;}
+  if(disposition==='repair'){collectPending(candidate);continue;}
   // Owner cure (Dec 23, 2026): a course repair whose source is not in a
   // repairable state is genuinely waiting on its source — it STAYS
   // QUEUED with the disposition and the named input recorded on the
@@ -3154,7 +3304,8 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   }
   queueScan.courseEvidenceRejected++;
  }
- if(!pending)return {enabled:true,dispatched:0,reason:awaitingCurrentWorkflowEvidence?'CURRENT_WORKFLOW_EVIDENCE_PENDING':'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE',awaitingCurrentWorkflowEvidence,queueScan};
+ if(pendingCandidates.length===0)return {enabled:true,dispatched:0,reason:awaitingCurrentWorkflowEvidence?'CURRENT_WORKFLOW_EVIDENCE_PENDING':'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE',awaitingCurrentWorkflowEvidence,queueScan};
+ pending=pendingCandidates[0];
  // OpenHands has been removed: every repair — new, planner checkpoint or
  // historical OpenHands checkpoint — is admitted on the owned internal
  // engine. No OpenHands readiness probe gates admission; the only
@@ -3192,40 +3343,78 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   LIZZY:'logistics — landing map, release sequencing, version read-back (landed clean)',
   ZORA:'compliance — the rules check before landing and the run-record audit (rules clean)',
  };
- const claim=await db.rpc('claim_paris_core_dispatch',{
-  p_repair_id:pending.id,p_revision:pending.ledger_revision,p_attempt:pending.attempt_count,
-  p_capacity:maxConcurrentParisRepairs(),p_specs:parisCrewTaskSpecs(pending),
-  p_division:division,p_signing:CREW_SIGNING_APPS,
- });
- if(claim.error){
-  if(isParisAttemptConstraintMismatch(claim.error)){
+ // Claim rounds (Dec 30, 2026): claim every collected candidate
+ // until the house is full. Before this, the tick claimed at most
+ // one repair and returned, so at a cap of 3 the extra slots could
+ // only fill on later ticks — and a single 'stale' claim outcome
+ // wasted the whole tick (both ticks after the cap raise to 3,
+ // 20:21Z and 20:31Z on Dec 30, claimed nothing for exactly that
+ // reason). The claim gate now heals its own staleness the same
+ // way the execution writes do: the scan snapshot went stale
+ // because the row advanced legitimately during this tick's own
+ // passes, so the row is re-read and the claim retried once on its
+ // fresh anchors. A row that left 'queued' is never retried.
+ const claimedRepairs:{repairId:string;runId:number}[]=[];
+ for(const candidate of pendingCandidates){
+  if(claimedRepairs.length>0){
+   const nowActive=await countActiveRepairs(db);
+   if(nowActive>=maxConcurrentParisRepairs())break;
+  }
+  const attemptClaim=(pending: typeof candidate)=>db.rpc('claim_paris_core_dispatch',{
+   p_repair_id:pending.id,p_revision:pending.ledger_revision,p_attempt:pending.attempt_count,
+   p_capacity:maxConcurrentParisRepairs(),p_specs:parisCrewTaskSpecs(pending),
+   p_division:division,p_signing:CREW_SIGNING_APPS,
+  });
+  let claim=await attemptClaim(candidate);
+  if(!claim.error&&claim.data?.state==='stale'){
+   const fresh=await db.from('paris_code_repairs').select('id,ledger_revision,attempt_count,status')
+    .eq('id',candidate.id).maybeSingle();
+   if(!fresh.error&&fresh.data?.status==='queued')
+    claim=await attemptClaim({...candidate,ledger_revision:fresh.data.ledger_revision,attempt_count:fresh.data.attempt_count});
+  }
+  if(claim.error){
+   if(isParisAttemptConstraintMismatch(claim.error)){
+    if(claimedRepairs.length>0)break;
     return {enabled:true,dispatched:0,reason:'PARIS_SCHEMA_MIGRATION_REQUIRED',retryAuthorized:false};
+   }
+   // The scan's same-target exclusion is a snapshot; a target claimed
+   // since is a named wait, never a raw SQLSTATE out of the tick.
+   const claimConflict=parisActiveIndexViolation(claim.error);
+   if(claimConflict==='target'){
+    if(claimedRepairs.length>0)continue;
+    return {enabled:true,dispatched:0,reason:'PARIS_ACTIVE_REPAIR_TARGET_OCCUPIED',repairId:candidate.id,queueScan};
+   }
+   if(claimConflict==='slot'){
+    if(claimedRepairs.length>0)continue;
+    return {enabled:true,dispatched:0,reason:'PARIS_ACTIVE_REPAIR_SLOT_OCCUPIED',repairId:candidate.id,queueScan};
+   }
+   throw claim.error;
   }
-  // The scan's same-target exclusion is a snapshot; a target claimed
-  // since is a named wait, never a raw SQLSTATE out of the tick.
-  const claimConflict=parisActiveIndexViolation(claim.error);
-  if(claimConflict==='target'){
-   return {enabled:true,dispatched:0,reason:'PARIS_ACTIVE_REPAIR_TARGET_OCCUPIED',repairId:pending.id,queueScan};
+  if(claim.data?.state==='capacity'){
+   if(claimedRepairs.length>0)break;
+   return {enabled:true,dispatched:0,active:true,atCapacity:true,activeCount:claim.data.activeCount,reason:PARIS_REPAIR_AT_CAPACITY,queueScan};
   }
-  if(claimConflict==='slot'){
-   return {enabled:true,dispatched:0,reason:'PARIS_ACTIVE_REPAIR_SLOT_OCCUPIED',repairId:pending.id,queueScan};
+  if(claim.data?.state==='stale'){
+   if(claimedRepairs.length>0)continue;
+   return {enabled:true,dispatched:0};
   }
-  throw claim.error;
+  if(claim.data?.state!=='claimed'||claim.data.repairId!==candidate.id||!isParisInProcessRunId(claim.data.runId))
+   throw Error('PARIS_CORE_DISPATCH_RECEIPT_INVALID');
+  // Governed event log: the joint claim and each lane's assignment are
+  // recorded under the repair's one ID, so the team's shared record
+  // shows who holds which lane from the moment of the claim.
+  await appendRepairGovernanceEvent(db,{repairId:candidate.id,actor:'PARIS',event:'claim',
+   payload:{runId:claim.data.runId,coordinator:'PARIS'}});
+  for(const spec of parisCrewTaskSpecs(candidate)){
+   await appendRepairGovernanceEvent(db,{repairId:candidate.id,actor:spec.lane as 'ZORA'|'ELLIE'|'LIZZY',event:'lane-assignment',
+    payload:{lane:spec.lane,runId:claim.data.runId,title:spec.title}});
+  }
+  claimedRepairs.push({repairId:claim.data.repairId,runId:claim.data.runId});
  }
- if(claim.data?.state==='capacity')return {enabled:true,dispatched:0,active:true,atCapacity:true,activeCount:claim.data.activeCount,reason:PARIS_REPAIR_AT_CAPACITY,queueScan};
- if(claim.data?.state==='stale')return {enabled:true,dispatched:0};
- if(claim.data?.state!=='claimed'||claim.data.repairId!==pending.id||!isParisInProcessRunId(claim.data.runId))
-  throw Error('PARIS_CORE_DISPATCH_RECEIPT_INVALID');
- // Governed event log: the joint claim and each lane's assignment are
- // recorded under the repair's one ID, so the team's shared record
- // shows who holds which lane from the moment of the claim.
- await appendRepairGovernanceEvent(db,{repairId:pending.id,actor:'PARIS',event:'claim',
-  payload:{runId:claim.data.runId,coordinator:'PARIS'}});
- for(const spec of parisCrewTaskSpecs(pending)){
-  await appendRepairGovernanceEvent(db,{repairId:pending.id,actor:spec.lane as 'ZORA'|'ELLIE'|'LIZZY',event:'lane-assignment',
-   payload:{lane:spec.lane,runId:claim.data.runId,title:spec.title}});
- }
- return {enabled:true,dispatched:0,inProcess:true,repairId:claim.data.repairId,runId:claim.data.runId};
+ if(claimedRepairs.length===0)return {enabled:true,dispatched:0};
+ const firstClaim=claimedRepairs[0];
+ return {enabled:true,dispatched:0,inProcess:true,repairId:firstClaim.repairId,runId:firstClaim.runId,
+  ...(claimedRepairs.length>1?{claimedRepairIds:claimedRepairs.map(claimed=>claimed.repairId)}:{})};
 }
 
 

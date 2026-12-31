@@ -247,6 +247,9 @@ export default async function ApplicationsPage({
           >
             {includeTest ? 'Operational applications' : 'Include test applications'}
           </Link>
+          <a href="/api/admin/applicants/export" className="text-sm font-semibold text-white underline">
+            Export CSV
+          </a>
           <BulkOnboardingButton guestCount={guestPendingCount ?? 0} includeTest={includeTest} />
           <FollowUpBlastButton
             pendingCount={followUpPending}

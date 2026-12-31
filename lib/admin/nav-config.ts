@@ -72,6 +72,7 @@ export const DEFAULT_NAV: NavSection[] = [
     items: [
       { label: 'Intelligence', href: '/intelligence' },
       { label: 'Completion Forecast', href: '/intelligence/forecast' },
+      { label: 'Paid Inference Approvals', href: '/paid-inference' },
       { label: 'System Health', href: '/system-health' },
       { label: 'Snapshots', href: '/snapshots' },
     ],
@@ -216,6 +217,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Partner Enrollments', href: '/partner-enrollments' },
       { label: 'Program Holders', href: '/program-holders' },
       { label: 'Program Holders — Verification', href: '/program-holders/verification' },
+      { label: 'Program Holder Exit Reports', href: '/program-holder-exit-reports' },
       { label: 'Providers', href: '/providers' },
       { label: 'Provider Applications', href: '/provider-applications' },
       { label: 'Tenants', href: '/tenants' },
@@ -273,6 +275,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Staff', href: '/staff' },
       { label: 'Licenses', href: '/licenses' },
       { label: 'API Keys', href: '/api-keys' },
+      { label: 'System Secrets', href: '/system-secrets' },
       { label: 'Integrations', href: '/integrations' },
       { label: 'Billing Schedules', href: '/billing/subscriptions' },
       { label: 'Payment Settings', href: '/settings/payments' },

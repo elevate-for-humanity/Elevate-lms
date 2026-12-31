@@ -128,6 +128,56 @@ const digestHex = (v: Buffer) => createHash('sha256').update(v).digest('hex');
 const gitBlobSha = (v: Buffer) => createHash('sha1').update('blob ' + v.length + '\0').update(v).digest('hex');
 
 /**
+ * Read one general-lane file's bytes back from the customer's
+ * repository and verify them against the identities recorded for
+ * the job — the git blob SHA and the content digest on the file's
+ * ledger row. This is the ONE verified read every general-lane
+ * surface shares: the preview routes serve through it (below),
+ * and the replay feed joins the same recorded identities back to
+ * content through it, so the demonstration can show the page
+ * assembling from exactly the bytes the job delivered. Returns
+ * null on any failure — no credential, provider error, or an
+ * identity mismatch: the serving route answers its 404, and the
+ * replay feed degrades that one file to unread, never inventing
+ * content and never failing the whole feed over one file.
+ */
+export async function readVerifiedGeneralBlobBytes(args: {
+  userId: string;
+  repo: string;
+  blobSha: string;
+  contentDigest: string;
+}): Promise<Buffer | null> {
+  const credential = await getConnectionCredentialForUser({ userId: args.userId, provider: 'github' });
+  if (!credential?.token) return null;
+  let bytes: Buffer;
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${args.repo}/git/blobs/${args.blobSha}`,
+      {
+        headers: {
+          Authorization: `Bearer ${credential.token}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          'User-Agent': 'Elevate-Invicta',
+        },
+        signal: AbortSignal.timeout(20_000),
+      },
+    );
+    if (!response.ok) return null;
+    const payload = (await response.json()) as { content?: string; encoding?: string; sha?: string };
+    if (payload.encoding !== 'base64' || typeof payload.content !== 'string') return null;
+    bytes = Buffer.from(payload.content, 'base64');
+  } catch {
+    return null;
+  }
+  // Serve only bytes that are exactly the verified delivery: the
+  // git blob identity and the content digest recorded on the
+  // staged file row must both match what came back.
+  if (gitBlobSha(bytes) !== args.blobSha || digestHex(bytes) !== args.contentDigest) return null;
+  return bytes;
+}
+
+/**
  * The general-lane preview (Dec 30, 2026 — the §5 proof job's
  * visible-proof defect). General jobs deliver into the customer's
  * own GitHub repository, not the platform bucket, so until this
@@ -189,35 +239,13 @@ async function serveGeneralPreviewFile(args: {
     return NextResponse.json({ error: 'That file is not part of this job.' }, { status: 404 });
   }
 
-  const credential = await getConnectionCredentialForUser({ userId, provider: 'github' });
-  if (!credential?.token) {
-    return NextResponse.json({ error: 'The built file could not be read back.' }, { status: 404 });
-  }
-  let bytes: Buffer<ArrayBuffer>;
-  try {
-    const response = await fetch(
-      `https://api.github.com/repos/${result.repo}/git/blobs/${row.new_blob_sha}`,
-      {
-        headers: {
-          Authorization: `Bearer ${credential.token}`,
-          Accept: 'application/vnd.github+json',
-          'X-GitHub-Api-Version': '2022-11-28',
-          'User-Agent': 'Elevate-Invicta',
-        },
-        signal: AbortSignal.timeout(20_000),
-      },
-    );
-    if (!response.ok) throw new Error('blob read failed');
-    const payload = (await response.json()) as { content?: string; encoding?: string; sha?: string };
-    if (payload.encoding !== 'base64' || typeof payload.content !== 'string') throw new Error('blob read failed');
-    bytes = Buffer.from(payload.content, 'base64');
-  } catch {
-    return NextResponse.json({ error: 'The built file could not be read back.' }, { status: 404 });
-  }
-  // Serve only bytes that are exactly the verified delivery: the
-  // git blob identity and the content digest recorded on the
-  // staged file row must both match what came back.
-  if (gitBlobSha(bytes) !== row.new_blob_sha || digestHex(bytes) !== row.content_digest) {
+  const bytes = await readVerifiedGeneralBlobBytes({
+    userId,
+    repo: result.repo,
+    blobSha: row.new_blob_sha,
+    contentDigest: row.content_digest,
+  });
+  if (!bytes) {
     return NextResponse.json({ error: 'The built file could not be read back.' }, { status: 404 });
   }
 

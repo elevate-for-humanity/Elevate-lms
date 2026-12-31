@@ -296,3 +296,20 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Journal dates + article links, Academy card and Ask PARIS phone fixes
+   (acceptance walk, Dec 30, 2026). Appended last so these rules win at
+   equal specificity over the base rules above. */
+.legacy83-premium .tenant-journal-date{display:block;margin-top:8px;color:#785820;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.legacy83-premium .tenant-journal h3 a{color:inherit;text-decoration:none}
+.legacy83-premium .tenant-journal h3 a:hover{text-decoration:underline}
+.legacy83-premium .tenant-cards[data-variant=photographic-background] .tenant-card-body{flex-direction:column;justify-content:flex-end;align-items:flex-start}
+.legacy83-premium .tenant-cards[data-variant=photographic-background] .tenant-card-copy{width:100%;min-width:0}
+.legacy83-premium .tenant-cards[data-variant=photographic-background] .tenant-card-body a{max-width:100%;white-space:normal;text-align:center;justify-content:center;line-height:1.3}
+@media(max-width:767px){
+.legacy83-premium .tenant-cards[data-variant=photographic-background] .tenant-card-body{padding:22px}
+}
+@media(max-width:640px){
+.legacy83-premium aside{right:.75rem;bottom:calc(env(safe-area-inset-bottom,0px) + .75rem)}
+.legacy83-premium aside>button{padding:.55rem .85rem;font-size:13px}
+}

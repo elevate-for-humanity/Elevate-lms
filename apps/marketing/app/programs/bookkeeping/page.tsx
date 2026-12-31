@@ -68,14 +68,9 @@ export default async function BookkeepingVideoPage() {
           <p className="text-xs font-black uppercase tracking-[0.16em] text-slate-700">Self-Pay Tuition</p>
           <div id="bookkeeping-tuition" className="mt-2 text-3xl font-black text-slate-950">{tuitionLabel}</div>
           <p className="mt-3 max-w-3xl leading-7 text-slate-700">
-            Tuition is the published program price. After your application is reviewed, choose
-            the payment path that fits your budget — pay in full or ask admissions about
-            payment-plan options before you commit.
+            New enrollment for this offering is currently closed. The published tuition is shown for reference only.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Link href="/apply?program=bookkeeping" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-blue-800 px-5 py-3 font-bold text-white">
-              Apply for Bookkeeping
-            </Link>
             <Link href="https://app.elevateforhumanity.org/learner/dashboard" className="inline-flex min-h-11 items-center font-bold text-blue-800 underline">Open student dashboard</Link>
           </div>
           <p className="mt-3 text-sm text-slate-600">Current students continue through the student dashboard.</p>

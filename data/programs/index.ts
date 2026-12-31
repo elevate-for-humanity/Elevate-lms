@@ -24,6 +24,7 @@ import { EMERGENCY_HEALTH_SAFETY } from './emergency-health-safety';
 import { ENTREPRENEURSHIP } from './entrepreneurship';
 import { GRAPHIC_DESIGN } from './graphic-design';
 import { HOME_HEALTH_AIDE } from './home-health-aide';
+import { COMMUNITY_HEALTH_WORKER } from './community-health-worker';
 import { IT_HELP_DESK } from './it-help-desk';
 import { NETWORK_ADMIN } from './network-administration';
 import { NETWORK_SUPPORT } from './network-support-technician';
@@ -83,6 +84,7 @@ const STATIC_PROGRAMS: ProgramSchema[] = [
   ENTREPRENEURSHIP,
   GRAPHIC_DESIGN,
   HOME_HEALTH_AIDE,
+  COMMUNITY_HEALTH_WORKER,
   IT_HELP_DESK,
   NETWORK_ADMIN,
   NETWORK_SUPPORT,

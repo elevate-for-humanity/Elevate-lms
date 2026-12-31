@@ -147,6 +147,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'All Students', href: '/students' },
       { label: 'Applications', href: '/applications' },
       { label: 'Enrollments', href: '/enrollments' },
+      { label: 'Learner Hub', href: '/hub' },
       { label: 'Enrollment Jobs', href: '/enrollment-jobs' },
       { label: 'Gradebook', href: '/gradebook' },
       { label: 'Submissions', href: '/submissions' },

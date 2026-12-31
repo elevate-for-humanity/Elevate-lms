@@ -1178,6 +1178,26 @@ const partnerDocumentCompletionExpirationMigrations = Object.freeze([
   Object.freeze({version:'20261231043000',name:'fix_partner_document_completion_expiration_column',sha256:'64d8f0528e05f6cbde7c1c8ae96a1c30242c03d16f18b9234759c6b4d6f61f13'}),
 ]);
 
+// Registered Dec 30, 2026 (signed-in lesson-player walk): two guarded
+// corrections proven live during the walk. (1) module_completion_rules
+// whose required checkpoint lesson lives in the SAME module can never be
+// satisfied — the module stays locked until its own final checkpoint is
+// passed — which locked Business & Entrepreneurship (all 5 modules),
+// EPA 608 (final module) and Welding Foundations (final module) to new
+// learners; the migration shifts each such rule to the previous module's
+// checkpoint and clears a first module's, guarded on the self-referential
+// condition so re-running is a no-op (the same correction was applied to
+// production data during the walk and verified: zero self-referential
+// rules remain). (2) enqueue_active_apprentice_for_rapids fell through
+// its NULL program_slug guard into a CASE with no matching WHEN, killing
+// active enrollment inserts with SQLSTATE 20000; the function is
+// re-created with the one-line NULL guard, body otherwise identical to
+// production. App-side companion fix: /api/enrollments/create now writes
+// program_id + program_slug (commit 4fd0a6d2).
+const lessonWalkEnrollmentGuardMigrations = Object.freeze([
+  Object.freeze({version:'20261231044500',name:'lesson_walk_enrollment_guards',sha256:'9559c9926e1f699ae47007a8149bf33d1ca0d6fdd572f4c061aadd3ea9638b8b'}),
+]);
+
 // Registered Dec 30, 2026 (owner ruling): rename the 31 Stripe-named
 // columns/tables the drop migration had to exclude (live objects still
 // read them) to the platform's provider_* payment naming. 23 columns
@@ -1317,6 +1337,7 @@ export const reviewedMigrations = Object.freeze([
   ...partnerUploadTokenMigrations,
   ...stripeSchemaDropMigrations,
   ...partnerDocumentCompletionExpirationMigrations,
+  ...lessonWalkEnrollmentGuardMigrations,
   ...stripeIdentifierRenameMigrations,
 ]);
 export const hvacWrittenQuery = `select (

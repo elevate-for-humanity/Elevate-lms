@@ -72,6 +72,7 @@ export const DEFAULT_NAV: NavSection[] = [
     items: [
       { label: 'Intelligence', href: '/intelligence' },
       { label: 'Completion Forecast', href: '/intelligence/forecast' },
+      { label: 'Paid Inference Approvals', href: '/paid-inference' },
       { label: 'System Health', href: '/system-health' },
       { label: 'Snapshots', href: '/snapshots' },
     ],

@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {inProcessCiGateDecision,INPROCESS_CI_RERUN_LIMIT,inProcessValidationWaitDecision,INPROCESS_VALIDATION_WAIT_LIMIT_MS,parisCrewConvergenceSignature} from '@/lib/ai/runtime/code-repair-policy.mjs';
+import {inProcessCiGateDecision,INPROCESS_CI_RERUN_LIMIT,inProcessValidationWaitDecision,INPROCESS_VALIDATION_WAIT_LIMIT_MS,parisCrewConvergenceSignature,parisBoundedWaitDecision,VERIFYING_RUNTIME_WAIT_LIMIT_MS,VERIFYING_COURSE_WAIT_LIMIT_MS} from '@/lib/ai/runtime/code-repair-policy.mjs';
 
 // Cancelled-gate law (Dec 30, 2026): a cancelled CI run or Required
 // Gate is not a verdict and never a parking state. The demonstration
@@ -89,4 +89,49 @@ it('validation wait stamps once per (head, reason), waits inside the limit, and 
  expect(inProcessValidationWaitDecision({stamp,headSha:'b'.repeat(40),reason:'CI_GATE_NOT_COMPLETE',now:t0+INPROCESS_VALIDATION_WAIT_LIMIT_MS*2}).action).toBe('stamp');
  // A corrupt stamp re-stamps instead of failing open or parking.
  expect(inProcessValidationWaitDecision({stamp:{forHead:HEAD,reason:'CI_GATE_NOT_COMPLETE',since:'not-a-date'},headSha:HEAD,reason:'CI_GATE_NOT_COMPLETE',now:t0}).action).toBe('stamp');
+});
+
+// Bounded-wait law for the release-reconciliation waits (cycling
+// class root fix, Dec 30, 2026): the verifying branch's runtime wait
+// rewrote the repair row on every monitor tick — fresh probe
+// timestamps in the payload, fresh updated_at from the writer — with
+// no stamp and no bound, so the wait could neither age nor settle
+// while a release's origins never served its SHA. The course-outcome
+// wait had the same shape with a byte-identical payload. Both now
+// ride parisBoundedWaitDecision: stamp once per wait key, silence
+// inside the limit, settle past it.
+
+it('bounded wait stamps once per key, waits in silence inside the limit, and exhausts past it',()=>{
+ const t0=Date.parse('2026-12-30T20:00:00.000Z');
+ const key=HEAD+':https://admin.elevateforhumanity.org:revision_mismatch';
+ expect(parisBoundedWaitDecision({stamp:null,key,now:t0,limitMs:VERIFYING_RUNTIME_WAIT_LIMIT_MS}))
+  .toEqual({action:'stamp',key,since:'2026-12-30T20:00:00.000Z'});
+ const stamp={key,since:'2026-12-30T20:00:00.000Z'};
+ const inside=parisBoundedWaitDecision({stamp,key,now:t0+VERIFYING_RUNTIME_WAIT_LIMIT_MS-1,limitMs:VERIFYING_RUNTIME_WAIT_LIMIT_MS});
+ expect(inside.action).toBe('wait');
+ expect(inside.since).toBe('2026-12-30T20:00:00.000Z');
+ const exhausted=parisBoundedWaitDecision({stamp,key,now:t0+VERIFYING_RUNTIME_WAIT_LIMIT_MS,limitMs:VERIFYING_RUNTIME_WAIT_LIMIT_MS});
+ expect(exhausted.action).toBe('exhaust');
+ expect(exhausted.waitedMs).toBe(VERIFYING_RUNTIME_WAIT_LIMIT_MS);
+});
+
+it('a changed wait key is a new wait and re-stamps — changed evidence never inherits an old clock',()=>{
+ const t0=Date.parse('2026-12-30T20:00:00.000Z');
+ const stamp={key:HEAD+':origin-a:revision_mismatch',since:'2026-12-30T20:00:00.000Z'};
+ // A different target SHA (a newer release under reconciliation).
+ expect(parisBoundedWaitDecision({stamp,key:'b'.repeat(40)+':origin-a:revision_mismatch',now:t0+VERIFYING_RUNTIME_WAIT_LIMIT_MS*3,limitMs:VERIFYING_RUNTIME_WAIT_LIMIT_MS}).action).toBe('stamp');
+ // A different failing signature on the same target (the failure moved).
+ expect(parisBoundedWaitDecision({stamp,key:HEAD+':origin-a:timeout',now:t0+VERIFYING_RUNTIME_WAIT_LIMIT_MS*3,limitMs:VERIFYING_RUNTIME_WAIT_LIMIT_MS}).action).toBe('stamp');
+ // A different course-outcome reason on the same target (the job advanced a stage).
+ expect(parisBoundedWaitDecision({stamp:{key:HEAD+':Waiting for the correlated repair execution.',since:'2026-12-30T20:00:00.000Z'},key:HEAD+':Lesson completed, but canonical publication and learner acceptance remain unverified.',now:t0+VERIFYING_COURSE_WAIT_LIMIT_MS*2,limitMs:VERIFYING_COURSE_WAIT_LIMIT_MS}).action).toBe('stamp');
+});
+
+it('a corrupt or partial bounded-wait stamp re-stamps instead of failing open or parking',()=>{
+ const t0=Date.parse('2026-12-30T20:00:00.000Z');
+ const key=HEAD+':sig';
+ expect(parisBoundedWaitDecision({stamp:{key,since:'not-a-date'},key,now:t0,limitMs:VERIFYING_RUNTIME_WAIT_LIMIT_MS}).action).toBe('stamp');
+ expect(parisBoundedWaitDecision({stamp:{since:'2026-12-30T20:00:00.000Z'},key,now:t0,limitMs:VERIFYING_RUNTIME_WAIT_LIMIT_MS}).action).toBe('stamp');
+ expect(parisBoundedWaitDecision({stamp:undefined,key,now:t0,limitMs:VERIFYING_RUNTIME_WAIT_LIMIT_MS}).action).toBe('stamp');
+ // The course bound is the longer of the two named limits (hour-scale work).
+ expect(VERIFYING_COURSE_WAIT_LIMIT_MS).toBeGreaterThan(VERIFYING_RUNTIME_WAIT_LIMIT_MS);
 });

@@ -47,7 +47,7 @@ import {classifyOwnedModelFailure} from './repair-inference-fallback.mjs';
 import {buildVerifiedWrite,resolveCertificationReleaseSha} from './repair-certification-write.mjs';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
-import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,canResumeDeliverableGateRepair,PLANNER_DELIVERABLE_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,maxConcurrentParisRepairs,PARIS_REPAIR_AT_CAPACITY,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion,classifyParisGoalIntake,PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,candidateValidationBaseDecision,inProcessValidationReceipt,inProcessCiGateDecision,inProcessValidationWaitDecision,parisCrewConvergenceSignature} from './code-repair-policy.mjs';
+import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,canResumeDeliverableGateRepair,PLANNER_DELIVERABLE_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,maxConcurrentParisRepairs,PARIS_REPAIR_AT_CAPACITY,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion,classifyParisGoalIntake,PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,candidateValidationBaseDecision,inProcessValidationReceipt,inProcessCiGateDecision,inProcessValidationWaitDecision,parisCrewConvergenceSignature,parisBoundedWaitDecision,VERIFYING_RUNTIME_WAIT_LIMIT_MS,VERIFYING_COURSE_WAIT_LIMIT_MS} from './code-repair-policy.mjs';
 // OpenHands has been removed: the owned internal engine is the only repair
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
@@ -2682,11 +2682,25 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
     const errorCode=terminalErrors[releaseReconciliation.state];
     // Terminal evidence releases the queue but preserves the immutable SHA,
     // attempted dispatches, cumulative history and the successor diagnostic.
-    await update(repair,{
-     status:errorCode?'blocked':'verifying',
-     ...(errorCode?{error_code:errorCode}:{}),
-     verification:{...repair.verification,releaseReconciliation}
-    });
+    // A NON-terminal reconciliation of an unchanged successor target is a
+    // wait, and a wait writes nothing (cycling class root fix, Dec 30,
+    // 2026): this write re-stamped checkedAt and updated_at on every
+    // monitor tick while the successor observation aged. The observation
+    // bound itself is keyed on the preserved observationStartedAt inside
+    // the receipt, so skipping the identical rewrite loses no evidence —
+    // the first write of a state (or of a new target) still lands, and
+    // every terminal state still lands.
+    const priorReconciliation=(repair.verification as any)?.releaseReconciliation;
+    const reconciliationWaitUnchanged=!errorCode&&repair.status==='verifying'&&
+     priorReconciliation?.state===releaseReconciliation.state&&
+     priorReconciliation?.currentMainSha===releaseReconciliation.currentMainSha;
+    if(!reconciliationWaitUnchanged){
+     await update(repair,{
+      status:errorCode?'blocked':'verifying',
+      ...(errorCode?{error_code:errorCode}:{}),
+      verification:{...repair.verification,releaseReconciliation}
+     });
+    }
     continue;
    }
    // Only exact-main CI with a successful required gate can advance release.
@@ -2759,7 +2773,35 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
     webDeploymentEvidence,courseDeploymentEvidence,exactRuntimeSha:runtimeEvidence.passed,runtimeLastCheckedAt:runtimeEvidence.checkedAt,
     runtimeOrigins:runtimeEvidence.origins,
     runtimeVerifiedAt:runtimeEvidence.passed?runtimeEvidence.checkedAt:null};
-   if(!runtimeEvidence.passed){await update(repair,{status:'verifying',verification});continue;}
+   if(!runtimeEvidence.passed){
+    // Bounded runtime wait (cycling class root fix, Dec 30, 2026):
+    // this branch used to rewrite the row on EVERY monitor tick while
+    // the origins did not serve the target SHA — the verification
+    // payload carries fresh probe timestamps each pass, and update()
+    // stamps a fresh updated_at, so the verifying stall leg (which
+    // reads updated_at, and whose settler defers for verifying rows)
+    // could never see the wait age. A release stuck behind a jammed
+    // promotion cycled forever, re-probing every tick. The wait is
+    // now stamped once per (target SHA, failing-origin signature):
+    // an unchanged wait inside the limit writes nothing, a changed
+    // failure signature is new evidence and re-stamps, and past the
+    // limit the wait settles blocked under REPAIR_RUNTIME_NOT_OBSERVED
+    // — the same named-settle vocabulary as the deployment and
+    // main-CI observation bounds — where the cure pass owns it.
+    const failingSignature=runtimeEvidence.origins.filter((o:any)=>!o.verified)
+     .map((o:any)=>`${o.origin}:${o.reason}`).sort().join('|');
+    const waitDecision=parisBoundedWaitDecision({stamp:(repair.verification as any)?.runtimeWait,
+     key:`${targetSha}:${failingSignature}`,now:Date.now(),limitMs:VERIFYING_RUNTIME_WAIT_LIMIT_MS});
+    if(waitDecision.action==='exhaust'){
+     await update(repair,{status:'blocked',error_code:'REPAIR_RUNTIME_NOT_OBSERVED',
+      verification:{...verification,runtimeWait:{key:waitDecision.key,since:waitDecision.since,exhaustedAt:new Date().toISOString()}}});
+    }else if(waitDecision.action==='stamp'){
+     await update(repair,{status:'verifying',verification:{...verification,
+      runtimeWait:{key:waitDecision.key,since:waitDecision.since}}});
+    }
+    continue;
+   }
+   delete verification.runtimeWait;
    // ZORA — independent verification, recorded in parallel (Item 4,
    // 2026-12-07, decoupled by Elizabeth's NO-BOTTLENECK rule,
    // 2026-12-08). Zora re-derives the completion accounting herself
@@ -2854,9 +2896,42 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
     const outcome=await readCourseOutcome(db,repair,targetSha,resumed,build);
     verification.courseExecution=outcome;
     verification.symptom=outcome.reason;
-    if(outcome.state==='passed')await certifyVerifiedRepair(repair,verification,targetSha);
-    else await update(repair,{status:outcome.state==='failed'?'blocked':'verifying',verification,
-     ...(outcome.state==='failed'?{error_code:'COURSE_REPAIR_EXECUTION_FAILED'}:{})});
+    if(outcome.state==='passed'){
+     delete verification.courseWait;
+     await certifyVerifiedRepair(repair,verification,targetSha);
+    }else if(outcome.state==='failed'){
+     delete verification.courseWait;
+     await update(repair,{status:'blocked',error_code:'COURSE_REPAIR_EXECUTION_FAILED',verification});
+    }else{
+     // Bounded course-execution wait (cycling class root fix, Dec 30,
+     // 2026): the pending outcome is a pure {state, reason} pair —
+     // byte-identical on every tick while the resumed job works — yet
+     // this branch rewrote the row (and its updated_at) on every tick,
+     // the same self-refreshing wait as the runtime branch above. An
+     // unchanged pending outcome inside the limit writes nothing; the
+     // wait is stamped once per (target SHA, outcome reason), and past
+     // the limit it settles blocked under
+     // COURSE_REPAIR_EXECUTION_NOT_OBSERVED.
+     // Settling the repair never touches the course job itself: its
+     // own record stands, and the cure pass re-drives the repair row.
+     // One payload must never be swallowed by the skip: a ZORA ledger
+     // stamp recorded THIS tick (the signature guard above re-records
+     // the compliance event whenever the row lacks the stamp, so
+     // losing the stamp would duplicate the ledger row next tick).
+     const priorOutcome=(repair.verification as any)?.courseExecution;
+     const outcomeUnchanged=priorOutcome?.state===outcome.state&&priorOutcome?.reason===outcome.reason;
+     const ledgerRecordedThisTick=Boolean(zoraRecord)&&
+      (repair.verification as any)?.zoraLedger?.signature!==(zoraRecord as any)?.signature;
+     const waitDecision=parisBoundedWaitDecision({stamp:(repair.verification as any)?.courseWait,
+      key:`${targetSha}:${outcome.reason}`,now:Date.now(),limitMs:VERIFYING_COURSE_WAIT_LIMIT_MS});
+     if(waitDecision.action==='exhaust'){
+      await update(repair,{status:'blocked',error_code:'COURSE_REPAIR_EXECUTION_NOT_OBSERVED',
+       verification:{...verification,courseWait:{key:waitDecision.key,since:waitDecision.since,exhaustedAt:new Date().toISOString()}}});
+     }else if(waitDecision.action==='stamp'||!outcomeUnchanged||ledgerRecordedThisTick){
+      await update(repair,{status:'verifying',verification:{...verification,
+       courseWait:{key:waitDecision.key,since:waitDecision.since}}});
+     }
+    }
    }else{
     await certifyVerifiedRepair(repair,{...verification,symptom:'Independent regression tests and exact production runtime verified.'},targetSha);
    }

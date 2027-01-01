@@ -51,6 +51,13 @@ export default function AILiveChat({ userId, userName, userEmail }: AILiveChatPr
     }
   }, [isOpen, userName, messages.length]);
 
+  // Ensure conversationId is initialized on mount
+  useEffect(() => {
+    if (!conversationId) {
+      setConversationId(Date.now().toString());
+    }
+  }, [conversationId]);
+
   useEffect(() => {
     scrollToBottom();
   }, [messages]);

@@ -51,6 +51,21 @@ export default function AILiveChat({ userId, userName, userEmail }: AILiveChatPr
     }
   }, [isOpen, userName, messages.length]);
 
+  // Ensure user name is properly handled
+  useEffect(() => {
+    if (userName && messages.length > 0) {
+      const lastMessage = messages[messages.length - 1];
+      if (lastMessage.sender === 'bot' && lastMessage.id === '1') {
+        const updatedMessages = [...messages];
+        updatedMessages[0] = {
+          ...updatedMessages[0],
+          content: `Hi${userName ? ` ${userName}` : ''}! 👋 I'm your AI assistant. How can I help you today?`,
+        };
+        setMessages(updatedMessages);
+      }
+    }
+  }, [userName, messages]);
+
   useEffect(() => {
     scrollToBottom();
   }, [messages]);

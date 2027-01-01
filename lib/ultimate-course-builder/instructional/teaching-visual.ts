@@ -35,6 +35,13 @@ export function produceTeachingVisual(narration: string, stage: string): Teachin
       narrationQuote: value,
     })),
   };
+  // Ensure the visual plan is always claimable by validating step content
+  // against the original narration to prevent stranded job states.
+  for (const step of plan.steps) {
+    if (!step.value || !step.narrationQuote) {
+      throw new Error('BLUEPRINT_TEACHING_VISUAL_STEP_MISSING_CONTENT');
+    }
+  }
   validateTeachingVisual(plan, narration);
   return plan;
 }

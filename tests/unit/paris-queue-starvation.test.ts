@@ -309,8 +309,9 @@ it('claims a queued repair at attempt_count 2 like any other — the attempt cei
 it('re-drives a blocked repair into the queue and claims it in the same pass (owner cure)', async () => {
   // The row's error is requeue_eligible under the settled backlog
   // classifier (TIME_BUDGET): the auto-advance gate leaves it to the
-  // ordinary paths. (An unrecognised detail would be manual_review
-  // and gated — see the d94c4c8d gate test below.)
+  // ordinary paths. (An unrecognised detail is requeue_eligible too
+  // since classifier v7 — it is gated only when a named demotion
+  // applies, as in the spent-blocked test below.)
   h.queue = [{ id: 'stuck-blocked', status: 'blocked', attempt_count: 0, attempt_history: [], source_job_id: null, workflow_run_id: null, candidate: null, release_sha: null, dispatched_at: null, error_code: 'PARIS_PATCH_FAILED: TIME_BUDGET', verification: null, goal: 'Fix the thing', fingerprint: 'manual:stuck', updated_at: '2026-12-20T00:00:00.000Z' }];
   await expectQueuedClaim('stuck-blocked');
   const redrive = h.writes.find(w => w.values.status === 'queued' && Array.isArray(w.values.attempt_history));
@@ -318,20 +319,23 @@ it('re-drives a blocked repair into the queue and claims it in the same pass (ow
   expect(h.writes.some(w => w.values.status === 'dispatched')).toBe(true);
   expect(h.writes.every(w => w.values.status !== 'blocked')).toBe(true);
 });
-it('leaves a budget-spent blocked repair gated in the remainder pass — its attempt count is not what holds it (owner directive, Dec 26, 2026)', async () => {
+it('leaves a budget-spent blocked repair gated in the remainder pass — a named demotion holds it, not the attempt ceiling (owner directive, Dec 26, 2026)', async () => {
   // With the attempt ceiling removed, this row is no longer settled
-  // as a terminal failure for reaching attempt_count 2. What holds it
-  // is its own merits: 'PARIS_PATCH_FAILED: boom' is an unrecognised
-  // patch-failure detail, which the settled backlog classifier marks
-  // manual_review — so the remainder pass records the auto-advance
-  // gate on the row and leaves it blocked for review, exactly like
-  // the d94c4c8d gate below. No failed write, no budget error code.
+  // as a terminal failure for reaching attempt_count 2. Since
+  // classifier v7 (Dec 31, 2026) the unrecognised detail in
+  // 'PARIS_PATCH_FAILED: boom' is itself requeue_eligible — what
+  // holds this row is the classifier's named demotion: a requeue at
+  // attempt_count 2 would be a generic third attempt, which a prior
+  // recovery cannot authorize, so the row demotes to the
+  // specialized-recovery manual review and the remainder pass
+  // records the auto-advance gate and leaves it blocked, exactly
+  // like the d94c4c8d gate below. No failed write, no budget code.
   h.queue = [{ id: 'spent-blocked', status: 'blocked', attempt_count: 2, attempt_history: [], source_job_id: 'some-job', workflow_run_id: null, candidate: null, release_sha: null, dispatched_at: null, error_code: 'PARIS_PATCH_FAILED: boom', verification: null, goal: 'Fix the thing', fingerprint: 'manual:spent-blocked', updated_at: '2026-12-20T00:00:00.000Z' }];
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatched: 0 });
   expect(h.writes.some(w => w.values.status === 'failed')).toBe(false);
   expect(h.writes.some(w => w.values.error_code === 'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED')).toBe(false);
   const note = h.writes.find(w => w.filters.id === 'spent-blocked' && w.values.verification?.autoAdvanceGate);
-  expect(note?.values.verification?.autoAdvanceGate).toMatchObject({ disposition: 'manual_review', reasonCode: 'PATCH_FAILURE_UNKNOWN_DETAIL' });
+  expect(note?.values.verification?.autoAdvanceGate).toMatchObject({ disposition: 'manual_review', reasonCode: 'PATCH_FAILURE_SPECIALIZED_RECOVERY_REQUIRED' });
   expect(h.transitions.get('spent-blocked')).toMatchObject({ status: 'blocked' });
 });
 it('runs two repairs concurrently: a queued repair is claimed while another is already active (bounded parallelism)', async () => {

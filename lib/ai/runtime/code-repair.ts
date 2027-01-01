@@ -1690,7 +1690,13 @@ export async function validateParisRepairInProcess(id:string,runId:number){
   return {status:'failed',reason:'VALIDATION_WAIT_EXHAUSTED:'+reason,pullRequest};
  };
  const pendingValidation=async(reason:string,ciRunId?:number)=>{
-  const waitDecision=inProcessValidationWaitDecision({stamp:(row.verification as any)?.inProcessValidationWait,headSha:candidate.branch.sha,reason,now:Date.now()});
+  // A pending answer that names its CI run waits on a LIVE run: under
+  // the Dec 31, 2026 live-run exemption (repair 930e4006) that wait
+  // never exhausts into a candidate failure — the run's own terminal
+  // state renders the verdict. Only a wait with no run behind it
+  // (CI_RUN_NOT_YET_VISIBLE, called without a run id) keeps the
+  // bounded exhaustion.
+  const waitDecision=inProcessValidationWaitDecision({stamp:(row.verification as any)?.inProcessValidationWait,headSha:candidate.branch.sha,reason,now:Date.now(),ciRunInProgress:ciRunId!=null});
   if(waitDecision.action==='exhaust')return settleValidationWaitExhausted(reason);
   if(waitDecision.action==='stamp'){
    const {data:freshStamp,error:freshStampError}=await db.from('paris_code_repairs').select('ledger_revision,verification').eq('id',id).maybeSingle();

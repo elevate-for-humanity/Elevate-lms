@@ -134,8 +134,11 @@ test('backlog classifier: transient and terminal patch causes get named disposit
   assert.equal(prohibited.disposition, 'manual_review');
   assert.equal(prohibited.reasonCode, 'PATCH_FAILURE_PROHIBITED_EDIT_REPEAT');
 
-  // A genuinely unrecognised detail still fails closed, unchanged.
+  // A genuinely unrecognised detail is no longer parked: classifier
+  // v7 (owner directive, Dec 31, 2026) gives it the bounded ungated
+  // requeue under the same reason code; the named reviews above are
+  // unchanged.
   const unknown = classifyBlockedRepair(blockedRow('PARIS_PATCH_FAILED: PARIS_SOMETHING_UNLISTED'));
-  assert.equal(unknown.disposition, 'manual_review');
+  assert.equal(unknown.disposition, 'requeue_eligible');
   assert.equal(unknown.reasonCode, 'PATCH_FAILURE_UNKNOWN_DETAIL');
 });

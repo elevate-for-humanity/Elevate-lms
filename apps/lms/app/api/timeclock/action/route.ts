@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
-import { checkBarberSuspension } from '@/lib/barber/suspension';
+import { checkBarberSuspension, checkBillingHold } from '@/lib/barber/suspension';
 import { sendEmail } from '@/lib/email/service';
 import { emitEvent } from '@/lib/events/emit';
 import { APPRENTICE_TIMECLOCK_URL } from '@/lib/portal/apprenticeship-portal-paths';
@@ -278,6 +278,8 @@ async function _POST(request: NextRequest) {
 
     const suspended = await checkBarberSuspension(user.id, db);
     if (suspended) return suspended;
+    const billingHeld = await checkBillingHold(user.id, db);
+    if (billingHeld) return billingHeld;
 
     const { data: apprentice } = await db
       .from('apprentices')

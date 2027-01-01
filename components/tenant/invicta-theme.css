@@ -199,6 +199,11 @@
     radial-gradient(900px 420px at 50% -10%, rgb(212 160 23 / .16), transparent 60%),
     #050506;
 }
+/* Verified live Jan 1: without !important the demo heading fell to the
+   global section-h2 ink colour and vanished on the black band. */
+.invicta-theme [data-section-id="inv-home-demo"] .tenant-section-intro h2 {
+  color: #fff !important;
+}
 
 /* ------------------------------------------------------------------ */
 /* Cards — crisp on light sections                                     */
@@ -230,7 +235,7 @@
   color: #f2f2f4;
   border-block: 1px solid rgb(212 160 23 / .35);
 }
-.invicta-theme [data-section-id="inv-home-tiers"] .tenant-section-intro h2 { color: #fff; }
+.invicta-theme [data-section-id="inv-home-tiers"] .tenant-section-intro h2 { color: #fff !important; }
 .invicta-theme [data-section-id="inv-home-tiers"] .tenant-section-intro p.text-slate-600 { color: #b9bcc4; }
 .invicta-theme [data-section-id="inv-home-tiers"] .tenant-section-intro > p.uppercase { color: var(--inv-gold-bright); }
 .invicta-theme [data-section-id="inv-home-tiers"] .tenant-section-intro a,
@@ -245,7 +250,7 @@
   box-shadow: 0 24px 48px -24px rgb(0 0 0 / .8);
 }
 .invicta-theme [data-section-id="inv-home-tiers"] .tenant-card-copy h3 { color: #fff; }
-.invicta-theme [data-section-id="inv-home-tiers"] .tenant-card-copy p { color: #a9adb6; }
+.invicta-theme [data-section-id="inv-home-tiers"] .tenant-card-copy p { color: #c3c7ce !important; }
 /* Price and role lines carry an inline brand-primary colour meant for
    white cards; on the black band they are the gold. */
 .invicta-theme [data-section-id="inv-home-tiers"] .tenant-card-body p[style] { color: var(--inv-gold-bright) !important; }
@@ -276,6 +281,8 @@
   border-radius: 22px;
 }
 .invicta-theme .tenant-cta .tenant-cta-eyebrow { color: var(--inv-gold-bright); }
+.invicta-theme .tenant-cta :is(h2, h3) { color: #fff !important; }
+.invicta-theme .tenant-cta p { color: #c6c9cf !important; }
 .invicta-theme[data-design-quality="premium"] .tenant-cta a {
   background: var(--inv-gold-grad) !important;
   color: #171205 !important;

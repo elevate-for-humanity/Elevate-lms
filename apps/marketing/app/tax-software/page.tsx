@@ -1,6 +1,7 @@
 import { supersonicBusiness } from '@/lib/tax-software/search-metadata';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { EpsOffers } from './_components/EpsOffers';
 import { FreePreparationOffers } from './_components/FreePreparationOffers';
 import { TaxHero } from './_components/TaxHero';
 import { TaxSiteShell, taxButton } from './_components/TaxSiteShell';
@@ -137,6 +138,9 @@ export default function TaxSoftwarePage() {
           >
             Check my options →
           </Link>
+        </section>
+        <section className="px-6 pt-14 sm:px-10 lg:px-14">
+          <EpsOffers />
         </section>
         <section className="bg-[#082b66] px-6 py-14 !text-white sm:px-10 lg:px-14">
           <p className="text-xs font-extrabold uppercase tracking-widest !text-white">

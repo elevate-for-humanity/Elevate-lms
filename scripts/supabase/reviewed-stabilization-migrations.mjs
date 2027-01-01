@@ -1273,6 +1273,20 @@ const websiteSaveUnpublishSnapshotMigrations = Object.freeze([
   Object.freeze({version:'20261231130000',name:'save_website_builder_site_unpublish_snapshot',sha256:'4ce1fdfafe18760d5021ba1aa642a938628f729526e1a7219214edeed45122e4'}),
 ]);
 
+// Registered Jan 1, 2027 (release-train promotion drive): the unified
+// AI engineering team registry reconciliation (owner-adopted spec,
+// Jan 1, 2027; landed as ab90a90e). It creates the ELLIS registry row
+// and records the adopted spec roles and capabilities for PARIS,
+// ELLIE, LIZZY and ZORA in public.ai_agents. It was landed without a
+// reviewed registration, so the sanctioned apply path treated it as
+// invisible and no controller run could apply it; registering it here
+// makes the reviewed set complete. It carries the highest version in
+// the reviewed set, so the flat list appends it last (the ordering
+// contract requires version order).
+const unifiedTeamRegistryMigrations = Object.freeze([
+  Object.freeze({version:'20270101150000',name:'unified_team_registry_reconciliation',sha256:'2750ef04124a56e1fa6ac6bff05af20a99ceb5b5303be54a0b6a643054f28db7'}),
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -1403,6 +1417,7 @@ export const reviewedMigrations = Object.freeze([
   ...indeedJobPostingsMigrations,
   ...parisInprocessValidationEvidenceMigrations,
   ...websiteSaveUnpublishSnapshotMigrations,
+  ...unifiedTeamRegistryMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

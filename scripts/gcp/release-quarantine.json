@@ -1,5 +1,60 @@
 {
   "comment": "Named release quarantine (owner rulings, Dec 28, 2026). A build is admissible when every CI area is green EXCEPT an area recorded here: the failing area is named, set aside, and the rest of the build promotes; when the area's fix lands green it promotes on the next admission like anything else, and its entry is retired. An entry is NOT a parking lot (companion ruling, same day: 'Nothing should stay red'): every entry carries a named investigation, a fix in motion or the one named blocker, and a last-movement timestamp. evaluateQuarantine() in release-candidate.mjs surfaces an entry as defective when any of those is missing, or when it ages past maxAgeHoursWithoutMovement with no fix movement. Admission matching is strict: the entry's job must be among the run's failing jobs AND every substantive failure annotation on that job must carry the entry's failureSignature. Nothing here weakens, skips, or edits the failing tests themselves.",
-  "entries": [],
+  "entries": [
+    {
+      "id": "ci-preflight-ci-preflight",
+      "area": "CI Preflight — CI Preflight",
+      "job": "CI Preflight",
+      "failureSignature": "CI Preflight",
+      "since": "2027-01-01T13:21:09.598Z",
+      "provedRedBy": {
+        "runId": 53129802949,
+        "sha": "7702bb1ea1562f860eb94cdc191f1e51f88d5a27"
+      },
+      "introducedBy": null,
+      "surfacesHeld": [
+        "marketing",
+        "admin",
+        "lms",
+        "store"
+      ],
+      "investigation": {
+        "name": "Release quarantine — per-surface admission (owner ruling, Dec 30, 2026)",
+        "ref": "gate-train/promotion-policy-fix-20261230.md"
+      },
+      "fix": {
+        "state": "in-motion",
+        "detail": "Registered under per-surface admission: this security/privacy/functional gate is red at 7702bb1ea1 and holds EVERY surface at its current build (owner scrutiny, Dec 30, 2026 — a blocking shared check is never bypassed or registry-covered). The PARIS repair queue owns the fix; all surfaces promote on the first candidate whose CI is green for this gate.",
+        "lastMovementAt": "2027-01-01T13:21:09.598Z"
+      }
+    },
+    {
+      "id": "functional-tests-repo-hygiene-lib-billing-access-hold-ts",
+      "area": "Functional Tests & Repo Hygiene — lib/billing/access-hold.ts",
+      "job": "Functional Tests & Repo Hygiene",
+      "failureSignature": "lib/billing/access-hold.ts",
+      "since": "2027-01-01T13:21:09.598Z",
+      "provedRedBy": {
+        "runId": 53129802949,
+        "sha": "7702bb1ea1562f860eb94cdc191f1e51f88d5a27"
+      },
+      "introducedBy": null,
+      "surfacesHeld": [
+        "marketing",
+        "admin",
+        "lms",
+        "store"
+      ],
+      "investigation": {
+        "name": "Release quarantine — per-surface admission (owner ruling, Dec 30, 2026)",
+        "ref": "gate-train/promotion-policy-fix-20261230.md"
+      },
+      "fix": {
+        "state": "in-motion",
+        "detail": "Registered under per-surface admission: this security/privacy/functional gate is red at 7702bb1ea1 and holds EVERY surface at its current build (owner scrutiny, Dec 30, 2026 — a blocking shared check is never bypassed or registry-covered). The PARIS repair queue owns the fix; all surfaces promote on the first candidate whose CI is green for this gate.",
+        "lastMovementAt": "2027-01-01T13:21:09.598Z"
+      }
+    }
+  ],
   "version": 1
 }

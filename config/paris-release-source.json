@@ -28,9 +28,9 @@
     {
       "source": "app/tax-software/bank-products/page.tsx",
       "target": "apps/marketing/app/tax-software/bank-products/page.tsx",
-      "sha256": "b1372b705ded0c7e1e25c68f6328e8794dc6b7ce598e604ed9f0aab7a0403e1d",
+      "sha256": "d0499f7268a4cf181d66497bd1756fad2533c10d4c4ce664d8636d4742337fda",
       "sourceSha256": "8cb4a19353836e13a8fe17c0e8e23814fa7ea3f15ed1a0a32e86f1efa17b2d68",
-      "localRevisionReason": "Reviewed 2026-11-02: prepare researched EPS product content behind the existing verified-approval status, preserving provider publication requirements, current availability disclosure and immutable upstream identity.",
+      "localRevisionReason": "Reviewed 2026-11-02: prepare researched EPS product content behind the existing verified-approval status, preserving provider publication requirements, current availability disclosure and immutable upstream identity. Reviewed 2027-01-01 (PR #3581, Elizabeth's directives): EPS offers section rendered on the tax front door for the hire-a-professional audience and the free-preparation offers consolidated into a single statement; EPS section extracted verbatim into _components/EpsOffers.tsx behind the existing approval gate.",
       "changeReason": "Reviewed Dec 23, 2026 presentation fix: the already-approved EPS PDFs are visibly embedded as previews (still unmodified and linked in full), rather than listed only as bare PDF links."
     },
     {
@@ -71,10 +71,10 @@
     {
       "source": "app/tax-software/page.tsx",
       "target": "apps/marketing/app/tax-software/page.tsx",
-      "sha256": "93e0aa574f84ce3768b9a0c09f5562e47878e7833c22e2dd07c9e990af375c1f",
+      "sha256": "023d0a86bbf1e6c76c326df94e37370ab4d2600dc7b86c89342504adddd2fa14",
       "proposedRevisionReason": "Candidate PR #3399 for independent review: owner-requested qualifying simple-return offers from #3368 and corrected CTA markup and clarify conditional eligibility; immutable upstream source unchanged.",
       "sourceSha256": "f3bd148ab41437d72f1d10003e04d6c3f93d6375dfd12fee449186bf85138a7f",
-      "localRevisionReason": "Polish Supersonic visitor journeys, navigation, public pages and sign-in return paths",
+      "localRevisionReason": "Polish Supersonic visitor journeys, navigation, public pages and sign-in return paths Reviewed 2027-01-01 (PR #3581, Elizabeth's directives): EPS offers section rendered on the tax front door for the hire-a-professional audience and the free-preparation offers consolidated into a single statement; EPS section extracted verbatim into _components/EpsOffers.tsx behind the existing approval gate.",
       "changeReason": "Reviewed fold PR #3375 (shell/subscriptions/tax, Dec 12 tax workspace lane): tax workspace/documents/tracker, honest print-sign-mail + Form 8879 handoff, no fake e-file. Upstream source digest preserved."
     },
     {
@@ -110,8 +110,6 @@
       "source": "app/tax-software/self-file/return/page.tsx",
       "target": "apps/marketing/app/tax-software/self-file/return/page.tsx",
       "sha256": "8f052c3409067fa61e6eb49494e137445e5324aa3ab86c82496607d0c1f4d704",
-      "sourceSha256": "63801581ca99b5e787b6cf58236c9d04aa31f094fdd056bb9d20072678db275d",
-      "localRevisionReason": "Reviewed Supersonic landing 88a63314 (four census-proven missing functions, including the IRS tax-owed payment step) changed this local file after the manifest review; local digest recorded Dec 27, 2026 at release completion, immutable upstream source digest preserved.",
       "sourceSha256": "deb47a15cccdc64c911ea90ac333a46ab6431c16fd7eb55ddfb3cab0f9e0ea4b",
       "localRevisionReason": "Reviewed branded return workspace, preparation navigation, manual-income entry and calculated refund/amount-owed display.",
       "changeReason": "Reviewed PR #3431 (Supersonic pricing correction, Dec 20): the self-file fee estimate now shows the transmission line and the total due when you file, from the pricing constants (state $40, transmission $35). Upstream source digest preserved. Dec 23, 2026 presentation fix: a zero preparation subtotal is labelled FREE while the transmission line and total due remain explicit; no price changed."
@@ -150,8 +148,6 @@
       "source": "app/api/tax/w2/confirm/route.ts",
       "target": "apps/marketing/app/api/tax/w2/confirm/route.ts",
       "sha256": "a4c8c70e775c08f3cf936c9a66c42d38c383887c837b06a90836f45e20b67cb8",
-      "sourceSha256": "2e55242d9a97beaefaaa433c499938270450005f9e3cb619e4dfd8b7dbc04cbf",
-      "localRevisionReason": "Reviewed Supersonic landing 2934cb43 (four census-proven missing functions, including the payroll W-2 import seam) changed this local file after the manifest review; local digest recorded Dec 27, 2026 at release completion, immutable upstream source digest preserved.",
       "sourceSha256": "4747d469384b4bad80336f73f855d70e409ac966a62aa65e253be67811a904bf",
       "localRevisionReason": "Reviewed Oct 27 consolidation of tax repair 4005e98e: distinguish blank optional W-2 amounts from zero, reject invalid value types and keep responses private; tax W-2 regressions passed. Dec 11, 2026 reviewed revision (PR #3262 consolidation): session reads converted to the shared verified resolver getVerifiedUser; the endpoint still requires the same authenticated user, and a temporary verification failure now answers 503 instead of proceeding on an unverified session read."
     },

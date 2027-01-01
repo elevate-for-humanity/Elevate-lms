@@ -27,7 +27,7 @@ export const HVAC_TECHNICIAN: ProgramSchema = {
   schedule: 'Mon–Fri, 30–40 hours per week',
   cohortSize: '8–12 participants per cohort',
   fundingStatement:
-    'WIOA and Workforce Ready Grant may be available for eligible Indiana residents when authorized by the responsible workforce agency. Self-pay tuition is $5,000.',
+    'WIOA and Workforce Ready Grant may be available for eligible Indiana residents when authorized by the responsible workforce agency. Self-pay tuition is $5,000, which includes the full EPA 608 course, four practice exams, and the ESCO EPA 608 exam proctored by Elevate.',
   selfPayCost: '$5,000',
   badge: 'Workforce-Funded',
   badgeColor: 'green',

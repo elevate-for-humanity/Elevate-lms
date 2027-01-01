@@ -37,7 +37,7 @@ jobs:
 
       - name: Report result
         if: always()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           RESULT: ${{ job.status }}
           TESTED_SHA: ${{ github.sha }}

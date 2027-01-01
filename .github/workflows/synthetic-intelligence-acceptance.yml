@@ -121,7 +121,7 @@ jobs:
 
       - name: Post result
         if: always() && github.event_name == 'issues'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           TESTED_SHA: ${{ steps.tested.outputs.sha }}
           INSTALL_CODE: ${{ steps.install.outputs.exit_code }}

@@ -44,7 +44,7 @@ jobs:
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Post start evidence
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           TESTED_SHA: ${{ steps.tested.outputs.sha }}
         with:
@@ -114,7 +114,7 @@ jobs:
 
       - name: Post result
         if: always()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           TESTED_SHA: ${{ steps.tested.outputs.sha }}
           INSTALL_EXIT_CODE: ${{ steps.install.outputs.exit_code }}

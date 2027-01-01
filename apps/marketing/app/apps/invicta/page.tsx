@@ -330,20 +330,26 @@ export default async function InvictaPage() {
           directive, Dec 25, 2026: the commercial is the opening, not a
           section below the hero). Poster-first with preload="none", so
           the video's bytes never block first paint; playback starts on
-          the visitor's tap. */}
-      <section className="relative overflow-hidden border-b border-amber-100 bg-gradient-to-b from-amber-50 via-white to-white px-4 pb-16 pt-10 sm:pt-14">
+          the visitor's tap. The composition is full scale (owner
+          directive, Dec 31, 2026): the film stands at its full 400px
+          beside the headline and the Start now action, so the showing
+          is big AND the action sits with it in the first viewport —
+          the film is never shrunk to make room for the button. On
+          narrow screens the text column leads and the film follows at
+          full width. */}
+      <section className="relative overflow-hidden border-b border-amber-100 bg-gradient-to-b from-amber-50 via-white to-white px-4 pb-16 pt-8 sm:pt-10">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.16),transparent_65%)]"
         />
-        <div className="relative mx-auto max-w-4xl text-center">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 text-center lg:grid-cols-[400px_1fr] lg:text-left">
           {/* The commercial IS the opener (owner directive, Dec 25,
               2026). Its poster is the film's own first frame (owner
               directive, Dec 26, 2026): no logo card in front of the
               video — the first thing a visitor sees is the first
               screen of the film itself. */}
           <figure
-            className="invicta-film mx-auto w-full max-w-[400px]"
+            className="invicta-film order-2 mx-auto w-full max-w-[400px] lg:order-1"
             style={{ animationDelay: '0ms' }}
           >
             <video
@@ -359,68 +365,70 @@ export default async function InvictaPage() {
               The strong autonomous AI that actually gets the work done the first time.
             </figcaption>
           </figure>
-          <div
-            className="invicta-enter mt-8 flex flex-wrap justify-center gap-3"
-            style={{ animationDelay: '60ms' }}
-          >
-            <Link
-              href="/apps/invicta/start-trial"
-              className="rounded-xl bg-amber-500 px-6 py-3 font-black text-slate-950 hover:bg-amber-400"
+          <div className="order-1 lg:order-2">
+            <p
+              className="invicta-enter text-sm font-black uppercase tracking-widest text-amber-700"
+              style={{ animationDelay: '120ms' }}
             >
-              Start now
-            </Link>
+              Invicta by Elevate for Humanity
+            </p>
+            <h1
+              className="invicta-enter mx-auto mt-4 max-w-3xl text-4xl font-black tracking-tight text-slate-950 sm:text-5xl lg:mx-0 lg:text-6xl"
+              style={{ animationDelay: '240ms' }}
+            >
+              The autonomous AI coding app that builds and repairs software in your own accounts
+            </h1>
+            <p
+              className="invicta-enter mx-auto mt-5 max-w-2xl text-base font-medium leading-7 text-slate-700 sm:text-lg lg:mx-0"
+              style={{ animationDelay: '360ms' }}
+            >
+              You direct a job in plain words. PARIS,
+              with ELLIE, LIZZY, and ZORA, will build it, repair it at the root, verify it,
+              and ship it inside your own accounts, on a run ledger you can inspect.
+            </p>
+            <div
+              className="invicta-enter mt-8 flex flex-wrap justify-center gap-3 lg:justify-start"
+              style={{ animationDelay: '60ms' }}
+            >
+              <Link
+                href="/apps/invicta/start-trial"
+                className="rounded-xl bg-amber-500 px-6 py-3 font-black text-slate-950 hover:bg-amber-400"
+              >
+                Start now
+              </Link>
+            </div>
+            <div
+              className="invicta-enter mt-6 flex flex-wrap justify-center gap-3 lg:justify-start"
+              style={{ animationDelay: '620ms' }}
+            >
+              <Link
+                href="/apps/invicta/start-trial"
+                className="rounded-xl bg-amber-500 px-6 py-3 font-black text-slate-950 hover:bg-amber-400"
+              >
+                Sign up now — start your free trial
+              </Link>
+              <InvictaInstallButton />
+              <Link
+                href="/apps/invicta/studio"
+                className="rounded-xl border-2 border-amber-500/70 bg-white px-6 py-3 font-bold text-amber-700 hover:bg-amber-50"
+              >
+                Open the Invicta app
+              </Link>
+              <Link
+                href="#plans"
+                className="rounded-xl border-2 border-slate-300 bg-white px-6 py-3 font-black text-slate-950 hover:bg-slate-50"
+              >
+                See plans
+              </Link>
+            </div>
+            <p
+              className="invicta-enter mt-5 text-sm font-semibold text-slate-500"
+              style={{ animationDelay: '740ms' }}
+            >
+              Sign-ups open now · your free trial — {INVICTA_TRIAL.credits} build credits and
+              {INVICTA_TRIAL.workCredits} Browser work credits, for up to {INVICTA_TRIAL.days} days, whichever runs out first — starts today · no card required
+            </p>
           </div>
-          <p
-            className="invicta-enter mt-10 text-sm font-black uppercase tracking-widest text-amber-700"
-            style={{ animationDelay: '120ms' }}
-          >
-            Invicta by Elevate for Humanity
-          </p>
-          <h1
-            className="invicta-enter mx-auto mt-4 max-w-3xl text-4xl font-black tracking-tight text-slate-950 sm:text-5xl lg:text-6xl"
-            style={{ animationDelay: '240ms' }}
-          >
-            The autonomous AI coding app that builds and repairs software in your own accounts
-          </h1>
-          <p
-            className="invicta-enter mx-auto mt-5 max-w-2xl text-base font-medium leading-7 text-slate-700 sm:text-lg"
-            style={{ animationDelay: '360ms' }}
-          >
-            You direct a job in plain words. PARIS,
-            with ELLIE, LIZZY, and ZORA, will build it, repair it at the root, verify it,
-            and ship it inside your own accounts, on a run ledger you can inspect.
-          </p>
-          <div
-            className="invicta-enter mt-10 flex flex-wrap justify-center gap-3"
-            style={{ animationDelay: '620ms' }}
-          >
-            <Link
-              href="/apps/invicta/start-trial"
-              className="rounded-xl bg-amber-500 px-6 py-3 font-black text-slate-950 hover:bg-amber-400"
-            >
-              Sign up now — start your free trial
-            </Link>
-            <InvictaInstallButton />
-            <Link
-              href="/apps/invicta/studio"
-              className="rounded-xl border-2 border-amber-500/70 bg-white px-6 py-3 font-bold text-amber-700 hover:bg-amber-50"
-            >
-              Open the Invicta app
-            </Link>
-            <Link
-              href="#plans"
-              className="rounded-xl border-2 border-slate-300 bg-white px-6 py-3 font-black text-slate-950 hover:bg-slate-50"
-            >
-              See plans
-            </Link>
-          </div>
-          <p
-            className="invicta-enter mt-5 text-sm font-semibold text-slate-500"
-            style={{ animationDelay: '740ms' }}
-          >
-            Sign-ups open now · your free trial — {INVICTA_TRIAL.credits} build credits and
-            {INVICTA_TRIAL.workCredits} Browser work credits, for up to {INVICTA_TRIAL.days} days, whichever runs out first — starts today · no card required
-          </p>
         </div>
       </section>
 

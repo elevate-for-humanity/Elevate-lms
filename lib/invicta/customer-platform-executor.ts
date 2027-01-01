@@ -346,9 +346,14 @@ function filePrompt(job: PlatformJob, budget: { promptBytes: number }, manifest:
  * RETURNED (ok:false), not thrown: since Dec 30, 2026 the parse
  * sits INSIDE the correction loop, so an off-shape answer is a
  * named defect for the corrective re-ask, with the rejected
- * answer's head kept as the evidence. The repository fences
- * (assertGeneralPath) still fail immediately — a denied path is
- * not a correctable defect. */
+ * answer's head kept as the evidence. A denied path
+ * (assertGeneralPath) is ALSO a correctable defect at this stage
+ * (Jan 1, 2027): nothing has been written yet, so the planner can
+ * rename or drop the entry — a trial job died at this fence after
+ * two brief corrections, its terminal reason recorded as a bare
+ * scope denial the customer page could not explain. The fences
+ * still fail immediately where they guard actual writes (plan
+ * assembly, asset provisioning, publish). */
 /** Reader-side shape normalization (owner order, Jan 1, 2027: the
  * planner's output is produced and validated in the exact shape
  * the reader expects — when it goes to read the file, it's there).
@@ -405,7 +410,9 @@ function parsePlatformManifest(content: string):
     if (typeof entry?.brief !== 'string' || !entry.brief.trim()) return defect('the brief for "' + entry.path + '" was missing or empty. Give every file a one-sentence brief.');
     if (entry.brief.length > 600) return defect('the brief for "' + entry.path + '" was ' + entry.brief.length + ' characters; the limit is 600. Shorten that brief to one sentence.');
     if (Object.hasOwn(entry ?? {}, 'content')) return defect('"' + entry.path + '" carried its content inside the manifest. The manifest is paths and briefs only — contents are asked for separately, one file at a time.');
-    assertGeneralPath(entry.path);
+    try { assertGeneralPath(entry.path); } catch {
+      return defect('"' + entry.path + '" is not a path the workspace can hold. File paths end in .ts, .tsx, .js, .jsx, .css, .scss, .html, .md, .json or .txt, with no dot-segments and no env, auth, config, credential, secret, token or middleware segments; pictures are declared under "assets", never as files. Rename or drop that entry.');
+    }
     if (seen.has(entry.path)) return defect('"' + entry.path + '" appeared more than once in the manifest. List each file exactly once.');
     seen.add(entry.path);
     files.push({ path: entry.path, brief: entry.brief });

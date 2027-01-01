@@ -9,10 +9,17 @@ test('Supersonic advertises free simple returns and routes clients to the inquir
   await page.getByRole('link', { name: 'See free tax offers' }).click();
   const offers = page.getByRole('region', { name: 'Free tax preparation offers' });
   await expect(offers).toBeVisible();
+  // Consolidated per Elizabeth's Jan 1, 2027 direction: everything free is
+  // one combined statement naming all four groups, not four separate blocks.
+  const statement = offers.getByText(/all free/i);
+  await expect(statement).toBeVisible();
+  await expect(statement).toContainText(/first W-2/i);
+  await expect(statement).toContainText(/seniors/i);
+  await expect(statement).toContainText(/students/i);
+  await expect(statement).toContainText(/people with disabilities/i);
   for (const title of ['First W-2 free', 'Seniors', 'Students', 'People with disabilities']) {
-    await expect(offers.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    await expect(offers.getByRole('heading', { name: title, exact: true })).toHaveCount(0);
   }
-  await expect(offers.getByText('$0', { exact: true })).toHaveCount(4);
   await offers.getByRole('link', { name: 'Request free tax preparation' }).click();
   await expect(page).toHaveURL(/\/tax-software\/contact#free-preparation$/);
   await page.getByRole('region', { name: 'Free tax preparation offers' }).getByRole('link', { name: 'Request free tax preparation' }).click();

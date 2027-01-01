@@ -1,0 +1,36 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { SharedChatSurface } from '../../../lib/ai/unified/shared-chat';
+import { AIAgent } from '../../../lib/ai/types';
+import { InMemorySharedMemory } from '../../../lib/ai/unified/shared-memory';
+import { DelegationRouter } from '../../../lib/ai/unified/delegation-router';
+
+// Mock the DelegationRouter to control agent assignments
+vi.mock('../../../lib/ai/unified/delegation-router', () => ({
+  DelegationRouter: vi.fn().mockImplementation(() => ({
+    delegate: vi.fn().mockReturnValue({ agent: AIAgent.ZORA }),
+  })),
+}));
+
+describe('SharedChatSurface', () => {
+  let surface: SharedChatSurface;
+
+  beforeEach(() => {
+    surface = new SharedChatSurface(new InMemorySharedMemory());
+  });
+
+  it('should handle missing executor gracefully by marking role as seam-pending', async () => {
+    // Arrange
+    const scope = { tenantId: 'tenant1', userId: 'user1' };
+    const taskId = 'task123';
+    const title = 'Test Task';
+
+    // Act
+    const result = await surface.runUnifiedTask(taskId, scope, title);
+
+    // Assert
+    expect(result.contributions.zora?.status).toBe('seam-pending');
+    expect(result.contributions.repair?.status).toBe('seam-pending');
+    expect(result.contributions.check?.status).toBe('seam-pending');
+    expect(result.contributions.produce?.status).toBe('seam-pending');
+  });
+});

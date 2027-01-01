@@ -171,6 +171,24 @@ describe('local IRS test-package composition', () => {
     expect(result.atsAccepted).toBe(false);
     expect(result.filename).toBe(id + '.zip');
   });
+  it('opens the archived manifest with the formal XML declaration', async () => {
+    const result = await archive();
+    const zip = await JSZip.loadAsync(result.content);
+    const archived = await zip.file('manifest/manifest.xml')!.async('string');
+    expect(archived.split('\n')[0]).toBe('<?xml version="1.0" encoding="UTF-8"?>');
+    expect(archived).toBe(`<?xml version="1.0" encoding="UTF-8"?>\n${manifest}`);
+  });
+  it('never doubles a declaration the manifest already carries', async () => {
+    const declared = `<?xml version="1.0" encoding="UTF-8"?>\n${manifest}`;
+    const result = await buildSubmissionArchive({
+      submissionId: id,
+      processingYear: 2027,
+      manifestXml: declared,
+      returnXml,
+    });
+    const zip = await JSZip.loadAsync(result.content);
+    expect(await zip.file('manifest/manifest.xml')!.async('string')).toBe(declared);
+  });
   it('rejects mismatched IDs and malformed or unsafe XML', async () => {
     await expect(
       buildSubmissionArchive({

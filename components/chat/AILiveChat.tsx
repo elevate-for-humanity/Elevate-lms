@@ -51,6 +51,14 @@ export default function AILiveChat({ userId, userName, userEmail }: AILiveChatPr
     }
   }, [isOpen, userName, messages.length]);
 
+  // Ensure proper cleanup of typing indicator on unmount
+  useEffect(() => {
+    return () => {
+      // Clear any pending typing indicators
+      setMessages(prev => prev.filter(m => m.id !== 'typing'));
+    };
+  }, []);
+
   useEffect(() => {
     scrollToBottom();
   }, [messages]);

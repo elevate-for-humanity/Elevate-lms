@@ -51,6 +51,13 @@ export default function AILiveChat({ userId, userName, userEmail }: AILiveChatPr
     }
   }, [isOpen, userName, messages.length]);
 
+  // Handle case where userName might be undefined or null
+  useEffect(() => {
+    if (userName === undefined || userName === null) {
+      console.warn('UserName is undefined or null in AILiveChat');
+    }
+  }, [userName]);
+
   useEffect(() => {
     scrollToBottom();
   }, [messages]);

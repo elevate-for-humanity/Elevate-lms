@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { VoiceProgressSnapshot } from '@/lib/invicta/voice-narration';
 
 /**
@@ -9,12 +9,16 @@ import type { VoiceProgressSnapshot } from '@/lib/invicta/voice-narration';
  * Polls /api/apps/invicta/jobs/[runId]/live (the platform's polling
  * pattern for run updates, cursor-based on the run's event ledger)
  * and renders what the run records as it records it:
- *   - the step timeline with live status,
- *   - per-step work: files created/changed (with content when the
- *     record carries it), output, notes, and the checker verdict,
+ *   - for studio jobs, the dual pane (Jan 1, 2027 — the owner's
+ *     layout): the job's page rendering live on the LEFT as the
+ *     build writes it, and on the RIGHT the step timeline with
+ *     live status, per-step work (files created/changed, with the
+ *     focus step's content open as a code stream), output, notes,
+ *     and the checker verdict,
  *   - the event ledger streaming in,
- *   - for browser jobs, a browser panel showing the page the agent
- *     is on and its narrated turns with the exact actions taken.
+ *   - for browser jobs, the frames the agent's session recorded,
+ *     and a browser panel showing the page the agent is on and
+ *     its narrated turns with the exact actions taken.
  *
  * Browser honesty: customer browser jobs do not produce a video
  * stream — the platform's browser runtime records each completed
@@ -84,8 +88,23 @@ export type LiveFeed = {
   cursor: number;
   steps: LiveStep[];
   events: LiveEvent[];
+  /**
+   * The job's built page (Jan 1, 2027): 'building' once the lane
+   * has written the job's files and they are still being checked,
+   * 'staged' once the delivery is staged, 'none' before any files
+   * exist and for jobs that deliver no page. Mirrors the server
+   * feed's preview block in lib/invicta/live-feed.ts.
+   */
+  preview: { state: 'none' | 'building' | 'staged'; url: string | null };
   browser: BrowserNarration | null;
   browserLogs: Array<{ level: string; message: string; created_at: string }>;
+  /**
+   * Browser jobs only: frames recorded from the job's own browser
+   * session (signed URLs minted server-side for the run's owner) —
+   * the server feed has emitted these since Dec 24, 2026; this
+   * view renders them from Jan 1, 2027.
+   */
+  browserFrames: Array<{ id: string; capturedAt: string; url: string }>;
 };
 
 const POLL_INTERVAL_MS = 2500;
@@ -136,7 +155,7 @@ function hasWork(work: StepWork): boolean {
   );
 }
 
-function StepWorkBlock({ work }: { work: StepWork }) {
+function StepWorkBlock({ work, openFiles = false }: { work: StepWork; openFiles?: boolean }) {
   if (!hasWork(work)) return null;
   return (
     <div className="mt-2 space-y-2 border-l-2 border-neutral-200 pl-3">
@@ -153,16 +172,28 @@ function StepWorkBlock({ work }: { work: StepWork }) {
                 <span className="rounded bg-neutral-900 px-1.5 py-0.5 font-mono text-xs text-white">
                   {file.path}
                 </span>
-                {file.content !== null && (
-                  <details className="mt-1">
-                    <summary className="cursor-pointer text-xs font-medium text-neutral-700 underline">
-                      View file content{file.contentTruncated ? ' (truncated)' : ''}
-                    </summary>
-                    <pre className="mt-1 max-h-64 overflow-auto rounded-lg bg-neutral-900 p-3 font-mono text-xs leading-relaxed text-neutral-100">
-                      {file.content}
-                    </pre>
-                  </details>
-                )}
+                {file.content !== null &&
+                  (openFiles ? (
+                    <>
+                      {file.contentTruncated && (
+                        <p className="mt-1 text-xs text-neutral-500">
+                          File content shown truncated, exactly as the run record carries it.
+                        </p>
+                      )}
+                      <pre className="mt-1 max-h-64 overflow-auto rounded-lg bg-neutral-900 p-3 font-mono text-xs leading-relaxed text-neutral-100">
+                        {file.content}
+                      </pre>
+                    </>
+                  ) : (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-xs font-medium text-neutral-700 underline">
+                        View file content{file.contentTruncated ? ' (truncated)' : ''}
+                      </summary>
+                      <pre className="mt-1 max-h-64 overflow-auto rounded-lg bg-neutral-900 p-3 font-mono text-xs leading-relaxed text-neutral-100">
+                        {file.content}
+                      </pre>
+                    </details>
+                  ))}
               </li>
             ))}
           </ul>
@@ -191,6 +222,143 @@ function StepWorkBlock({ work }: { work: StepWork }) {
           Checker verdict: <span className="font-semibold text-neutral-900">{work.evaluationStatus}</span>
           {work.evaluationReasons.length > 0 ? ` — ${work.evaluationReasons.join(' ')}` : ''}
         </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The LEFT pane of the studio dual-pane view (Jan 1, 2027 — the
+ * owner's layout: the visual effect on the left): the job's page
+ * itself, served by the preview route from the job's own written
+ * files. While the lane state is 'building' the files are final
+ * bytes still being checked, and the label says so; at 'staged'
+ * the label flips to the finished page. Before any files exist
+ * the pane says plainly what it is waiting for — it never renders
+ * a placeholder page. Jobs that deliver no page (codebase work)
+ * and jobs that ended early get a plain statement, not a fake
+ * render. The iframe reloads when the feed's file set changes
+ * (the parent keys it by that signature): a new step settle or a
+ * lane-state change is what lands new files.
+ */
+function PreviewPane({
+  preview,
+  terminal,
+  runStatus,
+  hasFiles,
+  frameKey,
+}: {
+  preview: LiveFeed['preview'];
+  terminal: boolean;
+  runStatus: string;
+  hasFiles: boolean;
+  frameKey: string;
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-neutral-300">
+      <div className="border-b border-neutral-200 bg-neutral-100 px-3 py-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-neutral-600">
+          {preview.state === 'staged'
+            ? 'Your finished page'
+            : preview.state === 'building'
+              ? 'Live preview — your page as the job builds it; still being checked'
+              : 'Preview'}
+        </p>
+      </div>
+      {preview.state !== 'none' && preview.url ? (
+        <iframe
+          key={frameKey}
+          src={preview.url}
+          title={
+            preview.state === 'staged'
+              ? 'Your finished page, built by this job'
+              : 'Live preview of the page this job is building'
+          }
+          sandbox="allow-scripts allow-modals allow-forms"
+          className="h-96 w-full bg-white"
+        />
+      ) : (
+        <div className="px-3 py-3">
+          {!terminal ? (
+            <p className="text-sm text-neutral-600">
+              The build has not written its first files yet — this pane shows the page the moment
+              they land.
+            </p>
+          ) : runStatus === 'failed' || runStatus === 'canceled' ? (
+            <p className="text-sm text-neutral-600">
+              This job ended before a finished page was delivered — the build record on the right
+              shows where it stopped.
+            </p>
+          ) : hasFiles ? (
+            <p className="text-sm text-neutral-600">
+              This job's work is the files in the build record on the right; it did not deliver a
+              viewable page.
+            </p>
+          ) : (
+            <p className="text-sm text-neutral-600">
+              This job works in the codebase, not on a page — the build record is on the right.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Browser jobs' live visual (Jan 1, 2027): the frames the job's
+ * own browser session recorded and persisted into the run's
+ * library, already signed and returned by the server feed. The
+ * latest frame is the main visual; the filmstrip beneath selects
+ * any recorded frame. The label says what these are — recorded
+ * frames from the job's session, not a live video feed.
+ */
+function BrowserFrames({ frames }: { frames: LiveFeed['browserFrames'] }) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  if (frames.length === 0) return null;
+  const selected = frames.find((frame) => frame.id === selectedId) ?? frames[frames.length - 1];
+  return (
+    <div className="overflow-hidden rounded-xl border border-neutral-300">
+      <div className="border-b border-neutral-200 bg-neutral-100 px-3 py-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-neutral-600">
+          Recorded frames from this job's browser session
+        </p>
+        <p className="mt-0.5 text-xs text-neutral-500">
+          Each frame is a screenshot the agent saved as it worked — the newest is shown; pick any
+          frame below to see that moment. This is a recording of the session, not a live video
+          feed.
+        </p>
+      </div>
+      <div className="bg-neutral-900 px-3 py-3">
+        <img
+          src={selected.url}
+          alt={`Browser frame recorded at ${formatTime(selected.capturedAt)}`}
+          className="mx-auto max-h-96 w-auto max-w-full rounded-lg"
+        />
+        <p className="mt-2 text-center font-mono text-xs text-neutral-400">
+          {formatTime(selected.capturedAt)}
+        </p>
+      </div>
+      {frames.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto px-3 py-2">
+          {frames.map((frame) => (
+            <button
+              key={frame.id}
+              type="button"
+              onClick={() => setSelectedId(frame.id)}
+              aria-pressed={frame.id === selected.id}
+              className={`shrink-0 overflow-hidden rounded-md border-2 ${
+                frame.id === selected.id ? 'border-emerald-600' : 'border-transparent opacity-70'
+              }`}
+            >
+              <img
+                src={frame.url}
+                alt={`Frame recorded at ${formatTime(frame.capturedAt)}`}
+                className="h-14 w-auto"
+              />
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -448,6 +616,26 @@ export function InvictaLiveView({
   const steps = feed?.steps ?? [];
   const effectiveKind = feed?.kind ?? kind ?? 'studio';
   const activeStep = steps.find((step) => step.status === 'running' || step.status === 'verifying');
+  // The build column's focus step (Jan 1, 2027): the step whose
+  // files render OPEN as the code stream — the one working now,
+  // else the newest step that produced files. It derives from the
+  // feed on every poll, so the stream auto-follows the newest
+  // settled work without any client-side bookkeeping.
+  const stepsWithFiles = steps.filter((step) => step.work.files.length > 0);
+  const focusStep =
+    stepsWithFiles.find((step) => step.status === 'running' || step.status === 'verifying') ??
+    stepsWithFiles[stepsWithFiles.length - 1] ??
+    null;
+  const hasFiles = stepsWithFiles.length > 0;
+  // The preview iframe reloads exactly when this signature moves:
+  // a lane-state change (building → staged) or a step settle that
+  // changed the file set — the moments new files actually land.
+  const frameSignature = [
+    feed?.preview.state ?? 'none',
+    ...steps.map(
+      (step) => `${step.id}:${step.status}:${step.work.files.map((file) => file.path).join(',')}`,
+    ),
+  ].join('|');
 
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-3">
@@ -477,12 +665,66 @@ export function InvictaLiveView({
       )}
 
       {effectiveKind === 'browser' && (
-        <div className="mt-3">
+        <div className="mt-3 space-y-3">
+          <BrowserFrames frames={feed?.browserFrames ?? []} />
           <BrowserPanel browser={feed?.browser ?? null} logs={feed?.browserLogs ?? []} goal={goal} />
         </div>
       )}
 
-      <div className="mt-4">
+      {effectiveKind === 'studio' ? (
+        <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+          <PreviewPane
+            preview={feed?.preview ?? { state: 'none', url: null }}
+            terminal={terminal}
+            runStatus={status}
+            hasFiles={hasFiles}
+            frameKey={frameSignature}
+          />
+          <div className="min-w-0">
+            <BuildColumn
+              steps={steps}
+              activeStep={activeStep}
+              events={events}
+              terminal={terminal}
+              focusStepId={focusStep?.id ?? null}
+              ledgerRef={ledgerRef}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="mt-4">
+          <BuildColumn
+            steps={steps}
+            activeStep={activeStep}
+            events={events}
+            terminal={terminal}
+            focusStepId={focusStep?.id ?? null}
+            ledgerRef={ledgerRef}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BuildColumn({
+  steps,
+  activeStep,
+  events,
+  terminal,
+  focusStepId,
+  ledgerRef,
+}: {
+  steps: LiveStep[];
+  activeStep: LiveStep | undefined;
+  events: LiveEvent[];
+  terminal: boolean;
+  focusStepId: string | null;
+  ledgerRef: RefObject<HTMLOListElement | null>;
+}) {
+  return (
+    <>
+      <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
           Steps{activeStep ? ` — now working: ${activeStep.name}` : ''}
         </p>
@@ -519,7 +761,7 @@ export function InvictaLiveView({
                         : ''}
                     </span>
                   </div>
-                  <StepWorkBlock work={step.work} />
+                  <StepWorkBlock work={step.work} openFiles={step.id === focusStepId} />
                 </li>
               );
             })}
@@ -561,6 +803,6 @@ export function InvictaLiveView({
           </ol>
         )}
       </div>
-    </div>
+    </>
   );
 }

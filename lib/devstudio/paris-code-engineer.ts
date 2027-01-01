@@ -1209,7 +1209,26 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
           verifiedSourceExcerpts = rememberVerifiedRepairSource(verifiedSourceExcerpts,file);
           verifiedReadPaths = recordVerifiedReadPath(verifiedReadPaths, file.path);
           if (!anchorExistsInSource(file.content, action)) {
-            observations.push(`ANCHOR_NOT_GROUNDED ${action.path}: proposed anchor does not appear in the verified source for this file and was not executed. Copy a SHORT exact contiguous anchor verbatim from this ACTUAL CURRENT TEXT (sha ${file.sha}), then replace:\n${file.excerpt}`);
+            // Grounding evidence escalation (Jan 1, 2027 — repair
+            // 9893cd15 burned two full attempts here): the old
+            // observation showed only the file's head excerpt, so a
+            // planner whose target sat past the excerpt kept
+            // re-proposing reconstructed blocks that exist nowhere in
+            // the file and settled PARIS_PLANNER_NO_PROGRESS with zero
+            // writes. Show the ACTUAL source neighborhood of the
+            // proposal's most distinctive line when that line exists
+            // (the same corrective span the REPLACE BLOCKED path
+            // uses), so the next anchor is copied from the real block
+            // it belongs to; when no line of the proposal exists in
+            // the file at all, say exactly that — the anchor belongs
+            // to different content, and re-anchoring on this file's
+            // real text is the only way forward.
+            const span = correctiveSourceSpan(file.content, normalizeEscapedProposal(action.old));
+            if (span) {
+              observations.push(`ANCHOR_NOT_GROUNDED ${action.path}: proposed anchor does not appear in the verified source for this file and was not executed. The block as written does not exist, but its most distinctive line is real — lines ${span.fromLine}-${span.toLine} of the ACTUAL CURRENT TEXT (sha ${file.sha}) read:\n${span.text}\nCopy a SHORT exact contiguous anchor verbatim from those lines, then replace.`);
+            } else {
+              observations.push(`ANCHOR_NOT_GROUNDED ${action.path}: proposed anchor does not appear in the verified source for this file and was not executed. No line of the proposed anchor exists in this file at all — the anchor belongs to different content. Copy a SHORT exact contiguous anchor verbatim from this ACTUAL CURRENT TEXT (sha ${file.sha}), then replace:\n${file.excerpt}`);
+            }
             continue;
           }
           groundedFile = file;

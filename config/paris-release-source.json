@@ -12,18 +12,18 @@
     {
       "source": "app/tax-software/_components/TaxSiteShell.tsx",
       "target": "apps/marketing/app/tax-software/_components/TaxSiteShell.tsx",
-      "sha256": "b25ca9a9bfde00df00127f998eff6e4acae8e6ec5c3e456bd582f022620b65af",
+      "sha256": "1d869aa0db2ce1a6b329a82a0057d1734db95d0516dd84e60ba9f7726edee585",
       "sourceSha256": "209cc698b65b0207eb05cee1208091e758ee26f4f70a24c02cef6bb30762451b",
       "localRevisionReason": "Reviewed professional portal entry and responsive-menu breakpoint; preserve original Supersonic identity and immutable upstream source. Owner-requested Supersonic payroll and tax-service navigation; preserve the immutable upstream source digest.",
-      "changeReason": "Reviewed contact-only change 1a8c1315d96185ec4499f301d8743ff349b3ee2f: the displayed phone and tel link now match the public number in lib/config/site.ts. The upstream source digest is preserved."
+      "changeReason": "Reviewed change b441d66318: the Supersonic Fast Cash identity areas (site shell header/footer) now show supersonicfastcash.org. The upstream source digest is preserved."
     },
     {
       "source": "app/tax-software/about/page.tsx",
       "target": "apps/marketing/app/tax-software/about/page.tsx",
-      "sha256": "5c98d48fb43ee5a6d715606054f00f35e1d7f4bcf64669f07a5fff6fabb59465",
+      "sha256": "cb84a3b8f100bb89626bf7f6d798fb67b4fde4061144227650f4e6472f34365b",
       "sourceSha256": "fba09019a0efa6c76b5afba6bf42668c69f313a3bfc9df625ce0b4c73677f9ab",
       "localRevisionReason": "Consistent Supersonic public page presentation and accurate preparation walkthrough",
-      "changeReason": "Reviewed contact-only change 1a8c1315d96185ec4499f301d8743ff349b3ee2f: the displayed phone and tel link now match the public number in lib/config/site.ts. The upstream source digest is preserved."
+      "changeReason": "Reviewed change b441d66318: the Supersonic Fast Cash identity areas (about page) now show supersonicfastcash.org. The upstream source digest is preserved."
     },
     {
       "source": "app/tax-software/bank-products/page.tsx",

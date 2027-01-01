@@ -8,6 +8,7 @@ import { applyLegacy83SandboxParity, LEGACY83_WEBSITE_ID } from '@/lib/tenant/le
 import './website-designs.css';
 import './website-premium.css';
 import './tenant-introduction-band.css';
+import './invicta-theme.css';
 import { readWebsiteDesign } from '@/lib/website-builder/design-choices';
 import { TenantCommerce, TenantBagButton, TenantAddToBag } from './TenantShoppingBag';
 import { ChartNoAxesCombined, UsersRound, Sprout, Flag } from 'lucide-react';
@@ -372,6 +373,11 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   const readOnly = useReadOnlyTenantPreview();
   const previewHeaders = useTenantRequestHeaders();
   const paulPublic = site.subdomain === 'paul' && !readOnly && !previewHeaders['X-Website-Preview-ID'] && !onNavigate;
+  // Invicta (joininvicta.com) wears its own designed theme — molten gold on
+  // deep black, phoenix-first — scoped by the .invicta-theme class and the
+  // rules in invicta-theme.css. It never takes the light hero scheme: the
+  // light scheme's gold-tinted wash is what made the site read beige.
+  const isInvicta = site.subdomain === 'joininvicta';
   const scrollNarration = paulPublic;
   const savedConfig = applyLegacy83SandboxParity(site.id, site.subdomain, ensureComposableSiteConfig(site.config));
   const config = paulPublic ? applyPaulMarketingRequirements(savedConfig) : savedConfig;
@@ -389,7 +395,7 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   const isLegacy83 = config.template.id === 'legacy83-premium';
   const premiumVersion = !isLegacy83 && config.meta?.designQuality === 'premium' && config.meta?.premiumTemplateVersion === 2;
   const preferredScheme = (config.meta?.designPreferences as Record<string, unknown> | undefined)?.heroScheme;
-  const heroScheme = preferredScheme === 'light' || (premiumVersion && preferredScheme !== 'brand' && ['retail', 'botanical', 'modern', 'minimal'].includes(design?.template || '')) ? 'light' : undefined;
+  const heroScheme = isInvicta ? undefined : (preferredScheme === 'light' || (premiumVersion && preferredScheme !== 'brand' && ['retail', 'botanical', 'modern', 'minimal'].includes(design?.template || '')) ? 'light' : undefined);
   const fontFamily = (name: string | undefined, fallback: string) =>
     name && /^[\p{L}\p{N} -]{1,60}$/u.test(name) ? `"${name}", ${fallback}` : fallback;
   const radiusMap: Record<string, string> = { none: '0px', sm: '4px', md: '8px', lg: '12px', xl: '18px', full: '24px' };
@@ -439,7 +445,7 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   if (text(config.contact?.address)) tenantJsonLd.address = text(config.contact?.address);
 
   return (
-    <TenantCommerce site={{...site,config}} basePath={basePath}><div data-template={design?.template} data-density={design?.density} data-page={page.slug} data-design-quality={config.meta?.designQuality === 'premium' && !isLegacy83 ? 'premium' : undefined} data-hero-scheme={heroScheme} data-premium-version={premiumVersion ? '2' : undefined} data-design-system={premiumVersion ? config.template.id : undefined} data-card-style={premiumVersion ? templateStyle.cardStyle : undefined} data-spacing={premiumVersion ? templateStyle.spacing : undefined} onClickCapture={onNavigate ? navigateDraft : undefined} className={`min-h-screen antialiased ${design ? 'tenant-designed' : ''} ${isLegacy83 ? "legacy83-premium" : ""}`} style={{ backgroundColor: background, color: textColor, '--tenant-primary': primary, '--tenant-accent': config.branding.accentColor || secondary, '--tenant-paper': background, ...premiumTypography } as CSSProperties}>
+    <TenantCommerce site={{...site,config}} basePath={basePath}><div data-template={design?.template} data-density={design?.density} data-page={page.slug} data-design-quality={config.meta?.designQuality === 'premium' && !isLegacy83 ? 'premium' : undefined} data-hero-scheme={heroScheme} data-premium-version={premiumVersion ? '2' : undefined} data-design-system={premiumVersion ? config.template.id : undefined} data-card-style={premiumVersion ? templateStyle.cardStyle : undefined} data-spacing={premiumVersion ? templateStyle.spacing : undefined} data-invicta-theme={isInvicta ? 'phoenix' : undefined} onClickCapture={onNavigate ? navigateDraft : undefined} className={`min-h-screen antialiased ${design ? 'tenant-designed' : ''} ${isLegacy83 ? "legacy83-premium" : ""} ${isInvicta ? 'invicta-theme' : ''}`} style={{ backgroundColor: background, color: textColor, '--tenant-primary': primary, '--tenant-accent': config.branding.accentColor || secondary, '--tenant-paper': background, ...premiumTypography } as CSSProperties}>
       {fontStylesheet ? <link rel="stylesheet" href={fontStylesheet} /> : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(tenantJsonLd) }} />
       {config.homepage.announcement ? <div className="px-4 py-2 text-center text-sm font-black text-white" style={{ backgroundColor: primary }}>{config.homepage.announcement}</div> : null}

@@ -18,7 +18,7 @@ jobs:
     outputs:
       should_notify: ${{ steps.check.outputs.should_notify }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check deployment state
         id: check
         run: |
@@ -37,7 +37,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Get deployment info
         id: deployment

@@ -19,7 +19,7 @@ jobs:
       group: google-course-regional-repair
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Require exact current approved source before manual recovery
         env:
           GH_TOKEN: ${{ github.token }}

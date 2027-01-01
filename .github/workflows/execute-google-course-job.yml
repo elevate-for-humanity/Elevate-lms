@@ -15,7 +15,7 @@ jobs:
     environment: production
     timeout-minutes: 70
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: node --test scripts/gcp/execute-course-job.test.mjs
       - uses: google-github-actions/auth@v3
         with:

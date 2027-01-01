@@ -37,7 +37,7 @@ jobs:
       matrix:
         component: [marketing, admin, lms, store]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Check verifier regression cases
@@ -78,7 +78,7 @@ jobs:
     environment: production
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: google-github-actions/auth@v3

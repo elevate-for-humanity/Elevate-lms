@@ -27,7 +27,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
@@ -46,7 +46,7 @@ jobs:
     outputs:
       ready: ${{ steps.release.outputs.ready }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - name: Resolve current main or hand off superseded release
         id: release
@@ -69,7 +69,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - name: Reject superseded Store requests before building
         env:
@@ -113,7 +113,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - name: Reject superseded Store requests before building
         env:
@@ -178,7 +178,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }

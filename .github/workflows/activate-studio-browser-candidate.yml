@@ -29,7 +29,7 @@ jobs:
       STUDIO_SOURCE_SHA: 23b4762710a6d5704205825fa51fd003434c430f
       STUDIO_CLOSE_APPROVED_SESSIONS: ${{ inputs.close_sessions && 'true' || 'false' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 0

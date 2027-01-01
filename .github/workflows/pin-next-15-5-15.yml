@@ -14,7 +14,7 @@ jobs:
   pin:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: fix/northflank-admin-webpack-20260815
           fetch-depth: 0

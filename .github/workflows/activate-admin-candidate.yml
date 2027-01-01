@@ -28,7 +28,7 @@ jobs:
       CANDIDATE_REVISION: ${{ inputs.revision }}
       IMAGE_SHA: ${{ inputs.image_sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 0

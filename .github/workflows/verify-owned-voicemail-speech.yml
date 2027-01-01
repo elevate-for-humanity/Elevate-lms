@@ -54,7 +54,7 @@ jobs:
       group: google-live-voicemail-speech-main
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Verify original Admin release and current live SHA

@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-24.04
     environment: student-view-audit-qa
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
@@ -72,7 +72,7 @@ jobs:
       GCP_SERVICE: elevate-lms-sva-qa
       QA_SUPABASE_URL: ${{ secrets.QA_SUPABASE_URL }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Refuse anything except the isolated QA project
         run: |
           set -euo pipefail
@@ -210,7 +210,7 @@ jobs:
       QA_WALK_ORIGIN: ${{ needs.deploy-qa-lms.outputs.url }}
       EXPECTED_LMS_SHA: ${{ needs.deploy-qa-lms.outputs.sha }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2

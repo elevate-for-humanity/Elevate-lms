@@ -33,7 +33,7 @@ jobs:
     env:
       CPU_MODEL_URL: https://elevate-owned-cpu-llm-aabnh2y32a-ue.a.run.app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - uses: actions/setup-node@v6
         with: {node-version: '22'}
@@ -74,7 +74,7 @@ jobs:
     timeout-minutes: 20
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - uses: actions/setup-node@v6
         with: {node-version: '22'}

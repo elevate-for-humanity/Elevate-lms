@@ -14,7 +14,7 @@ jobs:
   repair:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: fix/dec19-release-build-and-applicant-ci
           fetch-depth: 0

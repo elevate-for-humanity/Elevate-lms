@@ -45,7 +45,7 @@ jobs:
       # Cancel stale runs so an older renderer cannot keep processing after a fix.
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           clean: true

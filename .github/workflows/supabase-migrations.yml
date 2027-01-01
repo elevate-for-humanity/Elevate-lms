@@ -125,7 +125,7 @@ jobs:
           --health-cmd "pg_isready -U postgres -d paris_schema_qa"
           --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.verify-trusted-source.outputs.sha }}
           persist-credentials: false
@@ -164,7 +164,7 @@ jobs:
 
     steps:
       - name: Checkout exact trusted source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.verify-trusted-source.outputs.sha }}
           persist-credentials: false
@@ -249,7 +249,7 @@ jobs:
           --health-cmd "pg_isready -U postgres -d elevate_enrollment_regression"
           --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.verify-trusted-source.outputs.sha }}
           persist-credentials: false
@@ -274,7 +274,7 @@ jobs:
     timeout-minutes: 12
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.verify-trusted-source.outputs.sha }}
           persist-credentials: false
@@ -304,7 +304,7 @@ jobs:
     timeout-minutes: 20
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.verify-trusted-source.outputs.sha }}
           persist-credentials: false

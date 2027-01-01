@@ -34,7 +34,7 @@ jobs:
       group: business-course-builder-draft-bootstrap
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           clean: true

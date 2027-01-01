@@ -37,7 +37,7 @@ jobs:
       queue: max
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.requested_sha }}
           persist-credentials: false
@@ -134,7 +134,7 @@ jobs:
     env:
       TESTED_IMAGE_DIGEST: ${{ needs.build-browser.outputs.digest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.requested_sha }}
           fetch-depth: 0

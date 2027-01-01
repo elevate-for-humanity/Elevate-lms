@@ -486,7 +486,7 @@ jobs:
          || github.event.inputs.job == 'barber-reinstate'
       ))
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Interoffice mail queue
         run: |

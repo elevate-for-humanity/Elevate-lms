@@ -27,7 +27,7 @@ jobs:
       group: google-artifact-lifecycle
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - uses: actions/setup-node@v6
         with: {node-version: '22'}
@@ -50,7 +50,7 @@ jobs:
       group: google-private-cpu-model-release
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - uses: actions/setup-node@v6
         with: {node-version: '22'}
@@ -78,7 +78,7 @@ jobs:
       group: google-orphan-reaper
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - uses: actions/setup-node@v6
         with: {node-version: '22'}

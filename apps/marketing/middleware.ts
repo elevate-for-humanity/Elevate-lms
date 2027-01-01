@@ -230,6 +230,20 @@ export async function middleware(req: NextRequest) {
       return NextResponse.rewrite(url);
     }
   }
+  // Supersonic Fast Cash's own pricing lives at /tax-software/pricing.
+  // The root /pricing route is the Elevate career-training pricing page,
+  // so on the Supersonic host a bare /pricing served another business's
+  // prices to anyone who typed it. Rewrite to the tax pricing page (the
+  // address stays /pricing), Supersonic hosts only; every other host is
+  // untouched.
+  if (pathname === '/pricing') {
+    const pricingHost = requestHost(req);
+    if (pricingHost === 'supersonicfastcash.org' || pricingHost === 'www.supersonicfastcash.org') {
+      const url = req.nextUrl.clone();
+      url.pathname = '/tax-software/pricing';
+      return NextResponse.rewrite(url);
+    }
+  }
   if (isStaticRequest(pathname) && !isProtectedPortal(pathname) && !getPortalKeyFromPath(pathname) && !pathname.startsWith('/admin/') && !pathname.startsWith('/cosmetology-host-shop/')) return NextResponse.next();
 
   const retiredPublicPage = resolvePublicPageRedirect({

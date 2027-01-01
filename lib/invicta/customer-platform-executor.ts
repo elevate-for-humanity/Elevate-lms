@@ -370,8 +370,37 @@ function parsePlatformManifest(content: string):
   if (out.files.length > GENERAL_JOB_CAPS.maxFiles) return defect('the manifest listed ' + out.files.length + ' files; the limit is ' + GENERAL_JOB_CAPS.maxFiles + '. Plan fewer files — combine related styles and scripts instead of splitting them.');
   const seen = new Set<string>();
   const files: Array<{ path: string; brief: string }> = [];
+  const relocatedAssets: Array<Record<string, unknown>> = [];
   for (const [index, entry] of (out.files as Array<any>).entries()) {
     if (typeof entry?.path !== 'string') return defect('file ' + (index + 1) + ' in the manifest had no usable "path" string.');
+    // A picture declared inside "files" is an asset declaration in
+    // the wrong list, not a file missing its brief (Jan 1, 2027):
+    // the model plans a page, needs a photo, and writes the asset
+    // shape {"path","prompt","customerOwn"} into the files list.
+    // The brief check below then named the wrong violation ("give
+    // every file a one-sentence brief"), the correction re-ask
+    // repeated the same arrangement at low temperature, and four
+    // turns burned to a refund (demo job 42a6574f: "menu.jpg").
+    // A picture can never be a text file, so the declaration is
+    // honored where it belongs — relocated to the assets list,
+    // where parseDeclaredAssets validates it like any declared
+    // picture (image path, prompt, dedupe). A brief written for a
+    // picture serves as its prompt. An image entry carrying
+    // neither a prompt nor a brief still fails, naming the real
+    // violation this time.
+    if (isImagePath(entry.path)) {
+      const prompt =
+        typeof entry.prompt === 'string' && entry.prompt.trim()
+          ? entry.prompt
+          : typeof entry.brief === 'string' && entry.brief.trim()
+            ? entry.brief
+            : null;
+      if (!prompt) {
+        return defect('"' + entry.path + '" is a picture, not a text file. Pictures are declared under "assets" with a "prompt" saying what the picture must show — do not list pictures in "files".');
+      }
+      relocatedAssets.push({ path: entry.path, prompt, customerOwn: entry.customerOwn === true });
+      continue;
+    }
     if (typeof entry?.brief !== 'string' || !entry.brief.trim()) return defect('the brief for "' + entry.path + '" was missing or empty. Give every file a one-sentence brief.');
     if (entry.brief.length > 600) return defect('the brief for "' + entry.path + '" was ' + entry.brief.length + ' characters; the limit is 600. Shorten that brief to one sentence.');
     if (Object.hasOwn(entry ?? {}, 'content')) return defect('"' + entry.path + '" carried its content inside the manifest. The manifest is paths and briefs only — contents are asked for separately, one file at a time.');
@@ -380,7 +409,12 @@ function parsePlatformManifest(content: string):
     seen.add(entry.path);
     files.push({ path: entry.path, brief: entry.brief });
   }
-  return { ok: true, files, rawAssets: out?.assets, assets: parseDeclaredAssets(out?.assets) };
+  if (files.length < 1) return defect('the manifest planned no text files. A page needs at least its entry file (index.html) in "files"; pictures go in "assets".');
+  const declaredAssets = [
+    ...(Array.isArray(out?.assets) ? (out.assets as Array<unknown>) : []),
+    ...relocatedAssets,
+  ];
+  return { ok: true, files, rawAssets: declaredAssets, assets: parseDeclaredAssets(declaredAssets) };
 }
 
 /** Parse one per-file answer: exactly the requested file, with

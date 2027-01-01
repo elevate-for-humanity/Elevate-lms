@@ -1,3 +1,9 @@
+-- Renumbered 2027-01-01 (duplicate-version hygiene, corrective audit):
+-- originally 20260501000003_suboffice_applications.sql; its version was shared with another migration
+-- file, which broke Supabase Preview replay on the schema_migrations
+-- primary key. Content unchanged apart from this note; every statement
+-- is idempotent and position-independent (proof in
+-- gate-train/unified-team-corrective-audit-20270101.md).
 -- Extend sub_office_agreements to support the full application form.
 -- Adds all fields collected during suboffice onboarding.
 

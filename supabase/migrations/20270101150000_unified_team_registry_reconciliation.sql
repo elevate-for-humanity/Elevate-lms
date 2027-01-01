@@ -45,7 +45,7 @@ insert into public.ai_agents (
   'cloudflare:@cf/meta/llama-4-scout-17b-16e-instruct',
   false,
   'professional',
-  '[]'::jsonb,
+  '{}'::text[],
   '{}'::jsonb,
   '{"agent_id":"ELLIS","canonical":true,"spec_role":"infrastructure_database_engineer","spec_adopted":"2027-01-01"}'::jsonb
 )

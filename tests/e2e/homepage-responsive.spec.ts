@@ -60,8 +60,22 @@ test.describe('Homepage responsive acceptance', () => {
       );
       expect(columns).toBe(viewport.width < 640 ? 1 : viewport.width < 1024 ? 2 : 3);
 
+      const cards = grid.locator('[data-featured-shop]');
+      const expectedShops = [
+        ['Cal’s Kutz Studio', '/host-shops/cals-kutz-studio'],
+        ['Kountry Kutz Barbershop', '/host-shops/kountry-kutz-barbershop'],
+        ['Salon Saloon', '/host-shops/salon-saloon'],
+      ] as const;
+      await expect(cards).toHaveCount(expectedShops.length);
+      for (const [index, [name, href]] of expectedShops.entries()) {
+        await expect(cards.nth(index)).toHaveAttribute('data-featured-shop', name);
+        await expect(cards.nth(index).getByRole('link')).toHaveAttribute('href', href);
+        await expect(cards.nth(index).getByRole('img')).toHaveCount(1);
+      }
+      await expect(grid.getByRole('link').filter({ hasText: 'Top Shelf Barber Lounge' })).toHaveCount(0);
+      await expect(page.locator('aside[aria-labelledby="downtown-beauty-preview"]')).toHaveCount(0);
       const images = grid.getByRole('img');
-      await expect(images).toHaveCount(4);
+      await expect(images).toHaveCount(expectedShops.length);
       for (const image of await images.all()) {
         await image.scrollIntoViewIfNeeded();
         await expect

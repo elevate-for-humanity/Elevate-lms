@@ -8,7 +8,7 @@ import { smokeProbe } from './smoke-probe.mjs';
 // The Store smoke is intentionally dependency-free on the host runner.
 // Only Marketing needs the homepage HTML parser (Cheerio).
 
-const sha = process.env.GITHUB_SHA;
+const sha = process.env.RELEASE_PINNED_SHA??process.env.GITHUB_SHA;
 assert.match(sha ?? '', /^[a-f0-9]{40}$/);
 const component = process.env.COMPONENT || 'marketing';
 assert.ok(['marketing','store'].includes(component));
@@ -32,7 +32,7 @@ try {
   // This avoids a redundant cold image launch on the resource-constrained runner.
   docker(['run', '-d', '--name', name, '-p', '127.0.0.1::3000',
     '--env', 'PORT=3000', '--env', 'HOSTNAME=0.0.0.0',
-    '--env', `K_SERVICE=elevate-${component}-migration`,
+    '--env', `K_SERVICE=elevate-${component}`,
     '--env', `STORE_ONLY_RUNTIME=${component === 'store'}`,
     '--env', 'NEXT_PUBLIC_SUPABASE_URL', '--env', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', image], 90000);
   started = true;

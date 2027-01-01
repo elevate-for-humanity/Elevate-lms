@@ -22,19 +22,50 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
+    inputs:
+      recover_run_id:
+        description: Explicit obsolete release run ID to cancel and unlock (leave blank for normal directing)
+        required: false
+        type: string
+      recover_lock_sha:
+        description: Exact SHA pinned by the obsolete production lock
+        required: false
+        type: string
 permissions:
   contents: read
   actions: write
+  id-token: write
 concurrency:
-  group: auto-release-director
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.recover_run_id != '' && 'auto-release-director-recovery' || 'auto-release-director' }}
   cancel-in-progress: false
   queue: single
 jobs:
+  recover-obsolete-release:
+    # This is an owner-invoked incident repair, never a scheduled or PR-triggered kill switch.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.recover_run_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 1 }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - name: Verify the guarded recovery contract
+        run: node --test scripts/gcp/release-recovery.test.mjs scripts/gcp/release-coordination.test.mjs
+      - name: Terminate the identified obsolete controller and reconcile its lock
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECOVER_RUN_ID: ${{ inputs.recover_run_id }}
+          RECOVER_LOCK_SHA: ${{ inputs.recover_lock_sha }}
+        run: node scripts/gcp/release-recovery.mjs
   direct:
     # workflow_run is privileged: the script re-reads live state from trusted
     # main only, so a stale or foreign event can only ever produce the same
     # verdict a scheduled pass would.
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+    if: (github.event_name != 'workflow_dispatch' || inputs.recover_run_id == '') && (github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -42,9 +73,32 @@ jobs:
         with: { ref: main, persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
-      - run: node --test scripts/gcp/release-director.test.mjs
+      # The self-test no longer gates the directing step (owner
+      # hardening ruling, Dec 30, 2026): its outcome rides into the
+      # director, which registers a failure as a named red in the
+      # release quarantine and directs a repair for it while still
+      # directing the pass. A red here must never silently kill the
+      # train again.
+      - id: selftest
+        continue-on-error: true
+        run: node --test scripts/gcp/release-director.test.mjs scripts/gcp/release-app-token.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: { skip_install: true }
+      - name: Mint the release credential from the PARIS GitHub App
+        shell: bash
+        run: |
+          set -euo pipefail
+          token="$(node scripts/gcp/release-app-token.mjs)"
+          echo "::add-mask::$token"
+          echo "GH_TOKEN=$token" >> "$GITHUB_ENV"
       - name: Direct the release train at the current main tip
         env:
-          GH_TOKEN: ${{ github.token }}
           GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+          DIRECTOR_SELF_TEST_OUTCOME: ${{ steps.selftest.outcome }}
         run: node scripts/gcp/release-director.mjs --direct
+

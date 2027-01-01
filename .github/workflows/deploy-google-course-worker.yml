@@ -11,6 +11,8 @@ permissions:
   contents: read
   actions: read
   id-token: write
+env:
+  RELEASE_PINNED_SHA: ${{ inputs.requested_sha }}
 jobs:
   admission:
     runs-on: ubuntu-24.04
@@ -23,7 +25,7 @@ jobs:
       REQUESTED_SHA: ${{ inputs.requested_sha }}
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - run: node scripts/gcp/require-approved-course-release.mjs
@@ -35,6 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.requested_sha }}
           persist-credentials: false
       - uses: google-github-actions/auth@v3
         with:
@@ -75,6 +78,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.requested_sha }}
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -120,7 +124,7 @@ jobs:
         run: |
           set -euo pipefail
           gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
-          docker build -f Dockerfile.ultimate-worker -t "elevate-ultimate-worker:$GITHUB_SHA" .
+          docker build -f Dockerfile.ultimate-worker -t "elevate-ultimate-worker:$RELEASE_PINNED_SHA" .
       - name: Verify worker boundaries inside the actual photo-capable image
         shell: bash
         run: |
@@ -134,7 +138,7 @@ jobs:
             -v "$PWD/packages:/app/packages:ro" \
             -v "$PWD/Dockerfile.ultimate-worker:/app/Dockerfile.ultimate-worker:ro" \
             -v "$PWD/.dockerignore:/app/.dockerignore:ro" \
-            "elevate-ultimate-worker:$GITHUB_SHA" --test tests/worker/continuous-course-execution.test.mjs lib/ultimate-course-builder/worker/continuous-course-lease.test.mjs tests/worker/narration-inspector-checkpoint.test.mjs tests/worker/independent-speech-windows.test.mjs lib/video/render-checkpoint-contract.test.mjs tests/worker/checkpoint-preview.test.mjs tests/worker/fenced-write-recovery.test.mjs tests/worker/rti-teaching-policy.test.mjs tests/worker/photo-cue-repair.test.mjs tests/worker/verified-self-repair.test.mjs tests/worker/narration-quality-routing.test.mjs tests/worker/course-release-audit.test.mjs tests/worker/repair-router.test.mjs tests/worker/scene-construction-repair.test.mjs tests/worker/renderer-fallback-source.test.mjs tests/worker/checkpoint-fallback.test.mjs tests/worker/progress-watch.test.mjs tests/worker/fresh-lesson-render-identity.test.mjs tests/worker/complete-lesson-before-advance.test.mjs tests/worker/citation-repair.test.mjs tests/worker/source-grounding.test.mjs tests/worker/batch-write-deadline.test.mjs tests/worker/photo-format.test.mjs tests/worker/approved-frame-checks.test.mjs tests/worker/approved-repair-routing.test.mjs tests/worker/checkpoint-source-refresh.test.mjs tests/worker/approved-delivery.test.mjs lib/ultimate-course-builder/testing/source-path-precedence.test.mjs lib/ultimate-course-builder/testing/reviewed-photo-selection.test.mjs lib/ultimate-course-builder/instructional/vertex-response.test.mjs lib/ultimate-course-builder/instructional/caption-coverage-repair.test.mjs tests/worker/approved-motion-excerpt.test.mjs tests/worker/google-teaching-photo.test.mjs tests/worker/approved-picture-timeline.test.mjs tests/worker/dependency-wait.test.mjs workers/ultimate-runtime-guards.test.mjs workers/process-job-state.test.mjs tests/worker/attach-lesson-media.test.mjs tests/worker/verify-saved-course.test.mjs workers/course-publication-policy.test.mjs tests/unit/ultimate-renderer-assignments.test.mjs tests/unit/kokoro-heartbeat-yield.test.mjs tests/unit/kokoro-worker-liveness.test.mjs workers/ultimate-source-teaching.test.mjs workers/worker-loop.test.mjs workers/ultimate-progress-lease.test.mjs lib/video/local-transcription.test.mjs lib/video/local-transcription-worker.test.mjs scripts/gcp/deploy-course-job.test.mjs scripts/gcp/dispatch-course-job.test.mjs scripts/gcp/execute-course-job.test.mjs tests/worker/lesson-autopilots.test.mjs tests/worker/narration-progress.test.mjs tests/worker/narration-pace.test.mjs tests/worker/course-assessment-lesson.test.mjs tests/worker/saved-errors-derivation.test.mjs
+            "elevate-ultimate-worker:$RELEASE_PINNED_SHA" --test tests/worker/continuous-course-execution.test.mjs lib/ultimate-course-builder/worker/continuous-course-lease.test.mjs tests/worker/narration-inspector-checkpoint.test.mjs tests/worker/independent-speech-windows.test.mjs lib/video/render-checkpoint-contract.test.mjs tests/worker/checkpoint-preview.test.mjs tests/worker/fenced-write-recovery.test.mjs tests/worker/rti-teaching-policy.test.mjs tests/worker/photo-cue-repair.test.mjs tests/worker/verified-self-repair.test.mjs tests/worker/narration-quality-routing.test.mjs tests/worker/course-release-audit.test.mjs tests/worker/repair-router.test.mjs tests/worker/scene-construction-repair.test.mjs tests/worker/renderer-fallback-source.test.mjs tests/worker/checkpoint-fallback.test.mjs tests/worker/progress-watch.test.mjs tests/worker/fresh-lesson-render-identity.test.mjs tests/worker/complete-lesson-before-advance.test.mjs tests/worker/citation-repair.test.mjs tests/worker/source-grounding.test.mjs tests/worker/batch-write-deadline.test.mjs tests/worker/photo-format.test.mjs tests/worker/approved-frame-checks.test.mjs tests/worker/approved-repair-routing.test.mjs tests/worker/checkpoint-source-refresh.test.mjs tests/worker/approved-delivery.test.mjs lib/ultimate-course-builder/testing/source-path-precedence.test.mjs lib/ultimate-course-builder/testing/reviewed-photo-selection.test.mjs lib/ultimate-course-builder/instructional/vertex-response.test.mjs lib/ultimate-course-builder/instructional/caption-coverage-repair.test.mjs tests/worker/approved-motion-excerpt.test.mjs tests/worker/google-teaching-photo.test.mjs tests/worker/approved-picture-timeline.test.mjs tests/worker/dependency-wait.test.mjs workers/ultimate-runtime-guards.test.mjs workers/process-job-state.test.mjs tests/worker/attach-lesson-media.test.mjs tests/worker/verify-saved-course.test.mjs workers/course-publication-policy.test.mjs tests/unit/ultimate-renderer-assignments.test.mjs tests/unit/kokoro-heartbeat-yield.test.mjs tests/unit/kokoro-worker-liveness.test.mjs workers/ultimate-source-teaching.test.mjs workers/worker-loop.test.mjs workers/ultimate-progress-lease.test.mjs lib/video/local-transcription.test.mjs lib/video/local-transcription-worker.test.mjs scripts/gcp/deploy-course-job.test.mjs scripts/gcp/dispatch-course-job.test.mjs scripts/gcp/execute-course-job.test.mjs tests/worker/lesson-autopilots.test.mjs tests/worker/narration-progress.test.mjs tests/worker/narration-pace.test.mjs tests/worker/course-assessment-lesson.test.mjs tests/worker/saved-errors-derivation.test.mjs
       # Builds can outlive the federated token; refresh only after build acceptance.
       - name: Refresh Google credentials after build
         uses: google-github-actions/auth@v3
@@ -146,9 +150,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          IMAGE="us-central1-docker.pkg.dev/elegant-racer-299721/elevate/ultimate-worker:$GITHUB_SHA"
+          IMAGE="us-central1-docker.pkg.dev/elegant-racer-299721/elevate/ultimate-worker:$RELEASE_PINNED_SHA"
           gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
-          docker tag "elevate-ultimate-worker:$GITHUB_SHA" "$IMAGE"
+          docker tag "elevate-ultimate-worker:$RELEASE_PINNED_SHA" "$IMAGE"
           docker push "$IMAGE"
   deploy:
     needs: build
@@ -162,6 +166,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.requested_sha }}
           persist-credentials: false
       - uses: google-github-actions/auth@v3
         with:
@@ -186,7 +191,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          IMAGE="us-central1-docker.pkg.dev/elegant-racer-299721/elevate/ultimate-worker:$GITHUB_SHA"
+          IMAGE="us-central1-docker.pkg.dev/elegant-racer-299721/elevate/ultimate-worker:$RELEASE_PINNED_SHA"
           gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
           docker pull "$IMAGE"
           # Only the newly built image and existing approved runtime secret may
@@ -194,7 +199,7 @@ jobs:
           gcloud secrets versions access latest --secret=elevate-ultimate-worker-runtime-config --project=elegant-racer-299721 | docker run --rm -i -e COURSE_B2_CONFIG_STDIN=true --entrypoint node -v "$PWD/scripts/gcp:/app/scripts/gcp:ro" "$IMAGE" /app/scripts/gcp/verify-private-b2-caption.mjs
       - name: Deploy exact finite worker and verify configuration readback
         env:
-          IMAGE_SHA: ${{ github.sha }}
+          IMAGE_SHA: ${{ inputs.requested_sha }}
         run: node scripts/gcp/deploy-course-job.mjs
       - name: Synchronize approved regional worker image and verify readback
         run: node scripts/gcp/sync-course-worker-regions.mjs
@@ -202,14 +207,14 @@ jobs:
         run: node --test tests/worker/lesson-autopilot-deploy-network-retry.test.mjs
       - name: Deploy three lesson autopilot roles and verify immutable configurations
         env:
-          IMAGE_SHA: ${{ github.sha }}
+          IMAGE_SHA: ${{ inputs.requested_sha }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           node --test scripts/gcp/deploy-lesson-autopilots.test.mjs scripts/gcp/dispatch-lesson-autopilots.test.mjs
           node scripts/gcp/deploy-lesson-autopilots.mjs
       - name: Verify all five deployed worker image digests and runtime identities
         env:
-          IMAGE_SHA: ${{ github.sha }}
+          IMAGE_SHA: ${{ inputs.requested_sha }}
         run: node scripts/gcp/verify-course-runtime-contract.mjs
       # General rollout never resets or resubmits saved course records.
       # Any approved repair recovers only the original correlated source job.
@@ -231,6 +236,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.requested_sha }}
           persist-credentials: false
       - uses: google-github-actions/auth@v3
         with:
@@ -244,7 +250,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          IMAGE="us-central1-docker.pkg.dev/elegant-racer-299721/elevate/ultimate-worker:$GITHUB_SHA"
+          IMAGE="us-central1-docker.pkg.dev/elegant-racer-299721/elevate/ultimate-worker:$RELEASE_PINNED_SHA"
           gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
           docker pull "$IMAGE"
           docker run --rm --entrypoint node -v "$PWD/scripts/gcp:/app/scripts/gcp:ro" "$IMAGE" --test /app/scripts/gcp/inspect-course-media.test.mjs

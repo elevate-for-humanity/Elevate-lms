@@ -68,7 +68,7 @@ function summarizeStalledRevision(revision,entries) {
 }
 
 export function diagnoseParisRuntime({run=google}={}) {
- const filter='resource.type="cloud_run_revision" AND ((resource.labels.service_name="elevate-admin-migration" AND (jsonPayload.message="[devstudio/chat] owned stream failed" OR jsonPayload.message="[studio-browser] Session creation rejected")) OR (resource.labels.service_name="elevate-owned-cpu-llm" AND (httpRequest.requestMethod="POST" OR severity>=WARNING OR textPayload:"memory limit" OR textPayload:"segmentation fault")))';
+ const filter='resource.type="cloud_run_revision" AND ((resource.labels.service_name="elevate-admin" AND (jsonPayload.message="[devstudio/chat] owned stream failed" OR jsonPayload.message="[studio-browser] Session creation rejected")) OR (resource.labels.service_name="elevate-owned-cpu-llm" AND (httpRequest.requestMethod="POST" OR severity>=WARNING OR textPayload:"memory limit" OR textPayload:"segmentation fault")))';
  const entries=JSON.parse(run(['logging','read',filter,'--project',PROJECT,'--freshness=4h','--limit=50','--format=json']));
  if(!Array.isArray(entries))throw Error('PARIS_DIAGNOSTIC_INVALID_RESPONSE');
  const service=JSON.parse(run(['run','services','describe','elevate-owned-cpu-llm','--project',PROJECT,'--region','us-east1','--format=json']));

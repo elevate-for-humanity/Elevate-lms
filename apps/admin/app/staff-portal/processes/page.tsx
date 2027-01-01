@@ -17,9 +17,14 @@ export default async function ProcessesPage() {
   const { user, profile } = await requireRole(['staff', 'admin', 'advisor']);
   const supabase = await createClient();
 
+  // Canonical process store is public.processes (with process_steps) —
+  // the table /api/staff/processes reads and the only one holding rows.
+  // The previous source, staff_processes, is a separate 0-row store, so
+  // this page always showed "No Processes Available", and it also lacks
+  // the average_time / completion_rate columns rendered below.
   const { data: processes, error } = await supabase
-    .from('staff_processes')
-    .select('*')
+    .from('processes')
+    .select('*, process_steps(*)')
     .order('name');
 
   return (

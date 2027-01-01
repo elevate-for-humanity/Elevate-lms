@@ -6,7 +6,7 @@ import { getInvictaSessionLimit } from './sessions';
 import { getInvictaWorkspace, type InvictaCustomerWorkspace } from './provisioning';
 import { isWorkspaceInspectionGoal } from './customer-workspace-inspection';
 import { recordChatMessage } from './hub';
-import type { InvictaModelId, InvictaIntensity } from './model-catalog';
+import { isInvictaIntensity, isInvictaModelId, type InvictaModelId, type InvictaIntensity } from './model-catalog';
 import type { InvictaEnvironmentId } from './environments';
 
 export type InvictaJobKind = 'studio' | 'browser';
@@ -16,6 +16,8 @@ export type DirectInvictaJobResult =
       ok: true;
       runId: string;
       kind: InvictaJobKind;
+      /** Browser jobs only: the admitted tier ('browse' | 'work'). */
+      tier?: string;
       creditCost: number;
       creditReceiptId?: string;
       creditBalance: number | null;
@@ -43,6 +45,13 @@ export type DirectInvictaJobResult =
       code?: string;
       workspaceStatus?: string;
       upgradeUrl?: string;
+      /**
+       * The credit purse an INSUFFICIENT_CREDITS refusal names
+       * ('regular' for Studio lanes, 'work' for the Browser lane) —
+       * the two purses never pool, so the buy prompt must offer the
+       * purse that is actually exhausted (owner ruling, Dec 28, 2026).
+       */
+      purse?: 'regular' | 'work';
       connectUrl?: string;
       activeSessions?: number;
       sessionLimit?: number | null;
@@ -58,6 +67,11 @@ type DirectInvictaJobInput = {
   environment?: InvictaEnvironmentId | null; spaceId?: string | null; goalId?: string | null;
   access?: InvictaAccess | null; requestId?: string | null;
   candidatePath?: string | null; candidateBaseSha?: string | null;
+  /** Browser jobs only: 'browse' (read-only) or 'work' (transacting
+   * tier), plus the customer's own vault login item the work tier
+   * may sign in with. The jobs door has already decided the tier
+   * permissions before admission is reached. */
+  browserTier?: 'browse' | 'work'; browserVaultItemId?: string | null;
 };
 
 const UUID_PATTERN = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -250,22 +264,29 @@ async function admitWorkspaceInspection(
 }
 
 /**
- * Pick up jobs that were parked waiting for a workspace connection,
- * once the customer's workspace is ready. Inspection jobs are admitted
- * for real (the same admission a fresh request uses); other waiting
- * jobs are marked resumable and the customer is told in the chat
- * thread that they can be directed again from the connected workspace.
+ * Pick up jobs that were parked waiting for a workspace connection.
+ * Once the customer's workspace is ready: inspection jobs are admitted
+ * for real (the same admission a fresh request uses), and other
+ * waiting jobs are marked resumable and the customer is told in the
+ * chat thread that they can be directed again from the connected
+ * workspace. While the workspace is NOT ready, a parked studio job no
+ * longer waits at all: it is admitted into the Invicta-provided
+ * workspace (the platform lane) under its own id as the request id —
+ * the pickup a fresh submission would get today, applied to the
+ * parked backlog. Only the inspection keeps waiting, because it
+ * reads the customer's own workspace and can run nowhere else.
  * Best-effort by design: callers swallow failures, and a job is only
  * ever marked after its resume step actually happened. No credits are
- * charged for a resume — the inspection is free, and other jobs charge
- * only when they are directed again through the normal path.
+ * charged for a resume itself — the inspection is free; a platform
+ * pickup charges the standard job rate at admission, exactly as a
+ * fresh submission does, and says so in its receipt message.
  */
 export async function resumeWaitingInvictaJobs(
   db: SupabaseClient<any>,
   userId: string,
 ): Promise<{ resumed: number; available: number }> {
   const workspace = await getInvictaWorkspace(db, userId).catch(() => null);
-  if (!workspaceReady(workspace) || !workspace) return { resumed: 0, available: 0 };
+  const ready = Boolean(workspace && workspaceReady(workspace));
   const { data } = await db
     .from('studio_runs')
     .select('id, goal, context')
@@ -280,6 +301,10 @@ export async function resumeWaitingInvictaJobs(
     const waiting = run.context?.invicta_waiting;
     if (!waiting || waiting.reason !== 'workspace_connection' || waiting.resumed_run_id || waiting.resume_available) continue;
     if (isWorkspaceInspectionGoal(run.goal)) {
+      // The inspection reads the customer's OWN workspace, so it
+      // still waits for the connection — the one job that genuinely
+      // cannot run anywhere else.
+      if (!ready || !workspace) continue;
       let access: InvictaAccess;
       try {
         access = await getInvictaAccess(userId, db);
@@ -304,7 +329,7 @@ export async function resumeWaitingInvictaJobs(
         runId: result.runId,
       }).catch(() => undefined);
       resumed++;
-    } else {
+    } else if (ready) {
       await db.from('studio_runs').update({
         context: { ...(run.context ?? {}), invicta_waiting: { ...waiting, resume_available: true } },
       }).eq('id', run.id).eq('user_id', userId).eq('context->invicta_waiting->>reason', 'workspace_connection');
@@ -318,6 +343,49 @@ export async function resumeWaitingInvictaJobs(
         body: `Your accounts are connected, so the job that was waiting — \u201c${run.goal}\u201d — can run now. Direct it again and it starts from your connected workspace; nothing was charged while it waited.`,
       }).catch(() => undefined);
       available++;
+    } else {
+      // Not connected — and no longer a reason to wait. A parked
+      // studio job is picked up into the Invicta-provided workspace
+      // (the platform lane), admitted under the waiting run's own id
+      // as the request id so a repeated pickup can never double-admit
+      // or double-charge it.
+      let access: InvictaAccess;
+      try {
+        access = await getInvictaAccess(userId, db);
+      } catch {
+        continue;
+      }
+      if (!access.allowed) continue;
+      const { data: submitted } = await db.from('studio_run_events')
+        .select('payload')
+        .eq('run_id', run.id)
+        .eq('event_type', 'invicta.job.submitted')
+        .limit(1);
+      const selection = (submitted?.[0]?.payload ?? {}) as { model?: unknown; intensity?: unknown };
+      const { admitCustomerPlatformJob } = await import('./customer-platform-admission');
+      const result = await admitCustomerPlatformJob(db, userId, {
+        requestId: run.id,
+        goal: run.goal,
+        model: isInvictaModelId(selection.model) ? selection.model : 'elevate',
+        intensity: isInvictaIntensity(selection.intensity) ? selection.intensity : 'standard',
+      }).catch(() => null);
+      if (!result || !result.ok) continue;
+      const admitted = result as Extract<DirectInvictaJobResult, { ok: true }>;
+      await db.from('studio_runs').update({
+        status: 'canceled',
+        context: { ...(run.context ?? {}), invicta_waiting: { ...waiting, resumed_run_id: admitted.runId, resumed_at: new Date().toISOString(), resumed_lane: 'platform_job' } },
+      }).eq('id', run.id).eq('user_id', userId).eq('context->invicta_waiting->>reason', 'workspace_connection');
+      await db.from('studio_run_events').insert({
+        run_id: run.id, event_type: 'invicta.job.resumed', level: 'info',
+        message: 'No connection needed — this waiting job was picked up into the Invicta-provided workspace as a new run.',
+        payload: { resumed_run_id: admitted.runId, resumed_lane: 'platform_job' },
+      });
+      await recordChatMessage(db, userId, {
+        role: 'studio',
+        body: `The job that was waiting — \u201c${run.goal}\u201d — doesn\u2019t need a connection after all: it\u2019s running now in your Invicta workspace.${admitted.creditCost > 0 ? ` ${admitted.creditCost} credits were charged, the standard job rate.` : ' No credits were charged.'}`,
+        runId: admitted.runId,
+      }).catch(() => undefined);
+      resumed++;
     }
   }
   return { resumed, available };
@@ -332,17 +400,22 @@ export async function resumeWaitingInvictaJobs(
  *
  * Connecting accounts is an optional plug-in, never an entry gate
  * (Elizabeth's ruling, Dec 26, 2026): the workspace is consulted only
- * for the jobs that genuinely need it — the free workspace inspection,
- * the owned-source candidate, and the general studio job (which writes
- * into the customer's own repository) — and only at the point of need.
- * A job that needs a connection it does not have yet is parked as a
- * durable waiting job with the ask in the conversation; it is never
- * refused outright and never charged while it waits.
+ * for the jobs that genuinely need it — the free workspace inspection
+ * and the owned-source candidate — and only at the point of need.
+ * Those two are parked as durable waiting jobs with the ask in the
+ * conversation when the connection is missing; they are never refused
+ * outright and never charged while they wait.
  *
  * General studio jobs are admitted into the general lane
  * (customer-general-admission.ts): plan → staged branch in the
  * customer's own repository → verify by readback, at the credit
- * policy's flat studio_job rate. Browser jobs are admitted into the
+ * policy's flat studio_job rate — when the customer's workspace is
+ * ready. When it is not, the job is admitted into the platform lane
+ * (customer-platform-admission.ts) instead: plan → files written to
+ * the Invicta-provided workspace → verify by readback, at the same
+ * flat rate. A studio job never waits on a connection: connecting is
+ * an optional plug-in that changes WHERE a job runs, never WHETHER
+ * it runs (Elizabeth's ruling, Dec 27, 2026). Browser jobs are admitted into the
  * browser lane (customer-browser-admission.ts): an isolated Studio
  * browser session driven by the canonical browser planner and
  * verified from the bound browser task's own record, at the credit
@@ -393,7 +466,8 @@ export async function directInvictaJob(
     }
     const { admitCustomerBrowserJob } = await import('./customer-browser-admission');
     return admitCustomerBrowserJob(db, userId, { requestId: input.requestId, goal: input.goal,
-      model: input.model ?? 'elevate', intensity: input.intensity ?? 'standard' });
+      model: input.model ?? 'elevate', intensity: input.intensity ?? 'standard',
+      tier: input.browserTier ?? 'browse', vaultItemId: input.browserVaultItemId ?? null });
   }
   if (!needsWorkspace) {
     // Unreachable for every current kind (studio routes above or
@@ -403,6 +477,28 @@ export async function directInvictaJob(
   if (input.spaceId?.trim() || input.goalId?.trim()) {
     return { ok: false, status: 400, code: 'INSPECTION_ATTACHMENT_UNAVAILABLE',
       error: 'Start this request outside a space or goal; atomic attachment is not supported. No credits were charged.' };
+  }
+  if (isGeneralStudio) {
+    if (input.environment && input.environment !== 'auto') {
+      return { ok: false, status: 400, code: 'GENERAL_SCOPE_REQUIRED',
+        error: 'This mode does not launch an environment. No credits were charged.' };
+    }
+    if (!input.requestId || !UUID_PATTERN.test(input.requestId)) {
+      return { ok: false, status: 400, code: 'IDEMPOTENCY_KEY_REQUIRED',
+        error: 'Start the job request again from the Studio. No credits were charged.' };
+    }
+    if (workspaceReady(workspace)) {
+      const { admitCustomerGeneralJob } = await import('./customer-general-admission');
+      return admitCustomerGeneralJob(db, userId, { requestId: input.requestId, goal: input.goal,
+        model: input.model ?? 'elevate', intensity: input.intensity ?? 'standard' });
+    }
+    // The customer's own workspace is not ready: the job runs in the
+    // Invicta-provided workspace instead of waiting on a connection
+    // (Elizabeth's ruling, Dec 27, 2026 — connection is an optional
+    // plug-in, never a gate).
+    const { admitCustomerPlatformJob } = await import('./customer-platform-admission');
+    return admitCustomerPlatformJob(db, userId, { requestId: input.requestId, goal: input.goal,
+      model: input.model ?? 'elevate', intensity: input.intensity ?? 'standard' });
   }
   if (missing.length > 0 || !workspaceReady(workspace)) {
     return waitingResult(db, userId, input, workspace, missing.length > 0 ? missing : (['GitHub', 'Supabase'] as Array<'GitHub' | 'Supabase'>));
@@ -423,15 +519,6 @@ export async function directInvictaJob(
     const {admitCustomerSourceCandidate}=await import('./customer-candidate-admission');
     return admitCustomerSourceCandidate(db,userId,{requestId:input.requestId,goal:input.goal,
       path:input.candidatePath,baseSha:input.candidateBaseSha,model:input.model??'elevate',intensity:input.intensity??'standard'});
-  }
-  if (isGeneralStudio) {
-    if (input.environment && input.environment !== 'auto') {
-      return { ok: false, status: 400, code: 'GENERAL_SCOPE_REQUIRED',
-        error: 'This mode does not launch an environment. No credits were charged.' };
-    }
-    const { admitCustomerGeneralJob } = await import('./customer-general-admission');
-    return admitCustomerGeneralJob(db, userId, { requestId: input.requestId, goal: input.goal,
-      model: input.model ?? 'elevate', intensity: input.intensity ?? 'standard' });
   }
   if (input.kind !== 'studio') {
     return { ok: false, status: 400, code: 'INSPECTION_KIND_REQUIRED',

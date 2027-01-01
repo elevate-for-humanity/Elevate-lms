@@ -30,7 +30,7 @@ export async function createCourseAuthoringChat(db: SupabaseClient, actorId: str
     const model = provider === 'openai' ? options.model : undefined;
     const artifactFingerprint = fingerprint && provider === 'openai' ? fingerprint :
       paidArtifactFingerprint({ operation, provider, ...options, model });
-    const result = await executePaidInference({
+    const result = await executePaidInference<ChatCompletionResult>({
       db,
       authorize: () => reservePaidInference(db, {
         scopeKey, tenantId, actorId, operation, artifactFingerprint, provider, model: model ?? provider,

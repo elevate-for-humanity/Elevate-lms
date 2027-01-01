@@ -272,7 +272,7 @@ export default async function SecurityDocumentPage() {
               Back to Index
             </Link>
             <Link 
-              href="/contact"
+              href="https://www.elevateforhumanity.org/contact"
               className="px-6 py-3 bg-slate-900 text-white rounded-lg font-medium hover:bg-slate-800 transition-colors"
             >
               Contact Support

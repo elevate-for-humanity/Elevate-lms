@@ -155,8 +155,7 @@ CREATE TABLE addon_subscriptions(organization_id uuid REFERENCES tenants,addon_c
  UNIQUE(organization_id,addon_code));
 CREATE TABLE organization_addons(tenant_id uuid REFERENCES tenants,addon_slug text,status text,
  activated_at timestamptz DEFAULT now(),canceled_at timestamptz,updated_at timestamptz,UNIQUE(tenant_id,addon_slug));
-CREATE TABLE licenses(id uuid DEFAULT gen_random_uuid(),max_deployments int DEFAULT 1,stripe_subscription_id text,stripe_customer_id text,
- tenant_id uuid REFERENCES tenants,organization_id uuid REFERENCES organizations,expires_at timestamptz,ends_at timestamptz,
+CREATE TABLE licenses(id uuid DEFAULT gen_random_uuid(),max_deployments int DEFAULT 1, tenant_id uuid REFERENCES tenants,organization_id uuid REFERENCES organizations,expires_at timestamptz,ends_at timestamptz,
  suspended_at timestamptz,canceled_at timestamptz,license_key text,customer_email text NOT NULL,tier text,status text,features text[],
  max_users int,billing_provider text CHECK(billing_provider IN ('quickbooks','paypal')),provider_subscription_id text,
  provider_customer_id text,current_period_end timestamptz,metadata jsonb,updated_at timestamptz);

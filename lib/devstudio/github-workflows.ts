@@ -111,6 +111,26 @@ export async function cancelWorkflowRun(runId: string | number) {
   return { runId: id, cancelled: response.status === 202 };
 }
 
+export type WorkflowRerunScope = 'all' | 'failed';
+
+/** Re-run a completed workflow run, or only its failed jobs (PARIS-exercised
+ * GitHub control, Dec 29, 2026). Dispatch and cancel already lived here; rerun
+ * was the missing third verb — recovery code had to leave the platform (or a
+ * chat) to re-fire a failed run. GitHub answers 201 on acceptance. A run that
+ * is still queued or in progress cannot be re-run (403/403-class refusal
+ * surfaces as a GitHubWorkflowError, never a silent retry). */
+export async function rerunWorkflowRun(runId: string | number, scope: WorkflowRerunScope = 'all') {
+  const id = String(runId);
+  if (!/^\d{1,20}$/.test(id)) throw new GitHubWorkflowError('run_id must be numeric', 400);
+  if (scope !== 'all' && scope !== 'failed') throw new GitHubWorkflowError('rerun scope must be all or failed', 400);
+  const route = scope === 'failed' ? `/actions/runs/${id}/rerun-failed-jobs` : `/actions/runs/${id}/rerun`;
+  const response = await github(route, { method: 'POST' });
+  if (response.status !== 201) {
+    throw new GitHubWorkflowError(`Workflow run rerun failed (${response.status})`, 502);
+  }
+  return { runId: id, scope, rerun: true };
+}
+
 /** Dispatch workflow_dispatch on an active workflow. No Contents-API fallback. */
 export async function dispatchWorkflow(workflowValue: unknown, inputsValue: unknown) {
   const workflow = validateWorkflowFile(workflowValue);

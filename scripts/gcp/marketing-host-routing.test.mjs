@@ -31,7 +31,7 @@ function request(host, path) {
   const url = new URL('https://' + host + path);
   return {headers:new Headers({host}),nextUrl:url,cookies:{set(){}}};
 }
-for (const host of ['elevate-marketing-migration-aabnh2y32a-uc.a.run.app','elevate-marketing-migration-484736877039.us-central1.run.app','preview.northflank.app']) {
+for (const host of ['elevate-marketing-aabnh2y32a-uc.a.run.app','elevate-marketing-484736877039.us-central1.run.app','preview.northflank.app']) {
   test(host + ' serves operational health without tenant routing', async () => {
     const result=await middleware(request(host,'/api/health'));
     assert.equal(result.kind,'next');

@@ -22,9 +22,9 @@ export const DIESEL_MECHANIC: ProgramSchema = {
   schedule: 'Mon–Fri, 8:00 AM–12:00 PM (20 hrs/week)',
   cohortSize: '10–12 participants per cohort',
   fundingStatement:
-    'WIOA and Next Level Jobs funding available for eligible Indiana residents. You must qualify — eligibility is not guaranteed. Self-pay options available.',
+    'No public workforce-funding claim is made for this program: Diesel Mechanic has no verified funding-registry entry and no verified Indiana ETPL listing in program records (Dec 30, 2026 resolution lane A). Self-pay options are available; contact admissions for current payment options.',
   selfPayCost: '$5,500',
-  fundingOptions: ['wioa', 'wrg', 'impact', 'self_pay'],
+  fundingOptions: ['self_pay'],
   badge: 'Accepting Interest',
   badgeColor: 'orange',
 
@@ -220,8 +220,8 @@ export const DIESEL_MECHANIC: ProgramSchema = {
         'Air brake training meets Federal Motor Carrier Safety Administration requirements.',
     },
     {
-      standard: 'WIOA Title I',
-      description: 'Program meets WIOA eligibility for Individual Training Accounts.',
+      standard: 'Workforce funding',
+      description: 'No ETPL listing or WIOA eligibility is claimed for this program; no verified program-level funding evidence is on record.',
     },
   ],
 
@@ -333,7 +333,7 @@ export const DIESEL_MECHANIC: ProgramSchema = {
     'Career placement support',
   ],
   paymentTerms:
-    'WIOA, Next Level Jobs, and WRG funding available for eligible Indiana residents — eligibility not guaranteed. Self-pay pricing available — contact us.',
+    'Self-pay pricing available — contact us. No workforce-funding claim is made for this program.',
 
   faqs: [
     {
@@ -354,7 +354,7 @@ export const DIESEL_MECHANIC: ProgramSchema = {
     {
       question: 'Is this program WIOA-funded?',
       answer:
-        'Yes. Eligible participants can receive full funding through WIOA, covering tuition, materials, and certification fees.',
+        'No public workforce-funding claim is made for this program. It is offered on a self-pay basis; contact admissions for current payment options.',
     },
   ],
 
@@ -365,7 +365,7 @@ export const DIESEL_MECHANIC: ProgramSchema = {
   ],
   metaTitle: 'Diesel Mechanic Training | ASE Prep | Indianapolis',
   metaDescription:
-    'Diesel engine repair and maintenance training. 12-week program with OSHA 10 and ASE prep. Diesel mechanics earn $55,000/year. Indianapolis. WIOA funding available for eligible Indiana residents.',
+    'Diesel engine repair and maintenance training. 12-week program with OSHA 10 and ASE prep. Diesel mechanics earn $55,000/year. Indianapolis.',
 
 
   // ─── Content model ──────────────────────────────────────────────
@@ -377,10 +377,10 @@ export const DIESEL_MECHANIC: ProgramSchema = {
   enrollmentType: 'internal',
 
   funding: {
-    wioa_eligible: true,
-    fssa_eligible: true,
-    wrg_eligible: true,
-    jobReadyIndyEligible: true,
-    fundingNotes: 'Indiana ETPL-listed. WIOA Title I and WRG funding available for eligible Indiana residents.',
+    wioa_eligible: false,
+    fssa_eligible: false,
+    wrg_eligible: false,
+    jobReadyIndyEligible: false,
+    fundingNotes: 'No verified Indiana ETPL listing or workforce-funding evidence is on record for Diesel Mechanic; the program is presented as self-pay only, matching the canonical funding registry (Dec 30, 2026 resolution lane A).',
   },
 };

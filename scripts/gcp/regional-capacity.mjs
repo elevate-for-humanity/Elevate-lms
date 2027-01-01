@@ -26,8 +26,16 @@ export function executionAllocationCount(execution) {
 // revisions and nonterminal execution specs describe the resources still used.
 // This is a conservative allocation bound, not a utilization measurement.
 export function requiredRegionalAllocation(services, task, revisions, executions = [], taskCount = 1) {
-  if (!Number.isInteger(taskCount) || taskCount < 1 || taskCount > 4)
-    throw new Error('Requested task allocation must be between one and four');
+  // The count is the size of the requested allocation itself: a job's task
+  // batch or a service envelope's maxInstances (the CPU model preflight
+  // budgets its full maxInstances envelope through this parameter). It has
+  // no intrinsic small ceiling — the fail-closed bound is the approved-quota
+  // comparison in inspectRegionalCapacity, which rejects any envelope the
+  // region cannot hold. The former hard cap of four dated from the
+  // render-job era and rejected the ruled six-instance CPU service
+  // envelope before quota was ever consulted.
+  if (!Number.isInteger(taskCount) || taskCount < 1)
+    throw new Error('Requested task allocation must be a positive integer');
   const required = { cpu: 0, memory: 0 };
   const add = (containers, count) => {
     if (!Array.isArray(containers) || !containers.length || !Number.isInteger(count) || count < 1)
@@ -53,7 +61,11 @@ export function requiredRegionalAllocation(services, task, revisions, executions
       .filter(t => t.percent > 0 || t.tag)
       .map(t => t.revisionName || (t.latestRevision ? service.status?.latestReadyRevisionName : null))
       .filter(Boolean));
-    if (!names.size) throw new Error('Service effective revision is unavailable');
+    // A service with no effective revision (nothing serving, nothing
+    // tagged) holds no allocation in the region; it cannot consume the
+    // capacity this preflight budgets, so it contributes zero instead
+    // of failing every unrelated deploy while it is being created.
+    if (!names.size) continue;
     for (const name of names) {
       const revision = revisions.find(r => r.metadata?.name === name);
       if (!revision) throw new Error('Service effective revision is unavailable');

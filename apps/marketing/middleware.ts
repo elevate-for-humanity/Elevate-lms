@@ -12,6 +12,14 @@ import {
 } from '@/lib/tenant/middleware-tenant-routing';
 import { ADMIN_HOST, LMS_HOST, MARKETING_HOST, getPortalKeyFromPath, PORTAL_MAP } from '@/lib/routing/portal-map';
 import { getPublicRuntimeService } from '@/lib/health/public-runtime-service';
+import {
+  checkProgramPage,
+  checkTenantPage,
+  dynamicProgramSlug,
+  resolveCustomHostCorrection,
+  resolveProgramCorrection,
+  resolveTenantCorrection,
+} from '@/lib/routing/existence-gate';
 import { isWithdrawnProgramRequest } from '@/lib/programs/withdrawn-programs.mjs';
 import { resolvePublicEntryAlias, resolvePublicPageRedirect } from '@/lib/routing/public-entry-aliases.mjs';
 
@@ -150,9 +158,45 @@ function handleStoreOnlyRuntime(req: NextRequest, pathname: string): NextRespons
   // These handlers are called by Store's trial form and PARIS advisor. A
   // cross-origin POST redirect loses the same-origin response/cookie boundary.
   const storeExperienceEndpoints = ['/api/trial/start-managed', '/api/ai-chat', '/api/voice/natural'];
-  const appCheckoutEndpoints = ['/api/apps/upgrade', '/api/apps/course-builder/checkout'];
+  // The Invicta store page's own purchase actions belong here too:
+  // its Subscribe and trial buttons POST to these endpoints from the
+  // store origin, and the 307 cross-origin redirect below makes the
+  // browser drop the response — the buttons answered only "Failed to
+  // fetch" and the upgrade door could not restore the ability to
+  // work (trial-wall defect, Dec 28, 2026).
+  const appCheckoutEndpoints = [
+    '/api/apps/upgrade',
+    '/api/apps/course-builder/checkout',
+    '/api/apps/invicta/checkout',
+    '/api/apps/invicta/start-trial',
+  ];
   if (commerceCallbacks.includes(pathname) || storeExperienceEndpoints.includes(pathname) || appCheckoutEndpoints.includes(pathname) || isStoreRuntimeAllowed(pathname)) return NextResponse.next();
   return NextResponse.redirect(new URL(`https://www.elevateforhumanity.org${pathname}${req.nextUrl.search}`), 307);
+}
+
+/**
+ * Address-correction redirects (lib/routing/existence-gate): the
+ * tenant and program renderers learn of a miss only after an async
+ * load, inside streamed layouts, so their notFound() answered a
+ * soft-404 (HTTP 200). A confirmed miss is a wrong address — moved or
+ * mistyped — and moved pages keep redirects (owner ruling, Dec 27,
+ * 2026: "I don't want not found — I want the real address
+ * corrected"). The gate therefore answers a proven miss here, before
+ * rendering starts, with a permanent redirect (308) to the corrected
+ * real address it resolved and verified from the platform's own
+ * records. A correction of null means the address exists or the
+ * verdict is uncertain — the request then renders exactly as before.
+ */
+function redirectToAddress(url: URL) {
+  return NextResponse.redirect(url, 308);
+}
+
+function platformHomeRedirect() {
+  return NextResponse.redirect('https://www.elevateforhumanity.org/', 308);
+}
+
+function isReadRequest(req: NextRequest) {
+  return req.method === 'GET' || req.method === 'HEAD';
 }
 
 export async function middleware(req: NextRequest) {
@@ -174,6 +218,31 @@ export async function middleware(req: NextRequest) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
     response.headers.set('Cache-Control', 'no-store');
     return response;
+  }
+  // Supersonic Fast Cash serves its OWN llms.txt on its own domain; the
+  // platform-wide public/llms.txt describes Elevate. Rewrite before the
+  // static pass-through below. Every other host is untouched.
+  if (pathname === '/llms.txt') {
+    const earlyHost = requestHost(req);
+    if (earlyHost === 'supersonicfastcash.org' || earlyHost === 'www.supersonicfastcash.org') {
+      const url = req.nextUrl.clone();
+      url.pathname = '/supersonic-llms.txt';
+      return NextResponse.rewrite(url);
+    }
+  }
+  // Supersonic Fast Cash's own pricing lives at /tax-software/pricing.
+  // The root /pricing route is the Elevate career-training pricing page,
+  // so on the Supersonic host a bare /pricing served another business's
+  // prices to anyone who typed it. Rewrite to the tax pricing page (the
+  // address stays /pricing), Supersonic hosts only; every other host is
+  // untouched.
+  if (pathname === '/pricing') {
+    const pricingHost = requestHost(req);
+    if (pricingHost === 'supersonicfastcash.org' || pricingHost === 'www.supersonicfastcash.org') {
+      const url = req.nextUrl.clone();
+      url.pathname = '/tax-software/pricing';
+      return NextResponse.rewrite(url);
+    }
   }
   if (isStaticRequest(pathname) && !isProtectedPortal(pathname) && !getPortalKeyFromPath(pathname) && !pathname.startsWith('/admin/') && !pathname.startsWith('/cosmetology-host-shop/')) return NextResponse.next();
 
@@ -242,6 +311,19 @@ export async function middleware(req: NextRequest) {
     return response;
   }
 
+  // The staff portal's one authority is the Admin app (owner ruling,
+  // Dec 30, 2026): the marketing /staff fork is retired, and every /staff
+  // address keeps a permanent redirect to its Admin staff-portal twin
+  // (/staff -> /staff-portal, /staff/attendance -> /staff-portal/attendance).
+  if (pathname === '/staff' || pathname.startsWith('/staff/')) {
+    const destination = new URL(`/staff-portal${pathname.slice('/staff'.length)}`, ADMIN_HOST);
+    destination.search = search;
+    const response = NextResponse.redirect(destination, 308);
+    response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    return response;
+  }
+
   const legacyStudentPaths: Record<string, string> = {
     '/student': '/lms/dashboard',
     '/student-portal': '/lms/dashboard',
@@ -306,10 +388,111 @@ export async function middleware(req: NextRequest) {
   }
 
   const tenantSlug = tenantSlugFromAppHost(host);
+  // Platform API routes are host-independent; the tenant rewrites
+  // below exist for rendered pages only. Without this pass-through,
+  // an /api/ path on a tenant host is rewritten into the
+  // /tenant-site/ page namespace, where no route handler exists —
+  // the tenant catch-all page answers 200 HTML and the caller never
+  // reaches the API. That silently killed the public Invicta demo on
+  // joininvicta.com: its POST /api/apps/invicta/demo/jobs was
+  // rewritten to /tenant-site/api/... and answered with a web page,
+  // so every goal was rejected at submission (Jan 1, 2027).
+  if (
+    pathname.startsWith('/api/') &&
+    (tenantSlug || isCustomTenantHost(host))
+  ) {
+    return NextResponse.next({ request: { headers: requestHeaders } });
+  }
   const aliasPath = tenantSlug ? hostPageAliasPath(tenantSlug) : null;
   if (tenantSlug && aliasPath) return rewriteHostPageAliasRequest(req, aliasPath, requestHeaders);
-  if (tenantSlug) return rewriteTenantAppHostRequest(req, tenantSlug, pathname, requestHeaders);
-  if (isCustomTenantHost(host)) return rewriteCustomDomainRequest(req, host, pathname, requestHeaders);
+  if (tenantSlug) {
+    // Address-correction gate, tenant-site family: a dead tenant
+    // subdomain or a junk page under a live one redirects (308) to
+    // the corrected real address. Tenant /admin paths are operational
+    // and keep their own handling in the rewrite below.
+    if (isReadRequest(req) && pathname !== '/admin' && !pathname.startsWith('/admin/')) {
+      const verdict = await checkTenantPage('tenant-site', tenantSlug, pathname);
+      if (verdict === 'missing') {
+        const correction = await resolveTenantCorrection('tenant-site', tenantSlug, pathname);
+        if (correction?.kind === 'tenant') {
+          return redirectToAddress(
+            new URL(
+              correction.path,
+              `https://${correction.subdomain}.elevateforhumanity.org`,
+            ),
+          );
+        }
+        if (correction?.kind === 'platform-home') return platformHomeRedirect();
+      }
+    }
+    return rewriteTenantAppHostRequest(req, tenantSlug, pathname, requestHeaders);
+  }
+  if (isCustomTenantHost(host)) {
+    // Address-correction gate, custom-domain family: an unmapped host,
+    // a dead tenant site, or a junk page under a live one redirects
+    // (308) to the corrected real address — the registered domain the
+    // host was mistyped from, the real page on this domain, or the
+    // platform home. API paths are not renderer pages and keep their
+    // existing handling.
+    if (isReadRequest(req) && !pathname.startsWith('/api/')) {
+      const correction = await resolveCustomHostCorrection(host, pathname);
+      if (correction?.kind === 'host') {
+        if (correction.host === host) {
+          const url = req.nextUrl.clone();
+          url.pathname = correction.path;
+          url.search = '';
+          return redirectToAddress(url);
+        }
+        return redirectToAddress(new URL(correction.path, `https://${correction.host}`));
+      }
+      if (correction?.kind === 'platform-home') return platformHomeRedirect();
+    }
+    return rewriteCustomDomainRequest(req, host, pathname, requestHeaders);
+  }
+
+  // Address-correction gate, platform-host families: /sites/<subdomain>/...
+  // is the tenant renderer on the platform host, and /programs/<slug>
+  // is the dynamic program page. Confirmed misses redirect (308) to
+  // the corrected real address.
+  if (isReadRequest(req)) {
+    const sitesMatch = pathname.match(/^\/sites\/([^/]+)(\/.*)?$/);
+    if (sitesMatch) {
+      const verdict = await checkTenantPage('sites', sitesMatch[1], sitesMatch[2] ?? '');
+      if (verdict === 'missing') {
+        const correction = await resolveTenantCorrection('sites', sitesMatch[1], sitesMatch[2] ?? '');
+        if (correction?.kind === 'tenant') {
+          const url = req.nextUrl.clone();
+          url.pathname = correction.path === '/'
+            ? `/sites/${correction.subdomain}`
+            : `/sites/${correction.subdomain}${correction.path}`;
+          url.search = '';
+          return redirectToAddress(url);
+        }
+        if (correction?.kind === 'platform-home') {
+          const url = req.nextUrl.clone();
+          url.pathname = '/';
+          url.search = '';
+          return redirectToAddress(url);
+        }
+      }
+    } else {
+      const programSlug = dynamicProgramSlug(pathname);
+      if (programSlug) {
+        const verdict = await checkProgramPage(programSlug);
+        if (verdict === 'missing') {
+          const correction = await resolveProgramCorrection(programSlug);
+          if (correction) {
+            const url = req.nextUrl.clone();
+            url.pathname = correction.kind === 'program'
+              ? `/programs/${correction.slug}`
+              : '/programs';
+            url.search = '';
+            return redirectToAddress(url);
+          }
+        }
+      }
+    }
+  }
 
   // Preserve the pathname header for all requests so the root layout can
   // reliably distinguish operational software from public marketing chrome.

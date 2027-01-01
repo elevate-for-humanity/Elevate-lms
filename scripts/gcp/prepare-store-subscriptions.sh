@@ -34,9 +34,9 @@ else
 fi
 gcloud secrets add-iam-policy-binding "$SECRET" --project="$PROJECT" --member="serviceAccount:$RUNTIME" --role=roles/secretmanager.secretAccessor --condition=None --quiet >/dev/null
 gcloud artifacts repositories add-iam-policy-binding elevate --project="$PROJECT" --location="$REGION" --member="serviceAccount:$RUNTIME" --role=roles/artifactregistry.reader --condition=None --quiet >/dev/null
-gcloud run services add-iam-policy-binding elevate-admin-migration --project="$PROJECT" --region="$REGION" --member="serviceAccount:$RUNTIME" --role=roles/run.invoker --quiet >/dev/null
+gcloud run services add-iam-policy-binding elevate-admin --project="$PROJECT" --region="$REGION" --member="serviceAccount:$RUNTIME" --role=roles/run.invoker --quiet >/dev/null
 if [[ -z "$(gcloud run jobs list --project="$PROJECT" --region="$REGION" --filter="metadata.name=$JOB" --format='value(metadata.name)')" ]]; then
-  IMAGE="$(gcloud run services describe elevate-admin-migration --project="$PROJECT" --region="$REGION" --format='value(spec.template.spec.containers[0].image)')"
+  IMAGE="$(gcloud run services describe elevate-admin --project="$PROJECT" --region="$REGION" --format='value(spec.template.spec.containers[0].image)')"
   [[ "$IMAGE" =~ ^us-central1-docker.pkg.dev/elegant-racer-299721/elevate/admin@sha256:[a-f0-9]{64}$ ]]
   gcloud run jobs create "$JOB" --project="$PROJECT" --region="$REGION" --image="$IMAGE" --service-account="$RUNTIME" --command=node '--args=-e,process.exit(0)' --cpu=1 --memory=512Mi --tasks=1 --parallelism=1 --max-retries=0 --task-timeout=600s --quiet >/dev/null
 fi

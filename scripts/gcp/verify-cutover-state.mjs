@@ -20,7 +20,7 @@ export function evaluateRevision(component, service, revision) {
   const selected = service?.status?.latestCreatedRevisionName;
   const ready = service?.status?.latestReadyRevisionName;
   const name = revision?.metadata?.name;
-  const expectedService = `elevate-${component}-migration`;
+  const expectedService = `elevate-${component}`;
   const container = revision?.spec?.containers?.[0];
   const image = container?.image ?? '';
   const resolvedImage = revision?.status?.imageDigest ?? '';

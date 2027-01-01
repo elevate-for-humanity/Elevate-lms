@@ -36,7 +36,7 @@ export default async function AdminPlacementsPage() {
       .select(
         `
         *,
-        shop:partner_shops(name),
+        shop:shops(name),
         student:profiles(full_name)
       `,
       )

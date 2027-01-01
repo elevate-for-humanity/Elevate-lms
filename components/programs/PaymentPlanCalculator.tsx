@@ -19,7 +19,15 @@ interface Props {
   /** Server-known pricing from the program record (Dec 7, 2026): when
    * provided, the options render immediately instead of sitting on
    * "Loading payment options…" until the client fetch returns; the fetch
-   * still runs and refines the figures. */
+   * still runs and refines the figures.
+   *
+   * Server-provided pricing is CONFIRMED pricing (Dec 31, 2026 sweep fix):
+   * the server read it from the same canonical program record the pricing
+   * API serves, and enrollment re-prices from that record server-side
+   * before any invoice exists. The client fetch is a refresh, never a
+   * gate — when it hung or failed in production, the pay buttons sat
+   * disabled on "Confirming current tuition…" and a self-pay visitor
+   * could not pay from the program page at all. */
   initialPricing?: { tuitionCents: number; programName?: string };
 }
 
@@ -49,10 +57,28 @@ export default function PaymentPlanCalculator({
   );
   const [loading, setLoading] = useState(!initialPricing);
   const [error, setError] = useState('');
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [refresh, setRefresh] = useState(0);
-  const [confirmed, setConfirmed] = useState<{ slug: string; refresh: number } | null>(null);
-  const pricingConfirmed = confirmed?.slug === programSlug && confirmed.refresh === refresh;
-  const retryPricing = () => { setConfirmed(null); setError(''); setRefresh(value => value + 1); };
+  // Server-rendered pricing starts confirmed (see initialPricing note);
+  // without it, only a successful pricing fetch confirms.
+  const [confirmed, setConfirmed] = useState<{ slug: string; refresh: number } | null>(
+    initialPricing ? { slug: programSlug, refresh: 0 } : null,
+  );
+  // React event handlers are unavailable in streamed HTML before hydration.
+  // Keep the controls inert until mounted without blocking on a refresh of
+  // the published tuition. The enrollment endpoint independently re-prices.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => { setHydrated(true); }, []);
+  const pricingConfirmed = hydrated && confirmed?.slug === programSlug && confirmed.refresh === refresh;
+  const retryPricing = () => {
+    const nextRefresh = refresh + 1;
+    // A retry re-checks the figures; it must not re-disable payment when
+    // the server already confirmed the published tuition.
+    setConfirmed(initialPricing ? { slug: programSlug, refresh: nextRefresh } : null);
+    setError('');
+    setRefreshFailed(false);
+    setRefresh(nextRefresh);
+  };
   const [couponCode, setCouponCode] = useState('');
   const [selectedDownPayment, setSelectedDownPayment] = useState<{ slug: string; value: string } | null>(null);
   // A response from a previously rendered program is not pricing for this program.
@@ -71,10 +97,14 @@ export default function PaymentPlanCalculator({
     const timeout = window.setTimeout(() => controller.abort(), 10000);
 
     // With server-known initial pricing the options are already on screen;
-    // the fetch refines them in place instead of flashing the spinner.
-    if (!initialPricing) setLoading(true);
-    setConfirmed(null);
+    // the fetch refines them in place instead of flashing the spinner, and
+    // the server confirmation stands while it runs.
+    if (!initialPricing) {
+      setLoading(true);
+      setConfirmed(null);
+    }
     setError('');
+    setRefreshFailed(false);
     fetch(`/api/programs/pricing?slug=${encodeURIComponent(programSlug)}`, {
       cache: 'no-store',
       signal: controller.signal,
@@ -100,6 +130,14 @@ export default function PaymentPlanCalculator({
       })
       .catch((cause) => {
         if (!active) return;
+        // With server-confirmed pricing on screen, a failed refresh (slow
+        // network, rate limit, static apprenticeship fallback) is a note,
+        // not a dead end: the published tuition stands and enrollment
+        // re-prices from the canonical record before any invoice exists.
+        if (initialPricing) {
+          setRefreshFailed(true);
+          return;
+        }
         setError(
           cause instanceof DOMException && cause.name === 'AbortError'
             ? 'Payment options took too long to load. Please try again.'
@@ -122,8 +160,9 @@ export default function PaymentPlanCalculator({
 
   function continueToEnrollment(paymentPlan: 'full' | 'installments') {
     // Payment integrity: never start enrollment from unconfirmed pricing.
-    // The estimate warning above offers Retry pricing until the current
-    // tuition is confirmed, so the path forward is always visible.
+    // Confirmation comes from the server-rendered canonical program record
+    // or from the pricing fetch; the enrollment flow then re-prices from
+    // that same record server-side before any invoice or payment exists.
     if (!pricingConfirmed || !pricing || checkoutLoading !== null) return;
     if (paymentPlan === 'installments' && /apprentice/i.test(programSlug)) {
       try { programInstallmentTerms(programSlug, pricing.tuition_cents, downPaymentCents(downPayment)); }
@@ -193,6 +232,13 @@ export default function PaymentPlanCalculator({
               <>Displayed amounts are estimates. Confirm current tuition before continuing.{' '}
                 <button type="button" className="font-semibold underline" onClick={retryPricing}>Retry pricing</button></>
             ) : 'Confirming current tuition. You can edit your down payment while we check.'}
+          </div>
+        ) : null}
+        {pricingConfirmed && refreshFailed ? (
+          <div role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+            Showing the published tuition for this program — a live refresh did not complete, and
+            your exact invoice is confirmed at enrollment.{' '}
+            <button type="button" className="font-semibold underline" onClick={retryPricing}>Retry pricing</button>
           </div>
         ) : null}
         <div className="grid gap-3 sm:grid-cols-2">

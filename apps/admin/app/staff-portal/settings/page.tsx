@@ -62,7 +62,7 @@ export default async function StaffSettingsPage() {
       </section>
       <div className="mb-6">
         <Breadcrumbs
-          items={[{ label: 'Staff', href: '/staff/attendance' }, { label: 'Settings' }]}
+          items={[{ label: 'Staff Portal', href: '/staff-portal/dashboard' }, { label: 'Settings' }]}
         />
       </div>
       <div className="max-w-3xl">

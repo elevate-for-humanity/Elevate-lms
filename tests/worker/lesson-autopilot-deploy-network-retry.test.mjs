@@ -138,7 +138,7 @@ test('the release gate still runs this deploy step and its regressions', () => {
   assert.ok(step > 0, 'the three-role deploy step must remain in the release');
   const body = workflow.slice(step, workflow.indexOf('Verify all five deployed worker image digests', step));
   assert.match(body, /node scripts\/gcp\/deploy-lesson-autopilots\.mjs/, 'the failed script must still run');
-  assert.match(body, /IMAGE_SHA: \$\{\{ github\.sha \}\}/, 'the immutable image identity must still be supplied');
+  assert.match(body, /IMAGE_SHA: \$\{\{ inputs\.requested_sha \}\}/, 'the immutable image identity must still be supplied');
   assert.match(body, /SUPABASE_SERVICE_ROLE_KEY: \$\{\{ secrets\.SUPABASE_SERVICE_ROLE_KEY \}\}/, 'the approved runtime credential must still be supplied');
   assert.match(workflow, /node --test [^\n]*scripts\/gcp\/deploy-lesson-autopilots\.test\.mjs/);
 });

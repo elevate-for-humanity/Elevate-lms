@@ -6,10 +6,10 @@ import {google,loadGoogleConfig,PROJECT} from './runtime-config.mjs';
 import {activateTestedRevision} from './activate-tested-public-revision.mjs';
 
 export const profiles = {
-  marketing:{name:'elevate-marketing-migration',cpu:'4',memory:'8Gi',port:3000},
-  admin:{name:'elevate-admin-migration',cpu:'4',memory:'8Gi',port:3000},
-  lms:{name:'elevate-lms-migration',cpu:'4',memory:'8Gi',port:3000},
-  store:{name:'elevate-store-migration',cpu:'4',memory:'8Gi',port:3000},
+  marketing:{name:'elevate-marketing',cpu:'4',memory:'8Gi',port:3000},
+  admin:{name:'elevate-admin',cpu:'4',memory:'8Gi',port:3000},
+  lms:{name:'elevate-lms',cpu:'4',memory:'8Gi',port:3000},
+  store:{name:'elevate-store',cpu:'4',memory:'8Gi',port:3000},
   'studio-browser':{name:'elevate-studio-browser',cpu:'2',memory:'4Gi',port:3100}
 };
 export function mergedBrowserEnvironment(source,rows) {

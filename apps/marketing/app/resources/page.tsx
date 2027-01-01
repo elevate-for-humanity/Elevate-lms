@@ -1,4 +1,5 @@
 import { ROUTES } from '@/lib/navigation/routes';
+import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { PublicEditorialHero } from '@/components/marketing/PublicEditorialHero';
 export const dynamic = 'force-dynamic';
 import { Metadata } from 'next';
@@ -16,6 +17,7 @@ import {
 export const metadata: Metadata = {
   title: 'Resources | Elevate for Humanity',
   description: 'Career resources, funding information, and partner links.',
+  alternates: { canonical: `${PLATFORM_DEFAULTS.siteUrl}/resources` },
 };
 
 const sections = [
@@ -25,7 +27,7 @@ const sections = [
       { label: 'Community Hub', href: '/community' },
       { label: 'Barber & Beauty Network', href: '/barber-beauty-network' },
       { label: 'Community Services', href: '/services' },
-      { label: 'Rise Forward Foundation', href: '/rise-forward-foundation' },
+      { label: 'Rise Forward Foundation', href: 'https://rise-forward-foundation.elevateforhumanity.org' },
       { label: 'Supersonic Fast Cash Tax Services', href: ROUTES.supersonicFastCash },
     ],
   },
@@ -36,6 +38,7 @@ const sections = [
       { label: 'Platform & Licensing', href: '/platform' },
       { label: 'Store & Products', href: '/store' },
       { label: '2Exclusive Platinum Cleaning', href: ROUTES.platinumCleaning },
+      { label: 'Work Today Staffing', href: ROUTES.workTodayStaffing },
       { label: 'Curvature Body Sculpting', href: ROUTES.curvatureBodySculpting },
     ],
   },
@@ -51,6 +54,7 @@ const sections = [
       { label: 'Registered Apprenticeships', href: '/apprenticeships' },
       { label: 'Job Ready Indy', href: ROUTES.fundingJobReadyIndy },
       { label: 'Career Services', href: '/career-services' },
+      { label: 'Webinars', href: '/webinars' },
       { label: 'Student FAQ', href: '/faq' },
     ],
   },

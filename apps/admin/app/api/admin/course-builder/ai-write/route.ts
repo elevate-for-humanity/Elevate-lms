@@ -71,6 +71,7 @@ Include at least 6 specific flashcards, 2 quick clips, 3 knowledge checks, 1 exe
       metadata: { course_title: courseTitle, lesson_title: lessonTitle },
     });
     const result = await aiChat({
+      actorId: auth.id,
       signal: longJobDeadlineSignal(),
       messages: [
         {

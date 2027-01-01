@@ -4,9 +4,11 @@
 import { Component, Fragment, type CSSProperties, type ErrorInfo, type MouseEvent, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import './legacy83-premium.css';
+import { applyLegacy83SandboxParity, LEGACY83_WEBSITE_ID } from '@/lib/tenant/legacy83-sandbox-parity';
 import './website-designs.css';
 import './website-premium.css';
 import './tenant-introduction-band.css';
+import './invicta-theme.css';
 import { readWebsiteDesign } from '@/lib/website-builder/design-choices';
 import { TenantCommerce, TenantBagButton, TenantAddToBag } from './TenantShoppingBag';
 import { ChartNoAxesCombined, UsersRound, Sprout, Flag } from 'lucide-react';
@@ -45,7 +47,7 @@ const InvictaSimDemo = dynamic(
     loading: () => (
       <div className="flex min-h-[320px] items-center justify-center rounded-3xl bg-slate-950 px-6 text-center">
         <p role="status" className="rounded-full bg-slate-950/85 px-4 py-2 text-sm font-bold text-amber-300 ring-1 ring-amber-500/40">
-          Loading the simulation…
+          Loading the live demo…
         </p>
       </div>
     ),
@@ -195,6 +197,13 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
     // Opt-in WebGL hero treatment: the phoenix mark, cut from the site's own
     // artwork, animated in 3D. Static logo remains the fallback.
     const phoenix3d = section.settings?.heroTreatment === 'phoenix-3d';
+    // The phoenix treatment carries its own artwork (the three cut pieces,
+    // and the mark they were cut from as the static fallback), so it must
+    // never be gated on the hero's content image: a hero with the treatment
+    // switched on but no image set still gets its 3D phoenix. (joininvicta's
+    // hero has no content image; the treatment silently never rendered.)
+    const heroImage = phoenix3d ? image || '/images/invicta/phoenix-mark.png' : image;
+    const hasMedia = Boolean(heroImage);
     const introduction = text(c.narration).trim() ? <TenantIntroduction narration={text(c.narration)} audioUrl={text(c.audioUrl)} musicUrl={text(c.musicUrl)} narrator={text(c.narrator) || 'warm'} scrollGuided={scrollNarration} /> : null;
     const introductionAbove = section.settings?.introductionPlacement === 'before-hero';
     return (
@@ -209,17 +218,17 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
         ) : null}
       <section {...(introductionAbove && introduction ? {} : narration)} className="tenant-hero border-b border-black/5" data-has-backdrop={Boolean(backdropImage)} style={backdropImage ? { position: 'relative', isolation: 'isolate', overflow: 'hidden' } : undefined} data-has-image={Boolean(image)} data-image-frame={imageFrame} data-mobile-order={mobileOrder} data-variant={variant} data-layout={text(section.settings?.layout) || 'split'}>
         {backdropImage ? <img className="tenant-hero-backdrop" src={backdropImage} alt="" aria-hidden="true" draggable={false} style={{ position: 'absolute', top: 0, bottom: 0, ...(backdropPosition === 'left' ? { left: 0 } : { right: 0 }), width: backdropPosition === 'full' ? '100%' : '65%', height: '100%', objectFit: 'cover', opacity: backdropOpacity, pointerEvents: 'none', zIndex: 0 }} /> : null}
-        <div style={backdropImage ? { position: 'relative', zIndex: 1 } : undefined} className={`mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 sm:px-6 lg:py-28 ${image ? 'lg:grid-cols-2' : ''}`}>
-          <div className={centered || !image ? 'text-center' : ''}>
+        <div style={backdropImage ? { position: 'relative', zIndex: 1 } : undefined} className={`mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 sm:px-6 lg:py-28 ${hasMedia ? 'lg:grid-cols-2' : ''}`}>
+          <div className={centered || !hasMedia ? 'text-center' : ''}>
             {text(c.eyebrow) ? <p className="text-sm font-black uppercase tracking-[0.18em]" style={{ color: secondary }}>{text(c.eyebrow)}</p> : null}
             <Heading className="mt-4 text-4xl font-black leading-[1.05] tracking-[-0.035em] sm:text-5xl lg:text-6xl">{titleLines.length ? titleLines.map((line, index) => <span className="tenant-title-line" key={index}>{index > 0 ? ' ' : ''}{highlight && line.includes(highlight) ? <>{line.slice(0, line.indexOf(highlight))}<em>{highlight}</em>{line.slice(line.indexOf(highlight) + highlight.length)}</> : line}</span>) : highlightAt >= 0 ? <><span className="tenant-title-prefix">{title.slice(0, highlightAt)}</span><span className="tenant-title-highlight">{highlight}</span>{title.slice(highlightAt + highlight.length)}</> : title}</Heading>
-            {text(c.text) ? <p className={`mt-5 text-lg leading-8 text-slate-600 ${centered || !image ? 'mx-auto max-w-3xl' : 'max-w-2xl'}`}>{text(c.text)}</p> : null}
+            {text(c.text) ? <p className={`mt-5 text-lg leading-8 text-slate-600 ${centered || !hasMedia ? 'mx-auto max-w-3xl' : 'max-w-2xl'}`}>{text(c.text)}</p> : null}
             {text(c.veteranAcknowledgement) ? <p className="tenant-veteran-note"><Flag aria-hidden="true" /><span>{text(c.veteranAcknowledgement)}</span></p> : null}
             {!introductionAbove ? introduction : null}
-            {text(c.buttonText) || text(c.secondaryButtonText) ? <div className={`tenant-hero-actions mt-8 flex flex-wrap gap-4 ${centered || !image ? 'justify-center' : ''}`}>{text(c.buttonText) ? <ActionLink href={text(c.buttonHref) || '/contact'} primary={primary} basePath={basePath}>{text(c.buttonText)}</ActionLink> : null}{text(c.secondaryButtonText) ? <ActionLink href={text(c.secondaryButtonHref) || '/services'} primary={secondary} basePath={basePath}>{text(c.secondaryButtonText)}</ActionLink> : null}</div> : null}
+            {text(c.buttonText) || text(c.secondaryButtonText) ? <div className={`tenant-hero-actions mt-8 flex flex-wrap gap-4 ${centered || !hasMedia ? 'justify-center' : ''}`}>{text(c.buttonText) ? <ActionLink href={text(c.buttonHref) || '/contact'} primary={primary} basePath={basePath}>{text(c.buttonText)}</ActionLink> : null}{text(c.secondaryButtonText) ? <ActionLink href={text(c.secondaryButtonHref) || '/services'} primary={secondary} basePath={basePath}>{text(c.secondaryButtonText)}</ActionLink> : null}</div> : null}
             {highlights.length ? <div className="tenant-hero-highlights">{highlights.slice(0, 3).map((item, index) => { const Icon = highlightIcons[index] || Sprout; return <div key={index}><Icon aria-hidden="true" /><strong>{text(item.title)}</strong><span>{text(item.text)}</span></div>; })}</div> : null}
           </div>
-          {image ? (phoenix3d ? <TenantPhoenixHero image={image} imageAlt={text(c.imageAlt) || text(c.title)} caption={text(c.imageCaption)} /> : <figure className="tenant-hero-media"><div data-image-strip={imageSegment !== null} style={frameBackground ? { backgroundColor: frameBackground } : undefined} className="tenant-hero-image-frame overflow-hidden rounded-[2rem] bg-slate-100 shadow-2xl ring-1 ring-black/5"><img src={image} alt={text(c.imageAlt) || text(c.title)} style={{ ...(imageSegment !== null ? { width: '400%', maxWidth: 'none', height: 'auto', minHeight: 0, position: 'absolute' as const, top: '50%', left: 0, transform: `translate(-${imageSegment * 25}%, -50%)` } : text(c.imageMask).startsWith('/images/legacy83/') ? { maskImage: `url("${text(c.imageMask)}")`, maskSize: '100% 100%', maskRepeat: 'no-repeat' } : {}), ...(imageSegment === null && imageFit ? { objectFit: imageFit } : {}) }} className={section.settings?.imageFit === 'contain' ? 'h-full min-h-80 w-full object-contain' : 'h-full min-h-80 w-full object-cover'} /></div>{text(c.imageCaption) ? <figcaption className="mt-6 text-center text-sm">{text(c.imageCaption)}</figcaption> : null}</figure>) : null}
+          {heroImage ? (phoenix3d ? <TenantPhoenixHero image={heroImage} imageAlt={text(c.imageAlt) || text(c.title)} caption={text(c.imageCaption)} /> : <figure className="tenant-hero-media"><div data-image-strip={imageSegment !== null} style={frameBackground ? { backgroundColor: frameBackground } : undefined} className="tenant-hero-image-frame overflow-hidden rounded-[2rem] bg-slate-100 shadow-2xl ring-1 ring-black/5"><img src={heroImage} alt={text(c.imageAlt) || text(c.title)} style={{ ...(imageSegment !== null ? { width: '400%', maxWidth: 'none', height: 'auto', minHeight: 0, position: 'absolute' as const, top: '50%', left: 0, transform: `translate(-${imageSegment * 25}%, -50%)` } : text(c.imageMask).startsWith('/images/legacy83/') ? { maskImage: `url("${text(c.imageMask)}")`, maskSize: '100% 100%', maskRepeat: 'no-repeat' } : {}), ...(imageSegment === null && imageFit ? { objectFit: imageFit } : {}) }} className={section.settings?.imageFit === 'contain' ? 'h-full min-h-80 w-full object-contain' : 'h-full min-h-80 w-full object-cover'} /></div>{text(c.imageCaption) ? <figcaption className="mt-6 text-center text-sm">{text(c.imageCaption)}</figcaption> : null}</figure>) : null}
         </div>
       </section>
       </>
@@ -250,7 +259,7 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
   }
 
   if (section.type === 'rich_text') {
-    return <section {...narration} data-section-id={section.id} className="mx-auto max-w-4xl px-5 py-14 sm:px-6"><h2 className="text-3xl font-black">{text(c.title)}</h2><div className="mt-5 whitespace-pre-wrap text-base leading-8 text-slate-600">{text(c.text)}</div>{text(c.email) ? <p className="mt-4 font-bold"><a href={`mailto:${text(c.email)}`} style={{ color: primary }}>{text(c.email)}</a></p> : null}{text(c.phone) ? <p className="mt-2 font-bold"><a href={`tel:${text(c.phone)}`} style={{ color: primary }}>{text(c.phone)}</a></p> : null}{text(c.buttonText) ? <div className="mt-7"><ActionLink href={text(c.buttonHref) || '/contact'} primary={primary} basePath={basePath}>{text(c.buttonText)}</ActionLink></div> : null}</section>;
+    return <section {...narration} data-section-id={section.id} className="mx-auto max-w-4xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="text-3xl font-black">{text(c.title)}</h2> : null}<div className="mt-5 whitespace-pre-wrap text-base leading-8 text-slate-600">{text(c.text)}</div>{text(c.email) ? <p className="mt-4 font-bold"><a href={`mailto:${text(c.email)}`} style={{ color: primary }}>{text(c.email)}</a></p> : null}{text(c.phone) ? <p className="mt-2 font-bold"><a href={`tel:${text(c.phone)}`} style={{ color: primary }}>{text(c.phone)}</a></p> : null}{text(c.buttonText) ? <div className="mt-7"><ActionLink href={text(c.buttonHref) || '/contact'} primary={primary} basePath={basePath}>{text(c.buttonText)}</ActionLink></div> : null}</section>;
   }
 
   if (section.type === 'features' || section.type === 'services' || section.type === 'pricing' || section.type === 'team') {
@@ -305,7 +314,7 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
     // the film itself, centred and height-capped — never a landscape box the
     // film pillarboxes inside. Opt in per section: settings.frame = 'portrait'.
     const portrait = section.settings?.frame === 'portrait';
-    return <section className="mx-auto max-w-5xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="mb-6 text-3xl font-black">{text(c.title)}</h2> : null}{url ? <div className={portrait ? 'mx-auto aspect-[9/16] max-h-[82vh] w-full max-w-[430px] overflow-hidden rounded-3xl bg-black shadow-2xl ring-1 ring-black/10' : 'aspect-video overflow-hidden rounded-3xl bg-black'}>{url.includes('youtube.com') || url.includes('youtu.be') || url.includes('vimeo.com') ? <iframe src={url} className="h-full w-full" title={text(c.title) || 'Video'} allowFullScreen /> : <video src={url} controls autoPlay={autoplay} muted={autoplay} loop={autoplay} playsInline poster={poster || undefined} preload={poster ? 'metadata' : undefined} ref={autoplay ? (el: HTMLVideoElement | null) => { if (el) el.muted = true; } : undefined} className={portrait ? 'h-full w-full object-contain' : 'h-full w-full'} />}</div> : null}</section>;
+    return <section className="mx-auto max-w-5xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="mb-6 text-3xl font-black">{text(c.title)}</h2> : null}{url ? <div className={portrait ? 'mx-auto aspect-[9/16] max-h-[82vh] w-full max-w-[430px] overflow-hidden rounded-3xl bg-black shadow-2xl ring-1 ring-black/10' : 'aspect-video overflow-hidden rounded-3xl bg-black'}>{url.includes('youtube.com') || url.includes('youtu.be') || url.includes('vimeo.com') ? <iframe src={url} className="h-full w-full" title={text(c.title) || 'Video'} allowFullScreen /> : <video src={url} controls autoPlay={autoplay} muted={autoplay} loop={autoplay} playsInline poster={poster || undefined} preload={poster ? 'metadata' : undefined} ref={autoplay ? (el: HTMLVideoElement | null) => { if (el) el.muted = true; } : undefined} className={portrait ? 'h-full w-full object-contain' : 'h-full w-full'} />}</div> : null}{text(c.buttonText) ? <div className="mt-8 text-center"><ActionLink href={text(c.buttonHref) || '/contact'} primary={primary} basePath={basePath}>{text(c.buttonText)}</ActionLink></div> : null}</section>;
   }
 
   if (section.type === 'invicta_demo') {
@@ -317,7 +326,7 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
     return (
       <section {...narration} data-section-id={section.id} className="border-y border-amber-500/20 bg-black px-4 py-14">
         <div className="mx-auto max-w-6xl">
-          <p className="text-sm font-black uppercase tracking-widest text-amber-400">{text(c.eyebrow) || 'The simulation'}</p>
+          <p className="text-sm font-black uppercase tracking-widest text-amber-400">{text(c.eyebrow) || 'Live demo'}</p>
           <h2 className="mt-2 text-3xl font-black text-white">{text(c.title) || 'Try it out for free'}</h2>
           {text(c.text) ? <p className="mt-3 max-w-3xl leading-7 text-slate-300">{text(c.text)}</p> : null}
           <div className="mt-8"><InvictaSimDemo /></div>
@@ -347,7 +356,9 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
   if (section.type === 'contact_form') {
     const fields = customFields(c.fields);
     return (
-      <section {...narration} data-section-id={section.id} className="mx-auto max-w-4xl px-5 py-14 sm:px-6">
+      <section {...narration} data-section-id={section.id}
+        id={websiteId === LEGACY83_WEBSITE_ID && section.id === 'contact-form' ? 'contact-form' : undefined}
+        className="mx-auto max-w-4xl px-5 py-14 sm:px-6">
         {fields.length
           ? <TenantCustomLeadForm accent={primary} title={text(c.title) || 'Send a message'} fields={fields} />
           : <><h2 className="mb-6 text-3xl font-black">{text(c.title) || 'Contact us'}</h2><TenantLeadForm accent={primary} /></>}
@@ -362,8 +373,13 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   const readOnly = useReadOnlyTenantPreview();
   const previewHeaders = useTenantRequestHeaders();
   const paulPublic = site.subdomain === 'paul' && !readOnly && !previewHeaders['X-Website-Preview-ID'] && !onNavigate;
+  // Invicta (joininvicta.com) wears its own designed theme — molten gold on
+  // deep black, phoenix-first — scoped by the .invicta-theme class and the
+  // rules in invicta-theme.css. It never takes the light hero scheme: the
+  // light scheme's gold-tinted wash is what made the site read beige.
+  const isInvicta = site.subdomain === 'joininvicta';
   const scrollNarration = paulPublic;
-  const savedConfig = ensureComposableSiteConfig(site.config);
+  const savedConfig = applyLegacy83SandboxParity(site.id, site.subdomain, ensureComposableSiteConfig(site.config));
   const config = paulPublic ? applyPaulMarketingRequirements(savedConfig) : savedConfig;
   const path = normalizePageSlug(pathname);
   const page = config.pages?.find((candidate) => candidate.slug === path);
@@ -377,6 +393,27 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   const flatNavigation = navigation.filter(page => !groupedIds.has(page.id));
   const design = config.meta?.designPreferences ? readWebsiteDesign(config.meta.designPreferences) : null;
   const isLegacy83 = config.template.id === 'legacy83-premium';
+  const premiumVersion = !isLegacy83 && config.meta?.designQuality === 'premium' && config.meta?.premiumTemplateVersion === 2;
+  const preferredScheme = (config.meta?.designPreferences as Record<string, unknown> | undefined)?.heroScheme;
+  const heroScheme = isInvicta ? undefined : (preferredScheme === 'light' || (premiumVersion && preferredScheme !== 'brand' && ['retail', 'botanical', 'modern', 'minimal'].includes(design?.template || '')) ? 'light' : undefined);
+  const fontFamily = (name: string | undefined, fallback: string) =>
+    name && /^[\p{L}\p{N} -]{1,60}$/u.test(name) ? `"${name}", ${fallback}` : fallback;
+  const radiusMap: Record<string, string> = { none: '0px', sm: '4px', md: '8px', lg: '12px', xl: '18px', full: '24px' };
+  const templateStyle = config.template.style || {};
+  const premiumTypography = premiumVersion ? {
+    '--tenant-heading-font': fontFamily(config.template.fonts?.heading, templateStyle.headingStyle === 'serif' ? 'Georgia, serif' : 'system-ui, sans-serif'),
+    '--tenant-body-font': fontFamily(config.template.fonts?.body, 'system-ui, sans-serif'),
+    '--tenant-design-radius': radiusMap[templateStyle.borderRadius] || '8px',
+  } : {};
+  const savedFontUrl = config.template.fonts?.googleFontsUrl;
+  let fontStylesheet: string | undefined;
+  if (premiumVersion && savedFontUrl) {
+    try {
+      const url = new URL(savedFontUrl);
+      if (url.origin === 'https://fonts.googleapis.com' && url.pathname === '/css2' && !url.username && !url.password && url.searchParams.has('family')) fontStylesheet = url.href;
+    } catch { /* Invalid legacy font URLs fall back to the local font stack. */ }
+  }
+  const legacy83Schedule = site.id === LEGACY83_WEBSITE_ID && site.subdomain === 'legacy83' && config.pages?.some(item => item.slug === '/schedule-a-call');
   function navigateDraft(event: MouseEvent<HTMLDivElement>) {
     if (!onNavigate || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const anchor = (event.target as Element).closest('a');
@@ -408,15 +445,16 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   if (text(config.contact?.address)) tenantJsonLd.address = text(config.contact?.address);
 
   return (
-    <TenantCommerce site={{...site,config}} basePath={basePath}><div data-template={design?.template} data-density={design?.density} data-page={page.slug} data-design-quality={config.meta?.designQuality === 'premium' && !isLegacy83 ? 'premium' : undefined} onClickCapture={onNavigate ? navigateDraft : undefined} className={`min-h-screen antialiased ${design ? 'tenant-designed' : ''} ${isLegacy83 ? "legacy83-premium" : ""}`} style={{ backgroundColor: background, color: textColor, '--tenant-primary': primary, '--tenant-accent': config.branding.accentColor || secondary, '--tenant-paper': background } as CSSProperties}>
+    <TenantCommerce site={{...site,config}} basePath={basePath}><div data-template={design?.template} data-density={design?.density} data-page={page.slug} data-design-quality={config.meta?.designQuality === 'premium' && !isLegacy83 ? 'premium' : undefined} data-hero-scheme={heroScheme} data-premium-version={premiumVersion ? '2' : undefined} data-design-system={premiumVersion ? config.template.id : undefined} data-card-style={premiumVersion ? templateStyle.cardStyle : undefined} data-spacing={premiumVersion ? templateStyle.spacing : undefined} data-invicta-theme={isInvicta ? 'phoenix' : undefined} onClickCapture={onNavigate ? navigateDraft : undefined} className={`min-h-screen antialiased ${design ? 'tenant-designed' : ''} ${isLegacy83 ? "legacy83-premium" : ""} ${isInvicta ? 'invicta-theme' : ''}`} style={{ backgroundColor: background, color: textColor, '--tenant-primary': primary, '--tenant-accent': config.branding.accentColor || secondary, '--tenant-paper': background, ...premiumTypography } as unknown as CSSProperties}>
+      {fontStylesheet ? <link rel="stylesheet" href={fontStylesheet} /> : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(tenantJsonLd) }} />
       {config.homepage.announcement ? <div className="px-4 py-2 text-center text-sm font-black text-white" style={{ backgroundColor: primary }}>{config.homepage.announcement}</div> : null}
       {/* Real document links remain usable when client routing cannot complete. */}
       <header className="sticky top-0 z-20 border-b border-black/10 bg-white/95 shadow-sm backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-4 py-4 sm:px-6">
-          <a href={hrefFor('/', basePath)} className="flex min-w-0 items-center gap-3 transition-opacity hover:opacity-80">{config.branding.logoImage ? <img src={config.branding.logoImage} alt={`${config.branding.logoText} logo`} className="h-12 w-auto max-w-44 object-contain" /> : null}<span className="truncate text-lg font-black" style={{ color: primary }}>{config.branding.logoText || site.siteName}</span></a>
-          <nav aria-label="Main navigation" className="order-last flex w-full flex-wrap items-center gap-5 text-sm font-bold md:order-none md:w-auto">{flatNavigation.filter((item) => item.slug !== '/contact').map((item) => <a key={item.id} href={hrefFor(item.slug, basePath)} className={item.slug === page.slug ? 'font-black' : 'text-slate-600 hover:text-slate-950'} style={item.slug === page.slug ? { color: primary } : undefined}>{item.navLabel || item.title}</a>)}<TenantGroupedLinks config={config} basePath={basePath} pathname={page.slug} /></nav>
-          <TenantBagButton />{navigation.some((item) => item.slug === '/contact') ? <a href={paulPublic ? ELEVATE_TRAINING_APPLY : hrefFor('/contact', basePath)} className="rounded-full px-5 py-2.5 text-sm font-black text-white shadow-sm transition-transform hover:-translate-y-0.5" style={{ backgroundColor: primary }}>{paulPublic ? 'Apply for Training' : text(config.meta?.headerCtaText) || 'Contact'}</a> : null}
+          <a href={hrefFor('/', basePath)} className="flex min-w-0 items-center gap-3 transition-opacity hover:opacity-80">{config.branding.logoImage ? <img src={config.branding.logoImage} alt={`${config.branding.logoText} logo`} className="h-12 w-auto max-w-44 shrink-0 object-contain" /> : null}<span className="truncate text-lg font-black" style={{ color: primary }}>{config.branding.logoText || site.siteName}</span></a>
+          <nav aria-label="Main navigation" className="order-last flex w-full flex-wrap items-center gap-5 text-sm font-bold md:order-none md:w-auto">{flatNavigation.filter((item) => (item.slug !== '/contact' || legacy83Schedule) && !(legacy83Schedule && item.slug === '/schedule-a-call')).map((item) => <a key={item.id} href={hrefFor(item.slug, basePath)} className={item.slug === page.slug ? 'font-black' : 'text-slate-600 hover:text-slate-950'} style={item.slug === page.slug ? { color: primary } : undefined}>{item.navLabel || item.title}</a>)}<TenantGroupedLinks config={config} basePath={basePath} pathname={page.slug} /></nav>
+          <TenantBagButton />{navigation.some((item) => item.slug === '/contact') ? <a href={paulPublic ? ELEVATE_TRAINING_APPLY : hrefFor(legacy83Schedule ? '/schedule-a-call' : '/contact', basePath)} className="rounded-full px-5 py-2.5 text-sm font-black text-white shadow-sm transition-transform hover:-translate-y-0.5" style={{ backgroundColor: primary }}>{paulPublic ? 'Apply for Training' : legacy83Schedule ? 'Schedule a Call' : text(config.meta?.headerCtaText) || 'Contact'}</a> : null}
         </div>
       </header>
       {paulPublic ? <PaulSponsorBanner /> : null}

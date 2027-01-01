@@ -3,7 +3,12 @@ import {redirect} from 'next/navigation';
 import {requireCommunicationActor} from '@/lib/communications/actor';
 import {ProgramHolderPhone} from '@/components/program-holder/ProgramHolderPhone';
 export const dynamic='force-dynamic';
-export const metadata:Metadata={title:'Elevate Phone',robots:{index:false},manifest:'/communications/phone/manifest.webmanifest'};
+// The holders' view of the one Elevate phone system — not a separate
+// app: no manifest and no install identity here. The installable
+// Elevate Phone app lives only on phone.elevateforhumanity.org, and
+// holder extensions are provisioned by the same shared path as
+// every other surface.
+export const metadata:Metadata={title:'Phone',robots:{index:false,follow:false}};
 export default async function PersonalPhonePage(){
  let actor: Awaited<ReturnType<typeof requireCommunicationActor>>;
  try {actor=await requireCommunicationActor({assignedPhone:true});} catch(error) {

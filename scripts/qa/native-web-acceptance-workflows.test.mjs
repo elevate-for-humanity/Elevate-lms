@@ -49,7 +49,7 @@ test('inherited dispatch gates retain exact receipt and distinguish public and a
 
 test('Host Shop native calls stay LMS-only and keep production QA protected', () => {
   const job = hostShop.split(/^  authenticated-cross-shop:$/m)[1];
-  assert.match(job, /name: Authenticated cross-shop isolation \(production\)/);
+  assert.match(job, /name: Authenticated cross-shop isolation \(QA stack\)/);
   assert.match(job, /github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/);
   assert.match(job, /test "\$ACCEPTANCE_COMPONENT" = lms/);
   const verify = job.indexOf('node scripts/gcp/production-acceptance.mjs verify');
@@ -66,6 +66,9 @@ test('native LMS isolation caller supplies every required Host Shop input', () =
   const job = caller.match(/^  isolation-acceptance:\n([\s\S]*?)(?=^  \S)/m)?.[1] || '';
   assert.match(job, /uses: \.\/\.github\/workflows\/host-shop-cross-shop-acceptance\.yml/);
   assert.match(job, /^      component: lms$/m);
-  assert.match(job, /^      deployed_sha: \$\{\{ github\.sha \}\}$/m);
+  // The release controller pins both the deployed image and the QA checkout.
+  const deploy = caller.match(/^  deploy:\n([\s\S]*?)(?=^  \S)/m)?.[1] || '';
+  assert.match(deploy, /^      image_sha: \$\{\{ inputs\.requested_sha \}\}$/m);
+  assert.match(job, /^      deployed_sha: \$\{\{ inputs\.requested_sha \}\}$/m);
   assert.match(job, /^      deployment_run_id: \$\{\{ format\('\{0\}', github\.run_id\) \}\}$/m);
 });

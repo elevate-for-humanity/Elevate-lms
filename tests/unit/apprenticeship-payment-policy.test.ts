@@ -51,7 +51,7 @@ describe('apprenticeship funding policy (owner rule 2026-11-28)', () => {
     ['esthetician-apprenticeship', false, false],
     ['nail-technician-apprenticeship', false, false],
     ['hvac-technician', true, true],
-    ['cdl-training', false, true],
+    ['cdl-training', true, true],
   ] as const)('offers only verified workforce choices for %s', (program, wioa, wrg) => {
     const asking = createApplicationInterviewState('en');
     const required = getRequiredInterviewFields({ program, fundingSource: '' });

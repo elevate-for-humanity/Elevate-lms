@@ -10,7 +10,6 @@ const STORE_SCHEDULE_TYPES = [
   'platform_subscription',
   'individual_app_subscription',
   'course_builder_subscription',
-  'host_shop_subscription',
   'store_subscription_renewal',
 ];
 

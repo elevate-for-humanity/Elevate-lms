@@ -21,6 +21,25 @@ export default async function TenantsPage() {
     .select('*', { count: 'exact' })
     .order('created_at', { ascending: false });
 
+  // Tenant sites are served from user_websites by subdomain, which is not
+  // always the tenant slug (Legacy 83: slug legacy83-business, site host
+  // legacy83). Show the real published site host when one carries the
+  // tenant's name; the slug host remains the fallback.
+  const { data: publishedSites } = await supabase
+    .from('user_websites')
+    .select('subdomain, site_name')
+    .eq('is_published', true);
+  const siteHostByName = new Map(
+    (publishedSites ?? [])
+      .filter((site: any) => site.subdomain && site.site_name)
+      .map((site: any) => [String(site.site_name).trim().toLowerCase(), `${site.subdomain}.elevateforhumanity.org`]),
+  );
+  const siteHosts: Record<string, string> = {};
+  for (const tenant of tenants ?? []) {
+    const host = tenant.name ? siteHostByName.get(String(tenant.name).trim().toLowerCase()) : undefined;
+    if (host) siteHosts[tenant.id] = host;
+  }
+
   return (
     <div className="min-h-screen bg-white">
       <div className="max-w-7xl mx-auto px-4 py-8">
@@ -33,7 +52,7 @@ export default async function TenantsPage() {
             </ol>
           </nav>
         </div>
-        <TenantsClient initialTenants={tenants ?? []} totalCount={count ?? 0} />
+        <TenantsClient initialTenants={tenants ?? []} totalCount={count ?? 0} siteHosts={siteHosts} />
       </div>
     </div>
   );

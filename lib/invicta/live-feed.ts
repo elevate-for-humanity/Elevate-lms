@@ -92,6 +92,17 @@ export type InvictaLiveFeed = {
     status: string;
     created_at: string;
   }>;
+  /**
+   * The job's built page, for the Studio's live build view (Jan 1,
+   * 2027): computed server-side from the lane ledgers (the platform
+   * / general job rows) — 'building' once the lane records
+   * 'planned' (the job's exact files are written and the preview
+   * route serves them, still being checked), 'staged' once the
+   * delivery is staged, 'none' before any files exist and for jobs
+   * that deliver no page (browser and codebase jobs). `url` is the
+   * run's own preview route whenever a page can be served.
+   */
+  preview: { state: 'none' | 'building' | 'staged'; url: string | null };
   /** Browser jobs only: the bound browser task's narrated turns. */
   browser: BrowserNarration | null;
   /** Browser jobs only: the browser task's own log lines, oldest first. */
@@ -115,7 +126,7 @@ export async function getInvictaLiveFeed(
   const { data: run, error } = await db
     .from('studio_runs')
     .select(
-      'id, goal, status, preview_url, active_step_id, started_at, completed_at, created_at, updated_at',
+      'id, goal, status, preview_url, active_step_id, started_at, completed_at, created_at, updated_at, context',
     )
     .eq('id', runId)
     .eq('user_id', userId)
@@ -161,6 +172,35 @@ export async function getInvictaLiveFeed(
     (submitted?.[0]?.payload as Record<string, unknown> | undefined)?.job_kind === 'browser'
       ? 'browser'
       : 'studio';
+
+  // The preview block (Jan 1, 2027): the lane ledger's state for
+  // this run, read owner-scoped exactly like the run itself. Only
+  // the two page-building lanes (platform / general) have a
+  // servable page; every other customer run kind reports 'none'.
+  // Best-effort like the browser reads below: a lane read failure
+  // yields 'none', never a broken feed.
+  let preview: InvictaLiveFeed['preview'] = { state: 'none', url: null };
+  const executionKind = (run.context as Record<string, unknown> | null)?.invicta_execution_kind;
+  if (executionKind === 'platform_job' || executionKind === 'general_job') {
+    try {
+      const { data: laneJob } = await db
+        .from(executionKind === 'platform_job' ? 'invicta_platform_jobs' : 'invicta_general_jobs')
+        .select('state')
+        .eq('run_id', run.id)
+        .eq('owner_id', userId)
+        .maybeSingle();
+      if (laneJob?.state === 'planned') {
+        preview = { state: 'building', url: `/api/apps/invicta/jobs/${run.id}/preview` };
+      } else if (laneJob?.state === 'staged') {
+        preview = {
+          state: 'staged',
+          url: run.preview_url ?? `/api/apps/invicta/jobs/${run.id}/preview`,
+        };
+      }
+    } catch {
+      preview = { state: 'none', url: null };
+    }
+  }
 
   const eventRows = (events ?? []) as InvictaLiveEvent[];
   const cursor = eventRows.length > 0 ? eventRows[eventRows.length - 1].id : Math.max(0, Math.floor(afterEventId) || 0);
@@ -275,6 +315,7 @@ export async function getInvictaLiveFeed(
     })),
     events: eventRows,
     artifacts: (artifacts ?? []) as InvictaLiveFeed['artifacts'],
+    preview,
     browser,
     browserLogs,
     browserFrames,

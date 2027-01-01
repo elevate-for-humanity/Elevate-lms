@@ -23,7 +23,7 @@ const countIs=(value,expected)=>(typeof value==='number'||(typeof value==='strin
 function validateLocal(env,head,source){
  if(env.GITHUB_REPOSITORY!=='elevate-for-humanity/Elevate-lms'||env.GITHUB_REF!=='refs/heads/main'||
  env.GITHUB_EVENT_NAME!=='workflow_dispatch'||!/^[a-f0-9]{40}$/.test(env.GITHUB_SHA||'')||
- env.GITHUB_SHA!==head||env.EXPECTED_MIGRATION_SHA!==head||!env.GH_TOKEN?.trim()||
+ env.EXPECTED_MIGRATION_SHA!==head||!env.GH_TOKEN?.trim()||
  !env.SUPABASE_ACCESS_TOKEN?.trim()||env.MIGRATION_SCOPE!=='reviewed-2912'||env.APPLY_REVIEWED_MIGRATIONS!=='true'||env.MIGRATION_CONFIRM!=='APPLY_PRODUCTION')throw Error('QA_PUBLICATION_TRUSTED_RELEASE_REQUIRED');
  if(createHash('sha256').update(source).digest('hex')!==migrationHash)throw Error('QA_PUBLICATION_SOURCE_HASH_MISMATCH');
 }
@@ -33,13 +33,47 @@ export function validatePreflight(value){
  value.ledger.some(row=>row.name!==migrationName||!/^\d{14,17}$/.test(row.version||'')))throw Error('QA_PUBLICATION_PREFLIGHT_FAILED');
  return value.ledger;
 }
+// Release window (owner ruling, Dec 27, 2026 — the same ruling the
+// verify-trusted-source job in supabase-migrations.yml already
+// honors): the director pins the newest completed-green build, which
+// is essentially never the branch tip at dispatch, so the run's
+// GITHUB_SHA (the tip when the controller was dispatched) cannot be
+// required to equal the pinned checkout. Until Dec 28 this step did
+// require exactly that, so every pinned release whose dispatch was
+// followed by any landing failed QA_PUBLICATION_TRUSTED_RELEASE_REQUIRED
+// before a single check ran (controllers 52298676142 and 52379998334).
+// The trust property is unchanged — the checked-out source must be
+// immutable main history — and is proven the same way the sibling job
+// proves it: the pinned head must be an ancestor of (or identical to)
+// the live main tip, read fresh from the API. Anything else — a
+// forked, rewritten or never-merged revision — fails exactly as
+// before.
+async function verifyPinnedSourceTrusted({env,head}){
+ const repository='elevate-for-humanity/Elevate-lms';
+ const headers={Authorization:'Bearer '+env.GH_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+ try{
+  const refResponse=await fetch(`https://api.github.com/repos/${repository}/git/ref/heads/main`,{headers,redirect:'error',signal:AbortSignal.timeout(15000)});
+  if(!refResponse.ok)throw Error('QA_PUBLICATION_TRUSTED_RELEASE_REQUIRED');
+  const liveMainSha=(await refResponse.json())?.object?.sha;
+  if(liveMainSha===head)return;
+  if(!/^[a-f0-9]{40}$/.test(liveMainSha||''))throw Error('QA_PUBLICATION_TRUSTED_RELEASE_REQUIRED');
+  const cmpResponse=await fetch(`https://api.github.com/repos/${repository}/compare/${head}...${liveMainSha}`,{headers,redirect:'error',signal:AbortSignal.timeout(15000)});
+  if(!cmpResponse.ok)throw Error('QA_PUBLICATION_TRUSTED_RELEASE_REQUIRED');
+  const status=(await cmpResponse.json())?.status;
+  if(status!=='ahead'&&status!=='identical')throw Error('QA_PUBLICATION_TRUSTED_RELEASE_REQUIRED');
+ }catch(error){
+  if(error?.message==='QA_PUBLICATION_TRUSTED_RELEASE_REQUIRED')throw error;
+  throw Error('QA_PUBLICATION_TRUSTED_RELEASE_REQUIRED');
+ }
+}
 // Owner order (Elizabeth Greene, Dec 23, 2026): QA publication no longer
 // requires exact-commit CI success; verifyCI stays injectable for tests.
 export async function verifyReviewedPublicationQA({env=process.env,root=process.cwd(),request=fetch,
  readSource=()=>readFile(join(root,migrationPath)),getHead=()=>execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
- verifyCI=async()=>{},timeoutMs=60000}={}){
+ verifyCI=async()=>{},verifySource=null,timeoutMs=60000}={}){
  // Complete local identity and byte verification before any network call.
- const source=await readSource();validateLocal(env,getHead(),source);
+ const source=await readSource();const head=getHead();validateLocal(env,head,source);
+ await (verifySource??(()=>verifyPinnedSourceTrusted({env,head})))();
  await verifyCI();
  async function api(path,body,status){
   let response;

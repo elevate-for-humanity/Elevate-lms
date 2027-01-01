@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import {writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const project='elegant-racer-299721',sourceRegion='us-central1',region='us-east1',service='elevate-marketing-migration',backend='elevate-marketing-backend';
+const project='elegant-racer-299721',sourceRegion='us-central1',region='us-east1',service='elevate-marketing',backend='elevate-marketing-backend-new';
 const commit='7996edf490a00d69d2de895b111b2c0b88ef2df0';
 const imageBase='us-central1-docker.pkg.dev/'+project+'/elevate/marketing';
 function cli(args,timeout=180000){return execFileSync('gcloud',[...args,'--project='+project,'--quiet'],{encoding:'utf8',timeout,stdio:['ignore','pipe','pipe']}).trim();}

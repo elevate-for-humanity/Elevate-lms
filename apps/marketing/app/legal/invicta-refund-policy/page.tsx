@@ -10,8 +10,11 @@ import { INVICTA_USER_AGREEMENT_URL } from '@/lib/invicta/user-agreement';
 
 export const metadata: Metadata = {
   title: 'Invicta Refund Policy',
+  // Legal documents stay reachable from the signup and purchase flows
+  // but must never headline a brand search — out of the index.
+  robots: { index: false, follow: true },
   description:
-    'Invicta purchases — subscriptions, credit packs, and digital goods — are non-refundable. This policy states the rule and its only exceptions.',
+    'Invicta’s refund policy is fault-based: if we fail it, you don’t pay for it. This policy states the rule and when refunds are made.',
 };
 
 export default function InvictaRefundPolicyPage() {
@@ -43,7 +46,7 @@ export default function InvictaRefundPolicyPage() {
             Version {INVICTA_REFUND_POLICY_VERSION} | Elevate for Humanity
           </p>
           <p className="text-slate-700 mb-8">
-            <strong>All Invicta purchases are non-refundable.</strong> This policy is part of
+            <strong>If we fail it, you don’t pay for it.</strong> This policy is part of
             the{' '}
             <Link href={INVICTA_USER_AGREEMENT_URL} className="font-semibold underline">
               Invicta User Agreement

@@ -5,7 +5,7 @@ No runtime move, database copy, DNS modification, IAM change or deployment is au
 
 ## Verified code-level starting point
 
-- Store is already a distinct Cloud Run application (`elevate-store-migration`), but `scripts/gcp/stage-web.mjs` merges an approved subset of Marketing runtime environment into Store via `completeStoreConfig()`. This is a remaining *configuration dependency*, not an independent credential boundary.
+- Store is already a distinct Cloud Run application (`elevate-store`), but `scripts/gcp/stage-web.mjs` merges an approved subset of Marketing runtime environment into Store via `completeStoreConfig()`. This is a remaining *configuration dependency*, not an independent credential boundary.
 - Course Builder is already deployed as finite Cloud Run job `elevate-course-builder` via `scripts/gcp/deploy-course-job.mjs`, with one task and parallelism one. Its recovery has an image mismatch safety gate; do not bypass it.
 - Supersonic Fast Cash appears in tax code and Supabase migrations. A separate dedicated production service and independent tax database binding must be proven with live deployment and database evidence; do not assume independence based on source tree.
 - Current regional effective quotas from October 17 diagnostic: 20 vCPU / 40 GiB. Separate services in the same region still share quota.

@@ -48,6 +48,13 @@ const REPORTS = [
     format: 'PDF',
   },
   {
+    title: 'Workforce Outcomes',
+    desc: 'Placements, 6- and 12-month retention, and wages across all programs',
+    href: '/api/reports/outcomes?format=csv',
+    icon: TrendingUp,
+    format: 'CSV',
+  },
+  {
     title: 'Revenue & Payments',
     desc: 'Payments received, refunds, funding by source',
     href: '/reports/financial',
@@ -60,6 +67,34 @@ const REPORTS = [
     href: '/staff-portal/attendance/export',
     icon: FileText,
     format: 'CSV',
+  },
+  {
+    title: 'Charts & Visualizations',
+    desc: 'Enrollment and outcome charts across programs',
+    href: '/reports/charts',
+    icon: TrendingUp,
+    format: 'Web',
+  },
+  {
+    title: 'Lead Generation Report',
+    desc: 'Lead sources, volume, and conversions',
+    href: '/reports/leads',
+    icon: Users,
+    format: 'CSV / PDF',
+  },
+  {
+    title: 'Partner Reports',
+    desc: 'Partner completions and performance by organization',
+    href: '/reports/partners',
+    icon: HeartHandshake,
+    format: 'CSV / PDF',
+  },
+  {
+    title: 'Sample Reports',
+    desc: 'Sample report layouts and examples',
+    href: '/reports/samples',
+    icon: FileText,
+    format: 'Web',
   },
 ];
 
@@ -85,7 +120,7 @@ export default async function ReportsPage() {
       db.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student'),
     ),
     db.from('program_enrollments').select('*', { count: 'exact', head: true }),
-    db.from('program_completion_certificates').select('*', { count: 'exact', head: true }),
+    db.from('certificates').select('*', { count: 'exact', head: true }),
   ]);
 
   return (
@@ -154,8 +189,11 @@ export default async function ReportsPage() {
           <div className="divide-y divide-slate-100">
             {reportLinks.map((r) => {
               const Icon = r.icon;
+              // API download endpoints must be plain anchors: a Next Link
+              // soft-navigation cannot deliver a CSV attachment response.
+              const LinkOrAnchor = r.href.startsWith('/api/') ? 'a' : Link;
               return (
-                <Link
+                <LinkOrAnchor
                   key={r.href}
                   href={r.href}
                   className="flex items-center gap-4 px-6 py-4 hover:bg-slate-50 transition-colors group"
@@ -171,7 +209,7 @@ export default async function ReportsPage() {
                     {r.format}
                   </span>
                   <Download className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-500 transition-colors flex-shrink-0" />
-                </Link>
+                </LinkOrAnchor>
               );
             })}
           </div>

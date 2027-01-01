@@ -7,7 +7,7 @@ import {modelCredential} from './deploy-owned-llm.mjs';
 export const CPU_SERVICE='elevate-owned-cpu-llm';
 export const CPU_REGION='us-east1';
 // Share the production resource envelope with the fail-closed quota preflight.
-export const CPU_CAPACITY=Object.freeze({cpu:'8',memory:'16Gi',maxInstances:3});
+export const CPU_CAPACITY=Object.freeze({cpu:'8',memory:'16Gi',maxInstances:6});
 // The engine defaults to an additional 8 GiB prompt cache. That cannot fit
 // alongside model weights and the active context in a 16 GiB container.
 export const CPU_CACHE_ENV={LLAMA_ARG_CACHE_RAM:'0',LLAMA_ARG_CTX_CHECKPOINTS:'0'};
@@ -39,6 +39,17 @@ export function privateCpuDeploymentArguments(digest) {
   // single 47-132s generation. The worker now runs two parallel 8192-token
   // slots on eight threads, so the service takes concurrency 2 per instance
   // and up to 3 instances; the per-request context contract is unchanged.
+  // Seats (owner ruling 2026-12-27 21:06 ET, Elizabeth: "We SHOULD need
+  // more seats if they're all working together — that's how they're
+  // supposed to be. They supposed to all work together, not fighting and
+  // competing."): the crew's lanes run concurrently by design, so the
+  // worker now runs four parallel 8192-token slots per instance (the
+  // entrypoint's --parallel 4 over a 32768 window; per-request context
+  // contract unchanged), the service takes concurrency 4 per instance,
+  // and the fleet may spread to 6 instances — 4 warm seats on the single
+  // warm instance, 24 seats at full spread — replacing the 2-seat queue
+  // the lanes contended for (Dec 27 proof window: 429 slot rejections and
+  // clamp deaths concentrated on the last-starting lane).
   // Continuous CPU is required, as on the GPU worker's deploy: throttling is
   // allocated around front-door requests, but llama-server keeps generating
   // after the client or the 300s front door is gone (see watchdog.py), so a
@@ -48,7 +59,7 @@ export function privateCpuDeploymentArguments(digest) {
   return ['run','deploy',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,
     '--image',`us-central1-docker.pkg.dev/${PROJECT}/elevate/owned-cpu-llm@${digest}`,
     '--service-account',MODEL_IDENTITY,'--port','8080','--cpu',CPU_CAPACITY.cpu,'--memory',CPU_CAPACITY.memory,
-    '--min','1','--min-instances','1','--max-instances',String(CPU_CAPACITY.maxInstances),'--concurrency','2','--timeout','300s','--cpu-boost','--no-cpu-throttling',
+    '--min','1','--min-instances','1','--max-instances',String(CPU_CAPACITY.maxInstances),'--concurrency','4','--timeout','300s','--cpu-boost','--no-cpu-throttling',
     '--update-env-vars='+Object.entries(CPU_CACHE_ENV).map(([key,value])=>key+'='+value).join(','),
     '--startup-probe','httpGet.path=/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=5,failureThreshold=24',
     '--set-secrets',`LLM_WORKER_SECRET=${SECRET}:latest`,'--quiet'];
@@ -73,7 +84,7 @@ export async function preflightPrivateCpuRelease({run=google,capacity=inspectReg
   const token=modelCredential(config);
   run(['iam','service-accounts','describe',MODEL_IDENTITY,'--project',PROJECT,'--format=value(email)']);
   const policy=JSON.parse(run(['secrets','get-iam-policy',SECRET,'--project',PROJECT,'--format=json']));
-  const admin=JSON.parse(run(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--format=json']));
+  const admin=JSON.parse(run(['run','services','describe','elevate-admin','--project',PROJECT,'--region','us-central1','--format=json']));
   const adminIdentity=admin.spec?.template?.spec?.serviceAccountName;
   reviewPrivateModelPolicy({bindings:[]},adminIdentity);
   for(const identity of [MODEL_IDENTITY,adminIdentity]) {

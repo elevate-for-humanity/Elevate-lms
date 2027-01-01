@@ -11,8 +11,8 @@ export default async function PartnerUploadPage({ params }: { params: Promise<{ 
 
   const { data: partner } = await supabase
     .from('partners')
-    .select('id, name, contact_name, onboarding_step')
-    .eq('onboarding_step', token)
+    .select('id, name, contact_name')
+    .eq('upload_token', token)
     .maybeSingle();
 
   if (!partner) notFound();

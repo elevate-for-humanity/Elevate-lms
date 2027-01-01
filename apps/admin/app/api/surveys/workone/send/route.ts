@@ -8,6 +8,7 @@
  * }
  */
 
+import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { sendWorkOneSurveyEmail, sendWorkOneSurveyBatch } from '@/lib/notifications/workone-survey-email';
@@ -49,6 +50,10 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { applicationIds, sendToAll } = body;
 
+    // WorkOne scope applies to EVERY send path (lib/workone/access-scope.ts):
+    // NEW applicants only — never email the pre-access backlog from this
+    // dashboard, whether the caller named explicit application IDs or
+    // asked to send to all.
     let query = supabase
       .from('applications')
       .select(`
@@ -58,7 +63,8 @@ export async function POST(request: NextRequest) {
         email,
         status,
         program_interest
-      `);
+      `)
+      .gte('created_at', WORKONE_ACCESS_START_ISO);
 
     // Filter by specific application IDs
     if (applicationIds?.length > 0) {
@@ -68,8 +74,7 @@ export async function POST(request: NextRequest) {
     // Or send to all eligible applicants
     if (sendToAll) {
       // Send to all applicants who have submitted (not drafts).
-      // WorkOne scope: NEW applicants only — never email the pre-access backlog from this dashboard.
-      query = query.not('submitted_at', 'is', null).gte('created_at', WORKONE_ACCESS_START_ISO);
+      query = query.not('submitted_at', 'is', null);
     }
 
     const { data: applications, error } = await query;
@@ -106,6 +111,15 @@ export async function POST(request: NextRequest) {
     for (const app of applications) {
       const applicantName = `${app.first_name} ${app.last_name}`.trim();
 
+      // Mint a real survey token: a random secret. Only its SHA-256 hash
+      // is stored (survey_token_hash on the applicant's row); the raw
+      // token travels only in the emailed link. The previous token was
+      // base64url("applicationId:timestamp") — forgeable by anyone who
+      // learned an application UUID, and it was never stored anywhere,
+      // so the submit route could not verify anything.
+      const surveyToken = crypto.randomBytes(32).toString('base64url');
+      const surveyTokenHash = crypto.createHash('sha256').update(surveyToken).digest('hex');
+
       const { data: existingRow, error: lookupError } = await supabase
         .from('workone_survey_responses')
         .select('id')
@@ -126,6 +140,7 @@ export async function POST(request: NextRequest) {
           .update({
             applicant_email: app.email,
             applicant_name: applicantName,
+            survey_token_hash: surveyTokenHash,
             sent_at: sentAt,
             updated_at: sentAt,
           })
@@ -151,6 +166,7 @@ export async function POST(request: NextRequest) {
             applicant_email: app.email,
             applicant_name: applicantName,
             survey_label: 'workone-funding-progress',
+            survey_token_hash: surveyTokenHash,
             sent_at: sentAt,
             submitted_at: null,
           });
@@ -164,14 +180,11 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // Generate a unique survey token (base64url encoded)
-      const token = Buffer.from(`${app.id}:${Date.now()}`).toString('base64url');
-      
       recipients.push({
         email: app.email,
         name: applicantName,
         applicationId: app.id,
-        surveyToken: token,
+        surveyToken,
       });
     }
 
@@ -242,15 +255,24 @@ export async function GET() {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    // Count surveys sent and responded
+    // Count surveys sent and responded. These figures must match the
+    // responses dashboard (/api/surveys/workone/responses), so they use
+    // the same canonical label and the same WorkOne scope — previously
+    // this endpoint counted every row in the table (all labels, all
+    // dates), so the two Admin surfaces reported different totals for
+    // the same data.
     const { count: sent } = await supabase
       .from('workone_survey_responses')
       .select('*', { count: 'exact', head: true })
+      .eq('survey_label', 'workone-funding-progress')
+      .gte('created_at', WORKONE_ACCESS_START_ISO)
       .not('sent_at', 'is', null);
 
     const { count: responded } = await supabase
       .from('workone_survey_responses')
       .select('*', { count: 'exact', head: true })
+      .eq('survey_label', 'workone-funding-progress')
+      .gte('created_at', WORKONE_ACCESS_START_ISO)
       .not('submitted_at', 'is', null);
 
     const { data: recent } = await supabase
@@ -261,6 +283,8 @@ export async function GET() {
         sent_at,
         submitted_at
       `)
+      .eq('survey_label', 'workone-funding-progress')
+      .gte('created_at', WORKONE_ACCESS_START_ISO)
       .not('sent_at', 'is', null)
       .order('sent_at', { ascending: false })
       .limit(10);

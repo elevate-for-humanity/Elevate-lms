@@ -27,9 +27,9 @@ permissions:
 
 jobs:
   desktop-chrome-shard:
-    # Share a bounded browser slot across PRs; retain every queued current check.
+    # Keep retries in the same lane without blocking independent refs.
     concurrency:
-      group: desktop-browser-shard-${{ matrix.shard }}
+      group: desktop-browser-shard-${{ matrix.shard }}-${{ github.ref }}
       cancel-in-progress: false
       queue: max
     if: ${{ github.event_name != 'pull_request' || github.event.action != 'closed' }}
@@ -427,9 +427,9 @@ jobs:
   # desktop-chrome shards, provisioning only the required role groups. The shard pool excludes this spec with
   # --grep-invert, so it runs exactly once across this workflow.
   e2e-apprenticeship-authenticated:
-    # Share a bounded browser slot across PRs; retain every queued current check.
+    # Keep retries in the same lane without blocking independent refs.
     concurrency:
-      group: desktop-browser-apprenticeship
+      group: desktop-browser-apprenticeship-${{ github.ref }}
       cancel-in-progress: false
       queue: max
     if: ${{ github.event_name != 'pull_request' || github.event.action != 'closed' }}
@@ -587,9 +587,9 @@ jobs:
   # cross-app E2E suite runs into unrelated Course Builder/Program Holder failures.
   # Keep the full E2E job intact: this supplements, never bypasses, its result.
   public-host-shop-category:
-    # Share a bounded browser slot across PRs; retain every queued current check.
+    # Keep retries in the same lane without blocking independent refs.
     concurrency:
-      group: desktop-browser-public-host-shop
+      group: desktop-browser-public-host-shop-${{ github.ref }}
       cancel-in-progress: false
       queue: max
     if: ${{ github.event_name != 'pull_request' || github.event.action != 'closed' }}
@@ -639,9 +639,9 @@ jobs:
           retention-days: 14
 
   email-device-browsers:
-    # Share a bounded browser slot across PRs; retain every queued current check.
+    # Keep retries in the same lane without blocking independent refs.
     concurrency:
-      group: desktop-browser-email
+      group: desktop-browser-email-${{ github.ref }}
       cancel-in-progress: false
       queue: max
     if: ${{ github.event_name != 'pull_request' || github.event.action != 'closed' }}

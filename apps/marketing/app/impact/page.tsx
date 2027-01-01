@@ -31,7 +31,7 @@ async function getImpactStats(): Promise<ImpactStats | null> {
           .select('id', { count: 'exact', head: true })
           .eq('status', 'completed'),
         supabase
-          .from('program_completion_certificates')
+          .from('certificates')
           .select('id', { count: 'exact', head: true }),
         supabase
           .from('programs')

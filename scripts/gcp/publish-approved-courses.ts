@@ -21,11 +21,14 @@ async function main() {
     verify: async (build: any) => {
       const [course, version] = await Promise.all([
         db.from('courses').select('status,is_active,total_lessons').eq('id', build.course_id).single(),
-        db.from('ultimate_release_versions').select('id,course_id').eq('build_id', build.id).eq('course_id', build.course_id).eq('status', 'released').maybeSingle(),
+        // Existence check only: a build can accumulate released versions
+        // (a rollback re-releases under the same build_id), so maybeSingle()
+        // would die with PGRST116 on a legitimately multi-row set.
+        db.from('ultimate_release_versions').select('id,course_id').eq('build_id', build.id).eq('course_id', build.course_id).eq('status', 'released').limit(1),
       ]);
       if (course.error || version.error) throw course.error ?? version.error;
       return course.data?.status === 'published' && course.data.is_active === true &&
-        course.data.total_lessons === build.profile.competencies.length && Boolean(version.data);
+        course.data.total_lessons === build.profile.competencies.length && (version.data?.length ?? 0) > 0;
     },
     acknowledge: async (build: any) => {
       // The release is durable before clearing the owner-review queue wait.
@@ -42,20 +45,33 @@ async function main() {
   const successors = [];
   for (const build of pending.data ?? []) {
     if (!build.profile?.releaseAuthorization?.startAfterCourseId) continue;
-    const job = await db.from('ultimate_build_jobs').select('id,status,last_error,execution_generation')
-      .eq('build_id', build.id).eq('job_type', 'course_build').maybeSingle();
-    if (job.error) throw job.error;
-    successors.push({ ...build, job: job.data });
+    // A build accumulates one course_build job per execution attempt, and
+    // only the waiting failed job can start a successor — scope to it. The
+    // unscoped maybeSingle() died with PGRST116 (5 rows) on the Prestige
+    // Barber build's job history, killing every publication run. Fetch at
+    // most two so a genuinely ambiguous waiting state surfaces a named
+    // error instead of a PostgREST row-count failure.
+    const jobs = await db.from('ultimate_build_jobs').select('id,status,last_error,execution_generation')
+      .eq('build_id', build.id).eq('job_type', 'course_build')
+      .eq('status', 'failed').eq('last_error', 'WAITING_FOR_CORRECTED_COMPLETE_LESSON_WORKER')
+      .order('execution_generation', { ascending: false }).order('created_at', { ascending: false })
+      .limit(2);
+    if (jobs.error) throw jobs.error;
+    if ((jobs.data ?? []).length > 1) throw new Error('SUCCESSOR_JOB_AMBIGUOUS');
+    successors.push({ ...build, job: jobs.data?.[0] ?? null });
   }
   const started = await startApprovedSuccessors({
     builds: successors,
     dependencyReleased: async (id: string) => {
       const [course, version] = await Promise.all([
         db.from('courses').select('status,is_active').eq('id', id).single(),
-        db.from('ultimate_release_versions').select('id').eq('course_id', id).eq('status', 'released').maybeSingle(),
+        // Existence check only: a course can hold several released versions
+        // (one per releasing build), so maybeSingle() would die with
+        // PGRST116 on a legitimately multi-row set.
+        db.from('ultimate_release_versions').select('id').eq('course_id', id).eq('status', 'released').limit(1),
       ]);
       if (course.error || version.error) throw course.error ?? version.error;
-      return course.data?.status === 'published' && course.data?.is_active === true && Boolean(version.data);
+      return course.data?.status === 'published' && course.data?.is_active === true && (version.data?.length ?? 0) > 0;
     },
     enqueue: async (build: any) => {
       const now = new Date().toISOString();

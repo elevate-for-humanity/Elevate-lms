@@ -107,6 +107,28 @@ export default async function ProgramsPage() {
         </section>
       )}
 
+      <section className="border-t border-slate-200 py-12 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="max-w-3xl">
+            <p className="text-sm font-extrabold uppercase tracking-widest text-slate-600">Business</p>
+            <h2 className="mt-2 text-3xl font-black text-slate-950 sm:text-4xl">Bookkeeping &amp; financial literacy</h2>
+          </div>
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <article className="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+              <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">Business</p>
+              <h3 className="text-xl font-extrabold leading-tight text-slate-950">Bookkeeping / Financial Literacy</h3>
+              <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-700">
+                Elevate&apos;s 8-week bookkeeping career pathway — bookkeeping fundamentals, QuickBooks Online, Excel for accounting, payroll, reconciliation, and financial reporting, with personal financial literacy built into the training.
+              </p>
+              <p className="mt-3 text-sm text-slate-600">New enrollment for this offering is currently closed.</p>
+              <Link href="/programs/bookkeeping" className="mt-5 inline-flex items-center gap-2 font-bold text-brand-red-700 hover:underline">
+                View program outline <ArrowRight className="h-4 w-4" />
+              </Link>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <EngagementReelSection
         heading="Watch: what if school paid you?"
         src="/videos/engagement/apprenticeships-earn-while-you-learn.mp4"

@@ -21,22 +21,25 @@ import { InvictaInstallButton } from '@/apps/marketing/components/invicta/Invict
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Invicta — Autonomous AI Coding App | Elevate for Humanity',
+  title: { absolute: 'Invicta — AI Coding App & AI Assistant That Builds Real Software' },
   description:
-    'Invicta is Elevate\u2019s autonomous AI coding app and studio. Direct a job and the PARIS agent team — with ELLIE, LIZZY and ZORA — builds, repairs and ships it inside your own GitHub repository and Supabase project, with every job recorded in a run ledger you can inspect.',
+    'Invicta is an AI coding app and AI assistant for anybody with something to build. Direct a job and the PARIS agent team — with ELLIE, LIZZY and ZORA — builds, repairs, and finishes it inside your own GitHub repository and Supabase project, with every job recorded in a run ledger you can inspect. Free 14-day trial; plans $20 / $60 / $120 a month. Sponsored by Elevate for Humanity.',
   keywords: [
-    'autonomous coding studio',
-    'AI coding agents',
     'AI coding app',
-    'autonomous AI developer',
+    'AI assistant',
+    'AI coding assistant',
+    'AI chat',
+    'AI app builder',
     'AI website builder',
+    'AI software builder',
+    'autonomous coding agent',
+    'AI coding agents',
     'build an app with AI',
     'Invicta app',
     'Invicta download',
     'joininvicta',
     'Invicta',
     'PARIS agent team',
-    'Elevate for Humanity',
   ],
   alternates: { canonical: 'https://www.elevateforhumanity.org/apps/invicta' },
   manifest: '/manifest-invicta-play.json',
@@ -49,7 +52,7 @@ export const metadata: Metadata = {
     apple: [{ url: '/icons/invicta/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
-    title: 'Invicta — Autonomous AI Coding App | Elevate for Humanity',
+    title: 'Invicta — AI Coding App & AI Assistant That Builds Real Software',
     description:
       'Direct the job. The PARIS team builds, repairs and ships it — inside your own accounts, on a run ledger you can inspect.',
     url: 'https://www.elevateforhumanity.org/apps/invicta',
@@ -68,7 +71,7 @@ export const metadata: Metadata = {
 const onboarding = [
   {
     title: 'Sign up now — subscribe or start the free trial today',
-    desc: `Sign up now and start the ${INVICTA_TRIAL.days}-day free trial today (includes ${INVICTA_TRIAL.credits} trial credits) or pick a plan below. Accepting the Invicta User Agreement is part of starting — your acceptance is recorded.`,
+    desc: `Sign up now and start the free trial today — ${INVICTA_TRIAL.credits} build credits and ${INVICTA_TRIAL.workCredits} Browser work credits, in two separate purses, for up to ${INVICTA_TRIAL.days} days; whichever runs out first — the credits or the days — ends the trial. Or pick a plan below. Accepting the Invicta User Agreement is part of starting — your acceptance is recorded.`,
   },
   {
     title: 'Connect your GitHub and Supabase',
@@ -91,15 +94,6 @@ const onboarding = [
  * reports and merge records in the platform's operations files.
  */
 const realWork = [
-  {
-    title: 'A lesson page section that never appeared',
-    asked:
-      'The \u201CChapter equipment exploration\u201D section on the HVAC lesson page never showed for learners. The acceptance test failed on all five browser engines — find the cause and fix it.',
-    done:
-      'Three suspected causes were ruled out with evidence; the root cause was composition — the section was mounted inside a panel the page hides. One file changed (+7/\u22121): the section now mounts directly under the lesson workspace.',
-    verified:
-      'The old layout reproduced the failure in the playback harness; the fixed layout passes at 1440px and 390px, with part selection working (\u201CSelected part: Air filter\u201D). Suites 14/14, 9/9, and 4/4; LMS typecheck 0 diagnostics.',
-  },
   {
     title: 'An acceptance suite that failed before any test ran',
     asked:
@@ -134,6 +128,15 @@ const realWork = [
       'Three root causes fixed: queued repairs are now admitted through the monitor\u2019s own guarded transition (they previously died on a lease that is empty by construction); a stale result from an earlier run can no longer poison a new dispatch; and failures are recorded under their real error codes instead of one generic bucket.',
     verified:
       'Node suites 29/29, diagnostics 17/17, phase-worker 4/4, PARIS unit batch 69/69 (104/104 across 14 files in the wider family); typecheck 0 diagnostics on all three apps; merged as exactly 11 files, +552/\u221217.',
+  },
+  {
+    title: 'A lesson page section that never appeared',
+    asked:
+      'The \u201CChapter equipment exploration\u201D section on the HVAC lesson page never showed for learners. The acceptance test failed on all five browser engines — find the cause and fix it.',
+    done:
+      'Three suspected causes were ruled out with evidence; the root cause was composition — the section was mounted inside a panel the page hides. One file changed (+7/\u22121): the section now mounts directly under the lesson workspace.',
+    verified:
+      'The old layout reproduced the failure in the playback harness; the fixed layout passes at 1440px and 390px, with part selection working (\u201CSelected part: Air filter\u201D). Suites 14/14, 9/9, and 4/4; LMS typecheck 0 diagnostics.',
   },
 ];
 
@@ -181,9 +184,9 @@ const INVICTA_FAQ_ITEMS = [
       'Invicta launched on December 27, 2026, and it is live now. Sign up today — your free trial and plan start immediately.',
   },
   {
-    question: 'How does Invicta differ from Lovable or Bolt?',
+    question: 'How is Invicta different from other AI builders?',
     answer:
-      'Tools like Lovable and Bolt build inside their own hosted sandbox, so your project lives on their platform. Invicta works inside accounts you own: you connect your own GitHub repository and Supabase project, and the agent crew plans, writes, and commits real code directly into them. There is no sandbox to migrate out of later — your code, database, and history stay in your accounts from the first commit, and you can export everything and leave at any time.',
+      'Invicta works inside accounts you own: you connect your own GitHub repository and Supabase project, and the agent crew plans, writes, and commits real code directly into them. Your project never lives in a hosted sandbox on someone else\u2019s platform, so there is nothing to migrate out of later — your code, database, and history stay in your accounts from the first commit. Invicta works in the GitHub repository and Supabase project you connect — your workspace is provisioned in your own accounts, and completed work is staged on your own branch in your own repository, for your review.',
   },
   {
     question: 'Who owns the code Invicta writes?',
@@ -191,9 +194,9 @@ const INVICTA_FAQ_ITEMS = [
       'You do. Every job runs in your own connected GitHub repository and Supabase project, so the code, the data, and the commit history belong to you from the first commit — not to Elevate for Humanity and not to a hosted platform.',
   },
   {
-    question: 'How much does Invicta cost for schools?',
+    question: 'What is the Invicta Business plan?',
     answer:
-      'The Invicta Business plan is $120 per month and includes 700 credits pooled across your seats, so instructors and student cohorts draw from one shared balance. It is built for schools, workforce programs, and companies.',
+      'Invicta Business is $120 per month and includes 700 credits pooled across your seats, so a whole team draws from one shared balance. It is built for teams, studios, schools, and companies of every kind.',
   },
   {
     question: 'What does a standard job cost?',
@@ -203,7 +206,7 @@ const INVICTA_FAQ_ITEMS = [
   {
     question: 'Is there a free trial?',
     answer:
-      'Yes. Invicta is live — sign up now and your free trial — 14 days and 25 trial credits, no card required to look around — starts today. When the trial ends, studio access stops unless you hold a paid subscription.',
+      'Yes. Invicta is live — sign up now and your free trial — 20 build credits and 5 Browser work credits, in two separate purses, for up to 14 days, no card required to look around — starts today. Whichever runs out first — the credits or the 14 days — ends the trial. When the trial ends, studio access stops unless you hold a paid subscription or a positive balance of purchased credits — with purchased credits you keep working pay-as-you-go until the balance reaches zero, and you can add credits at any time to keep going without a plan.',
   },
 ] as const;
 
@@ -240,7 +243,7 @@ export default async function InvictaPage() {
     creator: publisherOrganization,
     publisher: publisherOrganization,
     description:
-      'Autonomous AI coding app by Elevate for Humanity. The PARIS agent team builds, repairs and ships software work inside your own connected accounts, recorded in an inspectable run ledger.',
+      'Invicta is an AI coding app and AI assistant for anybody: the PARIS agent team builds, repairs, and finishes software inside your own connected GitHub and Supabase accounts, recorded in an inspectable run ledger. Sponsored by Elevate for Humanity.',
     offers: plans.map((plan) => ({
       '@type': 'Offer',
       price: String(plan.priceMonthly),
@@ -356,6 +359,17 @@ export default async function InvictaPage() {
               The strong autonomous AI that actually gets the work done the first time.
             </figcaption>
           </figure>
+          <div
+            className="invicta-enter mt-8 flex flex-wrap justify-center gap-3"
+            style={{ animationDelay: '60ms' }}
+          >
+            <Link
+              href="/apps/invicta/start-trial"
+              className="rounded-xl bg-amber-500 px-6 py-3 font-black text-slate-950 hover:bg-amber-400"
+            >
+              Start now
+            </Link>
+          </div>
           <p
             className="invicta-enter mt-10 text-sm font-black uppercase tracking-widest text-amber-700"
             style={{ animationDelay: '120ms' }}
@@ -404,25 +418,28 @@ export default async function InvictaPage() {
             className="invicta-enter mt-5 text-sm font-semibold text-slate-500"
             style={{ animationDelay: '740ms' }}
           >
-            Sign-ups open now · your {INVICTA_TRIAL.days}-day free trial and
-            {INVICTA_TRIAL.credits} trial credits start today · no card required
+            Sign-ups open now · your free trial — {INVICTA_TRIAL.credits} build credits and
+            {INVICTA_TRIAL.workCredits} Browser work credits, for up to {INVICTA_TRIAL.days} days, whichever runs out first — starts today · no card required
           </p>
         </div>
       </section>
 
-      {/* Try it out for free — the interactive 3D simulation (owner
-          directive, Dec 26, 2026): the visitor works a simulated job
-          with the crew — approving the plan, picking the look,
-          answering ELLIE — and their job text carries into the trial.
-          The recorded-run demo below stays as the proof section. */}
+      {/* Try it out for free — the hands-on split-screen replay
+          (owner acceptance test, Dec 27, 2026): the visitor picks a
+          sample task and drives the replay — left, the repo and the
+          code changing in the editor; right, the plan, the agents,
+          the terminal, and the tests, finishing in a reviewable
+          result. The chosen task carries into the trial via
+          trial_job. The recorded-run demo below stays as proof. */}
       <section className="border-b border-amber-500/20 bg-black px-4 py-14">
         <InvictaReveal>
         <div className="mx-auto max-w-6xl">
-          <p className="text-sm font-black uppercase tracking-widest text-amber-400">The simulation</p>
+          <p className="text-sm font-black uppercase tracking-widest text-amber-400">The hands-on replay</p>
           <h2 className="mt-2 text-3xl font-black text-white">Try it out for free</h2>
           <p className="mt-3 max-w-3xl leading-7 text-slate-300">
-            A simulation of a real Invicta job — pick a job, watch the crew work it, then
-            start your own in the free trial.
+            Don’t just read about it — drive it. Pick a sample task and play the replay:
+            the repo opens, code changes in the editor, the terminal runs, and the tests
+            finish, all in front of you. Then start your own job in the free trial.
           </p>
           <div className="mt-8">
             <InvictaSimDemo />
@@ -497,7 +514,7 @@ export default async function InvictaPage() {
           </div>
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             <article className="overflow-hidden rounded-3xl border border-slate-200 bg-black shadow-sm">
-              <Image src="/images/invicta/phoenix-mark.webp" alt="PARIS — the Invicta phoenix" width={640} height={640} sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 288px" className="aspect-square w-full object-cover" />
+              <Image src="/images/invicta/phoenix-mark.webp" alt="PARIS — the Invicta phoenix" width={640} height={640} sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 288px" className="aspect-square w-full object-contain" />
               <div className="p-5">
                 <h3 className="text-xl font-black text-white">PARIS</h3>
                 <p className="mt-1 text-sm font-bold uppercase tracking-wide text-amber-400">Engineering lead</p>
@@ -654,6 +671,7 @@ export default async function InvictaPage() {
             redirectPath="/apps/invicta"
             trialDays={INVICTA_TRIAL.days}
             trialCredits={INVICTA_TRIAL.credits}
+            trialWorkCredits={INVICTA_TRIAL.workCredits}
           />
           <p className="mx-auto mt-10 flex max-w-3xl items-start gap-3 text-left font-medium leading-7 text-slate-700">
             <PauseCircle className="mt-1 h-6 w-6 flex-shrink-0 text-amber-700" />
@@ -718,15 +736,14 @@ export default async function InvictaPage() {
       {/* Closing CTA */}
       <section className="border-t border-slate-200 bg-slate-950 px-4 py-16 text-center">
         <InvictaReveal>
-        <h2 className="text-3xl font-black text-white">Sign up now — your {INVICTA_TRIAL.days} free days start today</h2>
+        <h2 className="text-3xl font-black text-white">Sign up now — your free trial starts today</h2>
         <p className="mx-auto mt-3 max-w-2xl leading-7 text-slate-300">
-          Invicta is live — launched December 27, 2026. Sign up now, and your free trial — including {INVICTA_TRIAL.credits} trial credits — starts
-          today. When the trial ends, studio access stops unless you hold a paid subscription. All Invicta purchases are
-          non-refundable under the{' '}
+          Invicta is live — launched December 27, 2026. Sign up now, and your free trial — {INVICTA_TRIAL.credits} build credits and {INVICTA_TRIAL.workCredits} Browser work credits, for up to {INVICTA_TRIAL.days} days — starts
+          today; whichever runs out first, the credits or the days, ends the trial. When the trial ends, studio access stops unless you hold a paid subscription or a positive balance of purchased credits — and you can add credits at any time to keep working pay-as-you-go without a plan. Invicta purchases are covered by the{' '}
           <Link href={INVICTA_REFUND_POLICY_URL} className="font-semibold text-amber-400 underline">
             Invicta Refund Policy
           </Link>
-          , which is part of the{' '}
+          — if we fail it, you don’t pay for it — which is part of the{' '}
           <Link href={INVICTA_USER_AGREEMENT_URL} className="font-semibold text-amber-400 underline">
             Invicta User Agreement
           </Link>

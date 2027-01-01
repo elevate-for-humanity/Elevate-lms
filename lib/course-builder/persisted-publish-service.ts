@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server';
+import { ensureCourseThumbnail } from './course-thumbnail';
 import type { SupabaseClient } from '../supabase';
 import { createClient } from '../supabase/server';
 import { getVerifiedUser } from '../auth/resolve-session';
@@ -420,6 +421,13 @@ export async function publishPersistedCourseWithClient(input: {
     };
   }
   const result = await publishCourse(input.db, input.courseId, input.actorId, input.label);
+  // Image self-provisioning (Dec 28, 2026): a course that reaches
+  // publish without a thumbnail creates its hero picture through
+  // the shared image-creation capability and stores it on
+  // courses.thumbnail_url. Best-effort — it never blocks a publish.
+  const thumbnail = await ensureCourseThumbnail(input.db, input.courseId).catch(
+    () => ({ created: false, thumbnailUrl: null }),
+  );
   const badge = await ensureCourseCompletionBadge(input.db, course);
   await logAdminAudit({
     action: AdminAction.COURSE_PUBLISHED,
@@ -442,6 +450,7 @@ export async function publishPersistedCourseWithClient(input: {
     ok: true as const,
     state: 'published' as const,
     automated_approval_id: automatedApprovalId,
+    thumbnail_created: thumbnail.created,
     badge,
     procurement_gate: health.metrics,
     repairs: health.repairs,

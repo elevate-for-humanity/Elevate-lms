@@ -27,12 +27,18 @@ export default function Header() {
           className="flex min-w-0 flex-shrink-0 items-center gap-2"
           aria-label={`${PLATFORM_DEFAULTS.orgName} home`}
         >
+          {/* No `priority` here (owner ruling, Dec 27, 2026): priority made
+              Next preload /images/logo.png into every response and paint
+              the logo ahead of the page's own content — the logo flash
+              seen on the homepage and every platform page. The header
+              stays the page's normal header; its logo now loads eagerly
+              WITH the page, never before it. */}
           <LogoImage
             alt="Elevate"
             width={32}
             height={40}
             sizes="32px"
-            priority
+            loading="eager"
             className="h-10 w-8 shrink-0 object-contain"
             style={{ width: 32, height: 40 }}
           />

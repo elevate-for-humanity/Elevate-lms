@@ -48,6 +48,22 @@ type OfficeData = {
     question: { prompt: string; options: string[] } | null;
   }[];
 };
+type RefEntry = {
+  id: string;
+  title: string;
+  citation: string;
+  url: string;
+  forms: string[];
+  summary: string;
+};
+type AuditClaim = {
+  id: string;
+  notice_type: string;
+  notice_date: string;
+  description: string;
+  status: string;
+  created_at: string;
+};
 const button = 'rounded-xl bg-[#073ca2] px-5 py-3 font-bold text-white disabled:opacity-50';
 export function Workspace() {
   const [data, setData] = useState<OfficeData | null>(null),
@@ -57,7 +73,10 @@ export function Workspace() {
     [tab, setTab] = useState('reports'),
     [answers, setAnswers] = useState<Record<string, number>>({}),
     [feedback, setFeedback] = useState<Record<string, string>>({}),
-    [busy, setBusy] = useState('');
+    [busy, setBusy] = useState(''),
+    [refQuery, setRefQuery] = useState(''),
+    [refResults, setRefResults] = useState<RefEntry[] | null>(null),
+    [claims, setClaims] = useState<AuditClaim[] | null>(null);
   useEffect(() => {
     let active = true;
     setError('');
@@ -78,6 +97,12 @@ export function Workspace() {
       active = false;
     };
   }, [office, revision]);
+  useEffect(() => {
+    if (!data) return;
+    if (tab === 'reference' && refResults === null) void searchReference();
+    if (tab === 'claims' && claims === null) void loadClaims();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, data]);
   async function submit(id: string) {
     setBusy(id);
     try {
@@ -95,6 +120,56 @@ export function Workspace() {
       setRevision((v) => v + 1);
     } catch (e) {
       setFeedback((f) => ({ ...f, [id]: e instanceof Error ? e.message : 'Unable to save' }));
+    } finally {
+      setBusy('');
+    }
+  }
+  async function searchReference(e?: FormEvent) {
+    e?.preventDefault();
+    setBusy('reference');
+    try {
+      const r = await fetch(
+        '/api/tax/office/reference' +
+          (refQuery.trim() ? '?q=' + encodeURIComponent(refQuery.trim()) : ''),
+        { cache: 'no-store' },
+      );
+      const result = await r.json();
+      if (!r.ok) throw Error(result.error || 'REFERENCE_UNAVAILABLE');
+      setRefResults(result.results ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'REFERENCE_UNAVAILABLE');
+    } finally {
+      setBusy('');
+    }
+  }
+  async function loadClaims() {
+    setBusy('claims');
+    try {
+      const r = await fetch('/api/tax/office/audit-defense', { cache: 'no-store' });
+      const result = await r.json();
+      if (!r.ok) throw Error(result.error || 'CLAIMS_UNAVAILABLE');
+      setClaims(result.claims ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'CLAIMS_UNAVAILABLE');
+    } finally {
+      setBusy('');
+    }
+  }
+  async function setClaimStatus(claimId: string, status: string) {
+    setBusy(claimId);
+    try {
+      const r = await fetch('/api/tax/office/audit-defense', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'update_claim_status', claimId, status }),
+      });
+      const result = await r.json();
+      if (!r.ok) throw Error(result.error || 'CLAIM_UPDATE_FAILED');
+      setClaims((current) =>
+        (current ?? []).map((c) => (c.id === claimId ? { ...c, status } : c)),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'CLAIM_UPDATE_FAILED');
     } finally {
       setBusy('');
     }
@@ -195,6 +270,8 @@ export function Workspace() {
           ['reports', 'Reports'],
           ['training', 'Staff training'],
           ['practice', 'Mock documents'],
+          ['reference', 'Desk reference'],
+          ['claims', 'Audit claims'],
           ...(data.hasRecruitingAccess
             ? [
                 ['inquiries', 'Customer inquiries'],
@@ -554,6 +631,99 @@ export function Workspace() {
             </article>
           ))}
         </>
+      )}
+      {tab === 'reference' && (
+        <section>
+          <h2 className="text-3xl font-bold">Preparer desk reference</h2>
+          <p className="mt-3 leading-7">
+            Built from IRS publications and form instructions — public sources, linked to
+            irs.gov. Search by topic, form, or question; open an entry at the desk while a
+            return is in progress. This is a reference, not a substitute for the publication
+            itself on a novel position.
+          </p>
+          <form onSubmit={(e) => void searchReference(e)} className="mt-5 flex flex-wrap gap-3">
+            <input
+              className="min-w-64 flex-1 rounded-lg border p-3"
+              value={refQuery}
+              onChange={(e) => setRefQuery(e.target.value)}
+              placeholder="Try: schedule c mileage, dependents, premium tax credit, w-2 box 12…"
+              aria-label="Search the desk reference"
+            />
+            <button className={button} disabled={busy === 'reference'}>
+              {busy === 'reference' ? 'Searching…' : 'Search'}
+            </button>
+          </form>
+          <div className="mt-5 grid gap-4">
+            {(refResults ?? []).map((entry) => (
+              <article key={entry.id} className="rounded-xl border p-5">
+                <p className="text-sm font-bold text-[#073ca2]">{entry.citation}</p>
+                <h3 className="mt-1 text-xl font-bold">{entry.title}</h3>
+                <p className="mt-2 leading-7 text-slate-700">{entry.summary}</p>
+                <p className="mt-2 text-sm text-slate-600">
+                  Serves: {entry.forms.join(', ')}
+                </p>
+                <a
+                  className="mt-2 inline-block font-bold underline"
+                  href={entry.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Read it on irs.gov
+                </a>
+              </article>
+            ))}
+            {refResults !== null && refResults.length === 0 && (
+              <p className="rounded-xl bg-slate-50 p-5">
+                Nothing on the shelf matches that yet. Try a form number or a shorter phrase.
+              </p>
+            )}
+            {refResults === null && <p role="status">Loading the shelf…</p>}
+          </div>
+        </section>
+      )}
+      {tab === 'claims' && (
+        <section>
+          <h2 className="text-3xl font-bold">Audit Defense claims</h2>
+          <p className="mt-3 leading-7">
+            Notice claims customers filed against returns enrolled in Audit Defense, for your
+            offices. Work them in deadline order: received → in review → responded → closed.
+          </p>
+          <div className="mt-5 grid gap-4">
+            {(claims ?? []).map((claim) => (
+              <article key={claim.id} className="rounded-xl border p-5">
+                <h3 className="text-xl font-bold">
+                  {claim.notice_type.replaceAll('_', ' ')} · notice dated {claim.notice_date}
+                </h3>
+                <p className="mt-2 whitespace-pre-wrap break-words leading-7">
+                  {claim.description}
+                </p>
+                <p className="mt-2 text-sm text-slate-600">
+                  Filed {new Date(claim.created_at).toLocaleString()} · Status: {claim.status.replaceAll('_', ' ')}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {['received', 'in_review', 'responded', 'closed'].map((status) => (
+                    <button
+                      key={status}
+                      className={
+                        claim.status === status
+                          ? button
+                          : 'rounded-xl border px-4 py-2 font-bold'
+                      }
+                      disabled={busy === claim.id || claim.status === status}
+                      onClick={() => void setClaimStatus(claim.id, status)}
+                    >
+                      {status.replaceAll('_', ' ')}
+                    </button>
+                  ))}
+                </div>
+              </article>
+            ))}
+            {claims !== null && claims.length === 0 && (
+              <p className="rounded-xl bg-slate-50 p-5">No Audit Defense claims filed yet.</p>
+            )}
+            {claims === null && <p role="status">Loading claims…</p>}
+          </div>
+        </section>
       )}
     </div>
   );

@@ -1,7 +1,8 @@
 import { recordParisObservation } from './runtime/supervision';
+import { repairFallbackProviders } from './runtime/repair-inference-fallback.mjs';
 import { withLaminarSpan, withLaminarStream } from '@/lib/observability/laminar';
 import { logger } from '@/lib/logger';
-import { requirePaidInferenceContext } from './paid-inference-context';
+import { ensurePaidInferenceContext, hasPaidInferenceContext, requirePaidInferenceContext } from './paid-inference-context';
 import { withResilience, breakers, CircuitBreaker, CircuitOpenError } from '@/lib/resilience';
 import type {
   AIProvider,
@@ -10,6 +11,7 @@ import type {
   AIImageProviderName,
   ChatCompletionOptions,
   ChatCompletionResult,
+  ChatStreamReceiptHolder,
   ImageGenerationOptions,
   GeneratedImage,
   QuizGenerationOptions,
@@ -161,6 +163,29 @@ function resolveChatProvider(): AIProvider {
 }
 
 function resolveConfiguredChatProvider(options: ChatCompletionOptions): AIProvider {
+  if (options.providerPolicy === 'repair-fallback') {
+    // PARIS repair-path fallback (Item 7, Dec 28, 2026): the repair
+    // machinery explicitly opted into the configured fallback chain
+    // after the owned model was classified not-ready (see
+    // lib/ai/runtime/repair-inference-fallback.mjs). The caller names
+    // the exact fallback provider and records the engagement; this
+    // resolver only honors that explicit, recorded pin. Every other
+    // policy keeps the single-authority rule below untouched.
+    const requested = options.provider?.trim().toLowerCase();
+    if (requested === 'elevate' || !requested) {
+      const provider = new ElevateProvider();
+      if (provider.isAvailable()) return provider;
+      throw new Error('Elevate-owned AI is unavailable; repair ELEVATE_LLM_URL / ELEVATE_LLM_SECRET before retrying');
+    }
+    const createProvider = chatProviders[requested];
+    if (!createProvider) throw new Error(`Unknown AI repair-fallback provider: ${requested}`);
+    if (disabledChatProviders.has(requested)) {
+      throw new Error(`Repair-fallback provider "${requested}" is quarantined after a terminal failure`);
+    }
+    const provider = createProvider();
+    if (!provider.isAvailable()) throw new Error(`Repair-fallback provider "${requested}" is not configured`);
+    return provider;
+  }
   if (options.providerPolicy === 'owned-only') {
     const provider = new ElevateProvider();
     if (provider.isAvailable()) return provider;
@@ -226,14 +251,77 @@ export async function aiChat(options: ChatCompletionOptions): Promise<ChatComple
   return withLaminarSpan('ai.chat', {}, () => aiChatInternal(options));
 }
 
+/**
+ * Bookkeeping wire (Dec 29, 2026 — LLM inventory): an aiChat call that no
+ * paid-inference wrapper meters gets its provider_usage_ledger row here,
+ * so every model call the platform pays for leaves a cost record. Calls
+ * inside a paid-inference context are metered by their wrapper (gateway
+ * finish), and callers that meter themselves pass
+ * usageMetering:'caller' — both are skipped so no call is ever counted
+ * twice. Best-effort by design: metering never fails, delays, or alters
+ * a chat; it runs after the result exists and swallows its own errors.
+ * Actor attribution rides the call's options (Dec 29, 2026 — quota
+ * blindspot build): a caller that knows the acting person passes
+ * actorId and the row lands under that person, so per-person internal
+ * quotas can bind it; callers with no person in scope leave it unset
+ * and the row lands unattributed under the shared 'ai-chat' scope,
+ * exactly as before.
+ */
+async function recordAiChatUsage(
+  result: ChatCompletionResult,
+  latencyMs: number,
+  correlationId?: string,
+  actorId?: string | null,
+): Promise<void> {
+  try {
+    if (!result?.model) return;
+    const [{ recordProviderUsage, paidArtifactFingerprint }, { requireAdminClient }] =
+      await Promise.all([
+        import('./paid-inference-gateway'),
+        import('@/lib/supabase/admin'),
+      ]);
+    const db = await requireAdminClient();
+    await recordProviderUsage(db, {
+      scopeKey: 'ai-chat',
+      actorId: actorId ?? null,
+      artifactFingerprint: paidArtifactFingerprint({
+        operation: 'ai.chat',
+        correlationId: correlationId ?? null,
+        provider: result.provider ?? null,
+        model: result.model,
+        completedAt: new Date().toISOString(),
+      }),
+      provider: result.provider ?? 'elevate',
+      model: result.model,
+      operation: 'ai.chat',
+      inputUnits: result.usage?.promptTokens ?? 0,
+      outputUnits: result.usage?.completionTokens ?? 0,
+      latencyMs,
+    });
+  } catch {
+    // Metering is bookkeeping only; a ledger failure is never a chat failure.
+  }
+}
+
 async function aiChatInternal(options: ChatCompletionOptions): Promise<ChatCompletionResult> {
   const started = Date.now();
-  const { correlationId, ...input } = options;
+  const { correlationId, usageMetering, actorId, ...input } = options;
   let provider: AIProvider | undefined;
   try {
     provider = resolveConfiguredChatProvider(input);
     const result = await executeConfiguredChat(input, provider);
-    await recordParisObservation({kind:'inference', operation:'ai.chat', status:'completed', durationMs:Date.now()-started, provider:result.provider, correlationId});
+    if (usageMetering !== 'caller' && !hasPaidInferenceContext()) {
+      await recordAiChatUsage(result, Date.now() - started, correlationId, actorId);
+    }
+    // Tier attribution (Dec 27, 2026): the elevate provider reports the
+    // tier that actually served on the result (inferenceTier, with
+    // tierFallback marking an honest GPU->CPU degradation). A GPU-served
+    // call records under 'elevate-owned-gpu' so GPU service is provable
+    // from the runtime ledger; before this, every call recorded the
+    // flat provider name and the ledger could not show GPU service even
+    // where it happened. CPU-served calls keep the exact 'elevate'
+    // label the existing series uses.
+    await recordParisObservation({kind:'inference', operation:'ai.chat', status:'completed', durationMs:Date.now()-started, provider:result.provider==='elevate'&&result.inferenceTier==='gpu'?'elevate-owned-gpu':result.provider, correlationId});
     return result;
   } catch (error) {
     await recordParisObservation({kind:'inference', operation:'ai.chat', status:'failed', durationMs:Date.now()-started, provider:provider?.name, correlationId, error});
@@ -338,8 +426,30 @@ async function executeConfiguredChat(options: ChatCompletionOptions, provider: A
 
 export async function* aiChatStream(options: ChatCompletionOptions): AsyncIterable<string> {
   const started = Date.now();
+  const receiptHolder: ChatStreamReceiptHolder = options.streamReceiptHolder ?? {};
   try {
-    yield* withLaminarStream('ai.stream', {}, () => executeConfiguredStream(options));
+    yield* withLaminarStream('ai.stream', {}, () =>
+      executeConfiguredStream({ ...options, streamReceiptHolder: receiptHolder }),
+    );
+    // Meter the streamed call from its usage receipt, exactly as
+    // aiChat meters a whole call (Dec 29, 2026 — quota blindspot
+    // build): streamed calls previously wrote no ledger row at all,
+    // which left the largest staff surface (Dev Studio chat) invisible
+    // to the per-person quotas. Same double-count guards as the
+    // non-stream path: a self-metering caller or a paid-inference
+    // context is metered by its wrapper, never twice.
+    if (
+      options.usageMetering !== 'caller' &&
+      !hasPaidInferenceContext() &&
+      receiptHolder.result?.model
+    ) {
+      await recordAiChatUsage(
+        receiptHolder.result,
+        Date.now() - started,
+        options.correlationId,
+        options.actorId,
+      );
+    }
     await recordParisObservation({kind:'inference',operation:'ai.stream',status:'completed',durationMs:Date.now()-started});
   } catch (error) {
     await recordParisObservation({kind:'inference',operation:'ai.stream',status:'failed',durationMs:Date.now()-started,error});
@@ -350,44 +460,133 @@ export async function* aiChatStream(options: ChatCompletionOptions): AsyncIterab
 async function* executeConfiguredStream(options: ChatCompletionOptions): AsyncIterable<string> {
   const provider = resolveConfiguredChatProvider(options);
   if (provider.name !== 'elevate') requirePaidInferenceContext('ai-chat-stream');
+  const holder = options.streamReceiptHolder;
   if (
     'chatStream' in provider &&
     typeof (provider as { chatStream?: unknown }).chatStream === 'function'
   ) {
     const streamProvider = provider as {
-      chatStream: (opts: ChatCompletionOptions) => AsyncIterable<string>;
+      chatStream: (opts: ChatCompletionOptions) => AsyncGenerator<string, ChatCompletionResult | undefined>;
     };
-    yield* withLaminarStream('ai.provider.stream', { provider: provider.name }, () => streamProvider.chatStream(options));
+    yield* withLaminarStream('ai.provider.stream', { provider: provider.name }, async function* () {
+      // Manual iteration captures the provider generator's return
+      // value — the call's usage receipt — which the observability
+      // wrapper (and for-await / yield*) would otherwise discard, and
+      // lands it in the caller's receipt holder for metering.
+      const gen = streamProvider.chatStream(options);
+      let exhausted = false;
+      try {
+        let step = await gen.next();
+        while (step.done !== true) {
+          yield step.value;
+          step = await gen.next();
+        }
+        exhausted = true;
+        if (holder && step.value) holder.result = step.value;
+      } finally {
+        if (!exhausted) await gen.return(undefined).catch(() => undefined);
+      }
+    });
   } else {
     yield* withLaminarStream('ai.provider.stream', { provider: provider.name }, async function* () {
       const result = await provider.chat(options);
+      if (holder) holder.result = result;
       if (result.content) yield result.content;
     });
   }
 }
 
 export async function aiGenerateImage(options: ImageGenerationOptions): Promise<GeneratedImage[]> {
+  // The image providers read their keys from process.env, and the
+  // canonical store (platform_secrets) reaches process.env only
+  // through hydration — which nothing in the image call chain
+  // ever triggered. Provider availability therefore depended on
+  // whether some unrelated request had hydrated the instance:
+  // on a fresh instance every image call threw "No AI image
+  // provider available" and the Studio provisioning seam above
+  // swallowed it, so picture creation inside jobs failed
+  // silently on every turn (proven in production, Dec 30, 2026:
+  // proof job f5437b0a — zero images had ever been created
+  // through the job seams). Hydrate first, the way the chat
+  // path's credential self-heal already re-reads the store, so
+  // availability is a fact about the store, not about the
+  // instance's history. Hydration is cached and never rejects.
+  const { hydrateProcessEnv } = await import('@/lib/secrets');
+  await hydrateProcessEnv();
   const provider = resolveImageProvider();
-  return withResilience(() => provider.generateImage(options), {
-    circuitBreaker: breakers.openai,
-    attempts: 2,
-    baseDelayMs: 2000,
-    label: 'aiGenerateImage',
-  });
+  // The image providers enforce the paid-inference credential gate
+  // (OpenAIProvider.getClient). Callers that already run inside a
+  // paid dispatch keep their context; platform capabilities that
+  // meter themselves elsewhere (Invicta media, Studio jobs, course
+  // design helpers) enter with the image service's own context —
+  // without this, every such call failed with
+  // PAID_INFERENCE_AUTHORIZATION_REQUIRED (proven in production,
+  // Dec 28, 2026: zero images had ever been created).
+  const started = Date.now();
+  const images = await ensurePaidInferenceContext('ai-image-generation', () =>
+    withResilience(() => provider.generateImage(options), {
+      circuitBreaker: breakers.openai,
+      attempts: 2,
+      baseDelayMs: 2000,
+      label: 'aiGenerateImage',
+    }));
+  // Owner-side provider-cost row (Dec 29, 2026 — quota blindspot
+  // build): customer credit-ledger attribution already exists at the
+  // call sites, but no media call wrote a provider_usage_ledger row,
+  // so the platform's real image spend was invisible. One wire here
+  // covers every aiGenerateImage caller. Best-effort, after the
+  // images exist; a provider/model with no published media rate
+  // (Stability SDXL) stays unmetered rather than inventing a cost.
+  if (images.length) {
+    try {
+      const [{ recordMediaUsage, paidArtifactFingerprint }, { requireAdminClient }] =
+        await Promise.all([
+          import('./paid-inference-gateway'),
+          import('@/lib/supabase/admin'),
+        ]);
+      const providerName =
+        (provider as { name?: string }).name ?? 'unknown';
+      const model =
+        providerName === 'openai'
+          ? process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1.5'
+          : providerName === 'azure'
+            ? process.env.AZURE_DALLE_DEPLOYMENT || 'dall-e-3'
+            : 'stable-diffusion-xl-1024-v1-0';
+      const db = await requireAdminClient();
+      await recordMediaUsage(db, {
+        scopeKey: 'ai-image',
+        artifactFingerprint: paidArtifactFingerprint({
+          operation: 'ai.image',
+          provider: providerName,
+          model,
+          completedAt: new Date().toISOString(),
+        }),
+        provider: providerName,
+        model,
+        operation: 'ai.image',
+        units: images.length,
+        variant: options.size ?? '1024x1024',
+        latencyMs: Date.now() - started,
+      });
+    } catch {
+      // Metering is bookkeeping only; a ledger failure is never an image failure.
+    }
+  }
+  return images;
 }
 
 /** Image edits use the configured image provider and its paid-dispatch gate. */
 export async function aiEditImage(input: {bytes: Buffer; mime: string; prompt: string; transparent?: boolean}): Promise<GeneratedImage[]> {
   const selected = process.env.AI_IMAGE_EDIT_PROVIDER || 'openai';
   if (selected !== 'openai') throw new Error('Selected image-edit provider is not supported.');
-  return new OpenAIProvider().editImage(input);
+  return ensurePaidInferenceContext('ai-image-edit', () => new OpenAIProvider().editImage(input));
 }
 
 export async function aiDescribeImage(imageDataUrl: string): Promise<string> {
   const selected = process.env.AI_VISION_PROVIDER || 'openai';
   if (selected !== 'openai') throw new Error('Selected vision provider is not supported.');
   // getClient() enforces the same paid-inference authorization as chat/images.
-  return new OpenAIProvider().describeImage(imageDataUrl);
+  return ensurePaidInferenceContext('ai-image-describe', () => new OpenAIProvider().describeImage(imageDataUrl));
 }
 
 export async function aiGenerateQuiz(options: QuizGenerationOptions): Promise<QuizQuestion[]> {
@@ -458,6 +657,26 @@ Passing threshold is 80%. Be specific in feedback. Return ONLY JSON.`,
       passed: false,
     };
   }
+}
+
+/**
+ * Repair-path fallback availability (Item 7, Dec 28, 2026): the
+ * configured fallback chain (AI_PROVIDER_ORDER minus the owned
+ * primary) with each provider's configuration check, so the repair
+ * machinery can name the first fallback that can actually serve
+ * before engaging it. Read-only; engages nothing by itself.
+ */
+export function repairFallbackAvailability(): Array<{ provider: string; available: boolean }> {
+  return repairFallbackProviders(process.env).map((name) => {
+    const createProvider = chatProviders[name];
+    let available = false;
+    try { available = Boolean(createProvider && !disabledChatProviders.has(name) && createProvider().isAvailable()); } catch { available = false; }
+    return { provider: name, available };
+  });
+}
+
+export function firstAvailableRepairFallbackProvider(): string | null {
+  return repairFallbackAvailability().find((entry) => entry.available)?.provider ?? null;
 }
 
 export function getActiveProviderName(): string {

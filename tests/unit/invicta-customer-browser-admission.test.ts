@@ -13,7 +13,10 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), prior: vi.fn() }));
 
 vi.mock('@/lib/secrets', () => ({ hydrateProcessEnv: async () => undefined }));
-vi.mock('@/lib/invicta/credits', () => ({ getInvictaCreditBalance: async () => 25 }));
+vi.mock('@/lib/invicta/credits', () => ({
+  getInvictaCreditBalance: async () => 25,
+  getInvictaWorkCreditBalance: async () => 25,
+}));
 
 import { admitCustomerBrowserJob } from '@/lib/invicta/customer-browser-admission';
 import type { DirectInvictaJobResult } from '@/lib/invicta/direct-job';
@@ -85,8 +88,9 @@ describe('admitCustomerBrowserJob', () => {
     expect(result.runId).toBe(RUN);
     expect(result.plan.id).toBe('invicta-browser:' + REQUEST);
     expect(result.plan.stepCount).toBe(3);
-    expect(mocks.rpc).toHaveBeenCalledWith('admit_invicta_browser_job_v1', {
+    expect(mocks.rpc).toHaveBeenCalledWith('admit_invicta_browser_job_v2', {
       p_user_id: USER, p_request_id: REQUEST, p_goal: GOAL, p_model: 'elevate', p_intensity: 'standard',
+      p_tier: 'browse', p_vault_item_id: null,
     });
   });
 

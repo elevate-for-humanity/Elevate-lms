@@ -93,7 +93,7 @@ async function main() {
       const connection = resolveOwnedModelConnection(env);
       return {component, configured:connection.configured, endpointAccepted:Boolean(connection.base), tier:connection.tier,
         cpuEndpointPresent:Boolean(env.ELEVATE_LLM_CPU_URL), privateGoogleInvocation:env.ELEVATE_LLM_GOOGLE_IAM==='true', provider:env.AI_PROVIDER || 'unset',
-        ...(['admin','marketing'].includes(component)?{deployedBindings:consumerModelBindings(services.find(service=>service.metadata?.name===`elevate-${component}-migration`))}:{})};
+        ...(['admin','marketing'].includes(component)?{deployedBindings:consumerModelBindings(services.find(service=>service.metadata?.name===`elevate-${component}`))}:{})};
     } catch(error) { return {component, status:error.code || 'configuration_unavailable'}; }
   });
   const modelIdentity = `elevate-llm-runtime@${PROJECT}.iam.gserviceaccount.com`;
@@ -121,7 +121,7 @@ async function main() {
       };
       const policy=JSON.parse(google(['run','services','get-iam-policy','elevate-owned-cpu-llm','--project',PROJECT,'--region','us-east1','--format=json']));
       const invokers=(policy.bindings??[]).filter(binding=>binding.role==='roles/run.invoker'&&!binding.condition).flatMap(binding=>binding.members??[]);
-      const consumerIdentities=services.filter(service=>['elevate-admin-migration','elevate-marketing-migration'].includes(service.metadata?.name)).map(service=>service.spec?.template?.spec?.serviceAccountName);
+      const consumerIdentities=services.filter(service=>['elevate-admin','elevate-marketing'].includes(service.metadata?.name)).map(service=>service.spec?.template?.spec?.serviceAccountName);
       const required=[...new Set([`elevate-github-deploy@${PROJECT}.iam.gserviceaccount.com`,...consumerIdentities].filter(Boolean))];
       report.cpuReleasePrerequisites.deploymentPermissions=await inspectModelServicePermissions(google(['auth','print-access-token']));
       report.cpuReleasePrerequisites.invocation={
@@ -142,17 +142,17 @@ async function main() {
   report.studio.googleCloudRunReady=services.some(isReadyStudioCloudRun);
   report.studio.googleRuntimeReady=report.studio.googleCloudRunReady || report.studio.googleInstancePresent===true;
   try {
-    const resource=JSON.parse(google(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region',region,'--format=json']));
+    const resource=JSON.parse(google(['run','services','describe','elevate-admin','--project',PROJECT,'--region',region,'--format=json']));
     const container=resource.spec?.template?.spec?.containers?.[0];
     const narration=container?.env?.find(item=>item.name==='AI_NARRATION_PROVIDER')?.value;
     report.admin={revision:resource.status?.latestReadyRevisionName,narrationProvider:['kokoro','local'].includes(narration)?narration:'other_or_unset'};
   } catch { report.failures.push('admin_configuration_readback_unavailable'); }
   try {
-    const entries=JSON.parse(google(['logging','read','resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-admin-migration" AND severity>=ERROR','--project',PROJECT,'--freshness=20m','--limit=15','--format=json']));
+    const entries=JSON.parse(google(['logging','read','resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-admin" AND severity>=ERROR','--project',PROJECT,'--freshness=20m','--limit=15','--format=json']));
     report.runtimeErrors=classifyRuntimeErrors(entries);
   } catch { report.failures.push('admin_error_logs_unavailable'); }
   try {
-    const entries=JSON.parse(google(['logging','read','resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-marketing-migration" AND severity>=ERROR','--project',PROJECT,'--freshness=20m','--limit=15','--format=json']));
+    const entries=JSON.parse(google(['logging','read','resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-marketing" AND severity>=ERROR','--project',PROJECT,'--freshness=20m','--limit=15','--format=json']));
     report.marketingRuntimeErrors=classifyRuntimeErrors(entries);
   } catch { report.failures.push('marketing_error_logs_unavailable'); }
   try {

@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
           .select('id', { count: 'exact', head: true })
           .eq('status', 'pending'),
         supabase
-          .from('program_completion_certificates')
+          .from('certificates')
           .select('id', { count: 'exact', head: true }),
       ]),
       runHealthProbe(

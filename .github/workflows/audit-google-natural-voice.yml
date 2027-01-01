@@ -19,7 +19,7 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v3
       - name: Inspect runtime identity and speech API activation
         run: |
-          gcloud run services describe elevate-marketing-migration --project=elegant-racer-299721 --region=us-central1 --format='yaml(spec.template.spec.serviceAccountName,status.latestReadyRevisionName)'
+          gcloud run services describe elevate-marketing --project=elegant-racer-299721 --region=us-central1 --format='yaml(spec.template.spec.serviceAccountName,status.latestReadyRevisionName)'
           gcloud services list --enabled --project=elegant-racer-299721 --filter='config.name=texttospeech.googleapis.com' --format='value(config.name)'
       - name: Probe actual public speech endpoint
         run: |
@@ -29,4 +29,4 @@ jobs:
       - name: Read voice-specific runtime errors
         if: always()
         run: |
-          gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-marketing-migration" AND textPayload:"[natural-voice]"' --project=elegant-racer-299721 --freshness=1h --limit=8 --format='value(timestamp,textPayload)'
+          gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-marketing" AND textPayload:"[natural-voice]"' --project=elegant-racer-299721 --freshness=1h --limit=8 --format='value(timestamp,textPayload)'

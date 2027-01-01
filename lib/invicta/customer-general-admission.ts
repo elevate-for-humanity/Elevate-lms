@@ -5,6 +5,7 @@ import { getConnectionCredentialForUser } from '@/lib/connections/service';
 import { inspectCustomerWorkspace } from './customer-workspace-inspection';
 import { createCustomerGeneralStore } from './customer-general-store';
 import { createCustomerModelAdapter } from './customer-model-adapter';
+import { getInvictaComputeGate } from './compute-tier';
 import { INVICTA_GENERAL_BUDGETS, exactInvictaModelRoute, isInvictaModelId } from './model-catalog';
 import { preflightCustomerGeneralJob, type GeneralJob } from './customer-general-executor';
 import { getInvictaCreditBalance } from './credits';
@@ -55,7 +56,7 @@ export async function admitCustomerGeneralJob(db: SupabaseClient<any>, userId: s
         store: createCustomerGeneralStore(db), fetch,
         credential: (id) => getConnectionCredentialForUser({ userId: id, provider: 'github' }),
         verifyWorkspace: (s) => inspectCustomerWorkspace(s, { credential: (id, provider) => getConnectionCredentialForUser({ userId: id, provider }), fetch }),
-        adapter: async (profile) => createCustomerModelAdapter(db, draft, profile, INVICTA_GENERAL_BUDGETS),
+        adapter: async (profile) => createCustomerModelAdapter(db, draft, profile, INVICTA_GENERAL_BUDGETS, await getInvictaComputeGate(db, draft.ownerId)),
       }, draft);
     } catch { return refuse('General job preflight did not pass. Check the exact model, repository ownership, file scope and execution settings. No credits were charged.', 'GENERAL_PREFLIGHT_UNVERIFIED'); }
     const { data, error } = await db.rpc('admit_invicta_general_job_v1', {

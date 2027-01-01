@@ -50,5 +50,32 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (error) return safeDbError(error, 'Failed to confirm WorkOne approval');
   if (!confirmed) return safeError('Application changed. Refresh before confirming funding.', 409);
 
+  // Keep the applicant's WorkOne progress record in agreement with the
+  // application. This route previously wrote ONLY applications, so an
+  // applicant confirmed here kept a progress view showing
+  // progress_status 'not_started' / funding_status NULL while the
+  // application said approved (verified in production: every
+  // has_workone_approval application disagreed with its progress row).
+  // The progress API reads workone_survey_responses; both stores must
+  // carry the same approval truth. A row exists only when the applicant
+  // went through the WorkOne handoff — update it when present, never
+  // fabricate one here.
+  const now = new Date().toISOString();
+  const { error: syncError } = await db
+    .from('workone_survey_responses')
+    .update({
+      progress_status: 'approved',
+      funding_status: 'approved',
+      approval_reference: body.workone_approval_ref ?? null,
+      went_to_workone: true,
+      signed_up_for_funding: true,
+      still_needs_to_go: false,
+      updated_at: now,
+    })
+    .eq('application_id', id);
+  if (syncError) {
+    return safeDbError(syncError, 'WorkOne approval confirmed, but the applicant progress record could not be synced. Retry or check the progress record.');
+  }
+
   return NextResponse.json({ ok: true });
 }

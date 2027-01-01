@@ -26,7 +26,7 @@ export type JobStatus = 'queued' | 'processing' | 'completed' | 'failed' | 'dead
 
 export interface ProvisioningJob {
   id: string;
-  stripe_event_id: string | null;
+  provider_event_id: string | null;
   payment_intent_id: string | null;
   tenant_id: string | null;
   correlation_id: string;
@@ -66,7 +66,7 @@ export async function enqueueJob(params: EnqueueJobParams): Promise<string> {
       job_type: params.jobType,
       payload: params.payload,
       correlation_id: params.correlationId,
-      stripe_event_id: params.providerEventId || null,
+      provider_event_id: params.providerEventId || null,
       payment_intent_id: params.paymentIntentId || null,
       tenant_id: params.tenantId || null,
       run_at: params.runAt?.toISOString() || new Date().toISOString(),

@@ -1,1 +1,213 @@
-{"columns":[],"files":[{"path":"lib/integrations/lms.ts","reason":"Zero importers (full-platform compatibility sweep, Dec 27, 2026). References apprenticeship_occupations / apprentice_evaluations, which do not exist in production. Dead module; deletion is tracked as its own change — until then its phantom references are a documented exemption, not a live path."},{"path":"lib/ops/autonomous-ops-agent.ts","reason":"Zero importers (full-platform compatibility sweep, Dec 27, 2026). References enrollment_courses, which does not exist in production. Dead module; see lib/integrations/lms.ts note."},{"path":"lib/queries/programs.ts","reason":"Zero importers (full-platform compatibility sweep, Dec 27, 2026). Filters programs.active; production column is is_active. Dead module written against an imagined schema; see lib/integrations/lms.ts note."},{"path":"lib/queries/courses.ts","reason":"Zero importers (full-platform compatibility sweep, Dec 27, 2026). Filters lms_courses.active; production column is is_active. Dead module; see lib/integrations/lms.ts note."},{"path":"lib/blended-learning/attendance.ts","reason":"Zero importers (full-platform compatibility sweep, Dec 27, 2026). Uses attendance_records.student_id; production columns are student_record_id / user_id. Dead module; see lib/integrations/lms.ts note."}]}
+{
+ "columns": [],
+ "files": [
+  {
+   "path": "lib/integrations/lms.ts",
+   "reason": "Zero importers (full-platform compatibility sweep, Dec 27, 2026). References apprenticeship_occupations / apprentice_evaluations, which do not exist in production. Dead module; deletion is tracked as its own change \u2014 until then its phantom references are a documented exemption, not a live path."
+  },
+  {
+   "path": "lib/ops/autonomous-ops-agent.ts",
+   "reason": "Zero importers (full-platform compatibility sweep, Dec 27, 2026). References enrollment_courses, which does not exist in production. Dead module; see lib/integrations/lms.ts note."
+  },
+  {
+   "path": "lib/queries/programs.ts",
+   "reason": "Zero importers (full-platform compatibility sweep, Dec 27, 2026). Filters programs.active; production column is is_active. Dead module written against an imagined schema; see lib/integrations/lms.ts note."
+  },
+  {
+   "path": "lib/queries/courses.ts",
+   "reason": "Zero importers (full-platform compatibility sweep, Dec 27, 2026). Filters lms_courses.active; production column is is_active. Dead module; see lib/integrations/lms.ts note."
+  },
+  {
+   "path": "lib/blended-learning/attendance.ts",
+   "reason": "Zero importers (full-platform compatibility sweep, Dec 27, 2026). Uses attendance_records.student_id; production columns are student_record_id / user_id. Dead module; see lib/integrations/lms.ts note."
+  },
+  {
+   "path": "apps/admin/app/api/admin/cohorts/route.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/admin/app/api/cron/payout-deadline-alert/route.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/admin/app/api/grade/upsert/route.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/admin/app/api/staff/customer-service/route.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/admin/app/api/staff/customer-service/tickets/route.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/admin/app/compliance-audit/page.tsx",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/admin/app/ferpa/audit-log/page.tsx",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/admin/app/license-requests/page.tsx",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/admin/app/mou/[id]/page.tsx",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/admin/app/staff-portal/customer-service/page.tsx",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/lms/app/api/certificates/download/route.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/lms/app/api/courses/list/route.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/lms/app/api/credentials/verify/route.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/lms/app/api/enrollments/complete-program/route.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/marketing/app/api/programs/[program]/route.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/marketing/app/certificates/verify/[certificateId]/page.tsx",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/marketing/app/staff/customer-service/page.tsx",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "apps/marketing/app/verify/[certificateId]/page.tsx",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "components/AdvancedSearch.tsx",
+   "reason": "Zero importers (release-completion lane classification, Dec 27, 2026). Pre-existing schema-contract findings catalogued in gate-train/release-completion-20261227.md. Dead module; deletion is tracked as its own change \u2014 until then its phantom references are a documented exemption, not a live path."
+  },
+  {
+   "path": "components/EmployerTalentPipeline.tsx",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "components/StudyGroups.tsx",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "components/forums/DiscussionForums.tsx",
+   "reason": "Zero importers (release-completion lane classification, Dec 27, 2026). Pre-existing schema-contract findings catalogued in gate-train/release-completion-20261227.md. Dead module; deletion is tracked as its own change \u2014 until then its phantom references are a documented exemption, not a live path."
+  },
+  {
+   "path": "components/forums/ThreadView.tsx",
+   "reason": "Zero importers (release-completion lane classification, Dec 27, 2026). Pre-existing schema-contract findings catalogued in gate-train/release-completion-20261227.md. Dead module; deletion is tracked as its own change \u2014 until then its phantom references are a documented exemption, not a live path."
+  },
+  {
+   "path": "components/partner/SponsorshipInfoPanel.tsx",
+   "reason": "Zero importers (release-completion lane classification, Dec 27, 2026). Pre-existing schema-contract findings catalogued in gate-train/release-completion-20261227.md. Dead module; deletion is tracked as its own change \u2014 until then its phantom references are a documented exemption, not a live path."
+  },
+  {
+   "path": "components/shop/ShopReportForm.tsx",
+   "reason": "Zero importers (release-completion lane classification, Dec 27, 2026). Pre-existing schema-contract findings catalogued in gate-train/release-completion-20261227.md. Dead module; deletion is tracked as its own change \u2014 until then its phantom references are a documented exemption, not a live path."
+  },
+  {
+   "path": "lib/ai/assign.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "lib/ai/workforce-gap-scanner.ts",
+   "reason": "Zero importers (release-completion lane classification, Dec 27, 2026). Pre-existing schema-contract findings catalogued in gate-train/release-completion-20261227.md. Dead module; deletion is tracked as its own change \u2014 until then its phantom references are a documented exemption, not a live path."
+  },
+  {
+   "path": "lib/assessments/question-bank.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "lib/blended-learning/ojt-tracking.ts",
+   "reason": "Zero importers (release-completion lane classification, Dec 27, 2026). Pre-existing schema-contract findings catalogued in gate-train/release-completion-20261227.md. Dead module; deletion is tracked as its own change \u2014 until then its phantom references are a documented exemption, not a live path."
+  },
+  {
+   "path": "lib/certificates/verification.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "lib/curriculum/builders/buildCourseFromBlueprint.ts",
+   "reason": "Zero importers (release-completion lane classification, Dec 27, 2026). Pre-existing schema-contract findings catalogued in gate-train/release-completion-20261227.md. Dead module; deletion is tracked as its own change \u2014 until then its phantom references are a documented exemption, not a live path."
+  },
+  {
+   "path": "lib/drug-testing/drug-test-service.ts",
+   "reason": "Zero importers (release-completion lane classification, Dec 27, 2026). Pre-existing schema-contract findings catalogued in gate-train/release-completion-20261227.md. Dead module; deletion is tracked as its own change \u2014 until then its phantom references are a documented exemption, not a live path."
+  },
+  {
+   "path": "lib/ecr/sync.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "lib/evaluation/service.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "lib/hub/activity-feed.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "lib/lms/audit-export.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "lib/payments.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "lib/payroll/calculator.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "lib/social/learning.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "lib/store/db.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "lib/video/auto-video-generator.ts",
+   "reason": "Zero importers (release-completion lane classification, Dec 27, 2026). Pre-existing schema-contract findings catalogued in gate-train/release-completion-20261227.md. Dead module; deletion is tracked as its own change \u2014 until then its phantom references are a documented exemption, not a live path."
+  },
+  {
+   "path": "supabase/functions/enrollment-orchestrator/index.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "supabase/functions/grade-ai/index.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "supabase/functions/indiana-compliance-check/index.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "supabase/functions/mobile-generate/index.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "supabase/functions/public-submit/index.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  },
+  {
+   "path": "supabase/functions/webhook-dispatch/index.ts",
+   "reason": "Pre-existing schema-contract findings, present identically in the live build 83f0537f and catalogued with file/line precision in gate-train/release-completion-20261227.md (Dec 27, 2026). This exemption records a known defect set for repair \u2014 it is not a claim the references are correct. Remove this entry when the file's references are fixed or the module is deleted."
+  }
+ ]
+}

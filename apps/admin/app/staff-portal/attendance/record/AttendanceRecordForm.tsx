@@ -67,16 +67,23 @@ export default function AttendanceRecordForm({ students, date, staffId }: Props)
 
     try {
       const supabase = createClient();
+      const now = new Date();
       const records = students
         .filter((s) => attendance[s.id] !== null)
         .map((s) => ({
-          student_id: s.id,
+          user_id: s.id,
           enrollment_id: s.enrollmentId,
+          program_id: s.programId,
           date: date,
+          session_date: date,
           status: attendance[s.id],
           check_in_time:
             attendance[s.id] === 'present' || attendance[s.id] === 'late'
-              ? new Date().toISOString()
+              ? now.toTimeString().slice(0, 8)
+              : null,
+          checked_in_at:
+            attendance[s.id] === 'present' || attendance[s.id] === 'late'
+              ? now.toISOString()
               : null,
           recorded_by: staffId,
         }));
@@ -86,11 +93,20 @@ export default function AttendanceRecordForm({ students, date, staffId }: Props)
         return;
       }
 
-      // Upsert attendance records
-      const { error } = await supabase.from('attendance').upsert(records, {
-        onConflict: 'student_id,date',
-        ignoreDuplicates: false,
-      });
+      // Write to the canonical attendance store, public.attendance_records.
+      // The previous target, public.attendance, has no enrollment_id, date,
+      // or recorded_by columns and no (student_id, date) unique constraint,
+      // so every save failed. attendance_records has no (user_id, date)
+      // unique constraint either, so replace today's rows for these
+      // students before inserting the fresh set.
+      const { error: clearError } = await supabase
+        .from('attendance_records')
+        .delete()
+        .eq('date', date)
+        .in('user_id', records.map((r) => r.user_id));
+      if (clearError) throw clearError;
+
+      const { error } = await supabase.from('attendance_records').insert(records);
 
       if (error) throw error;
 

@@ -21,7 +21,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
+        with: {ref: '${{ inputs.source_sha }}', persist-credentials: false}
       - uses: actions/setup-node@v6
         with: {node-version: '22'}
       - name: Require the exact approved release, never nominate a different image
@@ -30,7 +30,7 @@ jobs:
           REQUESTED_SHA: ${{ inputs.source_sha }}
         run: |
           set -euo pipefail
-          [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ && "$(git rev-parse HEAD)" == "$REQUESTED_SHA" ]]
           node scripts/gcp/require-exact-lms-ci.mjs
           node scripts/gcp/require-reviewed-schema-release.mjs
       - run: node --test scripts/gcp/sync-course-worker-regions.test.mjs scripts/gcp/recover-stale-course-renderer.test.mjs

@@ -1,0 +1,317 @@
+/* Invicta theme — joininvicta.com only.
+   Scoped by .invicta-theme, which PublicTenantComposableSite sets only when
+   site.subdomain === 'joininvicta'. No other tenant site is affected.
+
+   Design law for this surface (owner verdict, Jan 1, 2027: the default
+   light tenant theme read "dull, beige, generic"): Invicta's brand spine
+   is Elizabeth's phoenix — molten gold on deep black (the artwork in
+   public/images/invicta/phoenix-mark.png, authored gold on pure black and
+   never recoloured or re-keyed). So this theme is built the way the mark
+   is: deep black fields with gold as the accent metal, crisp white where
+   light sections carry copy, strong modern sans typography (never the
+   executive template's Georgia serif), and real depth — ember glows,
+   gradients, gold rules — at the polish level of a flagship product page.
+   No beige, no cream wash, no gold-tinted paper anywhere: light means
+   white or a cool neutral mist, never warm tint.
+
+   Presentation only: this file changes how the site's existing sections
+   look, never copy, prices, plan terms, or behaviour. */
+
+/* ------------------------------------------------------------------ */
+/* Tokens + typography                                                 */
+/* ------------------------------------------------------------------ */
+.invicta-theme {
+  --inv-black: #060607;
+  --inv-coal: #0b0b0d;
+  --inv-card: #101013;
+  --inv-gold: #d4a017;
+  --inv-gold-bright: #f2c14e;
+  --inv-gold-pale: #f6cf5f;
+  --inv-gold-deep: #a97b0f;
+  --inv-gold-grad: linear-gradient(120deg, #f6cf5f 0%, #d4a017 48%, #a97b0f 100%);
+  --inv-ink: #101014;
+  --inv-copy: #3d434f;
+  --inv-mist: #f4f4f5;
+  --inv-line: #e5e5e8;
+  font-family: "Inter", "SF Pro Display", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.invicta-theme ::selection { background: rgb(212 160 23 / .35); }
+
+/* The executive template stamps Georgia serif at weight 400 on headings;
+   Invicta headings are a heavy modern sans, tight-tracked. */
+.invicta-theme.tenant-designed[data-template="executive"] :is(h1, h2, h3),
+.invicta-theme.tenant-designed[data-template="botanical"] :is(h1, h2, h3),
+.invicta-theme.tenant-designed[data-template="minimal"] :is(h1, h2, h3),
+.invicta-theme.tenant-designed :is(h1, h2, h3) {
+  font-family: "Inter", "SF Pro Display", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-weight: 800;
+  letter-spacing: -.032em;
+}
+.invicta-theme[data-design-quality="premium"] main > section:not(.tenant-hero) h2 {
+  font-size: clamp(34px, 4vw, 52px);
+  line-height: 1.08;
+  color: var(--inv-ink);
+}
+.invicta-theme .tenant-card-marker {
+  font-family: inherit;
+  font-weight: 800;
+  color: var(--inv-gold-deep);
+}
+.invicta-theme .tenant-section-intro > p.uppercase { color: var(--inv-gold-deep); }
+
+/* Body copy on the light sections: a deliberate ink-slate, not the
+   washed default gray. (Dark sections override this below.) */
+.invicta-theme[data-design-quality="premium"] main :is(p, div).text-slate-600 { color: var(--inv-copy); }
+
+.invicta-theme :is(a, button, summary, input, select, textarea):focus-visible {
+  outline: 3px solid var(--inv-gold);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Header — deep black bar, gold rule, gold call to action             */
+/* ------------------------------------------------------------------ */
+.invicta-theme[data-design-quality="premium"] > header {
+  background: linear-gradient(180deg, #0b0b0d, #060607);
+  color: #f2f2f4;
+  border-bottom: 1px solid rgb(212 160 23 / .45);
+  box-shadow: 0 14px 34px -20px rgb(0 0 0 / .85);
+  backdrop-filter: blur(18px);
+}
+.invicta-theme[data-design-quality="premium"] > header > div > a:first-child span { color: #fff !important; }
+.invicta-theme > header nav a { color: #c9ccd3 !important; }
+.invicta-theme > header nav a:hover { color: #fff !important; }
+.invicta-theme > header nav a.font-black { color: var(--inv-gold-bright) !important; }
+.invicta-theme > header button { color: #e8e8ea; }
+.invicta-theme > header a.rounded-full {
+  background: var(--inv-gold-grad) !important;
+  color: #171205 !important;
+  box-shadow: 0 10px 24px -10px rgb(212 160 23 / .8);
+}
+.invicta-theme[data-design-quality="premium"] .tenant-mobile-menu {
+  background: #0a0a0c;
+  color: #ececf0;
+  border-bottom: 1px solid rgb(212 160 23 / .3);
+}
+.invicta-theme .tenant-mobile-menu summary { color: #fff; }
+.invicta-theme .tenant-mobile-menu a {
+  color: #d7d8dc;
+  border-bottom-color: rgb(255 255 255 / .08);
+}
+
+/* Introduction band, when a page places it above the hero: black, like
+   everything that touches the mark — never the band's cream default. */
+.invicta-theme .tenant-introduction-band.tenant-introduction-band {
+  background: #0a0a0c;
+  color: #ececf0;
+  border-bottom: 1px solid rgb(212 160 23 / .35);
+}
+
+/* ------------------------------------------------------------------ */
+/* Hero — the phoenix on its black, ember glow, gold headline accent   */
+/* ------------------------------------------------------------------ */
+.invicta-theme[data-design-quality="premium"] .tenant-hero {
+  background:
+    radial-gradient(1050px 520px at 88% -12%, rgb(212 160 23 / .30), transparent 62%),
+    radial-gradient(820px 460px at -12% 112%, rgb(169 123 15 / .22), transparent 58%),
+    linear-gradient(180deg, #0a0a0c 0%, #060607 100%);
+  color: #f4f4f5;
+  border-bottom: 2px solid rgb(212 160 23 / .55);
+  overflow: hidden;
+}
+.invicta-theme[data-design-quality="premium"] .tenant-hero h1 {
+  color: #fff;
+  font-size: clamp(42px, 5.8vw, 80px);
+  font-weight: 850;
+  line-height: 1.04;
+}
+/* The one highlighted phrase is molten gold, not italic serif gold. */
+.invicta-theme[data-design-quality="premium"] .tenant-hero :is(em, .tenant-title-highlight) {
+  background: var(--inv-gold-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-style: normal;
+}
+.invicta-theme[data-design-quality="premium"] .tenant-hero p.uppercase { color: var(--inv-gold-bright) !important; }
+.invicta-theme[data-design-quality="premium"] .tenant-hero p.text-slate-600 { color: #c6c9cf; }
+.invicta-theme[data-design-quality="premium"] .tenant-hero-actions a {
+  background: var(--inv-gold-grad) !important;
+  color: #171205 !important;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 16px 30px;
+  box-shadow: 0 14px 34px -10px rgb(212 160 23 / .65);
+}
+.invicta-theme[data-design-quality="premium"] .tenant-hero-actions a:nth-child(2) {
+  background: transparent !important;
+  color: #fff !important;
+  border-color: rgb(255 255 255 / .38);
+  box-shadow: none;
+}
+.invicta-theme[data-design-quality="premium"] .tenant-hero-highlights { border-top-color: rgb(212 160 23 / .28); }
+.invicta-theme[data-design-quality="premium"] .tenant-hero-highlights strong { color: #fff; }
+.invicta-theme[data-design-quality="premium"] .tenant-hero-highlights span { color: #a7abb4; }
+.invicta-theme[data-design-quality="premium"] .tenant-hero-highlights svg { color: var(--inv-gold-bright); }
+.invicta-theme[data-design-quality="premium"] .tenant-hero .tenant-introduction button {
+  border-color: rgb(212 160 23 / .55);
+  color: var(--inv-gold-bright);
+}
+/* The phoenix stage (TenantPhoenixHero, cc6939e57's black panel): on the
+   black hero the panel becomes the mark's own field — gold ring, ember
+   halo — so the bird floats in the hero exactly as authored. */
+.invicta-theme [data-phoenix-hero="webgl-3d"] > div {
+  background: radial-gradient(circle at 50% 40%, rgb(212 160 23 / .14), transparent 72%), #000;
+  box-shadow:
+    0 0 0 1px rgb(212 160 23 / .38),
+    0 34px 90px -20px rgb(212 160 23 / .40),
+    0 28px 60px -18px rgb(0 0 0 / .7);
+}
+.invicta-theme .tenant-hero-media figcaption { color: #9ba0a8; }
+.invicta-theme[data-design-quality="premium"] .tenant-hero-image-frame {
+  background: #000;
+  border-color: rgb(212 160 23 / .4);
+}
+
+/* ------------------------------------------------------------------ */
+/* Commercial film (first section): screened on black, gold-framed    */
+/* ------------------------------------------------------------------ */
+.invicta-theme main > section:first-of-type:has(video),
+.invicta-theme main > section:first-of-type:has(iframe) {
+  background: linear-gradient(180deg, #060607, #0a0a0c);
+  color: #f4f4f5;
+}
+.invicta-theme main > section:first-of-type:has(video) h2,
+.invicta-theme main > section:first-of-type:has(iframe) h2 { color: #fff; }
+.invicta-theme main > section:first-of-type:has(video) > div,
+.invicta-theme main > section:first-of-type:has(iframe) > div {
+  box-shadow:
+    0 0 0 1px rgb(212 160 23 / .35),
+    0 34px 84px -26px rgb(212 160 23 / .35),
+    0 28px 60px -18px rgb(0 0 0 / .75);
+}
+
+/* ------------------------------------------------------------------ */
+/* Live demo band: deepen the black, add the ember glow                */
+/* ------------------------------------------------------------------ */
+.invicta-theme [data-section-id="inv-home-demo"] {
+  background:
+    radial-gradient(900px 420px at 50% -10%, rgb(212 160 23 / .16), transparent 60%),
+    #050506;
+}
+/* Verified live Jan 1: without !important the demo heading fell to the
+   global section-h2 ink colour and vanished on the black band. */
+.invicta-theme [data-section-id="inv-home-demo"] .tenant-section-intro h2 {
+  color: #fff !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cards — crisp on light sections                                     */
+/* ------------------------------------------------------------------ */
+.invicta-theme[data-design-quality="premium"] .tenant-card-grid > article {
+  border: 1px solid var(--inv-line);
+  border-radius: 18px;
+  box-shadow: 0 12px 32px -18px rgb(16 16 20 / .18);
+}
+.invicta-theme .tenant-card-copy h3 { color: var(--inv-ink); }
+
+/* "Why builders switch": a cool mist band — light, but never beige. */
+.invicta-theme [data-section-id="inv-home-why"] {
+  max-width: none;
+  background: linear-gradient(180deg, #f5f5f6 0%, #ededf0 100%);
+  padding-inline: max(20px, calc((100% - 80rem) / 2));
+  border-block: 1px solid var(--inv-line);
+}
+
+/* ------------------------------------------------------------------ */
+/* Plans ("Three ways in"): the full black band, gold prices           */
+/* ------------------------------------------------------------------ */
+.invicta-theme [data-section-id="inv-home-tiers"] {
+  max-width: none;
+  background:
+    radial-gradient(900px 460px at 50% -8%, rgb(212 160 23 / .20), transparent 62%),
+    linear-gradient(180deg, #08080a, #060607);
+  padding-inline: max(20px, calc((100% - 80rem) / 2));
+  color: #f2f2f4;
+  border-block: 1px solid rgb(212 160 23 / .35);
+}
+.invicta-theme [data-section-id="inv-home-tiers"] .tenant-section-intro h2 { color: #fff !important; }
+.invicta-theme [data-section-id="inv-home-tiers"] .tenant-section-intro p.text-slate-600 { color: #b9bcc4; }
+.invicta-theme [data-section-id="inv-home-tiers"] .tenant-section-intro > p.uppercase { color: var(--inv-gold-bright); }
+.invicta-theme [data-section-id="inv-home-tiers"] .tenant-section-intro a,
+.invicta-theme [data-section-id="inv-home-tiers"] .tenant-card-grid a {
+  background: var(--inv-gold-grad) !important;
+  color: #171205 !important;
+}
+.invicta-theme [data-section-id="inv-home-tiers"] .tenant-card-grid > article {
+  background: var(--inv-card);
+  border: 1px solid rgb(212 160 23 / .25);
+  color: #ececf0;
+  box-shadow: 0 24px 48px -24px rgb(0 0 0 / .8);
+}
+.invicta-theme [data-section-id="inv-home-tiers"] .tenant-card-copy h3 { color: #fff; }
+.invicta-theme [data-section-id="inv-home-tiers"] .tenant-card-copy p { color: #c3c7ce !important; }
+/* Price and role lines carry an inline brand-primary colour meant for
+   white cards; on the black band they are the gold. */
+.invicta-theme [data-section-id="inv-home-tiers"] .tenant-card-body p[style] { color: var(--inv-gold-bright) !important; }
+.invicta-theme [data-section-id="inv-home-tiers"] .tenant-card-marker { color: var(--inv-gold-bright); }
+
+/* ------------------------------------------------------------------ */
+/* FAQ — white, clean, gold on open                                    */
+/* ------------------------------------------------------------------ */
+.invicta-theme main > section:has(> div > details) details {
+  border: 1px solid var(--inv-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px -18px rgb(16 16 20 / .25);
+}
+.invicta-theme main > section:has(> div > details) details[open] { border-color: rgb(212 160 23 / .55); }
+.invicta-theme main > section:has(> div > details) summary { color: var(--inv-ink); }
+.invicta-theme main > section:has(> div > details) details p { color: var(--inv-copy); }
+
+/* ------------------------------------------------------------------ */
+/* Closing calls to action — black panels, gold button                 */
+/* ------------------------------------------------------------------ */
+.invicta-theme[data-design-quality="premium"] .tenant-cta > div {
+  background:
+    radial-gradient(720px 320px at 50% -10%, rgb(212 160 23 / .28), transparent 62%),
+    linear-gradient(165deg, #101013, #060607) !important;
+  border: 1px solid rgb(212 160 23 / .35);
+  border-top: 3px solid var(--inv-gold);
+  border-radius: 22px;
+}
+.invicta-theme .tenant-cta .tenant-cta-eyebrow { color: var(--inv-gold-bright); }
+.invicta-theme .tenant-cta :is(h2, h3) { color: #fff !important; }
+.invicta-theme .tenant-cta p { color: #c6c9cf !important; }
+.invicta-theme[data-design-quality="premium"] .tenant-cta a {
+  background: var(--inv-gold-grad) !important;
+  color: #171205 !important;
+  box-shadow: 0 14px 34px -12px rgb(212 160 23 / .7);
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons on light sections: near-black pills, gold glow on hover     */
+/* ------------------------------------------------------------------ */
+.invicta-theme main a.rounded-full { transition: transform .25s ease, box-shadow .25s ease; }
+.invicta-theme main a.rounded-full:hover { box-shadow: 0 12px 26px -10px rgb(212 160 23 / .55); }
+
+/* ------------------------------------------------------------------ */
+/* Footer — black, gold rule, paper type (never the gold-tint wash)    */
+/* ------------------------------------------------------------------ */
+.invicta-theme[data-design-quality="premium"] > footer {
+  background: linear-gradient(180deg, #08080a, #050506);
+  color: #d7d8dc;
+  border-top: 2px solid rgb(212 160 23 / .55);
+}
+.invicta-theme > footer [data-footer-brand] .font-black,
+.invicta-theme > footer h3,
+.invicta-theme > footer h4 { color: #fff; }
+.invicta-theme > footer p.text-slate-500,
+.invicta-theme > footer .text-slate-500,
+.invicta-theme > footer .text-slate-600 { color: #9ba0a8; }
+.invicta-theme > footer a:hover { color: var(--inv-gold-bright); }
+.invicta-theme > footer a[href^="mailto:"] { color: var(--inv-gold-bright) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .invicta-theme * { transition: none; animation: none; }
+}

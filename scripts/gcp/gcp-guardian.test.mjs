@@ -14,9 +14,9 @@ const now = Date.parse('2026-12-26T00:00:00Z');
 const daysAgo = n => new Date(now - n * 86400000).toISOString();
 
 test('warmth: cold service is ok', () => {
-  const v = evaluateWarmth([{name: 'elevate-lms-migration', region: 'us-central1', serviceMin: '0', templateMin: '0', revisions: []}]);
+  const v = evaluateWarmth([{name: 'elevate-lms', region: 'us-central1', serviceMin: '0', templateMin: '0', revisions: []}]);
   assert.equal(v.violations.length, 0);
-  assert.deepEqual(v.ok, ['elevate-lms-migration@us-central1']);
+  assert.deepEqual(v.ok, ['elevate-lms@us-central1']);
 });
 
 test('warmth: owner-ordered LLM warmth is an allowed exception, not a violation', () => {
@@ -147,7 +147,7 @@ test('vm deletion (D4): workflow name check flags runs-on targeting, not conditi
 });
 
 test('tripwire: normal day is silent', () => {
-  const ex = evaluateTripwire({warmth: {violations: []}, billable: [{service: 'elevate-marketing-migration', dailySeconds: [100, 110, 105, 100, 108, 102, 107]}], registryGiB: 900, instances: [{name: 'elevate-pbx', status: 'RUNNING', zone: 'us-central1-a'}]});
+  const ex = evaluateTripwire({warmth: {violations: []}, billable: [{service: 'elevate-marketing', dailySeconds: [100, 110, 105, 100, 108, 102, 107]}], registryGiB: 900, instances: [{name: 'elevate-pbx', status: 'RUNNING', zone: 'us-central1-a'}]});
   assert.equal(ex.length, 0);
 });
 
@@ -155,7 +155,7 @@ test('tripwire: surge, new biller, registry over cap, and stray instance each fi
   const ex = evaluateTripwire({
     warmth: {violations: [{service: 'x', region: 'us-central1', findings: ['template minScale 1 > allowed 0']}]},
     billable: [
-      {service: 'elevate-store-migration', dailySeconds: [1000, 1000, 1000, 1000, 1000, 1000, 90000]},
+      {service: 'elevate-store', dailySeconds: [1000, 1000, 1000, 1000, 1000, 1000, 90000]},
       {service: 'mystery-svc', dailySeconds: [0, 0, 0, 0, 0, 0, 500]},
     ],
     registryGiB: 9900,

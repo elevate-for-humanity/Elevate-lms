@@ -49,7 +49,7 @@ export function inspectGoogleBindings(config, resource, browser) {
 export async function auditGoogleStudio({run=google,request=fetch}={}) {
   const config=loadGoogleConfig('admin',run);
   const read=(service)=>JSON.parse(run(['run','services','describe',service,'--region',REGION,'--project',PROJECT,'--format=json']));
-  const admin=read('elevate-admin-migration');
+  const admin=read('elevate-admin');
   let browser=null;
   for(const name of ['elevate-studio-browser','elevate-studio-browser-migration']) {
     try { browser=read(name);break; }catch { /* Report if neither exists. */ }

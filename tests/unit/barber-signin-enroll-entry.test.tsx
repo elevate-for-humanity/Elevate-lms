@@ -12,6 +12,15 @@
  *    of a dead end. (PR #3420 briefly made Pay in full the only action;
  *    the $600 deposit + payment plan action was restored Dec 24, 2026 on
  *    the owner's order, so both actions render and both stay gated.)
+ * 4. Dec 31, 2026 sweep correction to (3): program pages pass
+ *    initialPricing rendered server-side from the canonical program
+ *    record — that IS confirmed pricing, and enrollment re-prices from
+ *    the record server-side before any invoice exists. The client fetch
+ *    is only a refresh; in production it hung/failed and left the HVAC
+ *    and CDL pay buttons disabled on "Confirming current tuition…" for
+ *    real visitors. With server pricing present, a failed or stuck
+ *    refresh must leave both actions ENABLED. The gate in (3) still
+ *    applies when no server pricing was provided.
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -42,7 +51,7 @@ describe('barber sign-in and enroll entry points', () => {
     expect(src).not.toContain('href="/programs/barber-apprenticeship/payment-setup"');
   });
 
-  it('keeps enroll gated with a visible retry when pricing confirmation fails', async () => {
+  it('keeps enroll available from server-confirmed pricing when the refresh fetch fails', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockRejectedValue(new Error('pricing unavailable')),
@@ -54,8 +63,38 @@ describe('barber sign-in and enroll entry points', () => {
       />,
     );
     const payInFull = await screen.findByRole('button', { name: /Pay in full/i });
-    expect(payInFull).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Deposit \+ payment plan/i })).toBeDisabled();
+    expect(payInFull).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Deposit \+ payment plan/i })).toBeEnabled();
+    // The failed refresh is disclosed, with a retry that does not gate payment.
     expect(await screen.findByRole('button', { name: /Retry pricing/i })).toBeEnabled();
+    expect(screen.getByText(/Showing the published tuition/i)).toBeTruthy();
+  });
+
+  it('keeps enroll available while the refresh fetch never resolves (the Dec 31 production defect)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    );
+    render(
+      <PaymentPlanCalculator
+        programSlug="hvac-technician"
+        initialPricing={{ tuitionCents: 500000, programName: 'HVAC Certification' }}
+      />,
+    );
+    const payInFull = await screen.findByRole('button', { name: /Pay in full/i });
+    expect(payInFull).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Deposit \+ payment plan/i })).toBeEnabled();
+    expect(screen.queryByText(/Confirming current tuition/i)).toBeNull();
+  });
+
+  it('keeps enroll gated with a visible retry when no server pricing exists and confirmation fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValue(new Error('pricing unavailable')),
+    );
+    render(<PaymentPlanCalculator programSlug="barber-apprenticeship" />);
+    expect(await screen.findByText(/Payment options are temporarily unavailable/i)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Retry pricing/i })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /Pay in full/i })).toBeNull();
   });
 });

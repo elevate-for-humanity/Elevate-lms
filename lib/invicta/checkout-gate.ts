@@ -10,6 +10,14 @@ export interface InvictaProductMetadata {
   kind?: 'subscription' | 'credit_pack' | string;
   plan_slug?: string;
   credits?: number;
+  /**
+   * Which credit purse a credit pack fills: 'work' packs grant to the
+   * Browser's purse (lib/invicta/work-packs.ts); absent means the
+   * regular purse, as the original packs have always done.
+   */
+  purse?: 'work' | string;
+  /** Autopay-deal unit price in cents (work packs; exactly half the standard price). */
+  autopay_price_cents?: number;
 }
 
 export function productMetadata(product: {
@@ -80,7 +88,7 @@ export async function enforceInvictaCartAgreement(
       ok: false,
       status: 400,
       error:
-        'Accept the Invicta User Agreement to buy Invicta. Invicta purchases are non-refundable under the Invicta Refund Policy.',
+        'Accept the Invicta User Agreement to buy Invicta. Invicta purchases are covered by the Invicta Refund Policy — if we fail it, you don’t pay for it.',
     };
   }
   if (input.addendumAccepted !== true) {

@@ -146,6 +146,7 @@ export async function getOrRunStudioTeamReview(
   try {
     review = await runOwnedTeamReview({
       brief,
+      actorId,
       signal,
       correlationId: runId,
       previous,

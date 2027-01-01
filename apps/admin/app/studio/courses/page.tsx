@@ -2,6 +2,7 @@ import { requireRole } from '@/lib/auth/require-role';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import CourseProductionWorkspace from '@/components/admin/course-builder/CourseProductionWorkspace';
+import CourseGapsPanel from '@/components/studio/CourseGapsPanel';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { manifest: '/manifest-course-builder.json', robots: { index: false, follow: false } };
@@ -43,6 +44,7 @@ export default async function StudioCoursesPage({
           </div>
         </div>
       </header>
+      <CourseGapsPanel />
       <section className="min-h-0 flex-1">
         <CourseProductionWorkspace initialCourseId={params.courseId?.trim() || ''} initialProgramId={params.programId?.trim() || ''} initialTab={initialTab} />
       </section>

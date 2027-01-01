@@ -13,7 +13,7 @@ export function generateProgramMetadata(config: ProgramPageConfig): Metadata {
   const url = `${SITE_URL}/programs/${config.slug}`;
   const imageUrl = config.heroImage
     ? `${SITE_URL}${config.heroImage}`
-    : `${SITE_URL}/images/og-default.jpg`;
+    : `${SITE_URL}/images/Elevate_for_Humanity_logo_81bf0fab.jpg`;
 
   return {
     title: `${config.title} | ${SITE_NAME}`,
@@ -89,7 +89,7 @@ export function quickProgramMetadata(
   heroImage?: string,
 ): Metadata {
   const url = `${SITE_URL}/programs/${slug}`;
-  const imageUrl = heroImage ? `${SITE_URL}${heroImage}` : `${SITE_URL}/images/og-default.jpg`;
+  const imageUrl = heroImage ? `${SITE_URL}${heroImage}` : `${SITE_URL}/images/Elevate_for_Humanity_logo_81bf0fab.jpg`;
 
   return {
     title: `${title} | ${SITE_NAME}`,

@@ -1,4 +1,5 @@
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { runWithOwnedModelPool } from '@/lib/ai/providers/owned-model-config.mjs';
 import { requestCanonicalGeneration } from '@/lib/ultimate-course-builder/core/generation-request';
 import type { FactoryInput } from '@/lib/course-factory/types';
 
@@ -13,6 +14,12 @@ export interface CourseBuildJob {
 
 /** The Studio job hands off once; Ultimate owns execution, retries, QA and release. */
 export async function processCourseBuild(job: CourseBuildJob): Promise<void> {
+  // Engine separation (Dec 29, 2026): course generation draws on the
+  // BUILD pool for the whole handoff chain beneath this call.
+  return runWithOwnedModelPool('build', () => processCourseBuildInPool(job));
+}
+
+async function processCourseBuildInPool(job: CourseBuildJob): Promise<void> {
   if (!job.user_id) throw new Error('AUTHENTICATED_GENERATION_ACTOR_REQUIRED');
   const db = await requireAdminClient();
   const courseId = typeof job.result?.courseId === 'string' ? job.result.courseId : job.tool_args.courseId;

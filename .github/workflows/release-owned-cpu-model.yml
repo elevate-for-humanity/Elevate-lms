@@ -48,7 +48,7 @@ jobs:
       # self-hosted runner is a four-vCPU VM whose runner group allows
       # only the marketing deploy workflow). Acceptance runs against a
       # temporary Cloud Run service at the release candidate spec
-      # (8 CPU / 16 GiB / concurrency 2), following the verify-cloud-run
+      # (8 CPU / 16 GiB / concurrency 4), following the verify-cloud-run
       # pattern in verify-owned-cpu-model.yml; the temporary service is
       # deleted in the same run and the production service is never
       # touched by the acceptance steps.
@@ -70,7 +70,7 @@ jobs:
             --image=us-central1-docker.pkg.dev/elegant-racer-299721/elevate/owned-cpu-llm@${{ steps.image.outputs.digest }} \
             --service-account=elevate-llm-runtime@elegant-racer-299721.iam.gserviceaccount.com \
             --port=8080 --cpu=8 --memory=16Gi \
-            --min-instances=0 --max-instances=1 --concurrency=2 --timeout=300s --cpu-boost \
+            --min-instances=0 --max-instances=1 --concurrency=4 --timeout=300s --cpu-boost \
             --update-env-vars=LLAMA_ARG_CACHE_RAM=0,LLAMA_ARG_CTX_CHECKPOINTS=0 \
             --startup-probe='httpGet.path=/health,httpGet.port=8080,periodSeconds=10,timeoutSeconds=5,failureThreshold=24' \
             --set-secrets=LLM_WORKER_SECRET=elevate-owned-llm-token:latest \

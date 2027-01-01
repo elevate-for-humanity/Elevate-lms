@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inspectExactMainCI, requireExactLmsCI, validateLmsReleaseIdentity } from './require-exact-lms-ci.mjs';
+import { inspectExactMainCI, inspectSurfaceMainCI, requireExactLmsCI, validateLmsReleaseIdentity } from './require-exact-lms-ci.mjs';
 import { readFileSync } from 'node:fs';
 
 const sha = 'a'.repeat(40);
@@ -33,6 +33,11 @@ test('only an authorized exact-main trusted workflow can proceed', () => {
     { GITHUB_SHA: otherSha.slice(0, 10) }, { GH_TOKEN: '' }, { GITHUB_REPOSITORY: 'other/repo' }]) {
     assert.throws(() => validateLmsReleaseIdentity({ ...env, ...patch }), /IDENTITY_REQUIRED/);
   }
+});
+
+test('a pinned LMS release validates against its requested SHA, not the run head', () => {
+  assert.equal(validateLmsReleaseIdentity({ ...env, GITHUB_SHA: otherSha, REQUESTED_SHA: sha, RELEASE_PINNED_SHA: sha }), sha);
+  assert.throws(() => validateLmsReleaseIdentity({ ...env, GITHUB_SHA: otherSha, REQUESTED_SHA: sha, RELEASE_PINNED_SHA: otherSha }), /IDENTITY_REQUIRED/);
 });
 
 test('passes only after same exact SHA push workflow and successful required gate readback', async () => {
@@ -165,4 +170,105 @@ test('fork, missing workflow path and untrusted event runs cannot establish exac
     const r = await inspectExactMainCI({ sha, token, request: fixture({ runs: [{ ...ci, ...patch }] }).request });
     assert.equal(r.status, 'pending');
   }
+});
+
+// ---------------------------------------------------------------------------
+// Per-surface judging (owner ruling, Dec 30, 2026): a failed CI run is
+// classified per surface instead of failing every surface closed. A
+// surface is red only when its own app check failed; a red ADVISORY
+// shared check quarantines (promotable, registered) rather than
+// holding; a red BLOCKING shared check (security/privacy/functional —
+// owner scrutiny, Dec 30, 2026) blocks every surface.
+const surfaceJobs = (overrides = {}) => [
+  { name: 'CI Preflight', status: 'completed', conclusion: overrides.preflight ?? 'success' },
+  { name: 'TypeScript — marketing', status: 'completed', conclusion: overrides.marketing ?? 'success' },
+  { name: 'TypeScript — admin', status: 'completed', conclusion: overrides.admin ?? 'success' },
+  { name: 'TypeScript — lms', status: 'completed', conclusion: overrides.lms ?? 'success' },
+  { name: 'Lint', status: 'completed', conclusion: overrides.lint ?? 'success' },
+  { name: 'Functional Tests & Repo Hygiene', status: 'completed', conclusion: overrides.functional ?? 'success' },
+  { name: 'Canonical Enrollment Database', status: 'completed', conclusion: 'success' },
+  { name: 'Website edit transactions', status: 'completed', conclusion: 'success' },
+  { name: 'Schema Contract Gate', status: 'completed', conclusion: 'success' },
+  { name: 'CI Required Gate', status: 'completed', conclusion: overrides.gate ?? 'success' },
+];
+
+test('surface judge: a fully green run leaves every surface green', async () => {
+  const result = await inspectSurfaceMainCI({ sha, token, request: fixture({ jobs: surfaceJobs() }).request });
+  assert.equal(result.status, 'judged');
+  assert.equal(result.conclusion, 'success');
+  for (const surface of ['marketing', 'admin', 'lms', 'store']) assert.equal(result.surfaces[surface].state, 'green');
+});
+
+test('surface judge: one app red fails only that surface; an advisory shared red quarantines the rest', async () => {
+  const failed = { ...ci, conclusion: 'failure' };
+  const jobs = surfaceJobs({ admin: 'failure', lint: 'failure', gate: 'failure' });
+  const result = await inspectSurfaceMainCI({ sha, token, request: fixture({ runs: [failed], jobs }).request });
+  assert.equal(result.status, 'judged');
+  assert.equal(result.surfaces.admin.state, 'red');
+  assert.deepEqual(result.surfaces.admin.failedAppJobs, ['TypeScript — admin']);
+  assert.equal(result.surfaces.lms.state, 'quarantined');
+  assert.equal(result.surfaces.marketing.state, 'quarantined');
+  assert.equal(result.surfaces.store.state, 'quarantined');
+  assert.deepEqual(result.sharedFailures.map(f => f.name), ['Lint']);
+  assert.deepEqual(result.sharedFailures.map(f => f.blocking), [false]);
+});
+
+test('surface judge: a red security-bearing shared check (CI Preflight) blocks EVERY surface', async () => {
+  // Owner scrutiny, Dec 30, 2026: CI Preflight carries the dependency
+  // security audit and the release security gate contracts. No
+  // surface may promote over it — not even the store, which has no
+  // app check of its own.
+  const failed = { ...ci, conclusion: 'failure' };
+  const jobs = surfaceJobs({ preflight: 'failure', gate: 'failure' });
+  const result = await inspectSurfaceMainCI({ sha, token, request: fixture({ runs: [failed], jobs }).request });
+  assert.equal(result.status, 'judged');
+  for (const surface of ['marketing', 'admin', 'lms', 'store']) {
+    assert.equal(result.surfaces[surface].state, 'blocked');
+    assert.deepEqual(result.surfaces[surface].blockingSharedFailures, ['CI Preflight']);
+  }
+  assert.deepEqual(result.sharedFailures.map(f => f.blocking), [true]);
+  assert.deepEqual(result.failingJobs.find(f => f.name === 'CI Preflight').blocking, true);
+});
+
+test('surface judge: a red functional shared check blocks every surface', async () => {
+  const failed = { ...ci, conclusion: 'failure' };
+  const jobs = surfaceJobs({ functional: 'failure', gate: 'failure' });
+  const result = await inspectSurfaceMainCI({ sha, token, request: fixture({ runs: [failed], jobs }).request });
+  for (const surface of ['marketing', 'admin', 'lms', 'store']) {
+    assert.equal(result.surfaces[surface].state, 'blocked');
+    assert.deepEqual(result.surfaces[surface].blockingSharedFailures, ['Functional Tests & Repo Hygiene']);
+  }
+});
+
+test('surface waiter: RELEASE_SURFACE=lms fails closed when a blocking shared check is red', async () => {
+  const failed = { ...ci, conclusion: 'failure' };
+  const jobs = surfaceJobs({ preflight: 'failure', gate: 'failure' });
+  await assert.rejects(
+    requireExactLmsCI({ ...env, RELEASE_SURFACE: 'lms' },
+      { request: fixture({ runs: [failed], jobs }).request, attempts: 2, intervalMs: 1, sleep: async () => {} }),
+    /LMS_RELEASE_SURFACE_CI_FAILED:123/);
+});
+
+test('surface waiter: RELEASE_SURFACE=lms verifies on a run where another app is red', async () => {
+  const failed = { ...ci, conclusion: 'failure' };
+  const jobs = surfaceJobs({ admin: 'failure', gate: 'failure' });
+  const result = await requireExactLmsCI({ ...env, RELEASE_SURFACE: 'lms' },
+    { request: fixture({ runs: [failed], jobs }).request, attempts: 2, intervalMs: 1, sleep: async () => {} });
+  assert.equal(result.status, 'verified');
+  assert.equal(result.surface, 'lms');
+  assert.equal(result.surfaceState, 'green');
+});
+
+test('surface waiter: RELEASE_SURFACE=lms fails closed when the lms check itself is red', async () => {
+  const failed = { ...ci, conclusion: 'failure' };
+  const jobs = surfaceJobs({ lms: 'failure', gate: 'failure' });
+  await assert.rejects(
+    requireExactLmsCI({ ...env, RELEASE_SURFACE: 'lms' },
+      { request: fixture({ runs: [failed], jobs }).request, attempts: 2, intervalMs: 1, sleep: async () => {} }),
+    /LMS_RELEASE_SURFACE_CI_FAILED:123/);
+});
+
+test('the lms deploy workflow gates its own surface only (RELEASE_SURFACE=lms)', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/deploy-google-lms-trigger.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /RELEASE_SURFACE: 'lms'/);
 });

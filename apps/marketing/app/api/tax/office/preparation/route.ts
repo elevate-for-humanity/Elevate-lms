@@ -289,29 +289,46 @@ export async function POST(req: NextRequest) {
       const fullName = typeof payload.name === 'string' ? payload.name.trim() : '';
       const [firstName, ...rest] = fullName.split(/\s+/).filter(Boolean);
       if (!firstName) throw new OfficeAccessError(422, 'INQUIRY_NAME_REQUIRED');
-      const saved = await c.db
+      // Idempotency lives on the case row, not only on the inquiry stamp:
+      // an earlier attempt may have created the client and then failed
+      // before the stamp update landed (exactly what the missing
+      // 'case_opened' status did until migration 20261227210000).
+      // Reuse that case instead of inserting a duplicate; the unique
+      // index tax_clients_professional_inquiry_uidx backs this up.
+      const prior = await c.db
         .from('tax_clients')
-        .insert({
-          office_id: b.officeId,
-          preparer_id: c.user.id,
-          first_name: firstName,
-          last_name: rest.join(' '),
-          email: typeof payload.email === 'string' && payload.email ? payload.email : null,
-          phone: typeof payload.phone === 'string' && payload.phone ? payload.phone : null,
-          display_name: fullName,
-          source_system: 'supersonic',
-          import_metadata: {
-            source: 'professional_inquiry',
-            inquiryId: b.inquiryId,
-            service: typeof payload.service === 'string' ? payload.service : null,
-            taxYear: inquiry.data.tax_year,
-            message: typeof payload.message === 'string' ? payload.message : null,
-            handoff: 'drake',
-          },
-        })
         .select('id')
-        .single();
-      if (saved.error || !saved.data) throw Error('CLIENT_SAVE_FAILED');
+        .eq('office_id', b.officeId)
+        .eq('import_metadata->>inquiryId', b.inquiryId)
+        .maybeSingle();
+      if (prior.error) throw Error('CLIENT_LOOKUP_FAILED');
+      let clientId = (prior.data?.id as string | undefined) ?? null;
+      if (!clientId) {
+        const saved = await c.db
+          .from('tax_clients')
+          .insert({
+            office_id: b.officeId,
+            preparer_id: c.user.id,
+            first_name: firstName,
+            last_name: rest.join(' '),
+            email: typeof payload.email === 'string' && payload.email ? payload.email : null,
+            phone: typeof payload.phone === 'string' && payload.phone ? payload.phone : null,
+            display_name: fullName,
+            source_system: 'supersonic',
+            import_metadata: {
+              source: 'professional_inquiry',
+              inquiryId: b.inquiryId,
+              service: typeof payload.service === 'string' ? payload.service : null,
+              taxYear: inquiry.data.tax_year,
+              message: typeof payload.message === 'string' ? payload.message : null,
+              handoff: 'drake',
+            },
+          })
+          .select('id')
+          .single();
+        if (saved.error || !saved.data) throw Error('CLIENT_SAVE_FAILED');
+        clientId = saved.data.id as string;
+      }
       const now = new Date().toISOString();
       const updated = await c.db
         .from('tax_return_requests')
@@ -319,7 +336,7 @@ export async function POST(req: NextRequest) {
           status: 'case_opened',
           payload: {
             ...payload,
-            caseClientId: saved.data.id,
+            caseClientId: clientId,
             convertedAt: now,
             convertedBy: c.user.id,
           },
@@ -330,7 +347,7 @@ export async function POST(req: NextRequest) {
         .maybeSingle();
       if (updated.error) throw Error('INQUIRY_UPDATE_FAILED');
       if (!updated.data) return taxJson({ error: 'INQUIRY_CHANGED_RELOAD' }, { status: 409 });
-      return taxJson({ clientId: saved.data.id, inquiryId: b.inquiryId }, { status: 201 });
+      return taxJson({ clientId, inquiryId: b.inquiryId }, { status: 201 });
     }
     const r = await scopedReturn(c, b.returnId);
     if (!['in_progress', 'in_review'].includes(r.status) || r.tax_year !== 2026)

@@ -10,8 +10,11 @@ import { INVICTA_REFUND_POLICY_URL } from '@/lib/invicta/refund-policy';
 
 export const metadata: Metadata = {
   title: 'Invicta User Agreement',
+  // Legal documents stay reachable from the signup and purchase flows
+  // but must never headline a brand search — out of the index.
+  robots: { index: false, follow: true },
   description:
-    'The user agreement for Invicta, the autonomous coding studio by Elevate for Humanity: subscriptions, recurring billing, credits, the free trial, and the non-refundable policy.',
+    'The user agreement for Invicta, the autonomous coding studio by Elevate for Humanity: subscriptions, recurring billing, credits, the free trial, and the fault-based refund policy.',
 };
 
 export default function InvictaUserAgreementPage() {

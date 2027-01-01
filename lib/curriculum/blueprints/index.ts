@@ -76,6 +76,14 @@ export async function getAllBlueprints(): Promise<CredentialBlueprint[]> {
     { businessEntrepreneurshipBlueprint },
     { retailIndustryFundamentalsBlueprint },
     { automotiveBlueprint, dieselBlueprint },
+    { cnaBlueprint },
+    { cdlTrainingBlueprint },
+    { medicalAssistantBlueprint },
+    { culinaryBlueprint },
+    { buildingServicesBlueprint },
+    { electricalBlueprint },
+    { plumbingBlueprint },
+    { weldingBlueprint },
   ] = await Promise.all([
     import('./bookkeeping-quickbooks'),
     import('./barber-apprenticeship'),
@@ -92,6 +100,14 @@ export async function getAllBlueprints(): Promise<CredentialBlueprint[]> {
     import('./business-entrepreneurship'),
     import('./retail-industry-fundamentals'),
     import('./vehicle-trades'),
+    import('./cna'),
+    import('./cdl-training'),
+    import('./medical-assistant'),
+    import('./culinary'),
+    import('./building-services'),
+    import('./electrical'),
+    import('./plumbing'),
+    import('./welding'),
   ]);
 
   const elevateEsbBlueprint: CredentialBlueprint = {
@@ -116,6 +132,14 @@ export async function getAllBlueprints(): Promise<CredentialBlueprint[]> {
     businessEntrepreneurshipBlueprint,
     retailIndustryFundamentalsBlueprint,
     automotiveBlueprint, dieselBlueprint,
+    cnaBlueprint,
+    cdlTrainingBlueprint,
+    medicalAssistantBlueprint,
+    culinaryBlueprint,
+    buildingServicesBlueprint,
+    electricalBlueprint,
+    plumbingBlueprint,
+    weldingBlueprint,
   ].map(sanitizeBlueprint);
 
   const explicitProgramSlugs = new Set(explicitBlueprints.map((bp) => bp.programSlug));

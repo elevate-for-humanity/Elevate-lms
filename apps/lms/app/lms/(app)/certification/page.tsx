@@ -368,7 +368,7 @@ export default async function CertificationPage() {
               Employers can verify certificates using the credential ID.
             </p>
             <Link
-              href="/verify"
+              href="https://www.elevateforhumanity.org/verify"
               className="flex items-center gap-1 text-brand-blue-600 text-sm font-medium hover:underline"
             >
               Verification Portal <ExternalLink className="w-4 h-4" />

@@ -38,3 +38,28 @@ test('durable repair receipt and source correlation precede immediate PARIS wake
  assert.ok(calls.some(c=>c.method==='update'&&c.args[0].monitor.state==='repairing'));
  assert.ok(calls.some(c=>c.method==='eq'&&c.args[0]==='execution_generation'&&c.args[1]===7));
 });
+
+test('creation door: a dependency/state signal never mints a code repair', async () => {
+  // The funnel is the permanent gate: even a caller that failed to
+  // classify first cannot create a repair for a state signal.
+  const calls = [];
+  const db = {from(table) {
+    const chain = {then(resolve) { return Promise.resolve({data: null, error: null}).then(resolve); }};
+    for (const method of ['select', 'eq', 'maybeSingle', 'single', 'upsert', 'update']) chain[method] = (...args) => { calls.push({table, method}); return chain; };
+    return chain;
+  }};
+  await assert.rejects(
+    requestFirstFailureRepair({db, job: {id: 'job', build_id: 'build', execution_generation: 1},
+      findings: [{severity: 'error', code: 'COURSE_EXECUTION_FAILED', message: 'ULTIMATE_AUTOPILOT_SOURCE_REVISION_REQUIRED'}],
+      notify: async () => {}}),
+    /PARIS_COURSE_DEPENDENCY_NOT_REPAIRABLE/);
+  assert.ok(!calls.some(c => c.method === 'upsert'), 'no repair row was written');
+});
+
+test('dependency pattern covers the successor state, one generation on', async () => {
+  const {isCourseDependencyFailure} = await import('../../lib/ai/runtime/course-repair-policy.mjs');
+  assert.equal(isCourseDependencyFailure('ULTIMATE_AUTOPILOT_SUCCESSOR_REQUIRED'), true);
+  assert.equal(isCourseDependencyFailure('ULTIMATE_AUTOPILOT_SOURCE_REVISION_REQUIRED'), true);
+  assert.equal(isCourseDependencyFailure('ULTIMATE_INTERNAL_REPAIR_REQUIRED'), false);
+  assert.equal(isCourseDependencyFailure('INSTRUCTIONAL_QUALITY_FAILED'), false);
+});

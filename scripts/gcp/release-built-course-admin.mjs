@@ -4,7 +4,7 @@ import {google,PROJECT} from './runtime-config.mjs';
 import {preflightWebRollout} from './preflight-web-rollout.mjs';
 import {activateTestedRevision} from './activate-tested-public-revision.mjs';
 import {inspectRegionalCapacity} from './regional-capacity.mjs';
-const region='us-central1',admin='elevate-admin-migration',browser='elevate-studio-browser';
+const region='us-central1',admin='elevate-admin',browser='elevate-studio-browser';
 const serving=s=>(s.status.traffic??[]).filter(t=>t.percent>0).map(t=>({revision:t.revisionName,percent:t.percent}));
 const qaTag='course-qa-711c558f9db9';
 /** Release only our idle verification alias, retaining its immutable revision.

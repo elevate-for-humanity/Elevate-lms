@@ -8,6 +8,7 @@ import { canAgentUseTool, getAITool, getAIToolCatalogForPrompt, listAIToolsForAg
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { executeRegisteredAITool } from '@/lib/ai/tools/executor';
 import { logger } from '@/lib/logger';
+import { runWithOwnedModelPool } from '@/lib/ai/providers/owned-model-config.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -87,7 +88,7 @@ function heuristicPlan(command: string): PlannedCommand | null {
   return null;
 }
 
-async function classifyCommand(command: string, agent: AIAgentId): Promise<PlannedCommand> {
+async function classifyCommand(command: string, agent: AIAgentId, actorId?: string | null): Promise<PlannedCommand> {
   const deterministic = planAIToolFromCommand(command);
   if (deterministic) return { tool: deterministic.name, input: deterministic.input };
 
@@ -97,6 +98,7 @@ async function classifyCommand(command: string, agent: AIAgentId): Promise<Plann
   const toolCatalog = unifiedToolCatalog();
   const result = await aiChat({
     providerPolicy: 'owned-only',
+    actorId: actorId ?? null,
     signal: longJobDeadlineSignal(),
     messages: [
       {
@@ -211,10 +213,13 @@ export async function POST(request: NextRequest) {
   const correlationId = request.headers.get('x-correlation-id') ?? crypto.randomUUID();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
+      // Engine separation (Dec 29, 2026): Dev Studio workshop
+      // inference resolves to the BUILD pool for the whole command.
+      await runWithOwnedModelPool('build', async () => {
       const write = (text: string) => controller.enqueue(sseLine(text));
       try {
         write(`Command: ${command}`);
-        const plan = await classifyCommand(command, agent);
+        const plan = await classifyCommand(command, agent, auth.id);
 
         if (!plan.tool) {
           write('Mode: analysis only â no tool executed.');
@@ -223,6 +228,7 @@ export async function POST(request: NextRequest) {
           } else {
             const answer = await aiChat({
               providerPolicy: 'owned-only',
+              actorId: auth.id,
               signal: longJobDeadlineSignal(),
               messages: [
                 {
@@ -282,6 +288,7 @@ export async function POST(request: NextRequest) {
         controller.enqueue(sseDone());
         controller.close();
       }
+      });
     },
   });
 

@@ -70,7 +70,7 @@ export async function prepare(){
     // normal TLS hostname check; never disable certificate validation.
     try{execFileSync('curl',['--silent','--show-error','--max-time','20','--resolve',host+':443:'+addresses[0],'--output','/dev/null','https://'+host+'/health'],{encoding:'utf8',timeout:25000,stdio:['ignore','pipe','pipe']});report.edgeCertificateValid=true;}
     catch{report.edgeCertificateValid=false;throw Error('Existing Google edge certificate does not yet verify for the browser hostname');}
-    const admin=read(['run','services','describe','elevate-admin-migration','--region=us-central1']);
+    const admin=read(['run','services','describe','elevate-admin','--region=us-central1']);
     const variable=admin.spec.template.spec.containers[0].env.find(e=>e.name==='STUDIO_BROWSER_SECRET');
     let secret=variable?.value;if(!secret&&variable?.valueFrom?.secretKeyRef){const ref=variable.valueFrom.secretKeyRef;secret=cli(['secrets','versions','access',ref.key||'latest','--secret='+ref.name]);}
     if(!secret||secret.length<16)throw Error('Existing browser credential unavailable');

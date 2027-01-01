@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { waitForHydratedForm } from './helpers/form-hydration';
 import {
   expect,
   test,
@@ -866,7 +867,7 @@ test.describe('contact validation before hydration', () => {
     // driven by component state. Only React can move data-invalid, so its
     // transitions prove the hydrated path took over on this page.
     releaseBundle();
-    await page.waitForLoadState('networkidle');
+    await waitForHydratedForm(form);
     await expect(form).toHaveAttribute('data-invalid', 'false');
     await form.getByLabel('Your Name', { exact: true }).fill('');
     await form.getByRole('button', { name: 'Send Message', exact: true }).click();

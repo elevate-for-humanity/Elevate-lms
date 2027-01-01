@@ -38,8 +38,8 @@ for(const entry of [...logs].reverse()){
 for(const [execution,timeline]of liveness)console.log(JSON.stringify({execution,liveness:timeline.slice(-24)}));
 
 // Read rollout state without emitting runtime environment or secret bindings.
-const admin=read(['run','services','describe','elevate-admin-migration','--project=elegant-racer-299721','--region=us-central1','--format=json']);
-console.log(JSON.stringify({service:'elevate-admin-migration',latestCreated:admin.status?.latestCreatedRevisionName,latestReady:admin.status?.latestReadyRevisionName,conditions:admin.status?.conditions?.map(c=>({type:c.type,status:c.status,reason:c.reason})),traffic:admin.status?.traffic?.filter(t=>t.percent>0).map(t=>({revision:t.revisionName,percent:t.percent}))}));
+const admin=read(['run','services','describe','elevate-admin','--project=elegant-racer-299721','--region=us-central1','--format=json']);
+console.log(JSON.stringify({service:'elevate-admin',latestCreated:admin.status?.latestCreatedRevisionName,latestReady:admin.status?.latestReadyRevisionName,conditions:admin.status?.conditions?.map(c=>({type:c.type,status:c.status,reason:c.reason})),traffic:admin.status?.traffic?.filter(t=>t.percent>0).map(t=>({revision:t.revisionName,percent:t.percent}))}));
 if(admin.status?.latestCreatedRevisionName){
  const revision=read(['run','revisions','describe',admin.status.latestCreatedRevisionName,'--project=elegant-racer-299721','--region=us-central1','--format=json']);
  console.log(JSON.stringify({revision:revision.metadata?.name,created:revision.metadata?.creationTimestamp,image:revision.spec?.containers?.[0]?.image,conditions:revision.status?.conditions?.map(c=>({type:c.type,status:c.status,reason:c.reason}))}));

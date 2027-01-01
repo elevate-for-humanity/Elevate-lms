@@ -50,16 +50,20 @@ export function run(env = process.env, execute = execFileSync) {
   const api = (args) =>
     execute('gh', ['api', ...args], { encoding: 'utf8', timeout: 20000 }).trim();
   const latest = api([`repos/${repository}/git/ref/heads/main`, '--jq', '.object.sha']);
+  // The pinned checkout's identity: workflows that check out the requested
+  // SHA (a release pinned behind the live tip) publish it as
+  // RELEASE_PINNED_SHA; legacy tip-pinned runs fall back to GITHUB_SHA.
+  const pinned = env.RELEASE_PINNED_SHA || env.GITHUB_SHA;
   const result = resolveMainRelease({
     ref: env.GITHUB_REF,
-    current: env.GITHUB_SHA,
+    current: pinned,
     requested: env.REQUESTED_SHA,
     latest,
   });
   if (result.successor) {
     // The dispatch named a different revision than this checkout; that
     // revision's own run owns its release. Never build a mismatched one.
-    console.log(`Dispatch requested ${env.REQUESTED_SHA}; this checkout is ${env.GITHUB_SHA}. Standing down for the matching run.`);
+    console.log(`Dispatch requested ${env.REQUESTED_SHA}; this checkout is ${pinned}. Standing down for the matching run.`);
   }
   appendFileSync(env.GITHUB_OUTPUT, `ready=${result.ready}\n`);
   return result;

@@ -41,7 +41,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json,subprocess,os,sys
-          cmd=['gcloud','run','services','describe','elevate-admin-migration','--project=elegant-racer-299721','--region=us-central1','--format=json']
+          cmd=['gcloud','run','services','describe','elevate-admin','--project=elegant-racer-299721','--region=us-central1','--format=json']
           service=json.loads(subprocess.check_output(cmd,text=True))
           traffic=service.get('status',{}).get('traffic',[])
           serving=[t for t in traffic if int(t.get('percent',0))>0]

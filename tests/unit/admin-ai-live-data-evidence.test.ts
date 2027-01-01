@@ -8,7 +8,12 @@ vi.mock('@/lib/ellie/actions', () => ({ ELLIE_ACTION_REGISTRY: {} }));
 vi.mock('@/lib/ai/ai-service', () => ({ aiChat: state.chat }));
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from: (table: string) => {
   state.tables.push(table);
-  const q: any = { select: () => q, insert: (row: unknown) => { if (table === 'ellie_pending_actions') state.staged(row); return q; }, single: async () => ({ data: { id: 'staged' } }), not: () => q, eq: () => q, neq: () => q, in: () => q, is: () => q, or: () => q, gt: () => q, gte: () => q, order: () => q, limit: () => q,
+  const q: any = {
+    maybeSingle: async () => {
+      expect(table).toBe('internal_usage_limits');
+      return { data: null, error: null };
+    },
+    select: () => q, insert: (row: unknown) => { if (table === 'ellie_pending_actions') state.staged(row); return q; }, single: async () => ({ data: { id: 'staged' } }), not: () => q, eq: () => q, neq: () => q, in: () => q, is: () => q, or: () => q, gt: () => q, gte: () => q, order: () => q, limit: () => q,
     then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve({ count: 0, error: state.failed === table ? { message: 'Unavailable' } : null, data: table === 'crm_leads' ? state.crm : table === 'employers' ? [{ company_name: 'Verified Business', contact_name: 'Contact', email: 'office@example.invalid', status: 'active' }] : [] }).then(resolve, reject),
   }; return q;
 } }) }));
@@ -19,6 +24,7 @@ it('marks failed live reads unavailable instead of feeding false zero counts to 
   state.failed = 'applications';
   expect((await POST(request('overview'))).status).toBe(200);
   const prompt = state.chat.mock.calls[0][0].messages[0].content;
+  expect(state.tables).toEqual(expect.arrayContaining(['internal_usage_limits', 'internal_usage_events']));
   expect(prompt).toContain('Pending review: unavailable');
   expect(prompt).toContain('Total applications: unavailable');
 });

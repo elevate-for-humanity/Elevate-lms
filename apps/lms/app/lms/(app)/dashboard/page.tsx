@@ -351,6 +351,26 @@ export default async function StudentDashboard() {
     (step) => step.id === 'orientation' && step.status === 'complete',
   );
 
+  // PARIS guide state (student first-run walk, Dec 31 2026): the guide leads
+  // from the student's real account state. Until orientation is complete the
+  // dashboard guide opens on the orientation step — the guide's own step 1,
+  // whose instruction is "Start with orientation" — instead of presenting the
+  // dashboard itself as the current step, and the onboarding steps the
+  // workspace has already verified complete are passed as done so the guide
+  // advances with the student (the orientation and credential-upload pages
+  // already wire `done` this way; the dashboard never did).
+  const orientationStepComplete = workspace.onboardingSteps.some(
+    (step) => step.id === 'orientation' && step.status === 'complete',
+  );
+  const parisGuideDone: Array<'orientation' | 'documents'> = [
+    ...(orientationStepComplete ? ['orientation' as const] : []),
+    ...(workspace.onboardingSteps.some(
+      (step) => step.id === 'documents' && step.status === 'complete',
+    )
+      ? ['documents' as const]
+      : []),
+  ];
+
   let lessons: LessonRow[] = [];
   let completedLessonIds = new Set<string>();
 
@@ -455,6 +475,12 @@ export default async function StudentDashboard() {
       label: 'My Courses',
       text: 'Open your assigned courses and curriculum.',
       image: '/images/pages/training-classroom.webp',
+    },
+    {
+      href: '/syllabi',
+      label: 'Course Syllabi',
+      text: 'View and download syllabi generated from the live course structure.',
+      image: '/images/pages/course-syllabi-2026.webp',
     },
     {
       href: '/lms/assignments',
@@ -723,7 +749,10 @@ export default async function StudentDashboard() {
           }
         />
         <ProgramGuideResources />
-        <ParisCareerGuide current="dashboard" />
+        <ParisCareerGuide
+          current={orientationStepComplete ? 'dashboard' : 'orientation'}
+          done={parisGuideDone}
+        />
         <DashboardOrientationPanel
           hvac={workspace.enrollments.some(
             (row) =>

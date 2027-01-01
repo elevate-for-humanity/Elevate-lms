@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
+import Image from 'next/image';
 
 export const metadata: Metadata = {
   title: 'Refer a Student | Elevate for Humanity',
@@ -18,6 +19,9 @@ export default function Page() {
           <p className="text-xl text-blue-100 max-w-2xl">Help someone in your community access life-changing workforce training and earn rewards for your referral.</p>
         </div>
       </section>
+      <div className="relative aspect-[21/9] w-full overflow-hidden">
+        <Image src="/images/heroes/partners-referral-2026.webp" alt="Illustrative scene of a graduate introducing a friend to a career advisor at a community open-house event" fill priority sizes="100vw" className="object-cover" />
+      </div>
       
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4">

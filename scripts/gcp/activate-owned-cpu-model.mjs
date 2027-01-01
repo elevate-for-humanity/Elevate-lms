@@ -44,8 +44,22 @@ export function prepareOwnedModelConfiguration(config,component,base,token) {
   OWNED_MODEL_RUNTIME_CONFIG_PROVIDER:'google-secret-manager'};
  const tiered=target.tier==='gpu'
   ?{ELEVATE_LLM_GPU_URL:base,ELEVATE_LLM_GPU_SECRET:token,PARIS_INFERENCE_TIER:'gpu',PARIS_GPU_ENABLED:'true'}
-  :{ELEVATE_LLM_CPU_URL:base,ELEVATE_LLM_CPU_SECRET:token,PARIS_INFERENCE_TIER:'cpu',PARIS_GPU_ENABLED:'false'};
- return validateConfig({...config,runtimeEnvironment:{...config.runtimeEnvironment,...shared,...tiered}},component);
+  :{ELEVATE_LLM_CPU_URL:base,ELEVATE_LLM_CPU_SECRET:token,PARIS_INFERENCE_TIER:'cpu'};
+ // PARIS_GPU_ENABLED arms the GPU *preference* (waited-on callers
+ // opt in per call; the default tier stays whatever
+ // PARIS_INFERENCE_TIER says). A CPU (re)activation must not disarm
+ // a GPU tier that is already stamped alongside it: until Dec 28,
+ // 2026 this stamp wrote PARIS_GPU_ENABLED:'false' unconditionally,
+ // so the CPU activation silently disarmed the GPU tier on every
+ // consumer — production carried ELEVATE_LLM_GPU_URL configured
+ // with the tier disabled, and every waited-on Studio job resolved
+ // to the CPU worker while the GPU service sat idle (measured,
+ // ops-owned-model-probe, Dec 29, 2026). The flag now follows the
+ // merged configuration: armed exactly when a GPU connection
+ // (URL + secret) is present after the merge.
+ const merged={...config.runtimeEnvironment,...shared,...tiered};
+ if(target.tier!=='gpu') merged.PARIS_GPU_ENABLED=merged.ELEVATE_LLM_GPU_URL&&merged.ELEVATE_LLM_GPU_SECRET?'true':'false';
+ return validateConfig({...config,runtimeEnvironment:merged},component);
 }
 
 export function prepareAdminCpuConfiguration(config,base,token) {
@@ -65,7 +79,7 @@ export async function configureOwnedModelConsumers({base,token,run=google,compon
  const target=ownedModelTarget(base);
  const results=[];
  for(const component of components) {
-  const service=`elevate-${component}-migration`;
+  const service=`elevate-${component}`;
   try {
    const original=loadGoogleConfig(component,run);
    const next=prepareOwnedModelConfiguration(original,component,base,token);
@@ -125,7 +139,7 @@ export async function configureOwnedModelGpuTier({gpuUrl,token,run=google,compon
  if(typeof token!=='string'||token.length<24)fail('APPLICATION_SECRET_REQUIRED');
  const results=[];
  for(const component of components) {
-  const service=`elevate-${component}-migration`;
+  const service=`elevate-${component}`;
   try {
    const original=loadGoogleConfig(component,run);
    const next=validateConfig({...original,runtimeEnvironment:{...original.runtimeEnvironment,
@@ -181,7 +195,7 @@ export async function activatePrivateCpuModel({base,invokerToken,expectedRevisio
  const modelServing=modelTraffic.length===1&&modelTraffic[0].percent===100?modelTraffic[0].revisionName:null;
  const modelExpected=expectedRevision??modelService.status?.latestCreatedRevisionName;
  if(!modelServing||modelServing!==modelExpected)fail('SERVING_REVISION_STALE');
- const before=JSON.parse(run(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--format=json']));
+ const before=JSON.parse(run(['run','services','describe','elevate-admin','--project',PROJECT,'--region','us-central1','--format=json']));
  const adminIdentity=before.spec?.template?.spec?.serviceAccountName;
  const policy=JSON.parse(run(['run','services','get-iam-policy',CPU_SERVICE,'--project',PROJECT,'--region',CPU_REGION,'--format=json']));
  reviewPrivateModelPolicy(policy,adminIdentity); // Private policy is required; effective permissions may be inherited.
@@ -210,25 +224,25 @@ export async function activatePrivateCpuModel({base,invokerToken,expectedRevisio
   if(!/^\d+$/.test(version??'')||run(['secrets','versions','access',version,'--secret',SECRET,'--project',PROJECT])!==payload)fail('CONFIGURATION_READBACK_FAILED');
   // Keep the serving image, identity, resource limits and traffic unchanged
   // until the new binding revision passes the standard activation checks.
-  run(['run','services','update','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--no-traffic',
+  run(['run','services','update','elevate-admin','--project',PROJECT,'--region','us-central1','--no-traffic',
    '--update-env-vars='+OWNED_MODEL_ENV_KEYS.map(key=>key+'='+next.runtimeEnvironment[key]).join(','),
    '--remove-env-vars=ELEVATE_LLM_SECRET,ELEVATE_LLM_CPU_SECRET',
    '--update-secrets=ELEVATE_LLM_SECRET=elevate-owned-llm-token:latest,ELEVATE_LLM_CPU_SECRET=elevate-owned-llm-token:latest','--quiet']);
-  const after=JSON.parse(run(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--format=json']));
+  const after=JSON.parse(run(['run','services','describe','elevate-admin','--project',PROJECT,'--region','us-central1','--format=json']));
   const revision=after.status?.latestCreatedRevisionName;
   stagedRevision=revision;
-  if(!/^elevate-admin-migration-[a-z0-9-]+$/.test(revision??''))fail('ADMIN_CANDIDATE_UNVERIFIED');
-  const activation=await activate({service:'elevate-admin-migration',revision,commit:body.commit,read:args=>JSON.parse(run([...args,'--project',PROJECT,'--format=json'])),fetcher:request});
+  if(!/^elevate-admin-[a-z0-9-]+$/.test(revision??''))fail('ADMIN_CANDIDATE_UNVERIFIED');
+  const activation=await activate({service:'elevate-admin',revision,commit:body.commit,read:args=>JSON.parse(run([...args,'--project',PROJECT,'--format=json'])),fetcher:request});
   // Admin is verified and serving. Now give every other surface the same owned
   // model so the platform runs as one system instead of isolated services.
   const consumers=await configureOwnedModelConsumers({base,token,run});
   return {accepted:true,...acceptance,adminInvocation,modelUrl:base,adminCandidate:revision,configurationVersion:version,previousConfigurationVersion:previousVersion,previousAdminTraffic:before.status?.traffic,endpointAliasesUpdated:['ELEVATE_LLM_URL','ELEVATE_LLM_CPU_URL'],productionTrafficChanged:true,activation,consumers};
  } catch(error) {
   // Do not overwrite another writer's later configuration while rolling back.
-  const current=JSON.parse(run(['run','services','describe','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--format=json']));
+  const current=JSON.parse(run(['run','services','describe','elevate-admin','--project',PROJECT,'--region','us-central1','--format=json']));
   const traffic=(before.status?.traffic??[]).filter(item=>item.percent>0);
-  if(written&&stagedRevision&&current.status?.latestCreatedRevisionName===stagedRevision&&current.status?.traffic?.some(item=>item.percent>0&&item.revisionName===stagedRevision)&&traffic.length&&traffic.every(item=>/^elevate-admin-migration-[a-z0-9-]+$/.test(item.revisionName??''))) {
-    run(['run','services','update-traffic','elevate-admin-migration','--project',PROJECT,'--region','us-central1','--to-revisions='+traffic.map(item=>item.revisionName+'='+item.percent).join(','),'--quiet']);
+  if(written&&stagedRevision&&current.status?.latestCreatedRevisionName===stagedRevision&&current.status?.traffic?.some(item=>item.percent>0&&item.revisionName===stagedRevision)&&traffic.length&&traffic.every(item=>/^elevate-admin-[a-z0-9-]+$/.test(item.revisionName??''))) {
+    run(['run','services','update-traffic','elevate-admin','--project',PROJECT,'--region','us-central1','--to-revisions='+traffic.map(item=>item.revisionName+'='+item.percent).join(','),'--quiet']);
   }
   if(written&&JSON.stringify(loadGoogleConfig('admin',run))===JSON.stringify(next))run(['secrets','versions','add',SECRET,'--project',PROJECT,'--data-file=-'],JSON.stringify(original));
   throw error;

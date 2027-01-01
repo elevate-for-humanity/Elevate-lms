@@ -91,7 +91,7 @@ export default async function BlogPage() {
         {featured && (
           <div className="mb-14">
             <Link
-              href={`/blog/${featured.slug}`}
+              href={`/blog/management/${featured.slug}`}
               className="group bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden md:flex hover:shadow-md transition-shadow"
             >
               <div className="md:w-1/2 relative h-64 md:h-auto bg-white overflow-hidden">
@@ -141,7 +141,7 @@ export default async function BlogPage() {
               {rest.map((post) => (
                 <Link
                   key={post.slug}
-                  href={`/blog/${post.slug}`}
+                  href={`/blog/management/${post.slug}`}
                   className="group bg-white rounded-xl border border-slate-200 overflow-hidden hover:shadow-md transition-shadow"
                 >
                   <div className="relative h-48 bg-white overflow-hidden">
@@ -190,7 +190,7 @@ export default async function BlogPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
-              href="/start"
+              href="https://www.elevateforhumanity.org/apply"
               className="bg-brand-red-600 hover:bg-brand-red-700 text-white px-8 py-3.5 rounded-lg font-bold transition-colors"
             >
               Apply Now

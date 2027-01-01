@@ -112,7 +112,8 @@ export function validateInvictaMemoryInput(input: Record<string, unknown>): Invi
   if (input.pinned !== undefined && typeof input.pinned !== 'boolean') {
     throw new Error('Pinned must be true or false.');
   }
-  return { kind: input.kind, title, body, pinned: input.pinned ?? false };
+  const pinned = typeof input.pinned === 'boolean' ? input.pinned : false;
+  return { kind: input.kind, title, body, pinned };
 }
 
 async function recordMemoryEvent(

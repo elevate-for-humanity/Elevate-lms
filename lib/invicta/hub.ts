@@ -726,6 +726,46 @@ export async function listInvictaLibrary(
     }
   }
 
+  // Platform-workspace deliverables (Dec 28, 2026): a staged platform
+  // job's files ARE the deliverable, but no lane writes artifact rows
+  // for them — until this expansion the Library could only ever show
+  // the run's single preview item. Each built file becomes its own
+  // deliverable item, opening through the job's own preview route
+  // (the owner-scoped path that serves that exact file). Read from
+  // the lane ledger, scoped by BOTH the run ids already proven to be
+  // the customer's (runRefs) and the owner id.
+  if (runRefs.length > 0) {
+    const { data: platformJobs } = await db
+      .from('invicta_platform_jobs')
+      .select('run_id, state, result')
+      .eq('owner_id', userId)
+      .eq('state', 'staged')
+      .in(
+        'run_id',
+        runRefs.map((run) => run.id),
+      );
+    for (const job of (platformJobs ?? []) as DbRow[]) {
+      const run = runById.get(job.run_id);
+      const result = job.result as { files?: Array<{ path?: unknown }> } | null;
+      if (!run || !run.preview_url || !Array.isArray(result?.files)) continue;
+      for (const file of result.files) {
+        if (typeof file?.path !== 'string' || !file.path) continue;
+        const encoded = file.path.split('/').map(encodeURIComponent).join('/');
+        items.push({
+          id: `file:${run.id}:${file.path}`,
+          kind: 'artifact',
+          name: file.path,
+          artifactType: 'built_file',
+          status: run.status,
+          uri: `${run.preview_url}/${encoded}`,
+          runId: run.id,
+          runGoal: run.goal,
+          created_at: run.created_at,
+        });
+      }
+    }
+  }
+
   const q = opts.q?.trim().toLowerCase();
   const filtered = q
     ? items.filter(

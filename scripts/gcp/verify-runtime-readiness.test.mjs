@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verifyRuntimeReadiness } from './verify-runtime-readiness.mjs';
-const base = 'https://elevate-marketing-migration-example.run.app';
+const base = 'https://elevate-marketing-example.run.app';
 const good = { service: 'marketing', healthy: true, ready: true, dependencies: { supabase: { ok: true } } };
 test('bounded cold-start retry still checks both health and readiness', async () => {
   let calls = 0; let pauses = 0;

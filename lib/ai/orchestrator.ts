@@ -413,6 +413,7 @@ async function runAITaskInternal(input: AITaskInput): Promise<AITaskResult> {
       result = await aiReason({
         messages,
         maxTokens: maxTokens ?? params.maxTokens,
+        actorId: context.userId ?? null,
       });
     } else {
       // code_repair runs on the owned engine only: providerPolicy 'owned-only'
@@ -425,6 +426,7 @@ async function runAITaskInternal(input: AITaskInput): Promise<AITaskResult> {
       // code_repair never reaches.
       result = await aiChat({
         signal: input.signal,
+        actorId: context.userId ?? null,
         model: FULL_MODEL_TASKS.includes(task) ? 'gpt-4.1' : 'gpt-4.1-mini',
         messages,
         temperature: temperature ?? params.temperature,

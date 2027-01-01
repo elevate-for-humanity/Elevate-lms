@@ -4,6 +4,7 @@ import { loadCourseActivity } from '@/lib/learner/course-activity';
 import { loadLessonAvailability } from '@/lib/lms/lesson-availability';
 import { visibleObjectives } from '@/lib/lms/visible-objectives';
 import BookkeepingStudyGuide from '@/components/learner/BookkeepingStudyGuide';
+import EPA608StudyLab from '@/components/hvac-labs/EPA608StudyLab';
 import { BOOKKEEPING_COURSE_ID } from '@/lib/lms/bookkeeping-workbook-contract';
 import Image from 'next/image';
 import { getPrestigeCourseCover } from '@/lib/lms/prestige-course-covers';
@@ -25,6 +26,7 @@ import { resolveCoursePreview } from '@/lib/admin/course-preview';
 import { courseResolvesFor, userHasCourseAccess } from '@/lib/lms/course-access';
 import { loadCourseReplacement } from '@/lib/lms/course-replacement';
 import ReplacedCourseBanner from '@/components/lms/ReplacedCourseBanner';
+import { ParisCareerGuide } from '@/components/career/ParisCareerGuide';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { canonicalBeautyApprenticeshipSlug, loadBeautyPaymentGate } from '@/lib/apprenticeship/beauty-payment-gate.mjs';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
@@ -279,6 +281,13 @@ export default async function CourseLandingPage({
           <ReplacedCourseBanner replacement={replacement} />
         </div>
       ) : null}
+      {/* PARIS course-start guidance (student first-run walk, Dec 31 2026):
+          the My Courses list already carries the guide's courses step, but
+          opening a course dropped it — a student starting a course met no
+          guidance at the moment of starting. Same component, same step. */}
+      <div className={`${courseWidth} px-4 pt-6 sm:px-6`}>
+        <ParisCareerGuide current="courses" />
+      </div>
       <section className="border-b border-slate-200 bg-white">
         <div className={`${courseWidth} px-4 py-10 sm:px-6`}>
           {courseCover ? (
@@ -415,6 +424,9 @@ export default async function CourseLandingPage({
                 and review before finishing the lesson.
               </p>
             </section>
+          )}
+          {(course.slug === 'epa608-replacement-20261019' || course.slug?.startsWith('hvac')) && (
+            <EPA608StudyLab />
           )}
           {(pacing as any)?.theoryWindow ? (
             <TheoryWindowNotice access={(pacing as any).theoryWindow} />

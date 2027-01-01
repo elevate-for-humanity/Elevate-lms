@@ -27,6 +27,9 @@ const IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'imag
 const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 const FILE_MAX_BYTES = 2 * 1024 * 1024;
 const FILE_EXTENSIONS = new Set(['txt', 'md', 'csv', 'json', 'log']);
+const DOCX_MIME_TYPE =
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const BINARY_DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 const CONTEXT_TEXT_CHARS = 20000;
 
 /**
@@ -43,9 +46,13 @@ const CONTEXT_TEXT_CHARS = 20000;
  *     the customer's own Invicta policy) — the description is the
  *     context the chat turn receives, and the serving model is
  *     recorded on the row;
- *   - a document's text is extracted directly (text formats only —
- *     the platform holds no PDF text extractor, and an unreadable
- *     file is refused plainly rather than guessed at);
+ *   - a document's text is extracted before storage: plain-text
+ *     formats are read directly, PDFs go through the platform's own
+ *     extraction library (lib/ocr/tesseract-ocr — the same autoExtract
+ *     the marketing OCR route and the student document flows run on),
+ *     and Word documents through mammoth (the document-intelligence
+ *     pattern). A file with no readable text is refused plainly
+ *     rather than guessed at;
  *   - BOTH pass through the consumer-chat moderation filter before
  *     the row exists. A blocked upload is refused, logged in
  *     invicta_chat_moderation_events, and nothing is stored — the
@@ -120,7 +127,7 @@ async function describeImageGoverned(
   const turnId = randomUUID();
   try {
     await ensureChatGovernorPolicy(db, userId).catch(() => undefined);
-    const execution = await executePaidInference({
+    const execution = await executePaidInference<string>({
       db,
       authorize: () =>
         reservePaidInference(db, {
@@ -153,6 +160,46 @@ async function describeImageGoverned(
   }
 }
 
+/** Extract a PDF's text through the platform's own extraction
+ * library — the same autoExtract the marketing OCR route runs for
+ * enrollment and eligibility documents (pdf-parse for embedded text,
+ * OCR fallback for scans). Dynamically imported, like that route, so
+ * the extraction stack stays out of the main handler bundle. Returns
+ * null when the PDF carries no readable text — the upload is then
+ * refused plainly, exactly as the OCR route refuses it. */
+async function extractPdfText(bytes: Buffer): Promise<string | null> {
+  try {
+    const { autoExtract } = await import('@/lib/ocr/tesseract-ocr');
+    const result = await autoExtract(bytes, 'application/pdf');
+    const text = (result.text ?? '').trim();
+    return text ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Extract a Word document's text with mammoth — the pattern
+ * lib/ai/document-intelligence.ts reads DOCX with. Returns null when
+ * the document carries no readable text. */
+async function extractDocxText(bytes: Buffer): Promise<string | null> {
+  try {
+    const mammoth = await import('mammoth');
+    const result = await mammoth.extractRawText({ buffer: bytes });
+    const text = (result.value ?? '').trim();
+    return text ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The stored context cap, shared by every document kind: the first
+ * CONTEXT_TEXT_CHARS characters, with the truncation said out loud. */
+function capContextText(text: string): string {
+  return text.length > CONTEXT_TEXT_CHARS
+    ? `${text.slice(0, CONTEXT_TEXT_CHARS)}\n[File truncated at ${CONTEXT_TEXT_CHARS.toLocaleString()} characters]`
+    : text;
+}
+
 export async function POST(request: NextRequest) {
   const resolved = await resolveCustomer();
   if ('response' in resolved) return resolved.response;
@@ -166,23 +213,33 @@ export async function POST(request: NextRequest) {
   const fileName = (file.name || 'attachment').slice(0, 120);
   const extension = (fileName.split('.').pop() || '').toLowerCase();
   const isImage = IMAGE_MIME_TYPES.has(file.type);
-  const isDocument = !isImage && FILE_EXTENSIONS.has(extension);
-  if (!isImage && !isDocument) {
+  const isPdf = !isImage && (file.type === 'application/pdf' || extension === 'pdf');
+  const isDocx =
+    !isImage && !isPdf && (file.type === DOCX_MIME_TYPE || extension === 'docx');
+  const isDocument = !isImage && !isPdf && !isDocx && FILE_EXTENSIONS.has(extension);
+  if (!isImage && !isDocument && !isPdf && !isDocx) {
     return NextResponse.json(
       {
         error:
-          'That file type is not supported yet. Attach a PNG, JPEG, WebP or GIF image, or a .txt, .md, .csv, .json or .log document.',
+          'That file type is not supported yet. Attach a PNG, JPEG, WebP or GIF image, or a PDF, Word (.docx), .txt, .md, .csv, .json or .log document.',
       },
       { status: 415 },
     );
   }
-  const maxBytes = isImage ? IMAGE_MAX_BYTES : FILE_MAX_BYTES;
+  const maxBytes = isImage
+    ? IMAGE_MAX_BYTES
+    : isPdf || isDocx
+      ? BINARY_DOCUMENT_MAX_BYTES
+      : FILE_MAX_BYTES;
   if (file.size === 0 || file.size > maxBytes) {
     return NextResponse.json(
-      { error: `That file is too large (max ${isImage ? '10 MB' : '2 MB'}).` },
+      { error: `That file is too large (max ${maxBytes === FILE_MAX_BYTES ? '2 MB' : '10 MB'}).` },
       { status: 413 },
     );
   }
+  const mimeType =
+    file.type ||
+    (isPdf ? 'application/pdf' : isDocx ? DOCX_MIME_TYPE : 'application/octet-stream');
 
   const db = await requireAdminClient();
   const bytes = Buffer.from(await file.arrayBuffer());
@@ -202,6 +259,27 @@ export async function POST(request: NextRequest) {
     }
     contextText = described.description;
     visionModel = described.model;
+  } else if (isPdf) {
+    const extracted = await extractPdfText(bytes);
+    if (!extracted) {
+      return NextResponse.json(
+        {
+          error:
+            'No readable text was found in that PDF. If it is a scan, try a clearer copy or a photo of the page.',
+        },
+        { status: 422 },
+      );
+    }
+    contextText = capContextText(extracted);
+  } else if (isDocx) {
+    const extracted = await extractDocxText(bytes);
+    if (!extracted) {
+      return NextResponse.json(
+        { error: 'No readable text was found in that Word document.' },
+        { status: 422 },
+      );
+    }
+    contextText = capContextText(extracted);
   } else {
     const text = bytes.toString('utf8');
     if (text.includes('\0') || Buffer.from(text, 'utf8').compare(bytes) !== 0) {
@@ -210,10 +288,7 @@ export async function POST(request: NextRequest) {
         { status: 415 },
       );
     }
-    contextText =
-      text.length > CONTEXT_TEXT_CHARS
-        ? `${text.slice(0, CONTEXT_TEXT_CHARS)}\n[File truncated at ${CONTEXT_TEXT_CHARS.toLocaleString()} characters]`
-        : text;
+    contextText = capContextText(text);
   }
 
   const verdict = assessChatText(contextText);
@@ -231,7 +306,7 @@ export async function POST(request: NextRequest) {
   const safeExtension = extension.replace(/[^a-z0-9]/g, '') || (isImage ? 'img' : 'txt');
   const storagePath = `${user.id}/${randomUUID()}.${safeExtension}`;
   const upload = await db.storage.from(BUCKET).upload(storagePath, bytes, {
-    contentType: file.type || 'application/octet-stream',
+    contentType: mimeType,
     upsert: false,
   });
   if (upload.error) {
@@ -247,7 +322,7 @@ export async function POST(request: NextRequest) {
       user_id: user.id,
       storage_path: storagePath,
       file_name: fileName,
-      mime_type: file.type || 'application/octet-stream',
+      mime_type: mimeType,
       size_bytes: file.size,
       kind: isImage ? 'image' : 'file',
       context_text: contextText,

@@ -2,19 +2,23 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 /**
- * Direct-job boundary for the general lane (Dec 26, 2026): a general
- * studio job is admitted into the general executor lane; a general job
- * whose workspace is not connected is parked as a durable waiting job
- * (never refused, never charged); browser jobs route to the browser
- * lane (customer-browser-admission) and never park — browser work
- * needs no connected workspace; and the free workspace inspection
- * still routes to its own admission.
+ * Direct-job boundary for the general lane (Dec 26, 2026; platform
+ * lane Dec 27, 2026): a general studio job is admitted into the
+ * general executor lane when the customer's workspace is ready; when
+ * it is not connected, the job is admitted into the Invicta platform
+ * lane and runs in an Invicta-provided workspace — a studio job never
+ * waits on a connection. Parking remains only for the inspection and
+ * candidate paths. Browser jobs route to the browser lane
+ * (customer-browser-admission) and never park — browser work needs no
+ * connected workspace; and the free workspace inspection still routes
+ * to its own admission.
  */
 
 const mocks = vi.hoisted(() => ({
   access: vi.fn(),
   workspace: vi.fn(),
   admitGeneral: vi.fn(),
+  admitPlatform: vi.fn(),
   admitCandidate: vi.fn(),
   admitBrowser: vi.fn(),
 }));
@@ -25,6 +29,7 @@ vi.mock('@/lib/invicta/credits', () => ({ getInvictaCreditBalance: async () => 2
 vi.mock('@/lib/invicta/sessions', () => ({ getInvictaSessionLimit: async () => 3 }));
 vi.mock('@/lib/invicta/hub', () => ({ recordChatMessage: async () => undefined }));
 vi.mock('@/lib/invicta/customer-general-admission', () => ({ admitCustomerGeneralJob: mocks.admitGeneral }));
+vi.mock('@/lib/invicta/customer-platform-admission', () => ({ admitCustomerPlatformJob: mocks.admitPlatform }));
 vi.mock('@/lib/invicta/customer-candidate-admission', () => ({ admitCustomerSourceCandidate: mocks.admitCandidate }));
 vi.mock('@/lib/invicta/customer-browser-admission', () => ({ admitCustomerBrowserJob: mocks.admitBrowser }));
 
@@ -78,6 +83,20 @@ beforeEach(() => {
     plan: { id: 'invicta-general:' + REQUEST, goal: 'Build my bakery a one-page website', status: 'pending', stepCount: 3, steps: [] },
     target: { repo: 'alice/invicta-workspace', repoUrl: 'https://github.com/alice/invicta-workspace', supabaseProjectRef: 'a'.repeat(20), supabaseProjectName: null },
   });
+  mocks.admitPlatform.mockResolvedValue({
+    ok: true, runId: '00000000-0000-0000-0000-0000000000ff', kind: 'studio', creditCost: 2,
+    creditReceiptId: '00000000-0000-0000-0000-0000000000dd',
+    creditBalance: 23, model: 'elevate', intensity: 'standard', environment: 'auto',
+    plan: {
+      id: 'invicta-platform:' + REQUEST, goal: 'Build my bakery a one-page website', status: 'pending', stepCount: 3,
+      steps: [
+        { order: 1, title: 'Plan the job', runner: 'invicta-customer-platform', status: 'pending' },
+        { order: 2, title: 'Write the files to your Invicta workspace', runner: 'invicta-customer-platform', status: 'pending' },
+        { order: 3, title: 'Verify the files by readback', runner: 'invicta-customer-platform', status: 'pending' },
+      ],
+    },
+    target: { repo: null, repoUrl: null, supabaseProjectRef: null, supabaseProjectName: null },
+  });
 });
 
 describe('directInvictaJob general lane', () => {
@@ -92,16 +111,15 @@ describe('directInvictaJob general lane', () => {
     });
   });
 
-  it('parks a general studio job as a waiting job when the workspace is not connected — no refusal, no charge, no admission', async () => {
+  it('admits a general studio job into the platform lane when the workspace is not connected — no connection needed, no parking', async () => {
     mocks.workspace.mockResolvedValue(UNCONNECTED_WORKSPACE);
     const result = await directInvictaJob(fakeDb(), USER, {
       goal: 'Build my bakery a one-page website', kind: 'studio', requestId: REQUEST,
     });
-    expect(result.ok).toBe(false);
-    const failed = result as FailedResult;
-    expect(failed.code).toBe('WORKSPACE_CONNECTION_NEEDED');
-    expect(failed.waiting).toBe(true);
-    expect(failed.status).toBe(202);
+    expect(result.ok).toBe(true);
+    expect(mocks.admitPlatform).toHaveBeenCalledWith(expect.anything(), USER, {
+      requestId: REQUEST, goal: 'Build my bakery a one-page website', model: 'elevate', intensity: 'standard',
+    });
     expect(mocks.admitGeneral).not.toHaveBeenCalled();
   });
 
@@ -120,6 +138,7 @@ describe('directInvictaJob general lane', () => {
     if (result.ok) expect(result.kind).toBe('browser');
     expect(mocks.admitBrowser).toHaveBeenCalledWith(expect.anything(), USER, {
       requestId: REQUEST, goal: 'Check the supplier portal and report the newest invoice total', model: 'elevate', intensity: 'standard',
+      tier: 'browse', vaultItemId: null,
     });
     expect(mocks.admitGeneral).not.toHaveBeenCalled();
   });

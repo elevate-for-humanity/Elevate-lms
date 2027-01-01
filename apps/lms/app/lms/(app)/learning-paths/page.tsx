@@ -48,9 +48,9 @@ const getCachedUserData = unstable_cache(
           .eq('user_id', userId)
           .eq('status', 'completed'),
         supabase
-          .from('student_progress')
+          .from('lesson_progress')
           .select('id, course_id, updated_at')
-          .eq('student_id', userId)
+          .eq('user_id', userId)
           .order('updated_at', { ascending: false })
           .limit(5),
       ]);

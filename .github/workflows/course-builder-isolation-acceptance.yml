@@ -36,7 +36,7 @@ jobs:
               if result.returncode: raise RuntimeError('GCP_READ_FAILED: '+str(args[:4]))
               return json.loads(result.stdout)
           job=read(['run','jobs','describe','elevate-course-builder-parallel','--region=us-east1'])
-          admin=read(['run','services','describe','elevate-admin-migration','--region=us-central1'])
+          admin=read(['run','services','describe','elevate-admin','--region=us-central1'])
           execution=job.get('spec',{}).get('template',{}).get('spec',{})
           spec=execution.get('template',{}).get('spec',{})
           task=spec.get('containers',[{}])[0]

@@ -12,8 +12,10 @@ const group = concurrency?.match(/^\s+group: (.+)$/m)?.[1];
 const queue = concurrency?.match(/^\s+queue: (.+)$/m)?.[1];
 // Exercise the actual boolean/string expressions in the checked-in workflow.
 // These expressions use operators shared by JavaScript and GitHub Actions.
-function evaluate(expression, {github, inputs}) {
-  return Function('github', 'inputs', `return (${expression});`)(github, inputs);
+function evaluate(expression, {github, inputs, cancelled = false}) {
+  // GitHub permits an explicit expression wrapper on job-level if conditions.
+  const source = expression.replace(/^\s*\$\{\{([\s\S]*?)\}\}\s*$/, '$1');
+  return Function('github', 'inputs', 'cancelled', `return (${source});`)(github, inputs, () => cancelled);
 }
 function event(name, upstream = {}, inputs = {}) {
   return {github: {ref: 'refs/heads/main', event_name: name, event: {workflow_run: upstream}},
@@ -44,6 +46,8 @@ test('live checks are serialized and require an explicit deployment receipt', ()
   assert.equal(reservation(event('workflow_run', {conclusion: 'success', event: 'workflow_dispatch', head_branch: 'main'})), null);
   assert.equal(reservation(event('push')), null);
   assert.equal(reservation(event('workflow_dispatch')), null);
+  assert.equal(reservation({...event('workflow_dispatch', {}, receipt), cancelled: true}), null);
+  assert.equal(reservation(event('workflow_dispatch', {}, {...receipt, paris_documents: true})), null);
   assert.equal(queue, 'max');
   assert.doesNotMatch(workflow, /^concurrency:/m);
   assert.doesNotMatch(concurrency, /^\s+cancel-in-progress:/m);
@@ -130,7 +134,7 @@ test('Admin release requests both full and isolated employer acceptance only aft
   assert.match(acceptance, /needs: deploy-admin/);
   assert.match(acceptance,/uses: \.\/\.github\/workflows\/registered-apprenticeship-e2e\.yml/);
   assert.match(acceptance,/employer_only: true/);
-  assert.match(acceptance,/deployed_sha: .*github\.sha/);
+  assert.match(acceptance,/deployed_sha: \$\{\{ inputs\.requested_sha \}\}/);
   assert.match(acceptance,/deployment_run_id: .*github\.run_id/);
   assert.doesNotMatch(acceptance,/createWorkflowDispatch|production-acceptance\.mjs dispatch/);
 });
@@ -155,7 +159,7 @@ test('Admin release is the unique employer regression dispatcher after verified 
   assert.match(acceptance, /needs: deploy-admin/);
   assert.match(acceptance,/uses: \.\/\.github\/workflows\/registered-apprenticeship-e2e\.yml/);
   assert.match(acceptance,/employer_only: true/);
-  assert.match(acceptance,/deployed_sha: .*github\.sha/);
+  assert.match(acceptance,/deployed_sha: \$\{\{ inputs\.requested_sha \}\}/);
   assert.match(acceptance,/deployment_run_id: .*github\.run_id/);
   assert.doesNotMatch(acceptance,/createWorkflowDispatch|production-acceptance\.mjs dispatch/);
   assert.equal([...acceptance.matchAll(/employer_only: true/g)].length,1);

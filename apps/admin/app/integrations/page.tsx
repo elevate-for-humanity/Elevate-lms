@@ -159,6 +159,17 @@ const INTEGRATIONS: Integration[] = [
   },
 
   {
+    name: 'Salesforce',
+    slug: 'salesforce',
+    description:
+      'CRM sync for partners, employers, and learner outcomes through the Salesforce connected app.',
+    icon: Database,
+    category: 'data',
+    envVars: ['SALESFORCE_INSTANCE_URL', 'SALESFORCE_CLIENT_ID', 'SALESFORCE_CLIENT_SECRET'],
+    status: 'not_configured',
+    configUrl: '/integrations/salesforce',
+  },
+  {
     name: 'Gemini AI',
     slug: 'gemini',
     description:

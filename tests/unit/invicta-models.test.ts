@@ -73,6 +73,7 @@ function matches(row: Row, filters: Array<[string, unknown]>) {
 
 class FakeQuery {
   private filters: Array<[string, unknown]> = [];
+  private inFilters: Array<{ column: string; values: unknown[] }> = [];
   private notFilters: Array<{ column: string; values: string[] }> = [];
   private orderColumn: string | null = null;
   private head = false;
@@ -92,6 +93,13 @@ class FakeQuery {
   }
   eq(column: string, value: unknown) {
     this.filters.push([column, value]);
+    return this;
+  }
+  in(column: string, values: unknown[]) {
+    // The job gate reads the emergency-stop control with
+    // .in('scope', ['global', 'invicta']) (Dec 29, 2026); the fake
+    // applies the same membership filter against its seeded rows.
+    this.inFilters.push({ column, values });
     return this;
   }
   contains(column: string, value: Record<string, unknown>) {
@@ -123,6 +131,9 @@ class FakeQuery {
 
   private rows(): Row[] {
     let rows = (this.state.tables[this.table] ?? []).filter((row) => matches(row, this.filters));
+    for (const inFilter of this.inFilters) {
+      rows = rows.filter((row) => inFilter.values.includes(row[inFilter.column]));
+    }
     for (const notFilter of this.notFilters) {
       rows = rows.filter((row) => !notFilter.values.includes(String(row[notFilter.column])));
     }

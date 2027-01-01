@@ -53,24 +53,39 @@ async function _GET(request: Request) {
       return NextResponse.json({ error: 'Failed to fetch data' }, { status: 500 });
     }
 
-    // Get active tickets (assigned to user or unassigned)
-    const { data: tickets, error: ticketsError } = await supabase
-      .from('service_tickets')
-      .select(
-        `
-        *,
-        student:student_id(id, first_name, last_name, email),
-        assigned:assigned_to(id, first_name, last_name)
-      `,
-      )
+    // Get active tickets (assigned to user or unassigned) from the
+    // canonical staff customer-service store, customer_service_tickets —
+    // the table the staff-portal page reads and the ticket-claim action
+    // writes. This route previously read service_tickets, a separate
+    // 0-row store, and embedded student/assigned profiles through foreign
+    // keys that do not exist, so it 500'd on every call. Hydrate profiles
+    // separately instead.
+    const { data: ticketRows, error: ticketsError } = await supabase
+      .from('customer_service_tickets')
+      .select('*')
       .in('status', ['open', 'in_progress'])
-      .or(`assigned_to.eq.${user.id},assigned_to.is.null`)
+      .or(`staff_id.eq.${user.id},staff_id.is.null`)
       .order('priority', { ascending: false })
       .order('created_at', { ascending: true });
 
     if (ticketsError) {
       return NextResponse.json({ error: 'Failed to fetch tickets' }, { status: 500 });
     }
+
+    const profileIds = [
+      ...new Set(
+        (ticketRows ?? []).flatMap((t: any) => [t.student_id, t.staff_id]).filter(Boolean),
+      ),
+    ];
+    const { data: profiles } = profileIds.length
+      ? await supabase.from('profiles').select('id, first_name, last_name, email').in('id', profileIds)
+      : { data: [] };
+    const profileMap = Object.fromEntries((profiles ?? []).map((p: any) => [p.id, p]));
+    const tickets = (ticketRows ?? []).map((t: any) => ({
+      ...t,
+      student: profileMap[t.student_id] ?? null,
+      assigned: profileMap[t.staff_id] ?? null,
+    }));
 
     return NextResponse.json({
       protocols,

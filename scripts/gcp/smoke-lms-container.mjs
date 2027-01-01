@@ -15,7 +15,7 @@ export async function smokeLmsContainer({sha,image=`elevate-lms:${sha}`,name=`lm
  try {
   const publicEnv=['NEXT_PUBLIC_SUPABASE_URL','NEXT_PUBLIC_SUPABASE_ANON_KEY'].filter(key=>typeof env[key]==='string'&&env[key].trim()).flatMap(key=>['--env',key]);
   docker(['run','-d','--name',name,'--cpus=2','--memory=4g','--memory-swap=4g','-p','127.0.0.1::3000',
-   '--env','PORT=3000','--env','HOSTNAME=0.0.0.0','--env',`NODE_OPTIONS=${LMS_SMOKE_NODE_OPTIONS}`,'--env','K_SERVICE=elevate-lms-migration',...publicEnv,image]);
+   '--env','PORT=3000','--env','HOSTNAME=0.0.0.0','--env',`NODE_OPTIONS=${LMS_SMOKE_NODE_OPTIONS}`,'--env','K_SERVICE=elevate-lms',...publicEnv,image]);
   started=true;
   const config=alive().HostConfig;
   if(config?.Memory!==memory||config.MemorySwap!==memory||config.NanoCpus!==2e9)fail('RESOURCE_LIMIT_NOT_ENFORCED');
@@ -70,7 +70,7 @@ export async function smokeLmsContainer({sha,image=`elevate-lms:${sha}`,name=`lm
  }
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
- smokeLmsContainer({sha:process.env.IMAGE_SHA||process.env.GITHUB_SHA,image:process.env.SMOKE_IMAGE,
+ smokeLmsContainer({sha:process.env.IMAGE_SHA||process.env.RELEASE_PINNED_SHA||process.env.GITHUB_SHA,image:process.env.SMOKE_IMAGE,
   name:`lms-bounded-${process.env.GITHUB_RUN_ID||'local'}-${process.pid}`})
   .then(value=>console.log(JSON.stringify(value))).catch(error=>{console.error(/^LMS_SMOKE_[A-Z_]+$/.test(error.message)?error.message:'LMS_SMOKE_FAILED');process.exitCode=1;});
 }

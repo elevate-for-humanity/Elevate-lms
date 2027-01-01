@@ -54,7 +54,7 @@ const noCIRequired = async () => {};
 export async function planApprovedCourseRelease(env,{google=gcloud,request=fetch,
  scope=courseSourceScope,verifyCI=noCIRequired}={}) {
  const sha=env.REQUESTED_SHA;
- if(!shaPattern.test(sha||'')||sha!==env.GITHUB_SHA||env.GOOGLE_RELEASE_HOLD!=='false')throw Error('COURSE_PLAN_APPROVED_SHA_REQUIRED');
+ if(!shaPattern.test(sha||'')||sha!==(env.RELEASE_PINNED_SHA??env.GITHUB_SHA)||env.GOOGLE_RELEASE_HOLD!=='false')throw Error('COURSE_PLAN_APPROVED_SHA_REQUIRED');
  await readExactCI(verifyCI,env,'BEFORE');
  const digests=new Set(jobs.map(([name,region])=>{
   const operation='JOB_'+name.replace('elevate-','').replaceAll('-','_').toUpperCase();

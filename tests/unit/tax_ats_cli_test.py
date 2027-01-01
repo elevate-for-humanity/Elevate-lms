@@ -32,6 +32,7 @@ class PackageCliTest(unittest.TestCase):
         (root / 'manifest.xml').write_text(f'<IRSSubmissionManifest xmlns="{IRS}"><SubmissionId>{SID}</SubmissionId><EFIN>123456</EFIN></IRSSubmissionManifest>')
         (root / 'envelope.xml').write_text(f'<s:Envelope xmlns:s="{SOAP}" xmlns="{IRS}"><s:Header><IFATransmissionHeader>1</IFATransmissionHeader></s:Header><s:Body><TransmissionManifest><SubmissionDataList><Cnt>1</Cnt><SubmissionData><SubmissionId>{SID}</SubmissionId></SubmissionData></SubmissionDataList></TransmissionManifest></s:Body></s:Envelope>')
         spec = {'submissionId': SID, 'processingYear': 2027,
+                'envelopeContentLocation': 'Envelope1040',
                 'returnXml': 'return.xml', 'returnXsd': return_xsd,
                 'manifestXml': 'manifest.xml', 'manifestXsd': manifest_xsd,
                 'soapEnvelopeXml': 'envelope.xml', 'soapEnvelopeXsd': soap_xsd,

@@ -457,6 +457,7 @@ async function transcribeRenderedAudio(videoPath: string, workDir: string, expec
   if (!audioPaths.length) throw new Error('Rendered-audio compression produced no chunks');
   const { accountId, token } = await requireCloudflareTranscriptionCredentials();
   const transcriptParts: string[] = [];
+  let transcribedSeconds = 0;
   for (const [index, audioPath] of audioPaths.entries()) {
     const audio = await readFile(audioPath);
     const response = await fetch(
@@ -485,9 +486,51 @@ async function transcribeRenderedAudio(videoPath: string, workDir: string, expec
       );
     }
     transcriptParts.push(chunkTranscript);
+    // Measure the chunk just transcribed so the call's provider-cost
+    // row carries real audio minutes (metering below).
+    try {
+      const { stdout: probeOutput } = await execFileAsync(
+        'ffprobe',
+        ['-v', 'error', '-show_entries', 'format=duration', '-of', 'json', audioPath],
+        { timeout: 30_000, maxBuffer: 2_000_000 },
+      );
+      const probe = JSON.parse(String(probeOutput)) as { format?: { duration?: string } };
+      const seconds = Number(probe.format?.duration);
+      if (Number.isFinite(seconds) && seconds > 0) transcribedSeconds += seconds;
+    } catch {
+      // A probe failure never fails the transcription; the row below
+      // is simply not written for unmeasured audio.
+    }
   }
   const transcript = transcriptParts.join(' ').trim();
   if (!transcript) throw new Error('Rendered-audio transcription is empty');
+  // Owner-side provider-cost row (Dec 29, 2026 — quota blindspot
+  // build): Cloudflare bills Workers AI transcription per audio
+  // minute at its published rate. Best-effort; metering never fails
+  // a quality gate.
+  if (transcribedSeconds > 0) {
+    try {
+      const { recordMediaUsage, paidArtifactFingerprint } = await import(
+        '@/lib/ai/paid-inference-gateway'
+      );
+      await recordMediaUsage(createAdminClient(), {
+        scopeKey: 'media-qa',
+        artifactFingerprint: paidArtifactFingerprint({
+          operation: 'media.transcription',
+          provider: 'cloudflare',
+          model,
+          completedAt: new Date().toISOString(),
+        }),
+        provider: 'cloudflare',
+        model,
+        operation: 'media.transcription',
+        units: transcribedSeconds / 60,
+        latencyMs: 0,
+      });
+    } catch {
+      // Metering is bookkeeping only.
+    }
+  }
   return transcript;
 }
 

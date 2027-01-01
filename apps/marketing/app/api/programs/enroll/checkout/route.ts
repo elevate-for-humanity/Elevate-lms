@@ -494,6 +494,7 @@ export async function POST(request: NextRequest) {
           cadence: weekly ? 'weekly' : 'monthly',
           next_invoice_date: weekly ? firstWeeklyInvoiceDate() : next.toISOString().slice(0, 10),
           remaining_invoices: terms.installmentCount,
+          enrollment_id: pending.data.id,
           status: fullApplicationRequired ? 'paused' : 'active',
           updated_at: new Date().toISOString(),
           fulfillment_type: 'tuition_payment',

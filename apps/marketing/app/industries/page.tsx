@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
+import Image from 'next/image';
 
 export const metadata: Metadata = {
   title: 'Industries We Serve | Elevate for Humanity',
@@ -15,6 +16,9 @@ export default function Page() {
           <p className="text-xl text-blue-100 max-w-2xl">Industry-specific training programs designed to meet real workforce demands. Our graduates are ready to contribute from day one.</p>
         </div>
       </section>
+      <div className="relative aspect-[21/9] w-full overflow-hidden">
+        <Image src="/images/heroes/industries-2026.webp" alt="Illustrative scene of healthcare, skilled trades, beauty, and business professionals standing together in a training facility" fill priority sizes="100vw" className="object-cover" />
+      </div>
 
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4">

@@ -42,6 +42,7 @@ function makeJob(extra: Partial<BrowserJob> = {}): BrowserJob {
     modelId: 'elevate', intensity: 'standard',
     creditReceiptId: RECEIPT, creditCost: 5, state: 'reserved',
     executionId: null, sessionId: null, taskId: null, result: null,
+    tier: 'browse', vaultItemId: null,
     ...extra,
   };
 }

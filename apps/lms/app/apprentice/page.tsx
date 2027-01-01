@@ -274,7 +274,7 @@ export default async function ApprenticePortalPage({
       .select('id,document_type,status,verification_status')
       .eq('user_id', subject.userId),
     db
-      .from('program_completion_certificates')
+      .from('certificates')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', subject.userId),
     db
@@ -715,7 +715,7 @@ export default async function ApprenticePortalPage({
         <TheorySchedulePanel
           schedule={theorySchedule}
           courseHref={courseHref}
-          syllabusHref={beautyProgram?.syllabusHref || '/apprentice/rti'}
+          syllabusHref={'/apprentice/syllabus'}
           completedLessons={completedLessons}
           totalLessons={totalLessons}
           recordedOjlHours={recordedOjlHours}
@@ -994,7 +994,7 @@ export default async function ApprenticePortalPage({
       <TheorySchedulePanel
         schedule={theorySchedule}
         courseHref={courseHref}
-        syllabusHref={beautyProgram?.syllabusHref || '/apprentice/rti'}
+        syllabusHref={'/apprentice/syllabus'}
         completedLessons={completedLessons}
         totalLessons={totalLessons}
         recordedOjlHours={recordedOjlHours}

@@ -3,11 +3,15 @@ import Image from 'next/image';
 import Link from 'next/link';
 import CosmetologySeatQuote from './CosmetologySeatQuote';
 import { COSMETOLOGY_COURSE_LICENSE as course } from '@/lib/store/cosmetology-course-license';
+import { getCatalogProduct } from '@/lib/store/db';
+export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
  title: 'Prestige Elevation Cosmetology | $275 per Student',
  description: 'License the 40-lesson cosmetology theory course and matching digital workbook for your organization at $275 per student.',
 };
-export default function CosmetologyCourseLicensePage() {
+export default async function CosmetologyCourseLicensePage() {
+ const product = await getCatalogProduct(course.slug);
+ const available = product?.isActive === true && product.price === course.pricePerStudentCents;
  return <main className="min-h-screen bg-slate-50 text-slate-950">
   <section className="mx-auto grid max-w-6xl gap-10 px-5 py-12 lg:grid-cols-2">
    <div>
@@ -24,7 +28,7 @@ export default function CosmetologyCourseLicensePage() {
      <Image src={course.image} alt="Prestige Cosmetology course cover" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-contain" />
     </div>
    </div>
-   <div className="lg:pt-16"><CosmetologySeatQuote /></div>
+   <div className="lg:pt-16"><CosmetologySeatQuote available={available} /></div>
   </section>
   <section className="mx-auto max-w-6xl px-5 pb-16">
    <h2 className="text-2xl font-bold">A connected learning experience</h2>

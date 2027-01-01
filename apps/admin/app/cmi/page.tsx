@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import CmiRecordsPanel from './CmiRecordsPanel';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -33,7 +34,12 @@ const STATUS_COLORS: Record<string, string> = {
   revoked: 'bg-red-100 text-red-700',
 };
 
-export default async function CMIDashboardPage() {
+export default async function CMIDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ student?: string }>;
+}) {
+  const params = await searchParams;
   // Auth — admin layout handles redirect, but double-check role here
   const supabase = await createClient();
   const db = (await requireAdminClient()) || supabase;
@@ -92,6 +98,19 @@ export default async function CMIDashboardPage() {
     acc[effectiveStatus] = (acc[effectiveStatus] ?? 0) + 1;
     return acc;
   }, {});
+
+  const studentOptions = (students ?? []).map((s) => {
+    const app = Array.isArray(s.applications) ? s.applications[0] : s.applications;
+    const typedApp = app as { first_name?: string; last_name?: string } | null;
+    const name = typedApp
+      ? `${typedApp.first_name ?? ''} ${typedApp.last_name ?? ''}`.trim()
+      : '';
+    return {
+      id: s.id,
+      name: name || (s.user_id?.slice(0, 8) ?? 'Student'),
+      cohort: s.cohort,
+    };
+  });
 
   return (
     <div className="p-6 max-w-6xl mx-auto">
@@ -201,10 +220,10 @@ export default async function CMIDashboardPage() {
                     <td className="px-6 py-4 text-slate-600">{enrolledDate}</td>
                     <td className="px-6 py-4">
                       <Link
-                        href={`/cmi/${s.id}`}
+                        href={`/cmi?student=${s.id}#records`}
                         className="text-xs font-medium text-slate-700 hover:text-slate-900 underline underline-offset-2"
                       >
-                        View
+                        View records
                       </Link>
                     </td>
                   </tr>
@@ -214,6 +233,11 @@ export default async function CMIDashboardPage() {
           </table>
         )}
       </div>
+
+      <CmiRecordsPanel
+        students={studentOptions}
+        initialStudentId={params.student}
+      />
     </div>
   );
 }

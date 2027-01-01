@@ -9,7 +9,7 @@ const tag = 'holder-mou-rollback';
 
 export async function pinHolderRollback(service, sha, run, request = fetch) {
   if (!['lms', 'marketing'].includes(service) || !/^[a-f0-9]{40}$/.test(sha)) throw Error('Invalid writer release');
-  const name = 'elevate-' + service + '-migration';
+  const name = 'elevate-' + service;
   const flags = ['--project=' + project, '--region=' + region];
   const inspect = () => JSON.parse(run(['run','services','describe',name,...flags,'--format=json']));
   const serving = snapshot => {
@@ -41,7 +41,7 @@ export async function pinHolderRollback(service, sha, run, request = fetch) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   for (const service of ['lms','marketing']) {
-    const url = await pinHolderRollback(service, process.env.GITHUB_SHA,
+    const url = await pinHolderRollback(service, process.env.RELEASE_PINNED_SHA??process.env.GITHUB_SHA,
       args => execFileSync('gcloud', args, {encoding:'utf8'}));
     appendFileSync(process.env.GITHUB_OUTPUT, service + '=' + url + '\n');
   }

@@ -5,6 +5,7 @@
  * Query params:
  *   ?status=all|submitted|pending
  *   ?needsCallback=true
+ *   ?persuadedAway=true
  *   ?page=1
  *   ?limit=20
  */
@@ -49,6 +50,7 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const status = searchParams.get('status') || 'all';
     const needsCallback = searchParams.get('needsCallback') === 'true';
+    const persuadedAway = searchParams.get('persuadedAway') === 'true';
     const page = parseInt(searchParams.get('page') || '1');
     const limit = Math.min(parseInt(searchParams.get('limit') || '20'), 100);
     const offset = (page - 1) * limit;
@@ -75,6 +77,13 @@ export async function GET(request: NextRequest) {
     // Filter by callback needed
     if (needsCallback) {
       query = query.eq('wants_callback', true).not('best_phone', 'is', null);
+    }
+
+    // Filter by persuaded away — the Admin survey page sends this param
+    // for its "persuaded away" filter; it was previously ignored, so the
+    // filter silently returned the unfiltered list.
+    if (persuadedAway) {
+      query = query.eq('was_persuaded_away_from_elevate', true);
     }
 
     const { data: responses, error, count } = await query.range(offset, offset + limit - 1);

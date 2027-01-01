@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { parisCoreClaimDigest,reviewedMigrations,recoveryPrerequisitesQuery,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
+import { parisCoreClaimDigest,parisExecutionGuardDigest,parisReconcileDigest,parisWorkbookEditDigest,hvacInstructorReadQueryFor,reviewedMigrations,recoveryPrerequisitesQuery,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern,hvacInstructorReadQuery } from './reviewed-stabilization-migrations.mjs';
 import { invictaExecutionMigrations, invictaCandidateReceiptUpgrade } from './invicta-execution-schema.mjs';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
@@ -167,12 +167,24 @@ function setup({invictaPrereqs=true,invictaReadback=[true,true,true],invictaPred
   }
   return '';
  };
- return {commands,phases,dryBatches,applyBatches,request,runCLI,temporary:()=>temporary,run:(patch={})=>runReviewedMigrations({env:{...env,...patch},root,request,runCLI,readHead:()=>sha})};
+ return {commands,phases,dryBatches,applyBatches,request,runCLI,temporary:()=>temporary,run:(patch={})=>runReviewedMigrations({env:{...env,...patch},root,request,runCLI,readHead:()=>sha,verifySource:async()=>{}})};
 }
 test('identity requires exact current trusted main, reviewed confirmation and exact Elevate project',()=>{
  validateReviewedIdentity(env,sha);
  for(const patch of [{GITHUB_REF:'refs/heads/repair'},{GITHUB_EVENT_NAME:'pull_request'},{EXPECTED_MIGRATION_SHA:'b'.repeat(40)},{SUPABASE_PROJECT_REF:'other-project'},{MIGRATION_CONFIRM:''},{GH_TOKEN:''}])assert.throws(()=>validateReviewedIdentity({...env,...patch},sha),/REQUIRED/);
  assert.throws(()=>validateReviewedIdentity(env,'b'.repeat(40)),/IDENTITY/);
+});
+test('identity admits a pinned release behind the tip (release window, Dec 27 ruling); the ancestry proof gates the run',async()=>{
+ // GITHUB_SHA is the dispatch-time tip: it differs from the pinned
+ // checkout whenever anything landed after dispatch. The pure
+ // identity check no longer demands tip equality; the run-level
+ // ancestry proof (verifySource) is what gates admission.
+ assert.doesNotThrow(()=>validateReviewedIdentity({...env,GITHUB_SHA:'c'.repeat(40)},sha));
+ const s=setup();
+ await assert.rejects(runReviewedMigrations({env,root,request:s.request,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{throw Error('REVIEWED_MIGRATION_IDENTITY_REQUIRED');}}),/IDENTITY_REQUIRED/);
+ assert.equal(s.commands.length,0);
+ const ok=setup();const result=await runReviewedMigrations({env:{...env,GITHUB_SHA:'c'.repeat(40)},root,request:ok.request,runCLI:ok.runCLI,readHead:()=>sha,verifySource:async()=>{}});
+ assert.ok(result);
 });
 test('reviewed history and pending subsets follow the database version order across product groups',()=>{
  const versions=canonical.map(item=>item.version);
@@ -292,7 +304,7 @@ test('official fetch retains history including legacy long versions and applies 
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,43);
  assert.deepEqual(s.applyBatches.slice(-40),[
-  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261226001729','20261226021000','20261226073000','20261226151000','20261226170000','20261226190000','20261226193000'],
+  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261226001729','20261226021000','20261226073000','20261226151000','20261226170000','20261226190000','20261226193000','20261227230000','20261228030000','20261228040000','20261228043000','20261228050000','20261228060000','20261228070000','20261228120000','20261228140000','20261228143500','20261228144500','20261228150000','20261228160000','20261228160500','20261228170000','20261228180000','20261228190000','20261228200000','20261228210000','20261228220000','20261229010000','20261229020000','20261229030000','20261229040000','20261229140000','20261229150000','20261229160000','20261229170000','20261229190000','20261229191000','20261229192000','20261229193000','20261229194000','20261229195000','20261229200000','20261229210000','20261229220000','20261230010000','20261230020000','20261230030000','20261230134500','20261231021500','20261231022500','20261231023000','20261231030000','20261231040000','20261231043000','20261231044500','20261231050000','20261231053000','20261231120000','20261231130000','20270101150000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
   ['20261207070359'],
   ['20261207100023'],
@@ -373,6 +385,24 @@ test('production readback rejects a stale HVAC license function or missing metad
  await assert.rejects(s.run(),/HVAC_INSTRUCTOR_READBACK_FAILED/);
  assert.deepEqual(s.applyBatches,[]);
 });
+test('HVAC instructor readback pins the Dec-30 workbook-edit-access successor body, not the Dec-29, Dec-28 or Dec-10 bodies',()=>{
+ // Migration 20261230134500 superseded can_edit_digital_workbook in
+ // production, carrying the Dec-29 body character-identical and
+ // adding the course_enrollments enrollment proof for every
+ // workbook; its body md5 is the only accepted pin, so the Dec-29
+ // body (or any other) still fails.
+ assert.match(hvacInstructorReadQuery,/md5\(p\.prosrc\)='31d6bda7e3ab1617a971f9c18309fac9'/);
+ assert.doesNotMatch(hvacInstructorReadQuery,/49c88a2b05b3830b10be9116e801477f/);
+ assert.doesNotMatch(hvacInstructorReadQuery,/189d44282ae0ffdbf5976a4ce0bc090c/);
+ assert.doesNotMatch(hvacInstructorReadQuery,/bca972c7cce687d0dee4e0212e922ac9/);
+ assert.match(hvacInstructorReadQuery,/md5\(p\.prosrc\)='cbb6ef6d1969b1bc6dd66498771c82f1'/);
+ const successor=reviewedMigrations.find(item=>item.version==='20261228143500');
+ assert.deepEqual(successor,{version:'20261228143500',name:'hvac_workbook_course_version_continuity',sha256:'43d8df435bc9ccaef1dd03be44ca61abb5073191d991e4c7c00b3426d665fddd'});
+ const wrongDenySuccessor=reviewedMigrations.find(item=>item.version==='20261229191000');
+ assert.deepEqual(wrongDenySuccessor,{version:'20261229191000',name:'wrong_deny_hvac_workbook_program_enrollments',sha256:'e82bf270560800a2ddbb1973ab1e6b458641b4560554c22a296eef7003c6d163'});
+ const workbookEditAccessSuccessor=reviewedMigrations.find(item=>item.version==='20261230134500');
+ assert.deepEqual(workbookEditAccessSuccessor,{version:'20261230134500',name:'workbook_edit_access_course_enrollments',sha256:'5104f28d5df959597e564d99b8f2b874889e6e1e1672efe3a80c0f5f6fd5ddf2'});
+});
 test('production readback requires the validated workbook constraint and enabled scope trigger',async()=>{
  const s=setup({initial:canonical,workbook:false});
  await assert.rejects(s.run(),/WORKBOOK_SELF_CHECK_READBACK_FAILED/);
@@ -391,7 +421,7 @@ test('a transient Management API failure is retried instead of failing the relea
   if(!failed&&url.includes('/database/query')){failed=true;return new Response('unavailable',{status:503});}
   return s.request(url,options);
  };
- const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha});
+ const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{}});
  assert.equal(failed,true);
  assert.equal(result.baselineVerified,true);
 });
@@ -402,10 +432,10 @@ test('a non-retryable Management API failure surfaces without retrying',async()=
   if(url.includes('/database/query')){calls++;return new Response('bad request',{status:400});}
   return s.request(url,options);
  };
- await assert.rejects(runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha}),/REVIEWED_MIGRATION_METADATA_HTTP_400/);
+ await assert.rejects(runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{}}),/REVIEWED_MIGRATION_METADATA_HTTP_400/);
  assert.equal(calls,1);
  let caught;
- try { await runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha}); } catch (error) { caught = error; }
+ try { await runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{}}); } catch (error) { caught = error; }
  assert.equal(caught.message,'REVIEWED_MIGRATION_METADATA_HTTP_400');
  assert.match(caught.reviewedStage,/^remote_history__/);
 });
@@ -423,7 +453,7 @@ test('a Management API response with an unparseable body is retried',async()=>{
   if(!failed&&url.includes('/database/query')){failed=true;return new Response('<html>proxy</html>',{status:200,headers:{'Content-Type':'text/html'}});}
   return s.request(url,options);
  };
- const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha});
+ const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{}});
  assert.equal(failed,true);
  assert.equal(result.baselineVerified,true);
 });
@@ -438,8 +468,8 @@ test('holder MOU migration requires installed receipt policies even when history
  const version='20261207070400';
  const fresh=setup({initial:canonical.filter(item=>item.version!==version)});
  const afterWeb={HOLDER_MOU_PHASE:'after-web',
-   HOLDER_MOU_LMS_ROLLBACK_URL:'https://holder-mou-rollback---elevate-lms-migration-xyz.a.run.app',
-   HOLDER_MOU_MARKETING_ROLLBACK_URL:'https://holder-mou-rollback---elevate-marketing-migration-xyz.a.run.app'};
+   HOLDER_MOU_LMS_ROLLBACK_URL:'https://holder-mou-rollback---elevate-lms-xyz.a.run.app',
+   HOLDER_MOU_MARKETING_ROLLBACK_URL:'https://holder-mou-rollback---elevate-marketing-xyz.a.run.app'};
  assert.equal((await fresh.run(afterWeb)).schemaVerified,true);
  assert.deepEqual(fresh.applyBatches,[[version]]);
  const oldWriter=setup({initial:canonical.filter(item=>item.version!==version),writer:false});
@@ -485,7 +515,7 @@ test('failed exact-main CI no longer blocks the reviewed release (owner order, D
  assert.deepEqual(s.applyBatches,[['20261208130000']]);
 });
 test('source allowlist hashes are exact, immutable reviewed SQL inputs',async()=>{
- const s=setup();await assert.rejects(runReviewedMigrations({env,root:'/missing-source',request:s.request,runCLI:s.runCLI,readHead:()=>sha}),/ENOENT/);
+ const s=setup();await assert.rejects(runReviewedMigrations({env,root:'/missing-source',request:s.request,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{}}),/ENOENT/);
  assert.equal(s.commands.length,0);
 });
 test('a one-byte change to reviewed SQL prevents every CLI operation',async()=>{
@@ -493,7 +523,7 @@ test('a one-byte change to reviewed SQL prevents every CLI operation',async()=>{
  try{
   await mkdir(join(temporary,'supabase','migrations'),{recursive:true});
   await writeFile(join(temporary,'supabase','migrations',filename(reviewedMigrations[0])),readFileSync(join(root,'supabase','migrations',filename(reviewedMigrations[0]))).toString()+' ');
-  const s=setup();await assert.rejects(runReviewedMigrations({env,root:temporary,request:s.request,runCLI:s.runCLI,readHead:()=>sha}),/SOURCE_HASH_MISMATCH/);
+  const s=setup();await assert.rejects(runReviewedMigrations({env,root:temporary,request:s.request,runCLI:s.runCLI,readHead:()=>sha,verifySource:async()=>{}}),/SOURCE_HASH_MISMATCH/);
   assert.equal(s.commands.length,0);
  }finally{await rm(temporary,{recursive:true,force:true});}
 });
@@ -503,7 +533,7 @@ test('same production workflow is a dependency before guarded web release, with 
  assert.match(release,/schema:\n\s+needs: \[schema-admission\]/);
  assert.match(release,/uses: \.\/\.github\/workflows\/supabase-migrations.yml/);
  assert.match(release,/release:\n\s+needs: \[schema\]/);
- assert.match(release,/Require cleared release hold and exact-main revision before schema writes/);
+ assert.match(release,/Require cleared release hold and pinned main-ancestor revision before schema writes/);
  assert.doesNotMatch(release,/requireExactLmsCI/);
  assert.match(migration,/environment: production/);assert.match(migration,/actions: read/);
  assert.match(migration,/version: 3\.4\.0/);assert.doesNotMatch(migration,/--include-all|--admin|--force|--bypass/);
@@ -884,4 +914,91 @@ for (const [version,name] of generations) {
 }
 test('an unknown migration name cannot authorize the newer claim body',()=>{
   assert.equal(parisCoreClaimDigest([{version:'20261227090000',name:'unreviewed'}]),parisCoreClaimDigest([]));
+});
+
+// Every installed generation of a pinned function must be the digest
+// the readback selects for a history ending at that generation —
+// the recurrence stopper for the stale-pin failures (Dec 30, 2026:
+// guard prefixes 20261213112000 / 20261223120000 / 20261226151000 and
+// the unconditional reconcile pin selected SUCCESSOR bodies, so
+// correctly-applied releases failed their own readback).
+const pinnedFunctionBody=(sql,fn)=>{
+  const esc=fn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const match=sql.match(new RegExp('function '+esc+'\\([\\s\\S]*?as \\$(function)?\\$([\\s\\S]*?)\\$\\1?\\$;','i'));
+  assert.ok(match,`body extractable for ${fn}`);
+  return match[2];
+};
+const guardGenerations=[
+  ['20261213112000','paris_execution_lease'],
+  ['20261223120000','paris_terminal_failed_status'],
+  ['20261225210000','paris_lease_heartbeat'],
+  ['20261226151000','paris_atomic_core_dispatch'],
+  ['20261226170000','paris_priority_redrive_guard'],
+  ['20261226210000','paris_claim_lease_window'],
+  ['20261229040000','paris_dissent_reengagement_guard'],
+  ['20261229140000','paris_guard_proof_diagnostics'],
+  ['20261231120000','paris_inprocess_validation_evidence'],
+];
+for (const [version,name] of guardGenerations) {
+  test(`guard verification pins the exact SQL body for ${name}`,()=>{
+    const sql=readFileSync(new URL(`../../supabase/migrations/${version}_${name}.sql`,import.meta.url),'utf8');
+    const body=pinnedFunctionBody(sql,'public.guard_paris_execution');
+    const history=guardGenerations.filter(([v])=>v<=version).map(([version,name])=>({version,name}));
+    assert.equal(parisExecutionGuardDigest(history),createHash('sha256').update(body).digest('hex'));
+  });
+}
+const reconcileGenerations=[
+  ['20261226151000','paris_atomic_core_dispatch'],
+  ['20261226190000','paris_no_attempt_ceiling'],
+];
+for (const [version,name] of reconcileGenerations) {
+  test(`reconcile verification pins the exact SQL body for ${name}`,()=>{
+    const sql=readFileSync(new URL(`../../supabase/migrations/${version}_${name}.sql`,import.meta.url),'utf8');
+    const body=pinnedFunctionBody(sql,'public.reconcile_paris_unbound_dispatch');
+    const history=reconcileGenerations.filter(([v])=>v<=version).map(([version,name])=>({version,name}));
+    assert.equal(parisReconcileDigest(history),createHash('sha256').update(body).digest('hex'));
+  });
+}
+const workbookGenerations=[
+  ['20261228143500','hvac_workbook_course_version_continuity'],
+  ['20261229191000','wrong_deny_hvac_workbook_program_enrollments'],
+  ['20261230134500','workbook_edit_access_course_enrollments'],
+];
+for (const [version,name] of workbookGenerations) {
+  test(`workbook verification pins the exact SQL body for ${name}`,()=>{
+    const sql=readFileSync(new URL(`../../supabase/migrations/${version}_${name}.sql`,import.meta.url),'utf8');
+    const body=pinnedFunctionBody(sql,'public.can_edit_digital_workbook');
+    const history=workbookGenerations.filter(([v])=>v<=version).map(([version,name])=>({version,name}));
+    assert.equal(parisWorkbookEditDigest(history),createHash('md5').update(body).digest('hex'));
+  });
+}
+test('the instructor read query follows the installed workbook generation',()=>{
+  const intermediate=workbookGenerations.slice(0,2).map(([version,name])=>({version,name}));
+  assert.match(hvacInstructorReadQueryFor(intermediate),/md5\(p\.prosrc\)='49c88a2b05b3830b10be9116e801477f'/);
+  assert.doesNotMatch(hvacInstructorReadQueryFor(intermediate),/31d6bda7e3ab1617a971f9c18309fac9/);
+  const full=workbookGenerations.map(([version,name])=>({version,name}));
+  assert.equal(hvacInstructorReadQueryFor(full),hvacInstructorReadQuery);
+});
+
+// The UPDATE target is not in scope inside a FROM join's ON clause in PostgreSQL.
+// Keep the target correlation in WHERE; retain every original course/module guard.
+test('lesson walk checkpoint repair uses legal target correlation and exact reviewed digest',()=>{
+ const item=reviewedMigrations.find(({version})=>version==='20261231044500');
+ assert.ok(item);
+ const source=readFileSync(join(root,'supabase/migrations',filename(item)),'utf8');
+ assert.equal(createHash('sha256').update(source).digest('hex'),item.sha256);
+ const first=source.match(/update public\.module_completion_rules r[\s\S]*?;/i)?.[0];
+ assert.ok(first);
+ assert.match(first,/from public\.module_completion_rules prev, public\.course_lessons cl\s+where cl\.id = r\.required_checkpoint_lesson_id\s+and cl\.module_id = r\.module_id\s+and prev\.course_id = r\.course_id\s+and prev\.module_id = r\.required_previous_module_id;/i);
+});
+
+// The final readback must attest the reviewed successor, not the retired
+// settlement body. Derive the expected digest from the committed SQL.
+test('store settlement readback pins the reviewed provider-neutral migration body',()=>{
+ const migration=readFileSync(new URL('../../supabase/migrations/20261231050000_rename_retired_stripe_identifiers_to_provider.sql',import.meta.url),'utf8');
+ const match=migration.match(/CREATE OR REPLACE FUNCTION public\.settle_paid_implementation_order\([\s\S]*?AS \$function\$([\s\S]*?)\$function\$/);
+ assert.ok(match,'reviewed successor function missing');
+ const digest=createHash('sha256').update(match[1]).digest('hex');
+ const verifier=readFileSync(new URL('./reviewed-stabilization-migrations.mjs',import.meta.url),'utf8');
+ assert.ok(verifier.includes("('public.settle_paid_implementation_order(uuid)','"+digest+"')"));
 });

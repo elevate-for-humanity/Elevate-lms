@@ -17,12 +17,12 @@ export default async function CertificatesPage() {
 
   const [certsRes, thisMonthRes] = await Promise.all([
     db
-      .from('program_completion_certificates')
-      .select('id, issued_at, certificate_number, user_id, program_id', { count: 'exact' })
+      .from('certificates')
+      .select('id, issued_at, certificate_number, user_id, student_id, program_id, student_name, student_email, program_name, course_title', { count: 'exact' })
       .order('issued_at', { ascending: false })
       .limit(100),
     db
-      .from('program_completion_certificates')
+      .from('certificates')
       .select('id', { count: 'exact', head: true })
       .gte('issued_at', monthStart),
   ]);
@@ -32,7 +32,7 @@ export default async function CertificatesPage() {
   const thisMonth = thisMonthRes.count ?? 0;
 
   // Hydrate profiles and programs
-  const userIds = [...new Set(certs.map((c: any) => c.user_id).filter(Boolean))];
+  const userIds = [...new Set(certs.map((c: any) => c.user_id ?? c.student_id).filter(Boolean))];
   const programIds = [...new Set(certs.map((c: any) => c.program_id).filter(Boolean))];
 
   const [{ data: profiles }, { data: programs }] = await Promise.all([
@@ -125,15 +125,15 @@ export default async function CertificatesPage() {
               </thead>
               <tbody className="divide-y divide-slate-50">
                 {certs.map((c: any) => {
-                  const student = profileMap[c.user_id];
+                  const student = profileMap[c.user_id ?? c.student_id];
                   const program = programMap[c.program_id];
                   return (
                     <tr key={c.id} className="hover:bg-slate-50">
                       <td className="py-3.5 px-5">
-                        <p className="font-semibold text-slate-900">{student?.full_name ?? '—'}</p>
-                        <p className="text-xs text-slate-400">{student?.email ?? ''}</p>
+                        <p className="font-semibold text-slate-900">{student?.full_name ?? c.student_name ?? '—'}</p>
+                        <p className="text-xs text-slate-400">{student?.email ?? c.student_email ?? ''}</p>
                       </td>
-                      <td className="py-3.5 px-5 text-slate-600">{program?.title ?? '—'}</td>
+                      <td className="py-3.5 px-5 text-slate-600">{program?.title ?? c.program_name ?? c.course_title ?? '—'}</td>
                       <td className="py-3.5 px-5 font-mono text-xs text-slate-500">
                         {c.certificate_number ?? c.id.slice(0, 8).toUpperCase()}
                       </td>
@@ -142,7 +142,7 @@ export default async function CertificatesPage() {
                       </td>
                       <td className="py-3.5 px-5 text-right">
                         <Link
-                          href={`/verify/${c.id}`}
+                          href={`https://www.elevateforhumanity.org/verify/${c.id}`}
                           target="_blank"
                           className="inline-flex items-center gap-1 text-xs font-semibold text-brand-blue-600 hover:text-brand-blue-700"
                         >

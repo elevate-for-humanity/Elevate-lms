@@ -13,19 +13,19 @@ test('a matching pending template cannot certify an older serving Admin binding'
  const old='https://studio-verify---elevate-studio-browser-aabnh2y32a-uc.a.run.app';
  const env=value=>['STUDIO_BROWSER_URL','STUDIO_BROWSER_PUBLIC_URL'].map(name=>({name,value}));
  const run=args=>JSON.stringify(args[1]==='services'
-  ? {spec:{template:{spec:{containers:[{env:env(origin)}]}}},status:{traffic:[{revisionName:'elevate-admin-migration-old',percent:100}]}}
-  : {metadata:{name:args[3],labels:{'serving.knative.dev/service':'elevate-admin-migration'}},spec:{containers:[{env:env(old)}]}});
+  ? {spec:{template:{spec:{containers:[{env:env(origin)}]}}},status:{traffic:[{revisionName:'elevate-admin-old',percent:100}]}}
+  : {metadata:{name:args[3],labels:{'serving.knative.dev/service':'elevate-admin'}},spec:{containers:[{env:env(old)}]}});
  const r=inspectServingAdminBrowserBinding({url:origin,run});
  assert.equal(r.verified,false);assert.equal(r.revisions[0].matches,false);
 });
 
 function bindingFixture(options={}){
- const old='elevate-admin-migration-old',next='elevate-admin-migration-next',sha='a'.repeat(40);
+ const old='elevate-admin-old',next='elevate-admin-next',sha='a'.repeat(40);
  const image='us-central1-docker.pkg.dev/elegant-racer-299721/elevate/admin@sha256:'+'b'.repeat(64);
  const env=value=>[...['STUDIO_BROWSER_URL','STUDIO_BROWSER_PUBLIC_URL'].map(name=>({name,value})),{name:'PRIVATE_KEY',valueFrom:{secretKeyRef:{name:'preserved-key',key:'latest'}}}];
  const spec={containers:[{image,env:env(options.already?origin:'https://studio-verify---old.run.app'),resources:{limits:{cpu:'2',memory:'4Gi'}}}],serviceAccountName:'unchanged'};
- const state={spec:{template:{spec:structuredClone(spec)}},status:{url:'https://elevate-admin-migration-aabnh2y32a-uc.a.run.app',latestCreatedRevisionName:old,latestReadyRevisionName:old,traffic:[{revisionName:old,percent:100}]}};
- const revision=(name,s)=>({metadata:{name,labels:{'serving.knative.dev/service':'elevate-admin-migration'}},spec:structuredClone(s)});
+ const state={spec:{template:{spec:structuredClone(spec)}},status:{url:'https://elevate-admin-aabnh2y32a-uc.a.run.app',latestCreatedRevisionName:old,latestReadyRevisionName:old,traffic:[{revisionName:old,percent:100}]}};
+ const revision=(name,s)=>({metadata:{name,labels:{'serving.knative.dev/service':'elevate-admin'}},spec:structuredClone(s)});
  const revisions={[old]:revision(old,spec)};
  if(options.pending)state.spec.template.spec.containers[0].image=image.replace(/b/g,'c');
  const writes=[],events=[];
@@ -42,14 +42,14 @@ function bindingFixture(options={}){
  };
  const input={url:origin,run,request:async()=>Response.json({service:'admin',healthy:!options.unhealthy,ready:true,commit:sha,revision:old,dependencies:{supabase:{ok:true}}}),
   preflight:async()=>{events.push('preflight');if(options.noCapacity)throw Error('CAPACITY');if(options.concurrent)state.spec.template.spec.serviceAccountName='concurrent';},
-  activate:async receipt=>{events.push('activate');assert.deepEqual(receipt,{service:'elevate-admin-migration',revision:next,commit:sha});assert.equal(state.status.traffic[0].revisionName,old);if(options.activationFailure)throw Error('CANDIDATE_HEALTH_FAILED');if(!options.noPromotion)state.status.traffic=[{revisionName:next,percent:100}];}};
+  activate:async receipt=>{events.push('activate');assert.deepEqual(receipt,{service:'elevate-admin',revision:next,commit:sha});assert.equal(state.status.traffic[0].revisionName,old);if(options.activationFailure)throw Error('CANDIDATE_HEALTH_FAILED');if(!options.noPromotion)state.status.traffic=[{revisionName:next,percent:100}];}};
  return {input,writes,events,state};
 }
 test('binding cutover stages the same image, verifies health, activates and reads serving revision',async()=>{
  const {bindProductionStudioBrowser}=await import('./production-browser-binding.mjs');
  const f=bindingFixture();const result=await bindProductionStudioBrowser(f.input);
  assert.equal(result.adminSwitched,true);assert.equal(result.verified,true);
- assert.equal(result.revisions[0].revision,'elevate-admin-migration-next');
+ assert.equal(result.revisions[0].revision,'elevate-admin-next');
  assert.deepEqual(f.events,['preflight','stage','activate']);assert.equal(f.writes.length,1);
  assert.ok(!JSON.stringify(result).includes('PRIVATE_KEY'));
 });
@@ -73,6 +73,6 @@ test('failed candidate health or pinned traffic cannot produce a successful bind
  const {bindProductionStudioBrowser}=await import('./production-browser-binding.mjs');
  for(const option of ['activationFailure','noPromotion']){
   const f=bindingFixture({[option]:true});await assert.rejects(bindProductionStudioBrowser(f.input),/HEALTH_FAILED|BINDING_NOT_SERVING/);
-  assert.equal(f.state.status.traffic[0].revisionName,'elevate-admin-migration-old');
+  assert.equal(f.state.status.traffic[0].revisionName,'elevate-admin-old');
  }
 });

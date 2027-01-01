@@ -10,6 +10,8 @@ import {
   listRecentChatMessages,
   recordChatMessage,
 } from '@/lib/invicta/hub';
+import { getInvictaAccess } from '@/lib/invicta/access';
+import { warmCustomerPoolOnArrival } from '@/lib/invicta/customer-pool-warmup';
 import { directInvictaJob, resumeWaitingInvictaJobs } from '@/lib/invicta/direct-job';
 import type { DirectInvictaJobResult } from '@/lib/invicta/direct-job';
 import {
@@ -17,6 +19,7 @@ import {
   streamInvictaChatMessage,
   type InvictaChatAnswer,
   type InvictaChatAttachmentContext,
+  type InvictaChatMode,
 } from '@/lib/invicta/chat-answer';
 import {
   assessChatText,
@@ -31,6 +34,32 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const MAX_MESSAGE_LENGTH = 4000;
+
+/**
+ * The submission receipt for a directed job, in the customer's words:
+ * the job's own goal, its plan, where it runs, and what it cost. The
+ * outcome message that follows when the job settles is recorded by
+ * the drain (lib/invicta/job-outcome.ts).
+ */
+function jobReceiptBody(result: Extract<DirectInvictaJobResult, { ok: true }>): string {
+  const steps = result.plan.steps.map((step) => step.title).join(' \u2192 ');
+  const where = result.target.repo
+    ? `It runs in your repository ${result.target.repo}.`
+    : result.kind === 'browser'
+      ? 'It runs in Invicta\u2019s isolated browser.'
+      : 'It runs in your Invicta workspace — no connection needed.';
+  const charge =
+    result.creditCost > 0
+      ? `${result.creditCost} credits charged${typeof result.creditBalance === 'number' ? ` — ${result.creditBalance} left` : ''}.`
+      : 'No credits charged.';
+  const state =
+    result.plan.status === 'done'
+      ? 'already finished'
+      : result.plan.status === 'failed'
+        ? 'already settled'
+        : 'is running';
+  return `Job accepted — \u201c${result.plan.goal}\u201d ${state}. Plan: ${steps}. ${where} ${charge} I\u2019ll post the result here when it finishes.`;
+}
 
 type AuthedUser = { id: string; email?: string };
 
@@ -75,6 +104,12 @@ export async function GET() {
   if ('response' in resolved) return resolved.response;
   const { user } = resolved;
 
+  // Warm-on-arrival (owner ruling, Dec 29, 2026): the thread load is
+  // the studio's session start. The studio page already fired a warm
+  // on load; this covers direct chat entry (deep links, the installed
+  // app) and re-warms a pool that cooled mid-session. Fire-and-forget.
+  warmCustomerPoolOnArrival();
+
   const db = await requireAdminClient();
 
   const messages = await listChatMessages(db, user.id);
@@ -115,6 +150,12 @@ export async function POST(request: NextRequest) {
   if ('response' in resolved) return resolved.response;
   const { user } = resolved;
 
+  // Warm-on-arrival (owner ruling, Dec 29, 2026): a chat turn is a
+  // customer arrival at the pool's work — if the pool cooled since
+  // the page loaded, the warm restarts behind this turn instead of
+  // the next one paying the full cold load. Fire-and-forget.
+  warmCustomerPoolOnArrival();
+
   const payload = await request.json().catch(() => ({}));
   const text = typeof payload?.body === 'string' ? payload.body : '';
   if (!text.trim()) {
@@ -128,6 +169,25 @@ export async function POST(request: NextRequest) {
   }
 
   const db = await requireAdminClient();
+
+  // Access gate (parity seam, closed Dec 28, 2026): the Studio page
+  // walls a shut-down account, and this route now applies the same
+  // canonical gate itself instead of relying on the UI. Accounts
+  // WITH access — trial, active plan, or purchased-credit standing
+  // — chat freely: plain chat is never charged, and an empty work
+  // purse never blocks it (work credits gate the Browser only).
+  const access = await getInvictaAccess(user.id, db).catch(() => null);
+  if (!access?.allowed) {
+    return NextResponse.json(
+      {
+        error: 'INVICTA_ACCESS_REQUIRED',
+        message:
+          'Your Invicta account is not active right now. Add credits or upgrade to a plan to keep going.',
+        upgradeUrl: access?.upgradeUrl ?? null,
+      },
+      { status: 403 },
+    );
+  }
 
   // If the customer's workspace has become ready since a job was
   // parked, pick the waiting jobs up first (best-effort; the resume
@@ -228,7 +288,7 @@ export async function POST(request: NextRequest) {
   if (payload?.direct !== true) {
     // The mode is the surface's choice — 'general' (the universal
     // chat, default) or 'domain' (the grounded work-surface assistant).
-    const mode = payload?.mode === 'domain' ? 'domain' : 'general';
+    const mode: InvictaChatMode = payload?.mode === 'domain' ? 'domain' : 'general';
 
     // Consumer-chat moderation (Dec 27, 2026): a blocking filter on
     // the chat path. A blocked message is answered in-thread with the
@@ -421,9 +481,25 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // The receipt must describe the job that was actually admitted —
+  // until Dec 27, 2026 every successful submission was answered with
+  // the workspace-inspection sentence ("Workspace verification
+  // recorded; no code or model execution…") whatever the job was,
+  // which told customers a build had not run while it was in fact
+  // admitted (and, in the failed cases Elizabeth screenshotted, left
+  // the thread with no truthful word at all). The inspection sentence
+  // is now recorded only for the inspection itself; every other job
+  // gets its own plan, its own target, and its own charge, and the
+  // terminal outcome is posted back by the drain when the job settles
+  // (lib/invicta/job-outcome.ts).
+  const isInspectionReceipt = result.plan.steps.some(
+    (step) => step.runner === 'invicta-workspace-inspection',
+  );
   const receipt = await recordChatMessage(db, user.id, {
     role: 'studio',
-    body: 'Workspace verification recorded; no code or model execution and no credits charged.',
+    body: isInspectionReceipt
+      ? 'Workspace verification recorded; no code or model execution and no credits charged.'
+      : jobReceiptBody(result),
     runId: result.runId,
   });
 

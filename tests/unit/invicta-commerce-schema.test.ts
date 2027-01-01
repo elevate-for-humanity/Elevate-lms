@@ -99,6 +99,7 @@ beforeAll(async () => {
   await db.exec(readFileSync('supabase/migrations/20260702000017_saas_subscription_foundation.sql', 'utf8'));
   await db.exec(readFileSync('supabase/migrations/20260810213000_website_builder_trial_credits.sql', 'utf8'));
   await db.exec(readFileSync('supabase/migrations/20261223210000_invicta_commerce.sql', 'utf8'));
+  await db.exec(readFileSync('supabase/migrations/20261228160000_invicta_work_credit_packs.sql', 'utf8'));
 });
 
 afterAll(async () => {
@@ -141,6 +142,36 @@ it('seeds the cart products: plans at her prices and purchasable credit packs', 
     { slug: 'invicta-credits-25', cents: 2500, kind: 'credit_pack', credits: 25 },
     { slug: 'invicta-credits-100', cents: 10000, kind: 'credit_pack', credits: 100 },
     { slug: 'invicta-credits-250', cents: 25000, kind: 'credit_pack', credits: 250 },
+    { slug: 'invicta-work-credits-25', cents: 5000, kind: 'credit_pack', credits: 25 },
+    { slug: 'invicta-work-credits-100', cents: 20000, kind: 'credit_pack', credits: 100 },
+    { slug: 'invicta-work-credits-250', cents: 50000, kind: 'credit_pack', credits: 250 },
+  ]);
+});
+
+it('seeds the work-credit packs at her premium prices, with the autopay deal on the row (Dec 28, 2026)', async () => {
+  const rows = (await db.query<{ slug: string; cents: number; purse: string; autopay: number }>(
+    `select slug, price_cents as cents, metadata->>'purse' as purse,
+            (metadata->>'autopay_price_cents')::int as autopay
+       from public.products
+      where category = 'invicta-work-credits'
+      order by sort_order`,
+  )).rows;
+  // $2 per work credit standard; exactly half with automatic drafts.
+  expect(rows).toEqual([
+    { slug: 'invicta-work-credits-25', cents: 5000, purse: 'work', autopay: 2500 },
+    { slug: 'invicta-work-credits-100', cents: 20000, purse: 'work', autopay: 10000 },
+    { slug: 'invicta-work-credits-250', cents: 50000, purse: 'work', autopay: 25000 },
+  ]);
+  // The regular packs keep their $1 face value — the premium shelf
+  // never repriced them.
+  const regular = (await db.query<{ slug: string; cents: number }>(
+    `select slug, price_cents as cents from public.products
+      where category = 'invicta-credits' order by sort_order`,
+  )).rows;
+  expect(regular).toEqual([
+    { slug: 'invicta-credits-25', cents: 2500 },
+    { slug: 'invicta-credits-100', cents: 10000 },
+    { slug: 'invicta-credits-250', cents: 25000 },
   ]);
 });
 

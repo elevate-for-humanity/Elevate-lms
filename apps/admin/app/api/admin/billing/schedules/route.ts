@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     provider_status: input.collectionMode === 'automatic' ? 'not_configured' : 'active',
     next_invoice_date: input.nextInvoiceDate, remaining_invoices: input.remainingInvoices ?? null,
     status: input.collectionMode === 'automatic' ? 'paused' : 'active',
-    legacy_stripe_subscription_id: input.legacySubscriptionId || null,
+    legacy_provider_subscription_id: input.legacySubscriptionId || null,
     updated_at: new Date().toISOString(),
   }).select('id').single();
   if (result.error?.code === '23505') return NextResponse.json({ error: 'This customer already has a schedule for this product. Review the existing schedule; creating another must not reset an approved agreement.' }, { status: 409 });

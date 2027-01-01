@@ -84,8 +84,10 @@ export default async function AdminFerpaPage() {
 
   const quickActions = [
     { label: 'Manage Consent Forms', href: '/documents?type=consent', icon: FileText },
+    { label: 'Consent Forms Queue', href: '/ferpa/consent-forms', icon: FileText },
     { label: 'Review Access Requests', href: '/documents?status=pending', icon: Eye },
     { label: 'Directory Information', href: '/students', icon: Users },
+    { label: 'Manage Directory Information', href: '/ferpa/directory-info', icon: Users },
     { label: 'Generate FERPA Report', href: '/ferpa/audit-log', icon: Download },
   ];
 

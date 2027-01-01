@@ -57,10 +57,10 @@ test('phone directory scopes both tenant and legacy organization profiles', asyn
   assert.throws(()=>scopePhoneProfileQuery(query,'bad,or(expression)'));
 });
 
-test('form and save apply tenant and phone-system filters on every workspace path', async () => {
+test('form and save resolve the one phone-system workspace first on every path', async () => {
   const { findPhoneWorkspace, phoneWorkspaceTenant } = await import('../lib/phone/workspace.ts');
   const tenant='00000000-0000-0000-0000-000000000099';
-  const platform={id:'platform',tenant_id:null};
+  const linked={id:'linked',tenant_id:null,phone_system_id:'system'};
   function dbWith(results) {
     const filters=[];
     return {filters, db:{from(table){const scope=[];filters.push({table,scope});return {
@@ -70,25 +70,41 @@ test('form and save apply tenant and phone-system filters on every workspace pat
       async maybeSingle(){return {data:results.shift(),error:null};}
     };}}};
   }
-  const fallback=dbWith([null,platform]);
-  const existing=await findPhoneWorkspace(fallback.db,tenant,true,'system');
+  // One phone system, one workspace: the workspace linked to the phone
+  // system wins for every actor, platform admin or tenant member alike.
+  // (Tenant-first resolution is what split meetings/extensions onto the
+  // Dec-14 duplicate workspace that held no extensions.)
+  const bySystem=dbWith([linked]);
+  const existing=await findPhoneWorkspace(bySystem.db,tenant,true,'system');
+  assert.equal(existing,linked);
   assert.equal(phoneWorkspaceTenant(existing,tenant),null);
-  assert.deepEqual(fallback.filters,[
-    {table:'communication_workspaces',scope:[['eq','tenant_id',tenant]]},
+  assert.deepEqual(bySystem.filters,[
     {table:'communication_workspaces',scope:[['eq','phone_system_id','system']]},
   ]);
+  const member=dbWith([linked]);
+  assert.equal(await findPhoneWorkspace(member.db,tenant,false,'system'),linked);
+  assert.deepEqual(member.filters,bySystem.filters);
+  // The tenant scope survives only as a legacy fallback for a workspace
+  // that is not linked to a phone system yet.
+  const tenantRow={id:'tenant-row',tenant_id:tenant,phone_system_id:null};
+  const fallback=dbWith([null,tenantRow]);
+  assert.equal(await findPhoneWorkspace(fallback.db,tenant,true,'system'),tenantRow);
+  assert.equal(phoneWorkspaceTenant(tenantRow,tenant),tenant);
+  assert.deepEqual(fallback.filters,[
+    {table:'communication_workspaces',scope:[['eq','phone_system_id','system']]},
+    {table:'communication_workspaces',scope:[['eq','tenant_id',tenant]]},
+  ]);
   const missing=dbWith([null,null]);
-  assert.equal(phoneWorkspaceTenant(await findPhoneWorkspace(missing.db,tenant,true,'system'),tenant),tenant);
+  assert.equal(await findPhoneWorkspace(missing.db,tenant,true,'system'),null);
   assert.deepEqual(missing.filters,fallback.filters);
-  const own={id:'own',tenant_id:tenant}, owned=dbWith([own]);
-  assert.equal(await findPhoneWorkspace(owned.db,tenant,true,'system'),own);
-  assert.deepEqual(owned.filters,[{table:'communication_workspaces',scope:[['eq','tenant_id',tenant]]}]);
-  const member=dbWith([null]);
-  assert.equal(await findPhoneWorkspace(member.db,tenant,false,'system'),null);
-  assert.deepEqual(member.filters,owned.filters);
-  const root=dbWith([platform]);
-  assert.equal(await findPhoneWorkspace(root.db,null,true,'system'),platform);
-  assert.deepEqual(root.filters,[{table:'communication_workspaces',scope:[['is','tenant_id',null]]}]);
+  const root=dbWith([linked]);
+  assert.equal(await findPhoneWorkspace(root.db,null,true,'system'),linked);
+  const rootFallback=dbWith([null,tenantRow]);
+  assert.equal(await findPhoneWorkspace(rootFallback.db,null,false,'system'),tenantRow);
+  assert.deepEqual(rootFallback.filters,[
+    {table:'communication_workspaces',scope:[['eq','phone_system_id','system']]},
+    {table:'communication_workspaces',scope:[['is','tenant_id',null]]},
+  ]);
 });
 
 test('extension-only number edits preserve saved platform assignees under tenant workspace fallback', async () => {

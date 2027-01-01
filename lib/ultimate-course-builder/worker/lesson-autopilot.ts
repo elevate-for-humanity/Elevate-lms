@@ -15,6 +15,7 @@ import {isDurableExternalBlocker} from '../core/repair-router';
 import {reportCourseProgress} from './progress-watch.mjs';
 import {notifyCourseDispatcher} from './dispatch-on-enqueue.mjs';
 import {isTransientCourseFailure,isUpstreamCheckpointWait,requestFirstFailureRepair} from './first-failure-repair.mjs';
+import {isCourseDependencyFailure} from '../../ai/runtime/course-repair-policy.mjs';
 
 /** A role may delegate only the directive produced for its current blocking
  * finding. Saved producer feedback from an earlier stage is recovery history,
@@ -139,6 +140,14 @@ export async function processLessonAutopilot({db,job,workerId,generation,build,q
       return {claimed:true,completed:false,awaitingDependency:true,jobId:job.id};
     }
     if (result.findings.some(isDurableExternalBlocker)) {
+      await queue.waitForDependency(job.id,workerId,message,generation);
+      return {claimed:true,completed:false,awaitingDependency:true,jobId:job.id,result};
+    }
+    // Creation-door classification (Dec 29, 2026): a dependency/state
+    // signal in the findings takes the named dependency wait, never a
+    // code repair — the same gate process-job.ts applies at its
+    // catch-all and first-failure-repair.mjs enforces at the funnel.
+    if (isCourseDependencyFailure(message)) {
       await queue.waitForDependency(job.id,workerId,message,generation);
       return {claimed:true,completed:false,awaitingDependency:true,jobId:job.id,result};
     }

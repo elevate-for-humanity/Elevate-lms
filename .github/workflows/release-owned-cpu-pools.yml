@@ -1,0 +1,161 @@
+name: Release owned CPU pools
+# Engine separation (owner order, Dec 29, 2026): deploy the customer
+# and build CPU capacity pools from the house service's currently
+# serving image, stamp the pools that stage 1 activates (house
+# naming + build routing), and run the contention exercise.
+# Customer routing was held at stage 1 pending an owner spend
+# decision on the pool's warm floor. The owner ruled on Dec 29, 2026,
+# 5:50 p.m. ET: "Warm-on-arrival only — $0 added." The warm floor is
+# NOT enabled (the customer profile's min stays 0 in
+# scripts/gcp/deploy-owned-cpu-pools.mjs); instead the pool warms on
+# customer arrival (lib/invicta/customer-pool-warmup.ts), and customer
+# routing activation with pools=customer is approved under that
+# ruling. This workflow's activate step performs it.
+on:
+  workflow_dispatch:
+    inputs:
+      pools:
+        description: 'Pools to activate routing for (comma list of house,build — customer approved under the owner warm-on-arrival ruling, Dec 29, 2026)'
+        required: false
+        default: 'house,build'
+      stage:
+        description: 'all = deploy + activate + exercise; exercise = contention exercise only (pools already deployed)'
+        required: false
+        default: 'all'
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: google-cpu-pool-release
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.stage == 'all'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: production
+    outputs:
+      house_url: ${{ steps.urls.outputs.house_url }}
+      customer_url: ${{ steps.customer.outputs.pool_url }}
+      customer_revision: ${{ steps.customer.outputs.pool_revision }}
+      build_url: ${{ steps.build.outputs.pool_url }}
+      build_revision: ${{ steps.build.outputs.pool_revision }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - name: Verify pool contracts
+        run: |
+          node --test scripts/gcp/deploy-owned-cpu-pools.test.mjs scripts/gcp/activate-owned-cpu-pools.test.mjs scripts/gcp/exercise-owned-cpu-pools.test.mjs scripts/gcp/deploy-owned-cpu-model.test.mjs lib/ai/providers/owned-model-lane.test.mjs lib/ai/providers/owned-model-pool.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: cloud-run-proxy
+      - name: Read the house service URL
+        id: urls
+        run: |
+          set -euo pipefail
+          echo "house_url=$(gcloud run services describe elevate-owned-cpu-llm --project=elegant-racer-299721 --region=us-east1 --format='value(status.url)')" >> "$GITHUB_OUTPUT"
+      - name: Deploy the customer pool from the house serving image
+        id: customer
+        env: {CPU_POOL: customer}
+        run: node scripts/gcp/deploy-owned-cpu-pools.mjs
+      - name: Deploy the build pool from the house serving image
+        id: build
+        env: {CPU_POOL: build}
+        run: node scripts/gcp/deploy-owned-cpu-pools.mjs
+
+  activate:
+    needs: deploy
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.deploy.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: {skip_install: true}
+      - name: Stamp the activated pools into every component
+        env:
+          POOLS: ${{ inputs.pools }}
+          HOUSE_URL: ${{ needs.deploy.outputs.house_url }}
+          CUSTOMER_URL: ${{ needs.deploy.outputs.customer_url }}
+          BUILD_URL: ${{ needs.deploy.outputs.build_url }}
+        run: |
+          set -euo pipefail
+          IFS=',' read -ra LIST <<< "$POOLS"
+          for pool in "${LIST[@]}"; do
+            case "$pool" in
+              house) url="$HOUSE_URL" ;;
+              customer) url="$CUSTOMER_URL" ;;
+              build) url="$BUILD_URL" ;;
+              *) echo "::error::Unknown pool: $pool"; exit 1 ;;
+            esac
+            echo "Activating pool: $pool -> $url"
+            CPU_POOL="$pool" CPU_POOL_URL="$url" node scripts/gcp/activate-owned-cpu-pools.mjs
+          done
+
+  exercise:
+    needs: [deploy, activate]
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.stage == 'exercise' || (needs.deploy.result == 'success' && needs.activate.result == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: cloud-run-proxy
+      - name: Proxy all three pools and warm the scale-to-zero pools
+        env:
+          HOUSE_URL: ${{ needs.deploy.outputs.house_url }}
+          CUSTOMER_URL: ${{ needs.deploy.outputs.customer_url }}
+          BUILD_URL: ${{ needs.deploy.outputs.build_url }}
+        run: |
+          set -euo pipefail
+          gcloud run services proxy elevate-owned-cpu-llm --project=elegant-racer-299721 --region=us-east1 --port=18080 >/tmp/proxy-house.log 2>&1 &
+          gcloud run services proxy elevate-owned-cpu-llm-customer --project=elegant-racer-299721 --region=us-east1 --port=18081 >/tmp/proxy-customer.log 2>&1 &
+          gcloud run services proxy elevate-owned-cpu-llm-build --project=elegant-racer-299721 --region=us-east1 --port=18082 >/tmp/proxy-build.log 2>&1 &
+          # Cold pools take minutes to load the model; poll health
+          # until each answers (the house is warm and answers at once).
+          for port in 18080 18081 18082; do
+            ready=false
+            for attempt in $(seq 1 150); do
+              if curl --fail --silent "http://127.0.0.1:$port/health" >/dev/null; then ready=true; break; fi
+              sleep 5
+            done
+            if test "$ready" != true; then echo "::error::Pool on port $port never became healthy"; exit 1; fi
+            echo "Pool on port $port healthy"
+          done
+      - name: Run the contention exercise
+        run: |
+          set -euo pipefail
+          export LLM_WORKER_SECRET="$(gcloud secrets versions access latest --secret=elevate-owned-llm-token --project=elegant-racer-299721)"
+          echo "::add-mask::$LLM_WORKER_SECRET"
+          POOL_HOUSE_URL=http://127.0.0.1:18080 POOL_CUSTOMER_URL=http://127.0.0.1:18081 POOL_BUILD_URL=http://127.0.0.1:18082 \
+            node scripts/gcp/exercise-owned-cpu-pools.mjs | tee /tmp/exercise-report.json
+          echo 'Contention exercise report:' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/exercise-report.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

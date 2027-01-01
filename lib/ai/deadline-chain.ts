@@ -43,6 +43,36 @@ export const OWNED_PROVIDER_CLAMP_MS = 270_000;
 export const LONG_JOB_DEADLINE_MS = 285_000;
 export const LONG_JOB_MAX_DURATION_SECONDS = 300;
 
+/**
+ * The ai-lanes-drain worker chain (Dec 27, 2026). The drain is a QUEUE
+ * WORKER invocation, not a long job: one tick hosts many queued tasks,
+ * and a hosted crew review is itself a long job under the provider
+ * clamp. Its chain therefore reads:
+ *
+ *   provider clamp (270s) < crew hosting requirement (clamp + 30s
+ *   finish margin = 300s of REMAINING tick budget) < drain tick
+ *   budget (900s)
+ *
+ * The middle term is enforced where the claim happens: the lane engine
+ * starts a crew review only when the hosting tick's remaining budget
+ * covers the requirement (the hostDeadlineAt dep in
+ * lib/ai/lizzy/engine.ts), so a hosted review can always outlive its
+ * host. The defect this closes: a review started ~2 minutes into a
+ * 300s drain tick died with the tick seconds before its provider
+ * window closed — the orphan reaper rescued the piece, but binding
+ * then refused the post-verdict completion, so the review's work was
+ * discarded either way. The 900s budget is stamped at every layer that
+ * can cut the tick: the route's maxDuration literal, the Admin
+ * service's Cloud Run request timeout (deploy-admin.yml), the cron
+ * sweep's curl leash (cron-scheduler.yml) and the pg_net wake timeout
+ * (migration 20261227230000). Hosts that cannot meet the requirement
+ * (the 60s agent-queue-drain route, in-process triggers) pass a
+ * hostDeadlineAt already inside it, so crew pieces stay queued for a
+ * drain tick that can host them instead of dying in a small host.
+ */
+export const AI_LANES_DRAIN_BUDGET_MS = 900_000;
+export const CREW_REVIEW_FINISH_MARGIN_MS = 30_000;
+
 /** Fresh signal per request — an AbortSignal is single-use. */
 export function longJobDeadlineSignal(): AbortSignal {
   return AbortSignal.timeout(LONG_JOB_DEADLINE_MS);
@@ -164,6 +194,12 @@ export const AI_ROUTE_DEADLINE_CHAIN: readonly AiRouteDeadlineEntry[] = [
     job: 'repair', maxDurationSeconds: 30, deadlineMs: null,
     disposition: 'background',
     note: 'Submits to the signed PARIS repair queue and returns the ledger receipt; execution is the queued repair path, never this request.',
+  },
+  {
+    route: 'apps/admin/app/api/cron/ai-lanes-drain/route.ts',
+    job: 'repair', maxDurationSeconds: 900, deadlineMs: null,
+    disposition: 'background',
+    note: 'Queue-worker tick (AI_LANES_DRAIN_BUDGET_MS chain above): hosts queued lane tasks, claiming a crew review only when the tick\'s remaining budget exceeds the provider clamp + finish margin, so the review always outlives its host. NOT an aligned long-job entry — the sync must never rewrite this literal to 300.',
   },
   // ── Interactive routes: deliberately bounded, not long jobs ───────────
   {

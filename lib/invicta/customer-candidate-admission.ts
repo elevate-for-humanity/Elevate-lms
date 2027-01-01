@@ -5,6 +5,7 @@ import { getConnectionCredentialForUser } from '@/lib/connections/service';
 import { inspectCustomerWorkspace } from './customer-workspace-inspection';
 import { createCustomerCandidateStore } from './customer-candidate-store';
 import { createCustomerModelAdapter } from './customer-model-adapter';
+import { getInvictaComputeGate } from './compute-tier';
 import { preflightCustomerCodingCandidate, type CandidateJob } from './customer-coding-candidate';
 import { getInvictaCreditBalance } from './credits';
 import type { DirectInvictaJobResult } from './direct-job';
@@ -49,7 +50,7 @@ export async function admitCustomerSourceCandidate(db:SupabaseClient<any>,userId
         store:createCustomerCandidateStore(db),fetch,
         credential:(id)=>getConnectionCredentialForUser({userId:id,provider:'github'}),
         verifyWorkspace:(s)=>inspectCustomerWorkspace(s,{credential:(id,provider)=>getConnectionCredentialForUser({userId:id,provider}),fetch}),
-        adapter:async(profile)=>createCustomerModelAdapter(db,draft,profile),
+        adapter:async(profile)=>createCustomerModelAdapter(db,draft,profile,undefined,await getInvictaComputeGate(db,draft.ownerId)),
       },draft);
     }catch{return refuse('Customer source candidate preflight did not pass. Check the exact model, immutable repository base, ownership, file scope and execution settings. No credits were charged.','CANDIDATE_PREFLIGHT_UNVERIFIED');}
     const {data,error}=await db.rpc('admit_invicta_candidate_v1',{p_user_id:userId,p_request_id:input.requestId,

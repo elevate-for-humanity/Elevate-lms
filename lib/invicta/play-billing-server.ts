@@ -273,7 +273,7 @@ export async function applyPlaySubscriptionLifecycle(
       playProductId: productId,
       purchaseToken,
     });
-    return { applied: outcome.ok ? 'renewed' : `renewal_${outcome.reason}` };
+    return { applied: outcome.ok === true ? 'renewed' : `renewal_${outcome.reason}` };
   }
   if (interpreted.grantable) return { applied: 'still_active' };
   if (interpreted.state === 'SUBSCRIPTION_STATE_EXPIRED') {

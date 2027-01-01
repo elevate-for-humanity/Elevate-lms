@@ -81,6 +81,8 @@ export type TenantSitePage = {
     title?: string;
     description?: string;
     keywords?: string[];
+    /** Reachable by link but excluded from search indexes and the sitemap. */
+    noindex?: boolean;
   };
   sections: TenantSiteSection[];
 };

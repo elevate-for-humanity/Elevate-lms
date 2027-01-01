@@ -63,6 +63,22 @@ test('failed, completed, other-branch and other-commit runs cannot suppress a re
   assert.throws(() => hasPendingSuccessor({}, latest), /inventory unavailable/);
 });
 
+test('a pinned checkout publishes its identity through RELEASE_PINNED_SHA', async () => {
+ const {mkdtempSync,readFileSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const dir=mkdtempSync(join(tmpdir(),'release-handoff-pinned-'));
+ try{
+   const target=join(dir,'out');
+   const result=run({GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',RELEASE_WORKFLOW:'release-approved-google-web.yml',GITHUB_REF:'refs/heads/main',GITHUB_SHA:latest,RELEASE_PINNED_SHA:current,REQUESTED_SHA:current,GITHUB_OUTPUT:target},(_cmd,args)=>{
+     assert.ok(args.includes('.object.sha'),'only independent current-main read is allowed');
+     return latest;
+   });
+   assert.deepEqual(result,{ready:true,successor:null});
+   assert.equal(readFileSync(target,'utf8'),'ready=true\n');
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
 test('every caller proceeds on its pinned revision even when main has advanced', async () => {
  const {mkdtempSync,readFileSync,rmSync}=await import('node:fs');
  const {tmpdir}=await import('node:os');

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyAdminRevision } from './verify-admin-revision.mjs';
+import { verifyAdminRevision, expectedAdminVerificationCommit } from './verify-admin-revision.mjs';
 const commit = 'a'.repeat(40);
-const url = 'https://elevate-admin-migration-123.us-central1.run.app';
+const url = 'https://elevate-admin-123.us-central1.run.app';
 const healthy = extra => new Response(JSON.stringify({ service:'admin', commit, healthy:true, dependencies:{supabase:{ok:true}}, ...extra }), {status:200});
 test('cold-start timeout retries and still verifies the exact revision and database', async () => {
   let calls = 0, pauses = 0;
@@ -64,4 +64,27 @@ test('unrecognized or malformed 503 Admin responses retain HTTP failure and neve
       attempts: 1, request: async () => new Response(payload, { status: 503 }),
     }), /http_503/);
   }
+});
+
+test('expected verification commit resolves the release pin over the dispatch head (Dec 31, 2026)', () => {
+  // The 52863537779 / 52877760697 shape: the controller's head and the
+  // pinned candidate differ; the deployed revision serves the pin, so
+  // the pin is what verification must demand.
+  const pin = 'd'.repeat(40), head = 'e'.repeat(40), image = 'f'.repeat(40);
+  assert.equal(expectedAdminVerificationCommit({ RELEASE_PINNED_SHA: pin, GITHUB_SHA: head }), pin);
+  // The image's own SHA outranks the pin (standalone candidate flows).
+  assert.equal(expectedAdminVerificationCommit({ IMAGE_SHA: image, RELEASE_PINNED_SHA: pin, GITHUB_SHA: head }), image);
+  // Bare fallback: a caller with neither still verifies its run head —
+  // the standalone workflows that export GITHUB_SHA=<image sha> before
+  // invoking the script resolve to exactly the value they set.
+  assert.equal(expectedAdminVerificationCommit({ GITHUB_SHA: head }), head);
+  assert.equal(expectedAdminVerificationCommit({}), undefined);
+});
+
+test('verification against the resolved pin passes while the service serves the pin, not the head', async () => {
+  const pin = 'd'.repeat(40), head = 'e'.repeat(40);
+  const result = await verifyAdminRevision(url, expectedAdminVerificationCommit({ RELEASE_PINNED_SHA: pin, GITHUB_SHA: head }), {
+    attempts: 1, request: async () => new Response(JSON.stringify({ service: 'admin', commit: pin, healthy: true, dependencies: { supabase: { ok: true } } }), { status: 200 }),
+  });
+  assert.equal(result.verified, true); assert.equal(result.commit, pin);
 });

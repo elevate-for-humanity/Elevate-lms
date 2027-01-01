@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { INVICTA_CREDIT_COSTS } from '@/lib/invicta/credit-policy';
+import { InvictaReplayView } from './InvictaReplayView';
 import {
   INVICTA_INTENSITIES,
   INVICTA_MODELS,
@@ -112,7 +113,7 @@ export function InvictaChat({
   onOpenStudio,
   onOpenUsage,
 }: {
-  onOpenStudio: () => void;
+  onOpenStudio: (runId: string) => void;
   onOpenUsage: () => void;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -135,6 +136,14 @@ export function InvictaChat({
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [dictating, setDictating] = useState(false);
   const [tappedIds, setTappedIds] = useState<Set<string>>(new Set());
+  const [replayIds, setReplayIds] = useState<Set<string>>(new Set());
+  const toggleReplay = (runId: string) =>
+    setReplayIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(runId)) next.delete(runId);
+      else next.add(runId);
+      return next;
+    });
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
   const [pendingAttachments, setPendingAttachments] = useState<
@@ -586,7 +595,7 @@ export function InvictaChat({
                       {job.status}
                     </span>
                     <span>
-                      {job.kind === 'browser' ? 'Browser task' : 'Build'} · {job.steps.completed}/{job.steps.total}{' '}
+                      {job.kind === 'browser' ? 'The Browser' : 'Build'} · {job.steps.completed}/{job.steps.total}{' '}
                       steps
                       {TERMINAL_JOB_STATUSES.has(job.status) && job.completed_at
                         ? ` · finished ${formatDate(job.completed_at)}`
@@ -594,11 +603,35 @@ export function InvictaChat({
                     </span>
                     <button
                       type="button"
-                      onClick={onOpenStudio}
+                      onClick={() => onOpenStudio(job.id)}
                       className="font-semibold text-neutral-900 underline decoration-amber-500 decoration-2 underline-offset-2"
                     >
                       Open in Studio
                     </button>
+                    {job.kind === 'studio' && (
+                      <button
+                        type="button"
+                        onClick={() => toggleReplay(job.id)}
+                        className="font-semibold text-neutral-900 underline decoration-amber-500 decoration-2 underline-offset-2"
+                      >
+                        {replayIds.has(job.id) ? 'Hide the build' : 'Watch it build'}
+                      </button>
+                    )}
+                    {job.preview_url && (
+                      <a
+                        href={job.preview_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-semibold text-neutral-900 underline decoration-amber-500 decoration-2 underline-offset-2"
+                      >
+                        Open your page
+                      </a>
+                    )}
+                  </div>
+                )}
+                {job && job.kind === 'studio' && replayIds.has(job.id) && (
+                  <div className="mt-3">
+                    <InvictaReplayView runId={job.id} />
                   </div>
                 )}
               </div>
@@ -688,7 +721,7 @@ export function InvictaChat({
             ref={fileInputRef}
             type="file"
             className="hidden"
-            accept="image/png,image/jpeg,image/webp,image/gif,.txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json"
+            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.csv,.json,.log,text/plain,text/markdown,text/csv,application/json"
             onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = '';
@@ -768,7 +801,7 @@ export function InvictaChat({
                           checked={kind === 'browser'}
                           onChange={() => setKind('browser')}
                         />
-                        Browser task
+                        The Browser
                       </span>
                       <span className="mt-1 text-xs text-neutral-600">
                         A task in a browser session — {BROWSER_JOB_COST} credits on the standard profile.

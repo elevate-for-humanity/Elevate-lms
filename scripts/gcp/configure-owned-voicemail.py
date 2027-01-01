@@ -283,7 +283,12 @@ def configure():
     if len(owners)!=1:raise ValueError('operator_owner_unverified')
     settings_revision=owners[0].get('forwarding_settings_changed_at')
     route=operator_route(systems[0],owners[0])
-    rows=[row for row in rows if row['extension']==admin_extension or 'prestige' not in (str(row.get('display_name',''))+' '+str(row.get('department',''))).lower()]
+    # Every enabled extension in the workspace gets a mailbox. The PARIS
+    # settings applier (repair-paris-settings.py) refuses to apply while any
+    # allowed extension lacks one, so excluding an enabled extension here
+    # (as the former 'prestige' name/department filter did for ext 108)
+    # deadlocks every later apply and freezes the PBX on stale routing.
+    rows=list(rows)
     if not rows or not any(row['extension']==admin_extension for row in rows) or any(not re.fullmatch('(0|[1-9][0-9]{2})',row['extension']) for row in rows):
         raise ValueError('assigned_operator_and_mailboxes_required')
     mailbox=ROOT/'voicemail.conf'

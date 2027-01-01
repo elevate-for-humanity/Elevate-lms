@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   pruneWebReleaseRequests,
   assertLatestWebReleaseRequest,
+  nativeWebGuard,
   releaseApi,
   WEB_RELEASE_WORKFLOWS,
 } from './prune-web-release-requests.mjs';
@@ -485,4 +486,56 @@ test('unfiltered inventory recovery preserves tested image and newer rollout gua
   await assert.rejects(check([current], 'failure'), /TESTED_IMAGE_REQUIRED/);
   await assert.rejects(check([current], 'success', 'b'.repeat(40)), /COMMIT_MISMATCH/);
   await assert.rejects(check([row(2)]), /NOT_VISIBLE_IN_INVENTORY/);
+});
+
+const guardPin = '3877c17b5352755e9398018536f3c44705ca3f61';
+const guardTip = '8859a61330a4eb588c36b9fbabc1eb3bba5410b6';
+const guardEnv = (extra = {}) => ({
+  GITHUB_WORKFLOW_REF:
+    'elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main',
+  GITHUB_EVENT_NAME: 'workflow_dispatch',
+  GITHUB_REPOSITORY: repository,
+  GITHUB_REF: 'refs/heads/main',
+  GITHUB_RUN_ID: '52572340031',
+  GH_TOKEN: 'test-token',
+  GITHUB_SHA: guardTip,
+  ...extra,
+});
+test('the native guard judges the pinned claim when the pin sits behind the dispatch tip', async () => {
+  let claimedSha;
+  const result = await nativeWebGuard(guardEnv({ RELEASE_PINNED_SHA: guardPin }), {
+    workflow: 'deploy-google-marketing-trigger.yml',
+    readClaim: async ({ sha }) => {
+      claimedSha = sha;
+      return { runId: 52572340031 };
+    },
+    verifyCI: async () => {},
+  });
+  assert.equal(claimedSha, guardPin);
+  assert.equal(result.sha, guardPin);
+  assert.equal(result.status, 'owned_exact_main');
+});
+test('the native guard still refuses when the pinned claim names another run', async () => {
+  await assert.rejects(
+    nativeWebGuard(guardEnv({ RELEASE_PINNED_SHA: guardPin }), {
+      workflow: 'deploy-google-marketing-trigger.yml',
+      readClaim: async () => ({ runId: 123 }),
+      verifyCI: async () => {},
+    }),
+    /WEB_NATIVE_ROLLOUT_NOT_OWNER/,
+  );
+});
+test('the native guard falls back to GITHUB_SHA when no pin is set', async () => {
+  let claimedSha;
+  const result = await nativeWebGuard(guardEnv(), {
+    workflow: 'deploy-google-marketing-trigger.yml',
+    readClaim: async ({ sha }) => {
+      claimedSha = sha;
+      return { runId: 52572340031 };
+    },
+    verifyCI: async () => {},
+  });
+  assert.equal(claimedSha, guardTip);
+  assert.equal(result.sha, guardTip);
+  assert.equal(result.status, 'owned_exact_main');
 });

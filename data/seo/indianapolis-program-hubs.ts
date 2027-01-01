@@ -66,6 +66,7 @@ export const CNA_TRAINING_INDIANAPOLIS: IndianapolisProgramHubConfig = {
     category: 'Healthcare',
   },
   hero: {
+    image: { src: '/images/heroes/cna-indianapolis-2026.webp', alt: 'Illustrative scene of a CNA trainee practicing patient care in a clinical skills lab with an instructor' },
     tag: 'CNA · Indianapolis · Indiana',
     heading: 'CNA Training in Indianapolis',
     subtitle: `Explore Certified Nursing Assistant training for patient-care careers. Confirm the approved training provider, clinical arrangements, start date, and self-pay costs with ${org} before enrollment.`,
@@ -190,6 +191,7 @@ export const HVAC_TRAINING_INDIANAPOLIS: IndianapolisProgramHubConfig = {
     category: 'Skilled Trades',
   },
   hero: {
+    image: { src: '/images/heroes/hvac-indianapolis-2026.webp', alt: 'Illustrative scene of an HVAC trainee and instructor servicing a commercial air-conditioning unit in a training lab' },
     tag: 'HVAC · EPA 608 · Indianapolis',
     heading: 'HVAC Training in Indianapolis',
     subtitle: `Learn heating, cooling, and refrigeration fundamentals with hands-on labs and EPA 608 certification preparation. ${org} is a DOL-registered apprenticeship sponsor and ETPL-approved provider.`,
@@ -290,6 +292,7 @@ export const CDL_TRAINING_INDIANAPOLIS: IndianapolisProgramHubConfig = {
     category: 'Transportation',
   },
   hero: {
+    image: { src: '/images/heroes/cdl-indianapolis-2026.webp', alt: 'Illustrative scene of a CDL trainee and instructor performing a pre-trip inspection beside a semi truck' },
     tag: 'CDL Class A · Indianapolis',
     heading: 'CDL Training in Indianapolis',
     subtitle: `Prepare for a Class A commercial driver career. ${org} helps eligible participants review the verified Workforce Ready Grant pathway and confirm road-training arrangements.`,
@@ -372,6 +375,7 @@ export const BARBER_APPRENTICESHIP_INDIANAPOLIS: IndianapolisProgramHubConfig = 
     category: 'Apprenticeship',
   },
   hero: {
+    image: { src: '/images/heroes/barber-indianapolis-2026.webp', alt: 'Illustrative scene of a barber apprentice practicing a haircut under a mentor in an Indianapolis barbershop' },
     tag: 'Barber · Apprenticeship · Indianapolis',
     heading: 'Barber Apprenticeship in Indianapolis',
     subtitle: `${org} sponsors DOL-registered barber apprenticeships combining paid shop hours with structured related technical instruction. Licensed by the Indiana State Board of Cosmetology and Barber Examiners pathway.`,

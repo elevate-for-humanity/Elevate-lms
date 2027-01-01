@@ -11,8 +11,20 @@ import { normalizeStructuredOutput, requestsJson } from './structured-output';
 import { MODEL_DEFAULTS } from '../model-defaults';
 import { requirePaidInferenceContext } from '../paid-inference-context';
 
+/** GPT-image accepts 1024x1024, 1536x1024 and 1024x1536; map any
+ * WxH a caller asks for onto the same orientation in that set. */
+function gptImageSize(size?: string): '1024x1024' | '1536x1024' | '1024x1536' {
+  const match = /^(\d+)x(\d+)$/.exec(size ?? '');
+  if (!match) return '1024x1024';
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  if (width > height) return '1536x1024';
+  if (height > width) return '1024x1536';
+  return '1024x1024';
+}
+
 /**
- * OpenAI provider — GPT models for chat, DALL-E for images.
+ * OpenAI provider — GPT models for chat, GPT-image for images.
  */
 export class OpenAIProvider implements AIProvider, AIImageProvider {
   readonly name = 'openai' as const;
@@ -185,16 +197,28 @@ export class OpenAIProvider implements AIProvider, AIImageProvider {
 
   async generateImage(options: ImageGenerationOptions): Promise<GeneratedImage[]> {
     const client = this.getClient();
+    // The account's image API is the GPT-image family — the same API
+    // editImage above already targets. It takes NO response_format
+    // and NO style: both are DALL-E-only parameters, and sending
+    // response_format is a hard 400 ("Unknown parameter:
+    // 'response_format'"), proven in production Dec 30, 2026 — proof
+    // job 4661a42d's picture creation failed on exactly this and the
+    // job fell back to drawn artwork. GPT-image answers always carry
+    // base64 bytes, which is the form the delivery path prefers
+    // anyway (generateImageBytes takes bytes first; a DALL-E URL
+    // expires, bytes in hand do not). Sizes are mapped onto the
+    // GPT-image size set for the same reason: the DALL-E sizes
+    // callers pass (1792x1024 / 1024x1792) are not GPT-image sizes
+    // and would be rejected the same way.
     const res = await client.images.generate({
-      model: 'dall-e-3',
+      model: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1.5',
       prompt: options.prompt,
       n: options.count || 1,
-      size: options.size || '1024x1024',
-      response_format: options.format || 'url',
-      style: options.style || 'natural',
+      size: gptImageSize(options.size),
+      output_format: 'png',
     });
 
-    return res.data.map((img: any) => ({
+    return (res.data ?? []).map((img: any) => ({
       url: img.url,
       b64Json: img.b64_json,
     }));

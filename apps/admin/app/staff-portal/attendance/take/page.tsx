@@ -88,23 +88,51 @@ export default function TakeAttendancePage() {
     setSaving(true);
     setError(null);
 
+    // Write to the canonical attendance store, public.attendance_records —
+    // the same store the Record, list, and export surfaces read. The old
+    // target, POST /api/admin/cohorts/[id]/attendance, could never accept
+    // this page's payload: it requires a session_id in the body (this page
+    // sent a cohort id in the path plus {records, date, draft}), it rejects
+    // the staff role (admin/sponsor only), and it writes cohort_attendance,
+    // a separate store no staff surface reads.
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      setError('Your session expired. Sign in again to save attendance.');
+      setSaving(false);
+      return;
+    }
+
+    const todayDate = new Date().toISOString().split('T')[0];
     const records = students.map((s) => ({
       user_id: s.id,
+      date: todayDate,
+      session_date: todayDate,
       status: attendance[s.id] || 'absent',
-      minutes_attended:
-        attendance[s.id] === 'present' ? 390 : attendance[s.id] === 'late' ? 300 : 0,
+      hours:
+        attendance[s.id] === 'present' ? 6.5 : attendance[s.id] === 'late' ? 5 : 0,
+      session_type: 'classroom',
+      recorded_by: user.id,
     }));
 
-    const cohortId = selectedCohort || 'draft';
-    const res = await fetch(`/api/admin/cohorts/${cohortId}/attendance`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ records, date: new Date().toISOString().split('T')[0], draft }),
-    });
+    // attendance_records has no (user_id, date) unique constraint, so
+    // replace today's rows for these students before inserting.
+    const { error: clearError } = await supabase
+      .from('attendance_records')
+      .delete()
+      .eq('date', todayDate)
+      .in('user_id', records.map((r) => r.user_id));
+    if (clearError) {
+      setError('Failed to save attendance.');
+      setSaving(false);
+      return;
+    }
 
-    if (!res.ok) {
-      const d = await res.json();
-      setError(d.error || 'Failed to save attendance.');
+    const { error: insertError } = await supabase.from('attendance_records').insert(records);
+    if (insertError) {
+      setError('Failed to save attendance.');
       setSaving(false);
       return;
     }

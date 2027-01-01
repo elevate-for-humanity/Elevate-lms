@@ -22,6 +22,15 @@
 //     tip contains a failed "Confirm" job (a deploy died before its
 //     confirmation), which is the cancelled-mid-flight signature.
 //
+// Progress guard (Dec 27, 2026): every "frozen" judgement below also
+// requires NO job activity inside STALL_MS (see lastActivityMs). A
+// release still completing jobs is alive however old it is. The first
+// version of trigger 4 read "old run + one cancelled job" as a corpse
+// and cancelled release 52150598793 at minute 60 — while its Admin
+// deploy had completed a minute earlier and its Store image build was
+// in flight — amputating the Store leg. Age plus a single cancelled
+// job is not the corpse shape; silence is.
+//
 // Actions:
 //  - STALE_LOCK: delete the lock tag (only after the owner run is proven
 //    terminal), then re-read the ref to verify it is gone.
@@ -51,6 +60,21 @@ const TERMINAL = new Set(['completed']);
 const isTerminalRun = (run) => TERMINAL.has(run?.status);
 const isLiveRun = (run) => run && !isTerminalRun(run);
 
+/** Newest sign of life for a run: the latest job start/completion stamp,
+ * or the run's own updated_at (GitHub bumps it on every job transition).
+ * A run with activity inside STALL_MS is progressing, not frozen. The
+ * Dec 26 corpse this guard exists for had no activity for over an
+ * hour; that silence is what "frozen" must mean. */
+export function lastActivityMs(run, jobs) {
+  let latest = Date.parse(run?.updated_at ?? '') || 0;
+  for (const j of jobs ?? []) {
+    const stamp = Date.parse(j?.completed_at ?? j?.started_at ?? '') || 0;
+    if (stamp > latest) latest = stamp;
+  }
+  return latest;
+}
+const isQuiet = (run, jobs, now) => now - lastActivityMs(run, jobs) > STALL_MS;
+
 /** Pure decision core: given the observed world, what must the guard do?
  * world = {
  *   tip: string,                       // current main SHA
@@ -61,7 +85,7 @@ const isLiveRun = (run) => run && !isTerminalRun(run);
  *   now: number,
  * }
  * run = {id, status, conclusion, head_sha, created_at, updated_at}
- * job = {name, status, conclusion, started_at}
+ * job = {name, status, conclusion, started_at, completed_at}
  */
 export function decide(world) {
   const actions = [];
@@ -73,10 +97,14 @@ export function decide(world) {
   }
 
   // 4. FROZEN_LOCK_OWNER — the lock's owning run is not terminal but is
-  // dead: older than the stall window with a cancelled job or a job
-  // still queued (the exact Dec 26 shape — the run never terminates,
-  // so trigger 1 can never fire for it). Cancel the corpse, free its
-  // lock, and re-fire for the current tip.
+  // dead: older than the stall window, SILENT for the whole stall
+  // window (no job started or completed inside it), with a cancelled
+  // job or a job still queued (the exact Dec 26 shape — the run never
+  // terminates, so trigger 1 can never fire for it). Cancel the corpse,
+  // free its lock, and re-fire for the current tip. The silence
+  // requirement is the Dec 27 fix: a progressing owner whose jobs are
+  // still completing can never be cancelled here, however old it is
+  // and however many stray jobs were cancelled along the way.
   if (lock && lockOwnerRun && !isTerminalRun(lockOwnerRun)) {
     const ownerJobs = jobsByRun.get(lockOwnerRun.id) ?? [];
     const ownerAge = now - Date.parse(lockOwnerRun.created_at);
@@ -84,7 +112,8 @@ export function decide(world) {
       (j) => j.status === 'completed' && j.conclusion === 'cancelled',
     );
     const ownerLongQueued = ownerJobs.some((j) => j.status === 'queued') && ownerAge > STALL_MS;
-    if (ownerAge > STALL_MS && (ownerCancelled || ownerLongQueued)) {
+    const ownerQuiet = isQuiet(lockOwnerRun, ownerJobs, now);
+    if (ownerAge > STALL_MS && ownerQuiet && (ownerCancelled || ownerLongQueued)) {
       actions.push({ type: 'cancel-run', reason: 'FROZEN_LOCK_OWNER', runId: lockOwnerRun.id });
       actions.push({ type: 'free-stale-lock', reason: 'FROZEN_LOCK_OWNER', lockRunId: lock.runId });
       actions.push({ type: 'refire-release', reason: 'FROZEN_LOCK_OWNER', forRunId: lockOwnerRun.id, sha: tip });
@@ -105,17 +134,25 @@ export function decide(world) {
     const terminalBad =
       isTerminalRun(newest) && ['cancelled', 'failure'].includes(newest.conclusion ?? '');
     // 2b. Frozen run: non-terminal past STALL_MS with a long-queued job,
-    // or a cancelled job while the run itself never terminated.
+    // or a cancelled job while the run itself never terminated — and,
+    // per the Dec 27 progress guard, silent for the whole stall
+    // window. A run whose jobs are still completing is not frozen,
+    // and a failed Confirm job on a run still deploying its other
+    // apps is a mid-flight signal, not a verdict: trigger 3 likewise
+    // requires silence before it may re-fire over a live run. (A
+    // terminal run is judged by terminalBad alone; its last activity
+    // is its end, however recent.)
     const ageMs = now - Date.parse(newest.created_at);
+    const quiet = isQuiet(newest, jobs, now);
     const longQueuedJob = jobs.some(
       (j) => j.status === 'queued' && ageMs > STALL_MS,
     );
     const cancelledJob = jobs.some(
       (j) => j.status === 'completed' && j.conclusion === 'cancelled',
     );
-    const frozen = !isTerminalRun(newest) && ageMs > STALL_MS && (longQueuedJob || cancelledJob);
+    const frozen = !isTerminalRun(newest) && ageMs > STALL_MS && quiet && (longQueuedJob || cancelledJob);
 
-    if (confirmFailed || terminalBad || frozen) {
+    if (terminalBad || frozen || (confirmFailed && quiet)) {
       const lastRefire = tipReleases.find(
         (r) => r.watchdog_refire === true,
       );
@@ -194,6 +231,7 @@ export async function runWatchdog({ token, repo, now = Date.now(), dryRun = fals
     const jobsPage = await gh(token, 'GET', `${repoPath}/actions/runs/${runId}/jobs?per_page=100`);
     jobsByRun.set(runId, (jobsPage?.jobs ?? []).map((j) => ({
       name: j.name, status: j.status, conclusion: j.conclusion, started_at: j.started_at,
+      completed_at: j.completed_at,
     })));
   };
   const newestTip = releases.find((r) => r.head_sha === tipSha);

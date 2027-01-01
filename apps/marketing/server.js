@@ -1,6 +1,15 @@
 import { createServer } from 'http';
 import { parse } from 'url';
 import next from 'next';
+import { createRequire } from 'module';
+
+const require = createRequire(import.meta.url);
+const { registerConnectionGuards } = require('../../lib/server/register-connection-guards.cjs');
+// Install the shared disconnect guards before anything else can register
+// process handlers: a benign client abort (ECONNRESET / "aborted") must be
+// handled at the server level and must never take this process down, even
+// if a lazily imported dependency registers a rethrowing exception handler.
+registerConnectionGuards();
 
 const dev = process.env.NODE_ENV !== 'production';
 const hostname = process.env.HOSTNAME || '0.0.0.0';

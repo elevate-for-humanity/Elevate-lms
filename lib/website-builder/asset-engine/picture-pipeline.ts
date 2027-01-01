@@ -10,13 +10,23 @@ import type { BrandKit } from './brand-kit';
  *
  *   (a) the business's own uploaded photos;
  *   (b) the platform's owned media library (platform-library.ts);
- *   (c) licensed acquisition through the platform's server-side
+ *   (c) AI creation — the platform CREATES the picture the brief
+ *       asks for, through the shared asset-provisioning capability
+ *       (lib/invicta/asset-provisioning.ts, composed in server.ts),
+ *       and stores it as the site's own asset. This is the
+ *       generate-on-miss tier (owner law, Dec 29, 2026: "If the
+ *       page can't find a picture, the system should generate the
+ *       picture it can't find automatically instead of searching");
+ *   (d) licensed acquisition through the platform's server-side
  *       channels (Envato's held session first, the Pexels API as the
- *       in-request channel — composed in server.ts), downloaded into
- *       the site's own storage so the picture is the site's asset,
- *       with the provider's license record kept in the ledger;
- *   (d) generated graphics — brand-kit SVG artwork, for decorative
- *       slots only (backdrops, CTA backgrounds, textures).
+ *       in-request channel — composed in server.ts) — a FALLBACK
+ *       only, reached when creation is not wired for this build or
+ *       creation itself failed; downloaded into the site's own
+ *       storage so the picture is the site's asset, with the
+ *       provider's license record kept in the ledger;
+ *   (e) generated graphics — brand-kit SVG artwork, for decorative
+ *       slots (backdrops, CTA backgrounds, textures) and as the
+ *       always-available fill when every photographic tier fails.
  *
  * Honesty rules, enforced here:
  * - A placement that presents people as the business's own (team
@@ -33,14 +43,17 @@ import type { BrandKit } from './brand-kit';
  *
  * And the standing rule over all of it (owner correction, Dec 25,
  * 2026): the pipeline NEVER leaves a photographic slot empty and
- * nothing ever blocks over a picture. When no owned, library or
- * licensed picture fits, the slot is filled with the site's own brand
- * artwork — or, when artwork cannot be stored, the platform's brand
- * card, the always-available right picture — and the fill is logged
- * as a substitution on the build's record.
+ * nothing ever blocks over a picture. When no owned or library
+ * picture fits, the picture is CREATED (tier c); when creation is
+ * unavailable or fails and no licensed picture fits either, the
+ * slot is filled with the site's own brand artwork — or, when
+ * artwork cannot be stored, the platform's brand card, the
+ * always-available right picture — and the fill is logged as a
+ * substitution on the build's record, with the creation failure's
+ * true reason named in the log whenever creation was attempted.
  */
 
-export type LedgerSource = 'own-upload' | 'platform-library' | 'envato' | 'pexels' | 'generated-graphic';
+export type LedgerSource = 'own-upload' | 'platform-library' | 'envato' | 'pexels' | 'ai-generated' | 'generated-graphic';
 
 export type AssetLedgerEntry = {
   url: string;
@@ -95,6 +108,20 @@ export type PicturePipelineDeps = {
   storeLicensed: (candidate: LicensedCandidate) => Promise<{ url: string }>;
   /** Store a generated graphic into the site's own storage. */
   storeGenerated: (svg: string, nameHint: string) => Promise<{ url: string }>;
+  /** Create a photograph for this brief through the platform's
+   * image creation and store it as the site's own asset (owner
+   * direction, Dec 28, 2026 — the shared asset-provisioning
+   * capability, lib/invicta/asset-provisioning.ts). This is the
+   * generate-on-miss tier (owner law, Dec 29, 2026): the first
+   * photographic resort after the business's own uploads and the
+   * platform's owned library — a missing picture is GENERATED,
+   * not searched for. Optional: where it is not wired,
+   * photographic slots fall through to the licensed fallback and
+   * then the brand-artwork tier exactly as before. Never called
+   * for people-presenting or decorative slots: generated faces
+   * are barred from presenting the business's own people, and
+   * decorative slots belong to the brand artwork tier. */
+  storeCreated?: (brief: string, nameHint: string) => Promise<{ url: string }>;
   platformLibrary?: PlatformImage[];
   /** Platform-library photography of identifiable people may be used
    * only when the build is for an Elevate-affiliated program site —
@@ -383,7 +410,31 @@ export async function resolveSitePictures(
       continue;
     }
 
-    // (c) Licensed acquisition (Envato session, then Pexels API).
+    // (c) AI creation — generate-on-miss (owner law, Dec 29,
+    // 2026: a page that can't find its picture gets the picture
+    // GENERATED, automatically, instead of the system searching
+    // for one). The platform creates the picture for this brief
+    // and delivers it into the site's own storage, so it is the
+    // site's asset like every other tier's. Photographic slots
+    // only: decorative slots belong to the brand artwork tier,
+    // and people-presenting slots never reach here (they resolve
+    // only from the business's own uploads, above). A creation
+    // failure is recorded with its true reason and falls through
+    // to the licensed fallback — never a silent placeholder.
+    let creationFailure = '';
+    if (!need.decorative && deps.storeCreated) {
+      try {
+        const created = await deps.storeCreated(need.brief, `${need.placement}-${need.sectionId}`);
+        place(need, created.url, { source: 'ai-generated', owner: 'site' }, need.brief);
+        continue;
+      } catch (error) {
+        creationFailure = error instanceof Error ? error.message : String(error);
+      }
+    }
+
+    // (d) Licensed acquisition (Envato session, then Pexels API)
+    // — the fallback tier, reached only when creation is not
+    // wired for this build or creation itself failed above.
     let placed = false;
     if (licensedResolutions < maxLicensed) {
       try {
@@ -411,7 +462,7 @@ export async function resolveSitePictures(
     }
     if (placed) continue;
 
-    // (d) + (e) The always-available right picture — never a block,
+    // (e) The always-available right picture — never a block,
     // never an empty slot (owner correction, Dec 25, 2026). The site's
     // own brand artwork, generated from its kit and seeded per slot so
     // no two slots share one graphic; when artwork cannot be stored
@@ -424,7 +475,7 @@ export async function resolveSitePictures(
       substitutions.push({
         page: need.page, sectionId: need.sectionId, placement: need.placement,
         from: '', to: stored.url, action: 'filled', at: stamp(),
-        reason: 'No owned, library or licensed picture matched this brief, so the site’s own brand artwork fills the slot — a designed fill, never a borrowed picture.',
+        reason: `No owned or library picture matched this brief${creationFailure ? `, picture creation was attempted and failed (${creationFailure})` : ''}, and no licensed picture matched, so the site’s own brand artwork fills the slot — a designed fill, never a borrowed picture.`,
       });
       continue;
     } catch {
@@ -445,7 +496,7 @@ export async function resolveSitePictures(
     substitutions.push({
       page: need.page, sectionId: need.sectionId, placement: need.placement,
       from: '', to: PLATFORM_BRAND_CARD, action: 'filled', at: stamp(),
-      reason: 'No owned, library or licensed picture matched this brief and brand artwork could not be stored, so the platform’s brand card fills the slot — the always-available right picture.',
+      reason: `No owned or library picture matched this brief${creationFailure ? `, picture creation was attempted and failed (${creationFailure})` : ''}, no licensed picture matched, and brand artwork could not be stored, so the platform’s brand card fills the slot — the always-available right picture.`,
     });
   }
 

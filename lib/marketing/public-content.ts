@@ -8,6 +8,7 @@
  * a webinar, or a view count.
  */
 import { createPublicClient } from '@/lib/supabase/public';
+import { isQaFixtureIdentity } from '@/lib/qa/is-qa-e2e-identity';
 import { logger } from '@/lib/logger';
 
 export interface PartnerListing {
@@ -34,7 +35,13 @@ export async function getPartnerListings(): Promise<PartnerListing[]> {
       .order('name', { ascending: true })
       .limit(200);
     if (error) throw error;
-    return (data ?? []) as PartnerListing[];
+    // Same QA-identity filtering the host-shop public loader applies
+    // (lib/programs/host-shops.ts): QA fixtures and reserved-domain
+    // placeholder identities are filtered from the public directory.
+    // Records are never deleted — only kept off the public surface.
+    return ((data ?? []) as PartnerListing[]).filter(
+      (partner) => !isQaFixtureIdentity([partner.name, partner.contact_email, partner.website_url]),
+    );
   } catch (error) {
     logger.error('[public-content] partners read failed', {
       error: error instanceof Error ? error.message : String(error),

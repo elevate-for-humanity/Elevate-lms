@@ -9,10 +9,10 @@ function cli(args) {
 const read=args=>JSON.parse(cli(args));
 function existing(args){try{return read(args);}catch(error){if(error.code==='not_found')return null;throw error;}}
 const before=read(['compute','url-maps','describe','elevate-public-routes','--global']);
-assert.ok(before.defaultService.endsWith('/elevate-marketing-backend'));
-const store=read(['run','services','describe','elevate-store-migration','--region='+region]);
+assert.ok(before.defaultService.endsWith('/elevate-marketing-backend-new'));
+const store=read(['run','services','describe','elevate-store','--region='+region]);
 assert.ok(store.status.conditions.some(x=>x.type==='Ready'&&x.status==='True'));
-const template=read(['compute','backend-services','describe','elevate-marketing-backend','--global']);
+const template=read(['compute','backend-services','describe','elevate-marketing-backend-new','--global']);
 const access=execFileSync('gcloud',['auth','print-access-token'],{encoding:'utf8',timeout:20000,stdio:['ignore','pipe','pipe']}).trim();
 for(const path of ['certificateMaps/elevate-cert-map/certificateMapEntries','certificates','dnsAuthorizations']) {
  const response=await fetch('https://certificatemanager.googleapis.com/v1/projects/'+project+'/locations/global/'+path,{headers:{Authorization:'Bearer '+access},signal:AbortSignal.timeout(20000)});
@@ -24,32 +24,32 @@ try {
  const b=await r.json();
  console.log(JSON.stringify({registryStatus:r.status,registrar:(b.entities||[]).filter(x=>x.roles?.includes('registrar')).map(x=>({handle:x.handle,name:x.vcardArray?.[1]?.find(v=>v[0]==='fn')?.[3],links:x.links?.map(v=>v.href)}))}));
 }catch{console.log(JSON.stringify({registryRead:'unavailable'}));}
-let neg=existing(['compute','network-endpoint-groups','describe','elevate-store-neg','--region='+region]);
+let neg=existing(['compute','network-endpoint-groups','describe','elevate-store-neg-new','--region='+region]);
 if(!neg) {
- cli(['compute','network-endpoint-groups','create','elevate-store-neg','--region='+region,'--network-endpoint-type=serverless','--cloud-run-service=elevate-store-migration']);
- neg=read(['compute','network-endpoint-groups','describe','elevate-store-neg','--region='+region]);
+ cli(['compute','network-endpoint-groups','create','elevate-store-neg-new','--region='+region,'--network-endpoint-type=serverless','--cloud-run-service=elevate-store']);
+ neg=read(['compute','network-endpoint-groups','describe','elevate-store-neg-new','--region='+region]);
 }
-assert.equal(neg.cloudRun.service,'elevate-store-migration');
-let backend=existing(['compute','backend-services','describe','elevate-store-backend','--global']);
+assert.equal(neg.cloudRun.service,'elevate-store');
+let backend=existing(['compute','backend-services','describe','elevate-store-backend-new','--global']);
 if(!backend) {
- cli(['compute','backend-services','create','elevate-store-backend','--global','--protocol=HTTP','--load-balancing-scheme='+template.loadBalancingScheme,'--enable-logging','--logging-sample-rate=1']);
- backend=read(['compute','backend-services','describe','elevate-store-backend','--global']);
+ cli(['compute','backend-services','create','elevate-store-backend-new','--global','--protocol=HTTP','--load-balancing-scheme='+template.loadBalancingScheme,'--enable-logging','--logging-sample-rate=1']);
+ backend=read(['compute','backend-services','describe','elevate-store-backend-new','--global']);
 }
-if(!(backend.backends||[]).length) cli(['compute','backend-services','add-backend','elevate-store-backend','--global','--network-endpoint-group=elevate-store-neg','--network-endpoint-group-region='+region]);
-backend=read(['compute','backend-services','describe','elevate-store-backend','--global']);
-assert.equal(backend.backends.length,1);assert.ok(backend.backends[0].group.endsWith('/elevate-store-neg'));
+if(!(backend.backends||[]).length) cli(['compute','backend-services','add-backend','elevate-store-backend-new','--global','--network-endpoint-group=elevate-store-neg-new','--network-endpoint-group-region='+region]);
+backend=read(['compute','backend-services','describe','elevate-store-backend-new','--global']);
+assert.equal(backend.backends.length,1);assert.ok(backend.backends[0].group.endsWith('/elevate-store-neg-new'));
 const rules=before.hostRules||[];
 const current=rules.find(x=>x.hosts.includes('store.elevateforhumanity.org'));
 if(!current) {
  assert.ok(!(before.pathMatchers||[]).some(x=>x.name==='store'),'Existing Store matcher requires inspection');
- cli(['compute','url-maps','add-path-matcher','elevate-public-routes','--global','--path-matcher-name=store','--default-service=elevate-store-backend','--new-hosts=store.elevateforhumanity.org']);
+ cli(['compute','url-maps','add-path-matcher','elevate-public-routes','--global','--path-matcher-name=store','--default-service=elevate-store-backend-new','--new-hosts=store.elevateforhumanity.org']);
 }
 const after=read(['compute','url-maps','describe','elevate-public-routes','--global']);
 assert.equal(after.defaultService,before.defaultService);
 for(const rule of rules.filter(x=>!x.hosts.includes('store.elevateforhumanity.org'))) assert.ok(after.hostRules.some(x=>JSON.stringify(x)===JSON.stringify(rule)),'An existing host route changed');
 for(const matcher of before.pathMatchers||[]) assert.ok(after.pathMatchers.some(x=>JSON.stringify(x)===JSON.stringify(matcher)),'An existing path matcher changed');
 const rule=after.hostRules.find(x=>x.hosts.includes('store.elevateforhumanity.org'));
-assert.ok(after.pathMatchers.find(x=>x.name===rule.pathMatcher).defaultService.endsWith('/elevate-store-backend'));
+assert.ok(after.pathMatchers.find(x=>x.name===rule.pathMatcher).defaultService.endsWith('/elevate-store-backend-new'));
 console.log(JSON.stringify({storeGoogleRoute:'verified',hostRule:rule,backend:backend.name,neg:neg.name,otherRoutes:'preserved'}));
 console.log(JSON.stringify({dnsChangeRequired:{type:'CNAME',name:'store',target:'www.elevateforhumanity.org',oldTarget:'store.elevateforhumanity.org.elev-5vfk.dns.northflank.app'},publicCutover:'not_verified_until_DNS_and_TLS_pass'}));
 
@@ -69,7 +69,7 @@ for(const item of aliasRoutes) {
 }
 let live=read(['compute','url-maps','describe','elevate-public-routes','--global']);
 const testing=live.hostRules.find(x=>x.hosts.includes('testing.elevateforhumanity.org'));
-if(!testing) cli(['compute','url-maps','add-path-matcher','elevate-public-routes','--global','--path-matcher-name=testing-public','--default-service=elevate-marketing-backend','--new-hosts=testing.elevateforhumanity.org']);
+if(!testing) cli(['compute','url-maps','add-path-matcher','elevate-public-routes','--global','--path-matcher-name=testing-public','--default-service=elevate-marketing-backend-new','--new-hosts=testing.elevateforhumanity.org']);
 live=read(['compute','url-maps','describe','elevate-public-routes','--global']);
 for(const original of after.hostRules) assert.ok(live.hostRules.some(x=>JSON.stringify(x)===JSON.stringify(original)),'Original host rule changed');
 for(const original of after.pathMatchers) assert.ok(live.pathMatchers.some(x=>JSON.stringify(x)===JSON.stringify(original)),'Original matcher changed');

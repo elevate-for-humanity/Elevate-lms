@@ -58,6 +58,7 @@ on:
           - generate-billing-invoices
           - webhook-health-check
           - trial-lifecycle
+          - invicta-weekly-replenish
           - autopilot-tick
           - career-course-emails
           - job-feed-import
@@ -200,6 +201,11 @@ jobs:
 
   queue-processors:
     name: Queue processors (every 5 min)
+    # Stall fix (Dec 29, 2026): this job previously had no timeout, so
+    # a hung step could hold it for the GitHub default of 360 minutes,
+    # silently stretching the PARIS tick/detector cadence it carries
+    # from 5 minutes to hours. Bound it at 60 minutes.
+    timeout-minutes: 60
     runs-on: ubuntu-latest
     if: >
       github.event_name == 'schedule' && github.event.schedule == '*/5 * * * *'
@@ -239,10 +245,14 @@ jobs:
 
       - name: AI lanes drain sweep (ZORA producer, ELLIE/LIZZY/ZORA lane queues, LIZZY feed health)
         run: |
+          # 900s leash = the drain chain's tick budget
+          # (AI_LANES_DRAIN_BUDGET_MS, lib/ai/deadline-chain.ts): the
+          # tick hosts crew reviews under a 270s provider clamp, so
+          # its window must exceed start offset + clamp.
           curl -sf -X GET "$ADMIN_URL/api/cron/ai-lanes-drain" \
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "Content-Type: application/json" \
-            --max-time 300 || echo "::warning::ai-lanes-drain sweep failed"
+            --max-time 900 || echo "::warning::ai-lanes-drain sweep failed"
 
       # Orphan job_queue consumer (full-platform compatibility sweep,
       # Dec 27, 2026): the route describes itself as running "every 5 min
@@ -466,6 +476,7 @@ jobs:
          || github.event.inputs.job == 'payout-deadline-alert'
          || github.event.inputs.job == 'webhook-health-check'
          || github.event.inputs.job == 'trial-lifecycle'
+         || github.event.inputs.job == 'invicta-weekly-replenish'
          || github.event.inputs.job == 'autopilot-tick'
          || github.event.inputs.job == 'career-course-emails'
          || github.event.inputs.job == 'job-feed-import'
@@ -622,6 +633,12 @@ jobs:
           curl -sf -X GET "$SITE_URL/api/cron/revalidate-public" \
             -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
             || echo "::warning::revalidate-public failed"
+
+      - name: Invicta weekly credit replenish
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/invicta-weekly-replenish" \
+            -H "Authorization: Bearer $CRON_SECRET" --max-time 300 \
+            || echo "::warning::invicta-weekly-replenish failed"
 
       - name: Trial lifecycle
         run: |

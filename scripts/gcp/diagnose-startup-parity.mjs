@@ -13,7 +13,7 @@ export function startupRevisionPair(service, serviceName) {
 }
 export function diagnoseStartupParity() {
 for(const component of ['admin','marketing','store']) {
- const serviceName='elevate-'+component+'-migration';
+ const serviceName='elevate-'+component;
  const service=read(['run','services','describe',serviceName,'--region=us-central1']);
  const revisions=startupRevisionPair(service,serviceName);
  const snapshots={};

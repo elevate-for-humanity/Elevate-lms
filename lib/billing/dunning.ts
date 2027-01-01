@@ -30,7 +30,6 @@ export const SUBSCRIPTION_FULFILLMENT_TYPES = [
   'platform_subscription',
   'individual_app_subscription',
   'course_builder_subscription',
-  'host_shop_subscription',
   'cleaning_membership',
   'store_subscription_renewal',
 ] as const;

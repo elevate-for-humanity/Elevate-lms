@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { waitForReadyRevision } from './wait-ready-public-revision.mjs';
 
-const revision = 'elevate-marketing-migration-r12345678-123-1';
+const revision = 'elevate-marketing-r12345678-123-1';
 const noPause = async () => {};
 const response = status => JSON.stringify({ status: { conditions: [{ type: 'Ready', status }] } });
 
@@ -30,5 +30,5 @@ test('permission failure is surfaced immediately', async () => {
 });
 
 test('wrong service cannot be polled as a Marketing release', async () => {
-  await assert.rejects(waitForReadyRevision({ revision: 'elevate-admin-migration-123', read: () => { throw new Error('must not run'); } }), /Exact Marketing revision required/);
+  await assert.rejects(waitForReadyRevision({ revision: 'elevate-admin-123', read: () => { throw new Error('must not run'); } }), /Exact Marketing revision required/);
 });

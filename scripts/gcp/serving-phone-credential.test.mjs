@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {servingPhoneCredential} from './serving-phone-credential.mjs';
-const health={ready:true,healthy:true,commit:'a'.repeat(40),revision:'elevate-admin-migration-00203-ggk'};
+const health={ready:true,healthy:true,commit:'a'.repeat(40),revision:'elevate-admin-00203-ggk'};
 function fixture(){
   const token=randomBytes(32).toString('base64url'),calls=[];
   const env=[{name:'PBX_RUNTIME_CONFIG_PROVIDER',value:'google-secret-manager'},

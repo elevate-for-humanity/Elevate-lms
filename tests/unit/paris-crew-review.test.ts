@@ -87,8 +87,25 @@ it('does not accept an external provider as the owned reviewer', async () => {
 });
 
 it.each(['I completed the review.', 'RULES CLEAR', ''])('never treats an unsigned answer as a crew verdict', async content => {
-  model.mockResolvedValueOnce({ provider: 'elevate', content });
+  model.mockResolvedValue({ provider: 'elevate', content });
   await expect(reviewParisCrewTask(fixture().db, task)).rejects.toThrow('PARIS_CREW_REVIEW_VERDICT_REQUIRED');
+});
+
+it('re-asks once for the verdict line when the owned model answers unsigned, then accepts its signed restatement', async () => {
+  model.mockResolvedValueOnce({ provider: 'elevate', content: 'The navigation fix looks complete to me.' });
+  model.mockResolvedValueOnce({ provider: 'elevate', content: 'ACCEPTANCE CLEAR\nThe navigation fix looks complete to me.' });
+  const result = await reviewParisCrewTask(fixture().db, task);
+  expect(result).toMatchObject({ executed: true, payload: { verdict: 'ACCEPTANCE CLEAR' } });
+  expect(model).toHaveBeenCalledTimes(2);
+  const reask = model.mock.calls[1][0];
+  expect(reask.messages.at(-2)).toMatchObject({ role: 'assistant', content: 'The navigation fix looks complete to me.' });
+  expect(reask.messages.at(-1).content).toContain('ACCEPTANCE CLEAR');
+});
+
+it('does not re-ask an external provider answer', async () => {
+  model.mockResolvedValue({ provider: 'openai', content: 'ACCEPTANCE CLEAR' });
+  await expect(reviewParisCrewTask(fixture().db, task)).rejects.toThrow('PARIS_CREW_REVIEW_VERDICT_REQUIRED');
+  expect(model).toHaveBeenCalledTimes(1);
 });
 
 it('recovers only the current bound routing failure, preserving attempts and approvals', async () => {

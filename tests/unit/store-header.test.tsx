@@ -9,13 +9,13 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe('standalone Store navigation', () => {
   it('passes the packaged-page contract with the real canonical Store sign-in URL', () => {
-    vi.stubEnv('K_SERVICE', 'elevate-store-migration');
+    vi.stubEnv('K_SERVICE', 'elevate-store');
     const markup = renderToStaticMarkup(<><Header /><StoreFooter /></>);
     expect(() => assertStorePageChrome(markup, '/store')).not.toThrow();
   });
 
   it('fails the packaged-page contract when sign-in points to LMS', () => {
-    vi.stubEnv('K_SERVICE', 'elevate-store-migration');
+    vi.stubEnv('K_SERVICE', 'elevate-store');
     const markup = renderToStaticMarkup(<><Header /><StoreFooter /></>);
     expect(() => assertStorePageChrome(
       markup.replace('https://store.elevateforhumanity.org/login', 'https://app.elevateforhumanity.org/login'),
@@ -24,7 +24,7 @@ describe('standalone Store navigation', () => {
   });
 
   it('keeps shopping and sign-in on Store without an LMS navigation dependency', () => {
-    vi.stubEnv('K_SERVICE', 'elevate-store-migration');
+    vi.stubEnv('K_SERVICE', 'elevate-store');
     const markup = renderToStaticMarkup(<Header />);
     expect(markup).toContain('href="https://store.elevateforhumanity.org/login?redirect=%2Fstore"');
     for (const href of ['/store', '/store/apps', '/store/plans', '/store/cart']) {
@@ -36,7 +36,7 @@ describe('standalone Store navigation', () => {
   });
 
   it('retains the public website navigation for explicit Marketing identity', () => {
-    vi.stubEnv('K_SERVICE', 'elevate-marketing-migration');
+    vi.stubEnv('K_SERVICE', 'elevate-marketing');
     vi.stubEnv('APPLICATION_SERVICE', 'store');
     vi.stubEnv('STORE_ONLY_RUNTIME', 'true');
     const markup = renderToStaticMarkup(<Header />);

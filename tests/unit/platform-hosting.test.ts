@@ -12,7 +12,7 @@ describe('platform hosting', () => {
   });
 
   it('exposes Google Cloud Run service ids', () => {
-    expect(GOOGLE_CLOUD_SERVICES.lms).toBe('elevate-lms-migration');
-    expect(GOOGLE_CLOUD_SERVICES.admin).toBe('elevate-admin-migration');
+    expect(GOOGLE_CLOUD_SERVICES.lms).toBe('elevate-lms');
+    expect(GOOGLE_CLOUD_SERVICES.admin).toBe('elevate-admin');
   });
 });

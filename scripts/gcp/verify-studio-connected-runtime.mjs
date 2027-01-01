@@ -45,7 +45,7 @@ export async function verifyStudioConnectedRuntime({run=google,request=fetch,ori
  if(origin&&(!shaPattern.test(origin.sha??'')||!digestPattern.test(origin.imageDigest??'')||
   configuredCommit!==origin.sha||browserContainer?.image!==image+'@'+origin.imageDigest))
   throw Error('STUDIO_SERVING_PROTECTED_SOURCE_MISMATCH');
- const admin=serving('elevate-admin-migration');
+ const admin=serving('elevate-admin');
  const url=productionBrowserEnvironment(browser.service).STUDIO_BROWSER_URL;
  const binding=inspectServingAdminBrowserBinding({url,run});
  if(!binding.verified)throw Error('STUDIO_ADMIN_BINDING_NOT_SERVING');
@@ -102,7 +102,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
      process.env.GITHUB_EVENT_NAME!=='workflow_dispatch')throw Error('STUDIO_PROTECTED_SOURCE_EVIDENCE_REQUIRED');
   return verifyProtectedStudioOrigin({
    runId:Number(process.env.GITHUB_RUN_ID),runAttempt:Number(process.env.GITHUB_RUN_ATTEMPT),
-   sha:process.env.GITHUB_SHA,imageDigest:process.env.TESTED_IMAGE_DIGEST,token:process.env.GH_TOKEN,
+   sha:process.env.RELEASE_PINNED_SHA??process.env.GITHUB_SHA,imageDigest:process.env.TESTED_IMAGE_DIGEST,token:process.env.GH_TOKEN,
   });
  };
  source().then(origin=>verifyStudioConnectedRuntime({origin}))

@@ -104,6 +104,12 @@ export const PRE_AUTH_TABLES: PreAuthTableConfig[] = [
     reason: 'Public contact form. No account required.',
   },
   {
+    table: 'support_tickets',
+    mode: 'anonymous',
+    reason:
+      'Public support form on the marketing site (/api/support/tickets). Anonymous by design: user_id is null and the requester name/email ride in the description so staff can reply.',
+  },
+  {
     table: 'audit_logs',
     mode: 'anonymous',
     reason: 'System audit log. Written by server processes.',

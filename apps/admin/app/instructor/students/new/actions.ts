@@ -17,13 +17,27 @@ export async function enrollStudentAction(formData: FormData) {
 
   if (!email || !full_name) return;
 
-  // Create a lead record so the student appears in CRM
+  // The form's select carries a course id; leads.program_interest is a
+  // human-readable interest label, so resolve the course title first.
+  // Storing the raw course UUID here corrupted CRM interest reporting.
+  let programInterest: string | null = null;
+  if (program_id) {
+    const { data: course } = await supabase
+      .from('lms_courses')
+      .select('title')
+      .eq('id', program_id)
+      .maybeSingle();
+    programInterest = (course as { title?: string } | null)?.title ?? null;
+  }
+
+  // Create a lead record so admissions can follow up; the student appears
+  // under Instructor > Students only once enrollment is complete.
   await supabase.from('leads').insert({
     first_name: full_name.split(' ')[0] ?? full_name,
     last_name: full_name.split(' ').slice(1).join(' ') || '',
     email,
     phone,
-    program_interest: program_id,
+    program_interest: programInterest,
     source: 'instructor',
     notes,
     status: 'new',

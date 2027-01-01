@@ -7,6 +7,7 @@ import { programHolderWorkOneEmail } from '@/lib/email/templates/program-holder-
 import { WORKONE_INDY_BOOKING_URL } from '@/lib/workone/booking';
 import { programHolderReferralsReady } from '@/lib/program-holder/referral-readiness';
 import { hasActiveProgramEnrollment } from '@/lib/program-holder/enrollment-identity';
+import { WORKONE_ACCESS_START_ISO } from '@/lib/workone/access-scope';
 export async function POST(){
  const ctx=await requireProgramHolder();
  if(ctx.mode!=='holder') return NextResponse.json({error:'Program Holder session required.'},{status:403});
@@ -17,7 +18,10 @@ export async function POST(){
  await hydrateProcessEnv();
  const key=process.env.SENDGRID_API_KEY;
  if(!key) return NextResponse.json({error:'SendGrid is not configured.'},{status:503});
- const {data:rows,error}=await ctx.db.from('program_holder_students').select('id,user_id,student_id,program_holder_id,program_id,applicant_name,applicant_email,call_notes').eq('program_holder_id',ctx.holderId).in('program_id',ctx.programIds).in('status',['applied','pending']).order('created_at');
+ // WorkOne scope (lib/workone/access-scope.ts): this outreach sends applicants
+ // to WorkOne, so it covers only January-2027-or-later starters — never the
+ // pre-access backlog.
+ const {data:rows,error}=await ctx.db.from('program_holder_students').select('id,user_id,student_id,program_holder_id,program_id,applicant_name,applicant_email,call_notes').eq('program_holder_id',ctx.holderId).in('program_id',ctx.programIds).in('status',['applied','pending']).gte('created_at',WORKONE_ACCESS_START_ISO).order('created_at');
  if(error) return NextResponse.json({error:'Applicant queue could not be loaded.'},{status:500});
  const {data:programs,error:programError}=ctx.programIds.length
   ? await ctx.db.from('programs').select('id,title').in('id',ctx.programIds)

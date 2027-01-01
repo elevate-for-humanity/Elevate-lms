@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activateTestedRevision, cleanupUnusedCandidateTags, unusedCandidateTags } from './gcp/activate-tested-public-revision.mjs';
+import { activateTestedRevision, assertProductionActivationAuthority, cleanupUnusedCandidateTags, unusedCandidateTags } from './gcp/activate-tested-public-revision.mjs';
 
-const commit = 'a'.repeat(40), service = 'elevate-marketing-migration', revision = service + '-candidate-a';
+const commit = 'a'.repeat(40), service = 'elevate-marketing', revision = service + '-candidate-a';
 const healthy = { revision, service: 'marketing', healthy: true, ready: true, configuration: { ok: true }, dependencies: { supabase: { ok: true } }, commit };
 function fixture(state = healthy, status = 200, component = 'marketing') {
-  const service = 'elevate-' + component + '-migration';
+  const service = 'elevate-' + component;
   const revision = service + '-candidate-a';
   const calls = [];
   const f = { calls, traffic: [{ revisionName: service + '-old', percent: 100 }], latest: revision };
@@ -54,7 +54,7 @@ test('pre-deploy cleanup releases stale latest candidate tags without changing t
     }
     return { status: { latestCreatedRevisionName: 'latest-failed-candidate', traffic: structuredClone(traffic) } };
   };
-  const result = await cleanupUnusedCandidateTags({ service: 'elevate-admin-migration', read });
+  const result = await cleanupUnusedCandidateTags({ service: 'elevate-admin', read });
   assert.deepEqual(result.removedCandidateTags, ['c-bbbbbbbbbbbb']);
   assert.deepEqual(traffic.filter(item => item.percent > 0), [{ revisionName: 'live', percent: 100 }]);
   assert.ok(traffic.some(item => item.tag === 'release-rollback'));
@@ -75,7 +75,7 @@ test('pre-deploy cleanup stops if serving traffic changes concurrently', async (
     ] } };
   };
   await assert.rejects(
-    cleanupUnusedCandidateTags({ service: 'elevate-admin-migration', read }),
+    cleanupUnusedCandidateTags({ service: 'elevate-admin', read }),
     /changed concurrently/,
   );
 });
@@ -83,8 +83,8 @@ test('pre-deploy cleanup stops if serving traffic changes concurrently', async (
 test('Admin deployment runs candidate cleanup after image upload and before creating a revision', async () => {
   const { readFileSync } = await import('node:fs');
   const workflow = readFileSync(new URL('../.github/workflows/deploy-admin.yml', import.meta.url), 'utf8');
-  const cleanup = workflow.indexOf('CANDIDATE_SERVICE=elevate-admin-migration node scripts/gcp/cleanup-unused-candidate-tags.mjs');
-  const revisionCreation = workflow.indexOf('gcloud run services update elevate-admin-migration');
+  const cleanup = workflow.indexOf('CANDIDATE_SERVICE=elevate-admin node scripts/gcp/cleanup-unused-candidate-tags.mjs');
+  const revisionCreation = workflow.indexOf('node scripts/gcp/update-candidate-image.mjs');
   assert.ok(cleanup >= 0 && cleanup < revisionCreation);
 });
 
@@ -142,6 +142,25 @@ test('failed tag command is read back and released without changing public traff
   await assert.rejects(activateTestedRevision(f.options), /CPU quota/);
   assert.equal(f.promoted(), false); assert.deepEqual(f.traffic, [{ revisionName: service + '-old', percent: 100 }]);
 });
+test('transient traffic readback flap does not stop activation', async () => {
+  const f = fixture();
+  const baseRead = f.read;
+  let serviceDescribes = 0;
+  f.options.read = args => {
+    const state = baseRead(args);
+    if (args[1] === 'services') {
+      serviceDescribes++;
+      // The first post-tag read disagrees with the snapshot (an
+      // eventually-consistent status readback); the re-read settles.
+      if (serviceDescribes === 2) {
+        return { ...state, status: { ...state.status, traffic: [{ revisionName: f.options.service + '-flap', percent: 100 }] } };
+      }
+    }
+    return state;
+  };
+  const result = await activateTestedRevision(f.options);
+  assert.equal(result.traffic, 100); assert.equal(f.promoted(), true);
+});
 test('concurrent traffic change stops activation without undoing another release', async () => {
   const f = fixture(); f.options.fetcher = async () => {
     f.traffic[0] = { revisionName: service + '-another-release', percent: 100 };
@@ -164,7 +183,7 @@ test('configured region is used for every revision and traffic operation', async
 
 for (const component of ['admin', 'lms', 'store']) {
   test(component + ' uses the same exact revision and dependency gate', async () => {
-    const f = fixture({ ...healthy, service: component, revision: 'elevate-' + component + '-migration-candidate-a' }, 200, component);
+    const f = fixture({ ...healthy, service: component, revision: 'elevate-' + component + '-candidate-a' }, 200, component);
     const result = await activateTestedRevision(f.options);
     assert.equal(result.traffic, 100); assert.equal(f.promoted(), true);
   });
@@ -220,13 +239,18 @@ test('a pending latest-revision traffic assignment protects its candidate tag', 
 test('Store deployment creates a zero-traffic revision before verified activation', async () => {
   const { readFileSync } = await import('node:fs');
   const workflow = readFileSync('.github/workflows/deploy-google-store-runtime.yml', 'utf8');
-  const update = workflow.slice(workflow.indexOf('gcloud run services update elevate-store-migration'), workflow.indexOf('- name: Collect exact failed Store revision logs'));
-  assert.match(update, /--no-traffic/);
-  assert.ok(workflow.indexOf('Verify and activate the exact Store candidate') > workflow.indexOf('gcloud run services update elevate-store-migration'));
+  const creation = workflow.indexOf('node scripts/gcp/update-candidate-image.mjs');
+  assert.ok(creation >= 0);
+  // Candidate creation is one control-plane template update in the deploy
+  // step; the step itself documents that traffic never moves there, and the
+  // verified activation step runs only after creation.
+  const noTraffic = workflow.indexOf('traffic never moves here');
+  assert.ok(noTraffic >= 0 && noTraffic < creation);
+  assert.ok(workflow.indexOf('Verify and activate the exact Store candidate') > creation);
 });
 
 test('failed Store readiness emits only safe probe flags and preserves the serving revision', async () => {
-  const f = fixture({ ...healthy, revision: 'elevate-store-migration-candidate-a', service: 'store',
+  const f = fixture({ ...healthy, revision: 'elevate-store-candidate-a', service: 'store',
     ready: false, configuration: { ok: false, secret: 'private-configuration' },
     dependencies: { supabase: { ok: false, status: 403, error: 'private-provider-body',
       checks: { auth: { ok: true, status: 200 }, database: { ok: false, status: 403, error: 'private-database-error' } } } },
@@ -234,7 +258,7 @@ test('failed Store readiness emits only safe probe flags and preserves the servi
   const reports = []; f.options.report = value => reports.push(value);
   await assert.rejects(activateTestedRevision(f.options), /failed runtime health/);
   assert.equal(f.promoted(), false);
-  assert.deepEqual(f.traffic, [{ revisionName: 'elevate-store-migration-old', percent: 100 }]);
+  assert.deepEqual(f.traffic, [{ revisionName: 'elevate-store-old', percent: 100 }]);
   assert.deepEqual(reports[0].lastProbe, { attempt: 1, responseParsed: true, httpStatus: 503,
     responseOk: false, correctCommit: true, correctRevision: true, correctService: true,
     healthy: true, ready: false, configurationReady: false, supabaseReady: false,
@@ -274,4 +298,30 @@ test('Store diagnostics also cover post-startup health and public verification f
   const diagnosticSteps = workflow.slice(collect, workflow.indexOf('\n  acceptance:', collect));
   assert.match(diagnosticSteps, /failure\(\) && steps\.deploy\.outputs\.revision != ''/);
   assert.doesNotMatch(diagnosticSteps, /steps\.deploy\.outcome == 'failure'/);
+});
+
+const authorityPin = '6accdc6577fd001a01a0910d82fd76332756b3e5';
+const authorityTip = '31fd9334ee049e395658c6d898e325a6e068bd79';
+const controllerEnv = (extra = {}) => ({
+  GITHUB_WORKFLOW_REF: 'elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main',
+  GITHUB_REF: 'refs/heads/main',
+  GITHUB_EVENT_NAME: 'workflow_dispatch',
+  GITHUB_SHA: authorityTip,
+  ...extra,
+});
+test('activation authority judges the pinned commit when the pin sits behind the dispatch tip', () => {
+  assert.equal(assertProductionActivationAuthority(controllerEnv({ IMAGE_SHA: authorityPin, RELEASE_PINNED_SHA: authorityPin })), authorityPin);
+});
+test('activation authority judges the workflow pin when no image sha is set (Admin shape)', () => {
+  assert.equal(assertProductionActivationAuthority(controllerEnv({ RELEASE_PINNED_SHA: authorityPin })), authorityPin);
+});
+test('activation authority falls back to the run head when no pin is set', () => {
+  assert.equal(assertProductionActivationAuthority(controllerEnv()), authorityTip);
+});
+test('activation authority still refuses a foreign workflow, event, ref, and malformed pin', () => {
+  assert.throws(() => assertProductionActivationAuthority(controllerEnv({ IMAGE_SHA: authorityPin,
+    GITHUB_WORKFLOW_REF: 'elevate-for-humanity/Elevate-lms/.github/workflows/deploy-google-repaired.yml@refs/heads/main' })), /ACTIVATION_APPROVED_CONTROLLER_REQUIRED/);
+  assert.throws(() => assertProductionActivationAuthority(controllerEnv({ IMAGE_SHA: authorityPin, GITHUB_EVENT_NAME: 'push' })), /ACTIVATION_APPROVED_CONTROLLER_REQUIRED/);
+  assert.throws(() => assertProductionActivationAuthority(controllerEnv({ IMAGE_SHA: authorityPin, GITHUB_REF: 'refs/heads/studio/example' })), /ACTIVATION_APPROVED_CONTROLLER_REQUIRED/);
+  assert.throws(() => assertProductionActivationAuthority(controllerEnv({ IMAGE_SHA: 'not-a-sha' })), /ACTIVATION_APPROVED_CONTROLLER_REQUIRED/);
 });

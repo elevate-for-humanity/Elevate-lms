@@ -146,8 +146,9 @@ export default async function StandardStudentApplicationPage({
                 completed by intake.
               </p>
               <p className="mt-2">
-                <strong>2. Full Enrollment Application:</strong> pay the required deposit or
-                tuition, complete the full application, and submit to activate your enrollment and
+                <strong>2. Full Enrollment Application:</strong> complete the full application and
+                submit it — applying is free. Funded applicants are never asked for a deposit;
+                self-pay students pay the required deposit or tuition to activate enrollment and
                 dashboard. Required onboarding and placement still apply before training starts.
               </p>
               {initialProgram && (

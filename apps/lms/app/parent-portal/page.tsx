@@ -183,7 +183,7 @@ export default async function ParentPortalPage() {
               <li>3. Sign in and open the secure Parent Dashboard.</li>
             </ol>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/contact" className="rounded-xl bg-brand-blue-700 px-6 py-3 font-black text-white hover:bg-brand-blue-800">Request Access</Link>
+              <Link href="https://www.elevateforhumanity.org/contact" className="rounded-xl bg-brand-blue-700 px-6 py-3 font-black text-white hover:bg-brand-blue-800">Request Access</Link>
               <Link href="/login?redirect=/parent-portal/dashboard" className="rounded-xl border-2 border-slate-800 bg-white px-6 py-3 font-black text-slate-950">Sign In</Link>
             </div>
           </div>

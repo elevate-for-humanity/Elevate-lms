@@ -421,7 +421,7 @@ async function fireSchedule(
     kind: schedule.jobKind,
     requestId: crypto.randomUUID(),
   });
-  if (result.ok) {
+  if (result.ok === true) {
     if (schedule.kind === 'goal' && schedule.goalId) {
       await attachRunToGoal(db, userId, schedule.goalId, result.runId).catch(() => null);
     }

@@ -85,7 +85,7 @@ export function backendForHost(map, host) {
 
 export function verifyGoogleRouting(component, hosts, read) {
   const map = read(['compute', 'url-maps', 'describe', 'elevate-public-routes', '--global']);
-  const expectedService = `elevate-${component}-migration`;
+  const expectedService = `elevate-${component}`;
   const routes = hosts.map(host => {
     const backendURL = backendForHost(map, host);
     if (!backendURL?.match(/\/backendServices\/[a-z0-9-]+$/)) throw new Error('Google backend unavailable');

@@ -237,6 +237,48 @@ describe('picture pipeline', () => {
     expect(ledger[0].url).toContain('/engine/pexels-42.jpg');
   });
 
+  it('generates the picture instead of searching when creation is wired (generate-on-miss, Dec 29 2026)', async () => {
+    const kit = await paulKit();
+    const config = baseConfig();
+    config.pages = [{
+      id: 'home', slug: '/', title: 'Home',
+      sections: [{ id: 'hero-1', type: 'hero', content: { title: 'Orbit Works', imageBrief: 'Astronaut repairing a satellite in orbit' } }],
+    }];
+    const searchLicensed = vi.fn(async () => [{
+      provider: 'pexels' as const, providerItemId: '42',
+      title: 'Astronaut repairing a satellite in orbit above Earth',
+      itemUrl: 'https://www.pexels.com/photo/42',
+      license: { provider: 'pexels', itemId: '42' },
+    }]);
+    const storeCreated = vi.fn(async () => ({
+      url: 'https://proj.supabase.co/storage/v1/object/public/website-assets/u1/w1/engine/created-hero-hero-1.png',
+    }));
+    const { ledger, substitutions } = await resolveSitePictures(config, fakeDeps({
+      brandKit: kit, listOwnAssets: async () => [], searchLicensed, storeCreated,
+    }));
+    expect(substitutions).toHaveLength(0);
+    expect(storeCreated).toHaveBeenCalledTimes(1);
+    expect(searchLicensed).not.toHaveBeenCalled();
+    expect(ledger[0].source).toBe('ai-generated');
+    expect(ledger[0].url).toContain('/engine/created-hero-hero-1.png');
+  });
+
+  it('falls back to the licensed channel only when creation itself fails, and names the failure', async () => {
+    const kit = await paulKit();
+    const config = baseConfig();
+    config.pages = [{
+      id: 'home', slug: '/', title: 'Home',
+      sections: [{ id: 'hero-1', type: 'hero', content: { title: 'Orbit Works', imageBrief: 'Astronaut repairing a satellite in orbit' } }],
+    }];
+    const storeCreated = vi.fn(async () => { throw new Error('ASSET_ENGINE_IMAGE_GENERATION_NOT_COVERED'); });
+    const { ledger } = await resolveSitePictures(config, fakeDeps({
+      brandKit: kit, listOwnAssets: async () => [], storeCreated,
+    }));
+    expect(storeCreated).toHaveBeenCalledTimes(1);
+    expect(ledger[0].source).toBe('pexels');
+    expect(ledger[0].url).toContain('/engine/pexels-42.jpg');
+  });
+
   it('treats a pre-filled pool picture as no picture and re-resolves it', async () => {
     const kit = await paulKit();
     const config = baseConfig();

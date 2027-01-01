@@ -61,17 +61,15 @@ describe('homepage curation', () => {
       'Cal’s Kutz Studio',
       'Kountry Kutz Barbershop',
       'Salon Saloon',
-      'Top Shelf Barber Lounge',
     ]);
     expect(cards.map((card) => card.querySelector('a')?.getAttribute('href'))).toEqual([
       '/host-shops/cals-kutz-studio',
       '/host-shops/kountry-kutz-barbershop',
       '/host-shops/salon-saloon',
-      '/host-shops/top-shelf-barber-lounge',
     ]);
-    expect(new Set(cards.map((card) => card.getAttribute('data-featured-shop'))).size).toBe(4);
+    expect(new Set(cards.map((card) => card.getAttribute('data-featured-shop'))).size).toBe(3);
     expect(new Set(cards.map((card) => card.querySelector('img')?.getAttribute('src'))).size).toBe(
-      4,
+      3,
     );
     for (const card of cards) {
       expect(card.querySelectorAll('img').length).toBe(1);
@@ -82,11 +80,10 @@ describe('homepage curation', () => {
     expect(grid?.className).toContain('grid-cols-1');
     expect(grid?.className).toContain('sm:grid-cols-2');
     expect(grid?.className).toContain('lg:grid-cols-3');
-    const downtown = root.querySelector('aside[aria-labelledby="downtown-beauty-preview"]')!;
-    expect(downtown.textContent).toContain('Coming soon');
-    expect(downtown.textContent).toContain('appointments are not yet confirmed');
-    expect(downtown.querySelector('a')?.getAttribute('href')).toBe('/schools/mesmerized-by-beauty#downtown-client-inquiry');
-    expect(grid?.contains(downtown)).toBe(false);
+    // Owner-directed homepage curation; the directory and individual profiles remain independent.
+    expect(root.querySelector('a[href="/host-shops/top-shelf-barber-lounge"]')).toBeNull();
+    expect(root.querySelector('aside[aria-labelledby="downtown-beauty-preview"]')).toBeNull();
+    expect(root.querySelector('a[href^="/schools/mesmerized-by-beauty"]')).toBeNull();
   });
 
   it('keeps visual career sections and the program-specific funding notice', () => {

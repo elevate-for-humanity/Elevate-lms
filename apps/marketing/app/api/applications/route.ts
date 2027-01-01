@@ -173,10 +173,6 @@ function identityPacketFromBody(body: any): ApplicationIdentityPacketInput {
   };
 }
 
-function hasIdentityPacket(packet: ApplicationIdentityPacketInput): boolean {
-  return Boolean(packet.ssn || (packet.documentIds && packet.documentIds.length > 0));
-}
-
 /**
  * Tax-ID deferral follow-up (owner rule, Dec 23, 2026). A submission with
  * taxIdType 'later' saves without an SSN/ITIN — the number must never
@@ -610,10 +606,14 @@ async function _POST(req: Request) {
       }).eq('id', activeApp.id);
       if (saved.error) throw new Error('Full application could not be saved.');
       // Capture the identity packet BEFORE activation so the activation's
-      // assembly can auto-approve it in the same run.
+      // assembly can auto-approve it in the same run. Capture runs even
+      // with an empty packet: staged identity documents uploaded in the
+      // earlier application step must link (and, per the arrival rule,
+      // approve) at submission instead of waiting for a human approval
+      // pass (fix program L-01, Dec 30 2026).
       const identityPacket = identityPacketFromBody(body);
       let identitySsnStored = false;
-      if (hasIdentityPacket(identityPacket)) {
+      {
         const capture = await captureApplicationIdentity(supabase, {
           userId: paidEvidence.user.id,
           applicationId: activeApp.id,
@@ -1053,7 +1053,9 @@ async function _POST(req: Request) {
     // below, once the user id exists.
     const identityPacket = identityPacketFromBody(body);
     let identitySsnStored = false;
-    if (paidEvidence && hasIdentityPacket(identityPacket)) {
+    if (paidEvidence) {
+      // Unconditional for the same reason as the full-application path:
+      // an empty packet still links staged identity documents (L-01).
       const capture = await captureApplicationIdentity(supabase, {
         userId: paidEvidence.user.id,
         applicationId: data.id,
@@ -1140,8 +1142,9 @@ async function _POST(req: Request) {
       }
 
       // Identity capture for the provisioned account (paid capture ran above,
-      // before activation). Assembly/auto-approval happens at approval.
-      if (userId && hasIdentityPacket(identityPacket)) {
+      // before activation). Runs with an empty packet too, so staged
+      // identity documents link and approve at submission (L-01).
+      if (userId) {
         const capture = await captureApplicationIdentity(supabase, {
           userId,
           applicationId: data.id,

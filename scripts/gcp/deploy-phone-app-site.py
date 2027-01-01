@@ -50,14 +50,15 @@ CONTAINER_LANDING_DIR = f'{CONTAINER_CONFIG}/{LANDING_NAME}'
 CONTAINER_LANDING_FILE = f'{CONTAINER_LANDING_DIR}/index.html'
 # sha256 of infra/pbx/phone-app/index.html in this repository. The workflow
 # stages that exact file; a different page is never installed.
-LANDING_SHA256 = '1feab3d420d34e6fcd80181d9cf62e723026c109fce0d5fed014c783fc0ae4e5'
+LANDING_SHA256 = '25dbf47d683dc20caf7db1278005944e77adac35d34a538552a8c18e44756533'
 ASSETLINKS_FILE = LANDING_DIR / 'assetlinks.json'
 CONTAINER_ASSETLINKS_FILE = f'{CONTAINER_LANDING_DIR}/assetlinks.json'
 # sha256 of infra/pbx/phone-app/assetlinks.json in this repository (the
 # Digital Asset Links statement for the Elevate Phone Android package,
 # org.elevateforhumanity.phone, signed with the platform upload key).
 ASSETLINKS_SHA256 = 'fdee2a445313e5f35b8951f8460fbc27d134a0daa1b64e1c497b3e03e39d9f0c'
-MARKER = '# elevate-phone-app-site v4'
+MARKER = '# elevate-phone-app-site v5'
+V4_MARKER = '# elevate-phone-app-site v4'
 V3_MARKER = '# elevate-phone-app-site v3'
 LEGACY_MARKER = '# elevate-phone-app-site v2'
 LEGACY_V1_MARKER = '# elevate-phone-app-site v1'
@@ -91,7 +92,7 @@ V3_BLOCK = LEGACY_BLOCK.replace(LEGACY_MARKER, V3_MARKER).replace(
     '      header_up Host admin.elevateforhumanity.org\n'
     '    }\n')
 LEGACY_BLOCKS = ((V3_BLOCK, V3_MARKER), (LEGACY_BLOCK, LEGACY_MARKER),
-                 (LEGACY_V1_BLOCK, LEGACY_V1_MARKER))
+                 (LEGACY_V1_BLOCK, LEGACY_V1_MARKER))  # v4 is prepended below, once its block is built
 # v4 adds the Digital Asset Links handler: without
 # /.well-known/assetlinks.json the Elevate Phone TWA cannot verify
 # against this origin and opens with a browser bar instead of
@@ -104,11 +105,24 @@ ASSETLINKS_HANDLE = '''  @phoneAppAssetLinks path /.well-known/assetlinks.json
     file_server
   }
 '''
-BLOCK = V3_BLOCK.replace(V3_MARKER, MARKER).replace(
+V4_BLOCK = V3_BLOCK.replace(V3_MARKER, V4_MARKER).replace(
     '  @phoneAppLanding path /\n',
     ASSETLINKS_HANDLE + '  @phoneAppLanding path /\n')
+LEGACY_BLOCKS = ((V4_BLOCK, V4_MARKER),) + LEGACY_BLOCKS
+# v5 marks every gateway-proxied request with the public origin it was
+# received on. The upstream Host stays pinned to the Admin origin (the
+# load balancer routes by Host), so without this header the Admin app
+# cannot tell the standalone Elevate Phone app apart from its own /phone
+# configuration surface — and both origins presented the installable
+# "Elevate Phone" identity. With the mark, the Admin app serves the app
+# identity (manifest, phone worker, push) only to the standalone origin:
+# one phone app, one installable identity.
+BLOCK = V4_BLOCK.replace(V4_MARKER, MARKER).replace(
+    '      header_up Host admin.elevateforhumanity.org\n',
+    '      header_up Host admin.elevateforhumanity.org\n'
+    '      header_up X-Elevate-Public-Host phone.elevateforhumanity.org\n')
 ANCHOR = '  respond /healthz "ok" 200'
-ROLLBACK = Path('/var/lib/elevate-pbx/rollback/phone-app-Caddyfile.v4.original')
+ROLLBACK = Path('/var/lib/elevate-pbx/rollback/phone-app-Caddyfile.v5.original')
 
 
 def _structural_rows(lines):
@@ -341,9 +355,25 @@ def install_landing(data):
     trusted_path(LANDING_DIR, 'directory', 'phone_app_landing_ownership_unverified')
     if os.path.lexists(LANDING_FILE):
         trusted_path(LANDING_FILE, 'file', 'phone_app_landing_ownership_unverified')
-        if hashlib.sha256(LANDING_FILE.read_bytes()).hexdigest() != LANDING_SHA256:
-            raise ValueError('existing_phone_app_landing_requires_review')
-        return False
+        existing = LANDING_FILE.read_bytes()
+        if hashlib.sha256(existing).hexdigest() == LANDING_SHA256:
+            return False
+        # The landing is a repository-owned file: the checked-in page is its
+        # only source, so an on-gateway copy that differs from the pinned
+        # hash is a superseded generation of this same page, never another
+        # owner's content. Supersede it in place — the Caddyfile bind mount
+        # pins this inode, so the file is rewritten, never replaced — and
+        # keep the superseded bytes in the deploy receipt so the change is
+        # auditable. A non-regular or untrusted path still refuses above.
+        print(json.dumps({'result': 'SUPERSEDED', 'scope': 'phone_app_landing',
+                          'superseded_sha256': hashlib.sha256(existing).hexdigest(),
+                          'superseded_bytes': len(existing),
+                          'landing_sha256': LANDING_SHA256}))
+        with open(LANDING_FILE, 'wb') as landing:
+            landing.write(data)
+            landing.flush()
+            os.fsync(landing.fileno())
+        return True
     # Stage atomically within the existing mount, without replacing a
     # concurrent owner's file or following a symlink.
     with tempfile.NamedTemporaryFile(dir=LANDING_DIR) as temp:

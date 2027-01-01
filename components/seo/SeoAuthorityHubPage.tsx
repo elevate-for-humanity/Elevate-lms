@@ -18,6 +18,7 @@
  */
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 
@@ -33,6 +34,8 @@ export interface HubHero {
   secondaryCta?: { label: string; href: string };
   /** Background CSS class(es), e.g. "bg-slate-900" */
   bgClass?: string;
+  /** Optional lead image rendered at the bottom of the hero band. */
+  image?: { src: string; alt: string };
 }
 
 export interface TrustBadge {
@@ -184,6 +187,11 @@ export default function SeoAuthorityHubPage({
               </Link>
             )}
           </div>
+          {hero.image && (
+            <div className="relative mt-12 aspect-[21/9] w-full overflow-hidden rounded-3xl shadow-2xl">
+              <Image src={hero.image.src} alt={hero.image.alt} fill priority sizes="(min-width: 1024px) 1024px, 100vw" className="object-cover" />
+            </div>
+          )}
         </div>
       </section>
 

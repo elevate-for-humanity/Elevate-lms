@@ -14,6 +14,7 @@ import { TaxPaymentOptions } from '../../_components/TaxPaymentOptions';
 import { TaxDocumentsPanel } from '../../_components/TaxDocumentsPanel';
 import { ReturnReviewPanel } from '../../_components/ReturnReviewPanel';
 import { TaxCompletionPanel } from '../../_components/TaxCompletionPanel';
+import { ReturnCompletionPanels } from '../../_components/ReturnCompletionPanels';
 import { quoteSelfFile } from '@/lib/tax-software/self-file-pricing';
 import {
   INTERVIEW_QUESTIONS as questions,
@@ -460,6 +461,9 @@ function Workspace() {
                   </p>
                 </section>
               </aside>
+            </div>
+            <div className="mt-6">
+              <ReturnCompletionPanels returnId={id!} amountOwed={estimate?.amountOwed ?? 0} />
             </div>
           </>
         )}

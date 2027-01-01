@@ -121,7 +121,7 @@ export const footerNavigation = {
       { label: 'Tutoring', href: '/tutoring' },
       { label: 'Writing Center', href: '/writing-center' },
       { label: 'WorkKeys / NCRC', href: '/workkeys' },
-      { label: 'Certification Testing', href: '/certification-testing' },
+      { label: 'Certification Testing', href: '/testing' },
       { label: 'Scholarships', href: '/scholarships' },
     ],
   },
@@ -190,6 +190,7 @@ export const dashboardNavigation = {
     { label: 'Students', href: '/program-holder/students', icon: 'users' },
     { label: 'Verifications', href: '/program-holder/verifications', icon: 'check' },
     { label: 'Reports', href: '/program-holder/reports', icon: 'chart' },
+    { label: 'Team Invites', href: '/program-holder/invites', icon: 'mail' },
     { label: 'Settings', href: '/program-holder/settings', icon: 'settings' },
   ],
   workforceBoard: [

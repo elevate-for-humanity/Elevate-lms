@@ -164,7 +164,7 @@ export default async function ParisStudentApplicationPage({
           {applicationIntent === 'inquiry' && <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-5">
             <h2 className="text-xl font-bold">Two application stages</h2>
             <p className="mt-2"><strong>1. Intake Application:</strong> request information and discuss program options. No payment, enrollment, dashboard activation, or Host Shop placement is completed by intake.</p>
-            <p className="mt-2"><strong>2. Full Enrollment Application:</strong> pay the required deposit or tuition, complete the full application, and submit to activate your enrollment and dashboard. Required onboarding and placement still apply before training starts.</p>
+            <p className="mt-2"><strong>2. Full Enrollment Application:</strong> complete the full application and submit it — applying is free. Funded applicants are never asked for a deposit; self-pay students pay the required deposit or tuition to activate your enrollment and dashboard. Required onboarding and placement still apply before training starts.</p>
             {initialProgram && <Link href={`/enroll/${encodeURIComponent(initialProgram)}`} className="mt-4 inline-block rounded-xl bg-blue-700 px-5 py-3 font-bold text-white">Start Full Enrollment Application</Link>}
           </div>}
           <p className="mb-5 text-sm text-slate-700">

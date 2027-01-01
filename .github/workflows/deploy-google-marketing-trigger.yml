@@ -1,5 +1,5 @@
 name: Deploy Google Marketing on trigger
-run-name: "${{ github.event_name == 'push' && 'Request' || 'Execute' }} Marketing release · ${{ github.sha }}"
+run-name: "${{ github.event_name == 'push' && 'Request' || 'Execute' }} Marketing release · ${{ inputs.requested_sha }}"
 
 # Changes on main release automatically after validation and final-container tests.
 # Complete the active validated release; keep the newest main update queued.
@@ -23,6 +23,8 @@ permissions:
   deployments: write
   actions: write
 
+env:
+  RELEASE_PINNED_SHA: ${{ inputs.requested_sha }}
 jobs:
   ownership:
     if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
@@ -33,7 +35,7 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - name: Enforce the original exact-source deployment request
@@ -63,6 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.requested_sha }}
           persist-credentials: false
 
       - name: Configure pnpm
@@ -89,9 +92,9 @@ jobs:
           REQUESTED_SHA: ${{ inputs.requested_sha }}
         run: |
           set -euo pipefail
-          [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ && "$REQUESTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$REQUESTED_SHA" =~ ^[a-f0-9]{40}$ && "$(git rev-parse HEAD)" == "$REQUESTED_SHA" ]]
           git fetch --depth=50 origin main
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          git merge-base --is-ancestor "$RELEASE_PINNED_SHA" origin/main
 
       - name: Recover completed build storage and verify admission
         shell: bash
@@ -191,12 +194,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gcloud run services describe elevate-marketing-migration --project=elegant-racer-299721 --region=us-central1 --format='yaml(spec.template.spec.serviceAccountName,status.latestReadyRevisionName)'
+          gcloud run services describe elevate-marketing --project=elegant-racer-299721 --region=us-central1 --format='yaml(spec.template.spec.serviceAccountName,status.latestReadyRevisionName)'
           gcloud services list --enabled --project=elegant-racer-299721 --filter='config.name=texttospeech.googleapis.com' --format='value(config.name)'
           curl -sS --max-time 45 -D /tmp/voice-headers -o /tmp/voice-body -w 'Voice status: %{http_code}; bytes: %{size_download}\n' -H 'Content-Type: application/json' -d '{"text":"Welcome to Elevate for Humanity.","style":"assistant","rate":1}' https://www.elevateforhumanity.org/api/voice/natural
           if grep -qi 'application/json' /tmp/voice-headers; then
             cat /tmp/voice-body
-            gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-marketing-migration" AND textPayload:"[natural-voice]"' --project=elegant-racer-299721 --freshness=1h --limit=8 --format='value(timestamp,textPayload)'
+            gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-marketing" AND textPayload:"[natural-voice]"' --project=elegant-racer-299721 --freshness=1h --limit=8 --format='value(timestamp,textPayload)'
           fi
 
       - name: Verify automatic container memory policy
@@ -209,9 +212,9 @@ jobs:
           set -euo pipefail
           test "$NEXT_PUBLIC_SUPABASE_URL" = "https://cuxzzpsyufcewtmicszk.supabase.co"
           test -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY"
-          docker build -f Dockerfile.marketing -t "elevate-marketing:$GITHUB_SHA" \
+          docker build -f Dockerfile.marketing -t "elevate-marketing:$RELEASE_PINNED_SHA" \
             --build-arg NODE_IMAGE=mirror.gcr.io/library/node:22-alpine \
-            --build-arg "GIT_SHA=$GITHUB_SHA" \
+            --build-arg "GIT_SHA=$RELEASE_PINNED_SHA" \
             --build-arg "BUILD_TIMESTAMP=$(date -u +%FT%TZ)" \
             --build-arg NEXT_PUBLIC_SUPABASE_URL \
             --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY \
@@ -237,8 +240,8 @@ jobs:
         run: |
           set -euo pipefail
           gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
-          IMAGE="us-central1-docker.pkg.dev/elegant-racer-299721/elevate/marketing:$GITHUB_SHA"
-          docker tag "elevate-marketing:$GITHUB_SHA" "$IMAGE"
+          IMAGE="us-central1-docker.pkg.dev/elegant-racer-299721/elevate/marketing:$RELEASE_PINNED_SHA"
+          docker tag "elevate-marketing:$RELEASE_PINNED_SHA" "$IMAGE"
           docker push "$IMAGE"
           DIGEST="$(gcloud artifacts docker images describe "$IMAGE" --project=elegant-racer-299721 --format='value(image_summary.digest)')"
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
@@ -249,10 +252,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$RELEASE_PINNED_SHA" =~ ^[a-f0-9]{40}$ ]]
           # Registry digests and deployed Cloud Run images are unaffected.
           # Non-forced removal fails rather than deleting an in-use image.
-          for image in "elevate-marketing:$GITHUB_SHA" "us-central1-docker.pkg.dev/elegant-racer-299721/elevate/marketing:$GITHUB_SHA"; do
+          for image in "elevate-marketing:$RELEASE_PINNED_SHA" "us-central1-docker.pkg.dev/elegant-racer-299721/elevate/marketing:$RELEASE_PINNED_SHA"; do
             if docker image inspect "$image" >/dev/null 2>&1; then
               docker image rm "$image"
             fi
@@ -276,7 +279,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
       - uses: pnpm/action-setup@v6
@@ -323,7 +326,7 @@ jobs:
         run: |
           set -euo pipefail
           IMAGE="us-central1-docker.pkg.dev/elegant-racer-299721/elevate/marketing"
-          DIGEST="$(gcloud artifacts docker images describe "$IMAGE:$GITHUB_SHA" --project=elegant-racer-299721 --format='value(image_summary.digest)')"
+          DIGEST="$(gcloud artifacts docker images describe "$IMAGE:$RELEASE_PINNED_SHA" --project=elegant-racer-299721 --format='value(image_summary.digest)')"
           [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
           test "$DIGEST" = "$IMAGE_DIGEST"
           TAX_ARGS=()
@@ -335,29 +338,45 @@ jobs:
           # only on the running service is a defect. Commerce stays sealed in
           # the guard in both states; this env var opens product use only.
           PLAY_ACTIONS_ARGS=(--update-env-vars=INVICTA_PLAY_ACTIONS=true)
-          SUFFIX="r${GITHUB_SHA:0:8}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          echo "revision=elevate-marketing-migration-$SUFFIX" >> "$GITHUB_OUTPUT"
-          CANDIDATE_SERVICE=elevate-marketing-migration node scripts/gcp/cleanup-unused-candidate-tags.mjs
-          CANDIDATE_SERVICE=elevate-marketing-migration CANDIDATE_CPU=1 CANDIDATE_MEMORY=4Gi node scripts/gcp/preflight-web-rollout.mjs
-          gcloud run services update elevate-marketing-migration \
-            --project=elegant-racer-299721 \
-            --region=us-central1 \
-            --cpu=1 --memory=4Gi --max=1 --max-instances=1 --no-cpu-boost \
+          SUFFIX="r${RELEASE_PINNED_SHA:0:8}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "revision=elevate-marketing-$SUFFIX" >> "$GITHUB_OUTPUT"
+          CANDIDATE_SERVICE=elevate-marketing node scripts/gcp/cleanup-unused-candidate-tags.mjs
+          CANDIDATE_SERVICE=elevate-marketing CANDIDATE_CPU=1 CANDIDATE_MEMORY=4Gi node scripts/gcp/preflight-web-rollout.mjs
+          # Instance headroom (Dec 28, 2026 — the preview timeout fix):
+          # this service also serves the Studio and the product preview
+          # route. At max-instances 1, one instance carried the whole
+          # public site plus Studio traffic, and during deploy trains
+          # the preview route timed out repeatedly (3 x 180s from the
+          # proof harness, Dec 28 night) while a job's staged delivery
+          # was already verified in the bucket. Three instances give
+          # parallel demand independent takers; min-instances stays 0,
+          # so there is no idle billing — extra instances bill only
+          # while they serve and scale back to zero when demand ends.
+          # Candidate creation goes through the commit-stamping script: one
+          # control-plane template update carrying the image digest, the
+          # commit/component labels, and these exact flags as template
+          # mutations over the current template. The flag set is unchanged
+          # from the gcloud invocation it replaces; the script fails closed
+          # on any flag it cannot translate, and never moves traffic.
+          STAMP_FLAGS=(--cpu=1 --memory=4Gi --max=3 --max-instances=3 --no-cpu-boost \
             --timeout=1800 \
             "${TAX_ARGS[@]}" \
             "${PLAY_ACTIONS_ARGS[@]}" \
-            --image="$IMAGE@$DIGEST" \
-            --revision-suffix="$SUFFIX" \
-            --remove-env-vars=GIT_SHA,GITHUB_SHA,NEXT_PUBLIC_GIT_SHA,NEXT_PUBLIC_COMMIT_SHA,NEXT_PUBLIC_BUILD_ID,NF_GIT_SHA,BUILD_TIMESTAMP \
-            --no-traffic --async --quiet
+            --remove-env-vars=GIT_SHA,GITHUB_SHA,NEXT_PUBLIC_GIT_SHA,NEXT_PUBLIC_COMMIT_SHA,NEXT_PUBLIC_BUILD_ID,NF_GIT_SHA,BUILD_TIMESTAMP)
+          CANDIDATE_SERVICE=elevate-marketing \
+          CANDIDATE_IMAGE="$IMAGE@$DIGEST" \
+          CANDIDATE_COMMIT="$RELEASE_PINNED_SHA" \
+          CANDIDATE_REVISION_SUFFIX="$SUFFIX" \
+          CANDIDATE_GCLOUD_FLAGS="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${STAMP_FLAGS[@]}")" \
+            node scripts/gcp/update-candidate-image.mjs
           # Runtime labels inherited from an earlier release must not override
           # the immutable image identity. Explicitly serve the ready revision;
           # image updates alone preserve a previously pinned traffic target.
-          REVISION="elevate-marketing-migration-$SUFFIX"
+          REVISION="elevate-marketing-$SUFFIX"
           CANDIDATE_REVISION="$REVISION" node scripts/gcp/wait-ready-public-revision.mjs
           ACTIVATION_LOG="$(mktemp)"
           trap 'rm -f "$ACTIVATION_LOG"' EXIT
-          if ! CANDIDATE_REVISION="$REVISION" IMAGE_SHA="$GITHUB_SHA" node scripts/gcp/activate-tested-public-revision.mjs 2>&1 | tee "$ACTIVATION_LOG"; then
+          if ! CANDIDATE_REVISION="$REVISION" IMAGE_SHA="$RELEASE_PINNED_SHA" node scripts/gcp/activate-tested-public-revision.mjs 2>&1 | tee "$ACTIVATION_LOG"; then
             if grep -Fxq 'Error: SCHEMA_RELEASE_MAIN_CHANGED' "$ACTIVATION_LOG"; then
               # A newer commit needs its own CI and schema receipt, even if its
               # changed paths do not start a standalone Marketing release.
@@ -386,7 +405,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          URL="https://elevate-marketing-migration-aabnh2y32a-uc.a.run.app"
+          URL="https://elevate-marketing-aabnh2y32a-uc.a.run.app"
           for i in $(seq 1 24); do
             code="$(curl -sS --max-time 15 -o /tmp/health.json -w '%{http_code}' "$URL/api/health" || true)"
             if [ "$code" = "200" ] && grep -q '"healthy":true' /tmp/health.json; then
@@ -412,17 +431,17 @@ jobs:
           let last='';
           while(Date.now()<deadline) {
             try {
-              const version=await fetch(root+'/api/version?release='+process.env.GITHUB_SHA,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+              const version=await fetch(root+'/api/version?release='+process.env.RELEASE_PINNED_SHA,{cache:'no-store',signal:AbortSignal.timeout(15000)});
               const data=version.ok?await version.json():{};
               const sha=data.commitSha||data.commit||data.sha||'';
-              const page=await fetch(root+'/?release='+process.env.GITHUB_SHA,{cache:'no-store',signal:AbortSignal.timeout(20000)});
+              const page=await fetch(root+'/?release='+process.env.RELEASE_PINNED_SHA,{cache:'no-store',signal:AbortSignal.timeout(20000)});
               const html=await page.text();
               const normalizedHtml=normalizeHomepageText(html);
               const missing=required.filter(t=>!normalizedHtml.includes(t));
               const present=forbidden.filter(t=>normalizedHtml.includes(t));
-              last=JSON.stringify({versionStatus:version.status,homepageStatus:page.status,sha,expected:process.env.GITHUB_SHA,missing,unwanted:present});
+              last=JSON.stringify({versionStatus:version.status,homepageStatus:page.status,sha,expected:process.env.RELEASE_PINNED_SHA,missing,unwanted:present});
               console.log(last);
-              if(version.ok && sha===process.env.GITHUB_SHA && page.ok && !missing.length && !present.length) {
+              if(version.ok && sha===process.env.RELEASE_PINNED_SHA && page.ok && !missing.length && !present.length) {
                 assertHomepageHostShopContract(html);
                 assertBookkeepingNavigationContract(html);
                 const spotlight=await fetch(root+'/programs/bookkeeping',{cache:'no-store',signal:AbortSignal.timeout(20000)});
@@ -434,7 +453,7 @@ jobs:
                 }
                 const paths=['/programs/esthetician-apprenticeship','/programs/barber-apprenticeship','/barber-beauty-network','/jobs','/partners/host-shops'];
                 const results=await Promise.all(paths.map(async path => {
-                  const response=await fetch(root+path+'?release='+process.env.GITHUB_SHA,{cache:'no-store',signal:AbortSignal.timeout(20000)});
+                  const response=await fetch(root+path+'?release='+process.env.RELEASE_PINNED_SHA,{cache:'no-store',signal:AbortSignal.timeout(20000)});
                   return {path,status:response.status,html:await response.text()};
                 }));
                 for(const result of results) if(result.status!==200) throw new Error('Production route failed: '+result.path+' HTTP '+result.status);
@@ -524,7 +543,7 @@ jobs:
           API="https://api.github.com/repos/$GITHUB_REPOSITORY/deployments"
           DEPLOYMENT="$(curl --fail-with-body -sS -X POST "$API" \
             -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            -d "$(node -e 'console.log(JSON.stringify({ref:process.env.GITHUB_SHA,environment:"production-google-marketing",auto_merge:false,required_contexts:[],description:"Verified Google Cloud Run and public homepage"}))')")"
+            -d "$(node -e 'console.log(JSON.stringify({ref:process.env.RELEASE_PINNED_SHA,environment:"production-google-marketing",auto_merge:false,required_contexts:[],description:"Verified Google Cloud Run and public homepage"}))')")"
           ID="$(printf '%s' "$DEPLOYMENT" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).id||""))')"
           test -n "$ID"
           curl --fail-with-body -sS -X POST "$API/$ID/statuses" \
@@ -532,9 +551,9 @@ jobs:
             -d '{"state":"success","environment_url":"https://www.elevateforhumanity.org","description":"Exact revision and homepage acceptance verified"}'
           {
             echo "## Google Marketing — VERIFIED LIVE"
-            echo "Commit: \`$GITHUB_SHA\`"
+            echo "Commit: \`$RELEASE_PINNED_SHA\`"
             echo "Production: https://www.elevateforhumanity.org"
-            echo "Cloud Run service: elevate-marketing-migration (us-central1)"
+            echo "Cloud Run service: elevate-marketing (us-central1)"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish failed release notice
@@ -543,7 +562,7 @@ jobs:
         run: |
           {
             echo "## Google Marketing — NOT VERIFIED LIVE"
-            echo "Attempted commit: \`$GITHUB_SHA\`"
+            echo "Attempted commit: \`$RELEASE_PINNED_SHA\`"
             echo "Deployment is NOT confirmed. Inspect the failed job; do not mark this release successful."
             echo "The previously serving revision may remain active; verify Cloud Run traffic separately."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -566,7 +585,7 @@ jobs:
           incomplete = {name: job['result'] for name, job in jobs.items() if job['result'] != 'success'}
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
               summary.write('## Marketing release execution\n')
-              summary.write('Commit: ' + os.environ['GITHUB_SHA'] + '\n\n')
+              summary.write('Commit: ' + os.environ['RELEASE_PINNED_SHA'] + '\n\n')
               for name, job in jobs.items():
                   summary.write('- ' + name + ': ' + job['result'] + '\n')
               summary.write('\nParent controller owns native Marketing acceptance after this deployment.\n')

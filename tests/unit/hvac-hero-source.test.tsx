@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { act, render } from '@testing-library/react';
+import ProgramCohortFlyer from '@/components/programs/ProgramCohortFlyer';
+import EngagementReelSection from '../../apps/marketing/app/programs/EngagementReelSection';
 import { renderToStaticMarkup } from 'react-dom/server';
 import HvacTrainingShowcase, { HvacLabHero, HvacProgramFilm } from '@/components/programs/HvacTrainingShowcase';
 
@@ -33,7 +36,21 @@ describe('server-rendered HVAC hero source', () => {
     const root = document.createElement('div');
     root.innerHTML = renderToStaticMarkup(<HvacLabHero />);
     expect(root.querySelector('video')).toBeNull();
-    expect(root.querySelector('img')?.getAttribute('src')).toContain('hvac-hero.webp');
+    const hero = root.querySelector('img');
+    expect(hero).toHaveAttribute('src', '/images/hvac-hero.webp');
+    expect(hero).not.toHaveAttribute('srcset');
+    const gallery = document.createElement('div');
+    gallery.innerHTML = renderToStaticMarkup(<HvacTrainingShowcase />);
+    const shared = gallery.querySelector('img[src="/images/hvac-hero.webp"]');
+    expect(shared).toHaveAttribute('loading', 'lazy');
+    expect(shared).not.toHaveAttribute('srcset');
+    const flyer = document.createElement('div');
+    flyer.innerHTML = renderToStaticMarkup(
+      <ProgramCohortFlyer programSlug="hvac-technician" programTitle="HVAC Certification" />,
+    );
+    const thumbnail = flyer.querySelector('img');
+    expect(thumbnail).toHaveAttribute('src', '/images/hvac-hero.webp');
+    expect(thumbnail).not.toHaveAttribute('srcset');
     expect(root.querySelector('img')?.className).toContain('object-cover');
     expect(root.querySelector('a')?.getAttribute('href')).toBe('#hvac-program-film');
   });
@@ -55,5 +72,52 @@ describe('server-rendered HVAC hero source', () => {
     expect(video?.className).toContain('object-contain');
     expect(video?.getAttribute('style')).toMatch(/aspect-ratio:\s*4\s*\/\s*5/);
     expect(video?.className).not.toContain('max-h-');
+  });
+});
+
+
+describe('optional engagement media startup', () => {
+  const reel = <EngagementReelSection heading="Watch the reel" src="/videos/engagement/hvac-training-reel.mp4" poster="/images/engagement/hvac-training-reel.webp" title="HVAC training reel" caption="Training" hashtags="#HVAC" />;
+
+  it('does not request the secondary video from server-rendered HTML', () => {
+    const root = document.createElement('div');
+    root.innerHTML = renderToStaticMarkup(reel);
+    expect(root.querySelector('video')).toBeNull();
+    expect(root.querySelector('img')).toHaveAttribute('alt', 'HVAC training reel');
+  });
+
+  it('mounts the original player when the reel approaches the viewport and keeps it mounted', async () => {
+    let notify: IntersectionObserverCallback | undefined;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    class Observer {
+      constructor(callback: IntersectionObserverCallback) { notify = callback; }
+      observe = observe;
+      disconnect = disconnect;
+    }
+    vi.stubGlobal('IntersectionObserver', Observer);
+    const view = render(reel);
+    try {
+      expect(observe).toHaveBeenCalledTimes(1);
+      const poster = view.container.querySelector('img');
+      expect(poster).toHaveAttribute('alt', 'HVAC training reel');
+      expect(view.container.querySelector('video')).toBeNull();
+      const send = (isIntersecting: boolean) => notify?.([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
+      await act(async () => { send(false); });
+      expect(view.container.querySelector('video')).toBeNull();
+      await act(async () => { send(true); });
+      expect(view.container.querySelector('img')).toBe(poster);
+      expect(poster?.isConnected).toBe(true);
+      const video = view.container.querySelector('video');
+      expect(video).toHaveAttribute('src', '/videos/engagement/hvac-training-reel.mp4');
+      expect(video).not.toHaveAttribute('autoplay');
+      expect(disconnect).toHaveBeenCalled();
+      await act(async () => { send(false); });
+      expect(view.container.querySelector('video')).toBe(video);
+      expect(view.container.querySelector('img')).toBe(poster);
+    } finally {
+      view.unmount();
+      vi.unstubAllGlobals();
+    }
   });
 });

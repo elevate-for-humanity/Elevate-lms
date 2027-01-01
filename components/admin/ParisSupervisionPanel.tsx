@@ -2,6 +2,29 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {hasCertifiedRepair} from '@/lib/ai/runtime/repair-certification.mjs';
 
+type RepairTeamLane = {lane:string;status:string|null;verdict:string|null;verdictLine:string|null};
+type RepairTeam = {
+  coordinator:string;
+  state:string;
+  lease:{until:string|null;live:boolean};
+  lanes:RepairTeamLane[]|null;
+  testGate:{passed:boolean;at:string|null;recordedBy:string;source:string}|null;
+  deployment:{state:string;releaseSha:string|null;at:string|null;source:string|null};
+  events:Array<{actor:string;role:string;event:string;created_at:string}>|null;
+};
+function teamStateLabel(state:string):string {
+  switch(state){
+    case 'queued': return 'Queued';
+    case 'assigned': return 'Assigned';
+    case 'testing': return 'Testing';
+    case 'deploying': return 'Deploying';
+    case 'blocked': return 'Blocked';
+    case 'deployed': return 'Deployed';
+    case 'verified-undeployed': return 'Verified · deployment not recorded';
+    case 'failed': return 'Failed';
+    default: return state;
+  }
+}
 type RepairReceipt = {
   id:string;
   status:string;
@@ -10,6 +33,8 @@ type RepairReceipt = {
   workflow_run_id:number|null;
   release_sha:string|null;
   error_code:string|null;
+  worker_lease_until?:string|null;
+  team?:RepairTeam;
   verification?:{
     symptom?:string;
     resumedJobId?:string;
@@ -31,7 +56,7 @@ function repairReceiptLabel(repair:RepairReceipt):string {
 type Snapshot = {
   observedAt:string;
   events:Array<{id:string;operation:string;status:string;created_at:string;next_action:string|null}>;
-  codeRepair?:{available:boolean;policy:{enabled:boolean;max_daily_repairs?:number|'Infinity'|null}|null;repairs:RepairReceipt[]};
+  codeRepair?:{available:boolean;policy:{enabled:boolean;max_daily_repairs?:number|'Infinity'|null}|null;repairs:RepairReceipt[];teamEventsWired?:boolean};
   courses:Array<{id:string;status:string;heartbeat_at:string|null;lease_owner:string|null;lease_expires_at:string|null;monitor:{state?:string}}>;
 };
 
@@ -102,7 +127,16 @@ export default function ParisSupervisionPanel({buildId,active=true}:{buildId?:st
         <h2 className="font-bold">Code repair autopilot</h2>
         <p>{!snapshot.codeRepair.available ? 'Repair records unavailable.' : snapshot.codeRepair.policy?.enabled ? 'Enabled · One repair at a time.' : 'Paused.'}</p>
         <p>Diagnose → patch → independent tests → main → deployment verification. Course repairs remain in verification until the correlated course execution passes quality checks and publication.</p>
-        {snapshot.codeRepair.repairs.slice(0,5).map(repair=><p key={repair.id} className="mt-2"><strong>{repairReceiptLabel(repair)}</strong>{repair.error_code ? ` · ${repair.error_code}` : ''}{repair.status==='verified' && <span className="block text-slate-700">Recorded ledger status: verified. {repair.verification?.auditCloseout?.verifiedRepair===false ? 'This closeout did not certify a repair.' : 'Certification requires independent tests, deployment and exact runtime evidence.'}</span>}{repair.verification?.symptom && <span className="block text-slate-700">{repair.verification.symptom}</span>}{repair.workflow_run_id && <> · <a className="underline" href={`https://github.com/elevate-for-humanity/Elevate-lms/actions/runs/${repair.workflow_run_id}`} target="_blank" rel="noreferrer">Execution log</a></>}</p>)}
+        {snapshot.codeRepair.repairs.slice(0,5).map(repair=><div key={repair.id} className="mt-2"><p><strong>{repairReceiptLabel(repair)}</strong>{repair.error_code ? ` · ${repair.error_code}` : ''}{repair.status==='verified' && <span className="block text-slate-700">Recorded ledger status: verified. {repair.verification?.auditCloseout?.verifiedRepair===false ? 'This closeout did not certify a repair.' : 'Certification requires independent tests, deployment and exact runtime evidence.'}</span>}{repair.verification?.symptom && <span className="block text-slate-700">{repair.verification.symptom}</span>}{repair.workflow_run_id && <> · <a className="underline" href={`https://github.com/elevate-for-humanity/Elevate-lms/actions/runs/${repair.workflow_run_id}`} target="_blank" rel="noreferrer">Execution log</a></>}</p>
+        {repair.team && <div className="mt-1 rounded border border-slate-200 bg-slate-50 p-2 text-slate-800">
+          <p><strong>Team state: {teamStateLabel(repair.team.state)}</strong> · Coordinator: {repair.team.coordinator} · Repair {repair.id.slice(0,8)}</p>
+          <p>Write lease: {repair.team.lease.until ? `${repair.team.lease.live ? 'live until' : 'expired'} ${new Date(repair.team.lease.until).toLocaleString()}` : 'no lease recorded on this repair'}</p>
+          <p>Lanes: {repair.team.lanes ? repair.team.lanes.map(lane=>`${lane.lane}: ${lane.verdict ?? lane.status ?? 'pending'}`).join(' · ') : 'not yet wired — no crew record on this repair'}</p>
+          <p>Test gate: {repair.team.testGate ? `${repair.team.testGate.passed ? 'passed' : 'failed'} (source: ${repair.team.testGate.source})` : 'no gate result recorded'}</p>
+          <p>Deployment: {repair.team.deployment.state==='not-deployed' ? 'not deployed' : `${repair.team.deployment.state}${repair.team.deployment.releaseSha ? ` · ${repair.team.deployment.releaseSha.slice(0,8)}` : ''}`}</p>
+          {repair.team.events ? <p>Event log: {repair.team.events.length ? repair.team.events.map(entry=>`${entry.event} (${entry.actor})`).join(' → ') : 'no events recorded yet'}</p> : <p>Event log: not yet wired in this environment.</p>}
+        </div>}
+        </div>)}
       </div>}
       {failures.length>0 && <details className="mt-3"><summary className="cursor-pointer font-semibold">Review recent failures and next actions</summary>
         <ul className="mt-2 space-y-2">{failures.slice(0,10).map(event=><li key={event.id} className="rounded-lg bg-amber-50 p-3"><strong>{event.operation}</strong> · {event.status}<p>{event.next_action}</p><time>{new Date(event.created_at).toLocaleString()}</time></li>)}</ul>

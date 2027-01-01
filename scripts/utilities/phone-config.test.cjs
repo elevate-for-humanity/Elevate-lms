@@ -9,7 +9,7 @@ const config = require('./phone-config.cjs');
 
 test('public contact comes from shared organization configuration', () => {
   assert.equal(config.publicPhone, require('../elevate.config.json').org.phone);
-  assert.equal(config.publicPhone, '+14632401404');
+  assert.equal(config.publicPhone, '+13173143757');
 });
 test('alerts require a configured recipient and do not default to public contact', () => {
   assert.equal(config.getAlertPhone(''), '');

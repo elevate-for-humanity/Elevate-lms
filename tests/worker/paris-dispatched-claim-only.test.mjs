@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const source=readFileSync(new URL('../../lib/ai/runtime/code-repair.ts',import.meta.url),'utf8');
-test('only a dispatched repair is eligible for the signed workflow claim',()=>{
+test('only a dispatched repair is eligible for the in-process worker claim',()=>{
  const prepare=source.slice(source.indexOf('export async function prepareParisRepair('),source.indexOf('export async function publishParisRepair('));
  assert.match(prepare,/\.eq\('status','dispatched'\)\.is\('workflow_run_id',null\)\.eq\('ledger_revision',snapshot\.ledger_revision\)\.select\('\*'\)/);
  assert.doesNotMatch(prepare,/\.in\('status',\['queued','dispatched'\]\)/);
@@ -17,7 +17,9 @@ test('a queued repair is admitted only through the guarded dispatch transition',
  // attempt eligibility the monitor tick applies.
  assert.match(prepare,/snapshot\.status==='queued'/);
  assert.match(prepare,/canDispatchParisRepairAttempt\(snapshot\)/);
- assert.match(prepare,/PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED/);
+ assert.match(prepare,/PARIS_REPAIR_ATTEMPT_COUNT_INVALID/);
+ assert.doesNotMatch(prepare,/PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED/);
+ assert.match(prepare,/\.eq\('attempt_count',snapshot\.attempt_count\)/);
  assert.match(prepare,/PARIS_REPAIR_REPLAY_FORBIDDEN/);
  // It writes the monitor's own dispatch values and transition guard,
  // fenced by the row's status, ledger revision and attempt count —

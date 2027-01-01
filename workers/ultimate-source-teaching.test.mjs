@@ -4,7 +4,9 @@ import {readFile} from 'node:fs/promises';
 import {stripTypeScriptTypes} from 'node:module';
 const data = value => `data:text/javascript;base64,${Buffer.from(value).toString('base64')}`;
 const sequence = data(stripTypeScriptTypes(await readFile(new URL('../lib/ultimate-course-builder/instructional/teaching-sequence.ts', import.meta.url), 'utf8')));
-const source = stripTypeScriptTypes(await readFile(new URL('../lib/ultimate-course-builder/instructional/source-teaching.ts', import.meta.url), 'utf8')).replace("'./teaching-sequence'", JSON.stringify(sequence));
+const qualityGate = data(stripTypeScriptTypes(await readFile(new URL('../lib/video/instructional-quality-gate.ts', import.meta.url), 'utf8')));
+const source = stripTypeScriptTypes(await readFile(new URL('../lib/ultimate-course-builder/instructional/source-teaching.ts', import.meta.url), 'utf8')).replace("'./teaching-sequence'", JSON.stringify(sequence))
+  .replace("'../../video/instructional-quality-gate'", JSON.stringify(qualityGate));
 const {sourceTeaching,narrationChunks,spokenText} = await import(data(source));
 test('narrates the complete HTML lesson and its actual questions without JSON or authoring labels',()=>{
  const text='Lesson: Example\nAuthorized course content: '+JSON.stringify({html:'<h1>Tool care</h1><p>Clean tools before disinfection.</p><p>Follow the product label for contact time.</p>',experience:{glossary:[{term:'Contact time',definition:'Time a surface must remain wet.'}],knowledgeChecks:[{question:'What determines contact time?',options:['The label','The clock color','The room size'],correct:0,explanation:'Follow the product label.'}]}});

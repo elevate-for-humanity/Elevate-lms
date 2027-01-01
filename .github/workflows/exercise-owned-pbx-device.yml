@@ -82,7 +82,7 @@ jobs:
           const keys={lms:['PBX_RUNTIME_CONFIG_PROVIDER','PBX_CONTROL_URL','PBX_PROVISIONING_TOKEN','PBX_TURN_URLS','PBX_TURN_SHARED_SECRET'],admin:['PBX_RUNTIME_CONFIG_PROVIDER','PBX_PROVISIONING_TOKEN','PBX_PHONE_SYSTEM_ID']};
           const read=args=>JSON.parse(google([...args,'--project',PROJECT,'--region','us-central1','--format=json']));
           for(const component of ['admin','lms']){
-            const service=read(['run','services','describe','elevate-'+component+'-migration']);
+            const service=read(['run','services','describe','elevate-'+component]);
             const names=[...new Set((service.status?.traffic||[]).filter(t=>t.percent>0).map(t=>t.revisionName))];
             if(!names.length)throw Error('Serving application revision unavailable');
             for(const name of names){

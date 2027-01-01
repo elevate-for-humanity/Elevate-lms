@@ -1,0 +1,136 @@
+name: Probe owned model services (ops)
+# Read-only infrastructure probe (Dec 28, 2026, owner-ordered timeout
+# investigation): live Cloud Run scaling/timeout configuration for the
+# owned model services and the app services, the Admin tier flags, the
+# GPU service's cold-start latency measured with real calls, parallel
+# call behavior, and the marketing service's log state during the
+# Dec 29 01:00-03:30Z preview-timeout window. Prints PROBE:: JSON
+# lines only; never prints secret values (the model token is used
+# in-process exactly like deploy-owned-llm.mjs uses it).
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: ops-owned-model-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          skip_install: true
+      - name: Probe services, tier flags, GPU cold path, marketing window
+        run: |
+          node --input-type=module <<'NODE'
+          import {google, loadGoogleConfig, PROJECT} from './scripts/gcp/runtime-config.mjs';
+          import {modelCredential} from './scripts/gcp/deploy-owned-llm.mjs';
+          const out = (o) => console.log('PROBE::' + JSON.stringify(o));
+          const j = (args) => JSON.parse(google(args));
+          const attempt = (label, fn) => { try { return fn(); } catch (e) { out({label, error: String(e.code || e.message || e)}); return null; } };
+
+          // 1. Live service configurations (scaling, concurrency, timeout).
+          const services = attempt('services-list', () => j(['run','services','list','--platform=managed','--project',PROJECT,'--format=json'])) || [];
+          const wanted = ['elevate-owned-llm','elevate-owned-cpu-llm'];
+          const configs = {};
+          for (const s of services) {
+            const name = s.metadata?.name;
+            const region = s.metadata?.labels?.['cloud.googleapis.com/location'] || null;
+            const tpl = s.spec?.template || {};
+            const ann = tpl.metadata?.annotations || {};
+            const c = tpl.spec?.containers?.[0] || {};
+            const res = c.resources?.limits || {};
+            const envNames = (c.env || []).map((e) => e.name);
+            const cfg = {
+              service: name, region,
+              minScale: ann['autoscaling.knative.dev/minScale'] ?? null,
+              maxScale: ann['autoscaling.knative.dev/maxScale'] ?? null,
+              containerConcurrency: tpl.spec?.containerConcurrency ?? null,
+              timeoutSeconds: tpl.spec?.timeoutSeconds ?? null,
+              cpu: res.cpu ?? null, memory: res.memory ?? null,
+              gpu: res['nvidia.com/gpu'] ?? null,
+              latestReadyRevision: s.status?.latestReadyRevisionName ?? null,
+              url: s.status?.url ?? null,
+              envNames,
+            };
+            configs[name] = cfg;
+            if (wanted.includes(name) || /marketing|admin|lms|store/.test(name)) out({label:'service-config', ...cfg, envNames: undefined});
+          }
+
+          // 2. Admin tier flags (non-secret configuration values only).
+          for (const [name, cfg] of Object.entries(configs)) {
+            if (!/admin/.test(name)) continue;
+            attempt('admin-flags', () => {
+              const s = j(['run','services','describe',name,'--platform=managed','--project',PROJECT,'--region',cfg.region,'--format=json']);
+              const env = s.spec?.template?.spec?.containers?.[0]?.env || [];
+              const flags = {};
+              for (const e of env) {
+                if (['PARIS_GPU_ENABLED','PARIS_INFERENCE_TIER','ELEVATE_LLM_TIMEOUT_MS','ELEVATE_LLM_GPU_TIMEOUT_MS'].includes(e.name) && e.value !== undefined) flags[e.name] = e.value;
+                if (['ELEVATE_LLM_GPU_URL','ELEVATE_LLM_CPU_URL','ELEVATE_LLM_URL'].includes(e.name)) flags[e.name] = e.value ? 'set' : 'empty';
+              }
+              out({label:'admin-flags', service:name, flags});
+            });
+          }
+
+          // 3. GPU cold/warm/parallel timing with the platform's own token.
+          const gpu = configs['elevate-owned-llm'];
+          if (gpu?.url) {
+            const admin = attempt('load-admin-config', () => loadGoogleConfig('admin'));
+            const token = admin ? attempt('model-credential', () => modelCredential(admin)) : null;
+            if (token) {
+              const call = async (path, body, ms) => {
+                const t0 = Date.now();
+                try {
+                  const r = await fetch(gpu.url + path, {method: body ? 'POST' : 'GET', redirect: 'manual',
+                    headers: {Authorization: `Bearer ${token}`, 'Content-Type': 'application/json'},
+                    body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(ms)});
+                  const text = await r.text().catch(() => '');
+                  return {ms: Date.now() - t0, status: r.status, bytes: text.length};
+                } catch (e) { return {ms: Date.now() - t0, status: 0, error: String(e.name || e.message || e)}; }
+              };
+              const chat = (maxTokens) => ({model:'elevate-admin-runtime', messages:[{role:'user', content:'What is 2 plus 2? Answer with the number only.'}], temperature:0, max_tokens:maxTokens});
+              out({label:'gpu-models-first', ...(await call('/v1/models', null, 900000))});
+              out({label:'gpu-chat-first', ...(await call('/v1/chat/completions', chat(16), 900000))});
+              out({label:'gpu-chat-warm', ...(await call('/v1/chat/completions', chat(16), 300000))});
+              const par = await Promise.all([0,1,2,3].map((i) => call('/v1/chat/completions', chat(64), 600000).then((r) => ({i, ...r}))));
+              out({label:'gpu-chat-parallel4', results: par});
+              out({label:'gpu-chat-after-parallel', ...(await call('/v1/chat/completions', chat(16), 300000))});
+            }
+          }
+
+          // 4. Marketing service log state during the preview-timeout window.
+          for (const [name, cfg] of Object.entries(configs)) {
+            if (!/marketing/.test(name)) continue;
+            attempt('marketing-logs', () => {
+              const raw = google(['logging','read',
+                `resource.type="cloud_run_revision" resource.labels.service_name="${name}" timestamp>="2026-12-29T01:00:00Z" timestamp<="2026-12-29T03:30:00Z" severity>=WARNING`,
+                '--project', PROJECT, '--limit', '25', '--format=json']);
+              const rows = JSON.parse(raw || '[]');
+              out({label:'marketing-logs', service:name, warningsOrWorse: rows.length,
+                sample: rows.slice(0, 8).map((r) => ({ts: r.timestamp, sev: r.severity,
+                  msg: String(r.textPayload || r.jsonPayload?.message || r.jsonPayload?.msg || '').slice(0, 160)}))});
+            });
+            attempt('marketing-revisions', () => {
+              const revs = j(['run','revisions','list','--service',name,'--platform=managed','--project',PROJECT,'--region',cfg.region,'--format=json','--limit','8']);
+              out({label:'marketing-revisions', service:name,
+                revisions: revs.map((r) => ({name: r.metadata?.name, created: r.metadata?.creationTimestamp}))});
+            });
+          }
+          out({label:'done'});
+          NODE

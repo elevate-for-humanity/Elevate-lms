@@ -237,14 +237,20 @@ function parseMigrations(migrationsDir: string): TableSchema {
       }
     }
 
-    const addRe = /ALTER\s+TABLE\s+(?:public\.)?"?(\w+)"?\s+ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?"?(\w+)"?\s+\w/gi;
+    const addRe = /ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:public\.)?"?(\w+)"?\s+ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?"?(\w+)"?\s+\w/gi;
     while ((m = addRe.exec(sql)) !== null) {
       const t = m[1].toLowerCase();
       if (!schema.has(t)) schema.set(t, new Set());
       schema.get(t)!.add(m[2].toLowerCase());
     }
 
-    const multiRe = /ALTER\s+TABLE\s+(?:public\.)?"?(\w+)"?\s*\n([\s\S]*?)(?=;\s*\n|ALTER\s+TABLE|CREATE\s+)/gi;
+    // Multi-action ALTER TABLE statements may begin their actions on the
+    // same line as the table name (e.g. `alter table t add column a jsonb,
+    // add column b timestamptz;` in 20261213112000_paris_execution_lease.sql).
+    // Requiring a newline after the table name hid every action after the
+    // first from the parsed schema (worker_lease_until was invisible), so
+    // allow any whitespace run between the table name and its actions.
+    const multiRe = /ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:public\.)?"?(\w+)"?\s+([\s\S]*?)(?=;\s*\n|ALTER\s+TABLE|CREATE\s+)/gi;
     while ((m = multiRe.exec(sql)) !== null) {
       const t = m[1].toLowerCase();
       const blockRe = /ADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?"?(\w+)"?\s+\w/gi;
@@ -252,6 +258,37 @@ function parseMigrations(migrationsDir: string): TableSchema {
       while ((lm = blockRe.exec(m[2])) !== null) {
         if (!schema.has(t)) schema.set(t, new Set());
         schema.get(t)!.add(lm[1].toLowerCase());
+      }
+    }
+
+    // Renames: a migration that renames a table or column (e.g.
+    // 20261231050000 renaming stripe_sessions_staging to
+    // provider_sessions_staging) moves the object in the real schema, so the
+    // parsed schema must move it too — otherwise every reference to the new
+    // name reads as drift and every reference to the old name reads as fine.
+    // ALTER INDEX / RENAME CONSTRAINT statements are not table renames and
+    // are deliberately not matched (the patterns anchor on ALTER TABLE with
+    // RENAME TO / RENAME COLUMN directly after the table name).
+    const renameTableRe =
+      /ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:public\.)?"?(\w+)"?\s+RENAME\s+TO\s+"?(\w+)"?/gi;
+    while ((m = renameTableRe.exec(sql)) !== null) {
+      const from = m[1].toLowerCase();
+      const to = m[2].toLowerCase();
+      if (schema.has(from)) {
+        schema.set(to, schema.get(from)!);
+        schema.delete(from);
+      }
+    }
+    const renameColumnRe =
+      /ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:public\.)?"?(\w+)"?\s+RENAME\s+COLUMN\s+"?(\w+)"?\s+TO\s+"?(\w+)"?/gi;
+    while ((m = renameColumnRe.exec(sql)) !== null) {
+      const cols = schema.get(m[1].toLowerCase());
+      if (!cols) continue;
+      const from = m[2].toLowerCase();
+      const to = m[3].toLowerCase();
+      if (cols.has(from)) {
+        cols.delete(from);
+        cols.add(to);
       }
     }
 

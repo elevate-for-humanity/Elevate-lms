@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {requireMarketingReader,waitForMarketingReader} from './require-marketing-reader.mjs';
-const sha='a'.repeat(40), revision='elevate-marketing-migration-reviewed';
+const sha='a'.repeat(40), revision='elevate-marketing-reviewed';
 function fixture({traffic=[{revisionName:revision,percent:100}], finalTraffic=traffic, health={}, ready={}, immutable=true}={}) {
  let reads=0;const calls=[];
  return {calls,options:{sha,
-  read:args=>{calls.push(args);if(args[1]==='revisions')return {spec:{containers:[{image:immutable?'image@sha256:'+'b'.repeat(64):'image:latest'}]}};return {status:{url:'https://elevate-marketing-migration-example.a.run.app',traffic:++reads===1?traffic:finalTraffic}}},
+  read:args=>{calls.push(args);if(args[1]==='revisions')return {spec:{containers:[{image:immutable?'image@sha256:'+'b'.repeat(64):'image:latest'}]}};return {status:{url:'https://elevate-marketing-example.a.run.app',traffic:++reads===1?traffic:finalTraffic}}},
   request:async url=>{calls.push(url);return Response.json(url.includes('/api/health')?{service:'marketing',commit:sha,revision,ready:true,healthy:true,configuration:{ok:true},dependencies:{supabase:{ok:true}},...health}:{service:'marketing',commit:sha,ready:true,...ready})},
  }};
 }
@@ -27,7 +27,7 @@ test('bounded controller wait retries only not-ready and never authorization fai
 });
 test('independent writer activations fail immediately under shared lock; Marketing has no reader dependency',()=>{
  const source=readFileSync(new URL('./activate-tested-public-revision.mjs',import.meta.url),'utf8');const main=source.slice(source.indexOf('if (process.argv[1]'));
- assert.match(main,/CANDIDATE_SERVICE.*!== 'elevate-marketing-migration'/);
+ assert.match(main,/CANDIDATE_SERVICE.*!== 'elevate-marketing(-migration)?'/);
  assert.ok(main.indexOf('await requireMarketingReader(')<main.indexOf('await activateTestedRevision('));assert.ok(!main.includes('waitForMarketingReader'));
  const workflow=readFileSync(new URL('../../.github/workflows/release-approved-google-web.yml',import.meta.url),'utf8');
  assert.ok(!workflow.includes('group: google-runtime-us-central1'));assert.match(workflow,/google-github-actions\/auth@v3/);

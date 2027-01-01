@@ -3,10 +3,10 @@ import {google, PROJECT} from './runtime-config.mjs';
 // Read the exact serving revision's pinned binding. A bundled configuration's
 // token or Secret Manager's latest alias is not proof of the deployed value.
 export function servingPhoneCredential(health, run = google) {
-  const service = 'elevate-admin-migration';
+  const service = 'elevate-admin';
   const revision = health?.revision;
   if (health?.ready !== true || health?.healthy !== true ||
-      typeof revision !== 'string' || !/^elevate-admin-migration-[a-z0-9-]+$/.test(revision) ||
+      typeof revision !== 'string' || !/^elevate-admin-[a-z0-9-]+$/.test(revision) ||
       !/^[a-f0-9]{40}$/.test(health.commit || '')) throw Error('phone_serving_health_unverified');
   const flags = ['--project', PROJECT, '--region', 'us-central1', '--format=json'];
   const state = JSON.parse(run(['run', 'services', 'describe', service, ...flags]));

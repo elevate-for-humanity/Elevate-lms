@@ -250,10 +250,10 @@ describe('funding options (application-flow D1 — beauty is self-pay only)', ()
     expect(workforceSourceOfferedFor('hvac-technician', 'wioa')).toBe(true);
   });
 
-  it('offers WRG but not WIOA for CDL (registry verifies WRG only)', () => {
+  it('offers WIOA + WRG for CDL (regulatory record verifies both)', () => {
     expect(valuesFor('cdl-training')).toContain('wrg');
-    expect(valuesFor('cdl-training')).not.toContain('wioa');
-    expect(workforceSourceOfferedFor('cdl-training', 'wioa')).toBe(false);
+    expect(valuesFor('cdl-training')).toContain('wioa');
+    expect(workforceSourceOfferedFor('cdl-training', 'wioa')).toBe(true);
     expect(workforceSourceOfferedFor('cdl-training', 'wrg')).toBe(true);
   });
 
@@ -335,7 +335,7 @@ describe('PARIS interview display values (application-flow D2)', () => {
 
 describe('enrollment funding handoff', () => {
   it('uses the verified source and honors eligible explicit choices', () => {
-    expect(enrollmentFundingSource('cdl-training', 'funded')).toBe('wrg');
+    expect(enrollmentFundingSource('cdl-training', 'funded')).toBe('wioa');
     expect(enrollmentFundingSource('hvac-technician', 'funded', 'wrg')).toBe('wrg');
     expect(enrollmentFundingSource('barber-apprenticeship', 'funded')).toBeNull();
   });

@@ -2,6 +2,9 @@
  * Isolated, production-safe cross-shop QA harness.
  * Reuses the existing disposable apprenticeship fixture twice with distinct run IDs.
  * Does not read/write any existing student/shop/Program Holder record.
+ * Bound to the isolated QA project (elevate-lms-qa) exactly like the shared
+ * fixture it spawns: any other database host — production included — fails
+ * here, before any write (owner order, 2026-12-27).
  */
 import { createClient } from '@supabase/supabase-js';
 import { spawnSync } from 'node:child_process';
@@ -17,6 +20,11 @@ const rootRun = process.env.GITHUB_RUN_ID || String(Date.now());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !key) throw new Error('Missing QA database configuration');
+if (new URL(url).hostname !== 'isdgjcdabhxxozarmxta.supabase.co') {
+  throw new Error(
+    'This fixture may run only against the isolated QA project (elevate-lms-qa); production fixture writes are retired (owner order, 2026-12-27)',
+  );
+}
 const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
 async function fixture(index, operation) {

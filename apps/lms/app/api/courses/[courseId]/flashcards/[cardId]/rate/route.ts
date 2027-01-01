@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAuth } from '@/lib/auth/requireAuth';
 import { createClient } from '@/lib/supabase/server';
+import { resolveCourseEnrollment } from '@/lib/enrollment/resolve-course-enrollment';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -30,7 +31,22 @@ export async function POST(
     .eq('status', 'active')
     .maybeSingle();
   if (enrollmentError) return NextResponse.json({ error: 'Unable to verify enrollment' }, { status: 500 });
-  if (!enrollment) return NextResponse.json({ error: 'Course access required' }, { status: 403 });
+  if (!enrollment) {
+    // Wrong-deny sweep (Dec 29, 2026): the legacy course_enrollments lookup
+    // above is unchanged, but a learner enrolled only through the canonical
+    // program_enrollments table was denied here. Consult the canonical
+    // resolver (lib/enrollment/resolve-course-enrollment.ts) as a fallback
+    // before denying; the platform's accepted status set applies, and a
+    // learner with no enrollment anywhere is still denied.
+    const canonical = await resolveCourseEnrollment(user.id, courseId).catch(() => null);
+    const canonicalStatus = String(canonical?.status ?? '').toLowerCase();
+    if (
+      !canonical ||
+      !['active', 'enrolled', 'in_progress', 'completed', 'confirmed'].includes(canonicalStatus)
+    ) {
+      return NextResponse.json({ error: 'Course access required' }, { status: 403 });
+    }
+  }
 
   const { data: card, error: cardError } = await db
     .from('flashcards')

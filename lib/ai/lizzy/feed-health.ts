@@ -27,10 +27,33 @@
  *   - no drain heartbeat exists within
  *     LIZZY_DRAIN_HEARTBEAT_STALE_AFTER_MS (30 min) — the sweeper
  *     itself has stopped, which is exactly how Dec 14 happened.
+ *
+ * Claimable means DRAIN-ELIGIBLE (owner cure, Jan 1, 2027): this
+ * watchdog counts only the rows the lane drain can actually claim,
+ * judged by the engine's own eligibility predicate
+ * (isDrainEligibleTask in lib/ai/lizzy/engine.ts) — the single
+ * definition both sides share. Before this cure the count used
+ * status alone, so rows the drain is forbidden to touch by design
+ * (Studio-bound rows that must run under their operator's auth
+ * context, automatic-mode rows owned by another executor,
+ * approval-gated rows) were counted as stranded LIZZY backlog
+ * forever: on Jan 1, 2027 all 23 counted rows were ineligible
+ * (17 Studio-bound, 6 automatic-mode), LIZZY sat at a permanent
+ * false 'error' while completing work the same hour, and a real
+ * feed stop would have been invisible inside the false alarm.
+ * Rows waiting but ineligible are still recorded in the heartbeat
+ * (ineligible_waiting) — visible, never counted as her backlog.
+ *
+ * Status derivation (owner cure, Jan 1, 2027 — unified engineering
+ * team spec): the ai_agents status written here is DERIVED from
+ * execution evidence — 'error' when stale, 'active' when a task
+ * completed inside the staleness window, otherwise 'idle' standby.
+ * Before this cure the write was `health.stale ? 'error' : 'idle'`,
+ * so a LIZZY completing work all day still reported 'idle'.
  */
 
 import { logger } from '@/lib/logger';
-import { LIZZY_CLAIMABLE_STATUSES } from './engine';
+import { LIZZY_CLAIMABLE_STATUSES, isDrainEligibleTask } from './engine';
 
 export const LIZZY_FEED_STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 export const LIZZY_DRAIN_HEARTBEAT_STALE_AFTER_MS = 30 * 60 * 1000;
@@ -43,11 +66,18 @@ export interface LizzyFeedFacts {
   oldestClaimableAt: string | null;
 }
 
+export type LizzyOperationalStatus = 'active' | 'idle' | 'error';
+
 export interface LizzyFeedHealth {
   stale: boolean;
   reasons: string[];
+  /** Operational status derived from execution evidence (Jan 1, 2027):
+   * 'error' when stale, 'active' when a task completed inside the
+   * staleness window, otherwise 'idle' standby. */
+  operationalStatus: LizzyOperationalStatus;
   lastDrainAt: string | null;
   lastCompletedAt: string | null;
+  /** Rows the lane drain can actually claim (isDrainEligibleTask). */
   claimableCount: number;
   oldestClaimableAt: string | null;
   checkedAt: string;
@@ -77,9 +107,18 @@ export function evaluateLizzyFeedHealth(facts: LizzyFeedFacts): LizzyFeedHealth 
     }
   }
 
+  const stale = reasons.length > 0;
+  const completedAge = age(facts.lastCompletedAt);
+  const operationalStatus: LizzyOperationalStatus = stale
+    ? 'error'
+    : completedAge !== null && completedAge <= LIZZY_FEED_STALE_AFTER_MS
+      ? 'active'
+      : 'idle';
+
   return {
-    stale: reasons.length > 0,
+    stale,
     reasons,
+    operationalStatus,
     lastDrainAt: facts.lastDrainAt,
     lastCompletedAt: facts.lastCompletedAt,
     claimableCount: facts.claimableCount,
@@ -110,14 +149,23 @@ export async function recordLizzyFeedHealth(
 
   const priorFeed = (agent?.metadata as Record<string, any> | null)?.lizzy_feed ?? null;
 
-  const { data: claimable, error: claimableError } = await db
+  // The watchdog judges the same rows the drain judges, by the same
+  // predicate (Jan 1, 2027 cure — see the header note): fetch the
+  // eligibility columns and keep only drain-eligible rows as her
+  // claimable backlog. Rows in a claimable status that the drain may
+  // not touch (Studio-bound, automatic-mode, approval-gated) are
+  // counted separately as ineligible_waiting — visible in the
+  // heartbeat, never charged to LIZZY as stranded work.
+  const { data: waitingRows, error: claimableError } = await db
     .from('ai_tasks')
-    .select('id,created_at')
+    .select('id,created_at,agent_type,status,tool_input,tool_output,dispatch_recovery,attempts,max_attempts,requires_approval,approval_status,studio_run_id,studio_run_step_id')
     .eq('agent_type', 'LIZZY')
     .in('status', [...LIZZY_CLAIMABLE_STATUSES])
     .order('created_at', { ascending: true })
     .limit(1000);
   if (claimableError) throw new Error(`LIZZY_FEED_BACKLOG_READ_FAILED: ${claimableError.message}`);
+  const claimable = (waitingRows ?? []).filter((row: any) => isDrainEligibleTask(row, 'LIZZY'));
+  const ineligibleWaiting = (waitingRows ?? []).length - claimable.length;
 
   const { data: completed, error: completedError } = await db
     .from('ai_tasks')
@@ -132,7 +180,7 @@ export async function recordLizzyFeedHealth(
     now,
     lastDrainAt: typeof priorFeed?.last_drain_at === 'string' ? priorFeed.last_drain_at : null,
     lastCompletedAt: completed?.[0]?.completed_at ?? null,
-    claimableCount: (claimable ?? []).length,
+    claimableCount: claimable.length,
     oldestClaimableAt: claimable?.[0]?.created_at ?? null,
   });
 
@@ -142,16 +190,18 @@ export async function recordLizzyFeedHealth(
       last_drain_at: now.toISOString(),
       last_completed_at: health.lastCompletedAt,
       claimable: health.claimableCount,
+      ineligible_waiting: ineligibleWaiting,
       oldest_claimable_at: health.oldestClaimableAt,
       stale: health.stale,
       reasons: health.reasons,
+      operational_status: health.operationalStatus,
       checked_at: health.checkedAt,
     };
     const { error: updateError } = await db
       .from('ai_agents')
       .update({
         metadata: { ...(agent.metadata ?? {}), lizzy_feed: feed },
-        status: health.stale ? 'error' : 'idle',
+        status: health.operationalStatus,
         updated_at: now.toISOString(),
       })
       .eq('id', agent.id);

@@ -27,8 +27,8 @@ function invoicePricing(slug: string, programName: string, tuitionCents: number,
     deposit_default_cents: terms.downPaymentCents,
     payment_frequency: terms.cadence,
     payment_weeks: terms.installmentCount,
-    stripe_deposit_url: null,
-    stripe_full_url: null,
+    provider_deposit_url: null,
+    provider_full_url: null,
     notes: 'Review the remaining balance and invoice schedule before payment.',
     source,
   };
@@ -47,7 +47,11 @@ function buildStaticPricing(slug: string) {
   }
 
   const invoiceDeposit = getInitialProgramInvoiceCents(program.slug, tuitionCents);
-  const paymentWeeks = Math.max(4, Math.min(52, program.durationWeeks || 12));
+  // Every slug's fallback schedule derives from the one installment-terms
+  // source. (This branch previously quoted non-apprenticeship programs as
+  // "weekly" over the course duration — a second, divergent schedule that
+  // misquoted ruled shapes such as CNA's $550 + 3 monthly payments.)
+  const schedule = installmentSchedule(slug, tuitionCents - invoiceDeposit);
 
   return {
     program_slug: program.slug,
@@ -55,12 +59,11 @@ function buildStaticPricing(slug: string) {
     tuition_cents: tuitionCents,
     deposit_min_cents: invoiceDeposit,
     deposit_default_cents: invoiceDeposit,
-    payment_frequency: slug.includes('apprenticeship') ? installmentSchedule(slug, tuitionCents - getInitialProgramInvoiceCents(slug, tuitionCents)).cadence : 'weekly' as const,
-    payment_weeks: slug.includes('apprenticeship') ? installmentSchedule(slug, tuitionCents - getInitialProgramInvoiceCents(slug, tuitionCents)).installmentCount : paymentWeeks,
-    stripe_deposit_url: null,
-    stripe_full_url: null,
-    notes:
-      slug.includes('apprenticeship') ? programInstallmentNotes(slug, tuitionCents) : 'Estimated self-pay schedule generated from the published program price. Final installment/BNPL terms are shown by the payment provider at checkout.',
+    payment_frequency: schedule.cadence,
+    payment_weeks: schedule.installmentCount,
+    provider_deposit_url: null,
+    provider_full_url: null,
+    notes: programInstallmentNotes(slug, tuitionCents),
     source: 'static-program' as const,
   };
 }
@@ -100,9 +103,10 @@ export async function GET(request: NextRequest) {
         if (invoiceProgram && Number.isSafeInteger(tuitionCents) && tuitionCents > 0) {
           return NextResponse.json(invoicePricing(slug, program.title, tuitionCents, 'programs'));
         }
-        if (Number.isSafeInteger(tuitionCents) && tuitionCents > 0)
+        if (Number.isSafeInteger(tuitionCents) && tuitionCents > 0) {
           const schedule = installmentSchedule(slug, tuitionCents - getInitialProgramInvoiceCents(slug, tuitionCents));
           return NextResponse.json({program_slug:slug,program_name:program.title,tuition_cents:tuitionCents,deposit_min_cents:getInitialProgramInvoiceCents(slug, tuitionCents),deposit_default_cents:getInitialProgramInvoiceCents(slug, tuitionCents),payment_frequency:schedule.cadence,payment_weeks:schedule.installmentCount,source:'programs',notes:programInstallmentNotes(slug, tuitionCents)});
+        }
         return safeError('Pricing not found', 404);
       }
       const fallback = buildStaticPricing(slug);
@@ -138,6 +142,12 @@ export async function GET(request: NextRequest) {
     ]);
     const program = catalog.error ? null : catalog.data;
     const data = legacy.error ? null : legacy.data;
+    // Stripe was retired Dec 24, 2026 (owner order): never let the legacy
+    // stripe_* URL columns ride along in the public pricing response.
+    if (data) {
+      delete (data as Record<string, unknown>).stripe_deposit_url;
+      delete (data as Record<string, unknown>).stripe_full_url;
+    }
     if (program?.enrollment_state === 'closed') return safeError('Pricing not found', 404);
     const catalogTuition = program ? Math.round(catalogTuitionDollars(program) * 100) : 0;
     if (program && Number.isSafeInteger(catalogTuition) && catalogTuition > 0) {
@@ -155,8 +165,8 @@ export async function GET(request: NextRequest) {
         legacy_deposit_default_cents: matchingLegacy?.deposit_default_cents ?? null,
         payment_frequency: matchingLegacy?.payment_frequency ?? terms.cadence,
         payment_weeks: matchingLegacy?.payment_weeks ?? terms.installmentCount,
-        stripe_deposit_url: null,
-        stripe_full_url: null,
+        provider_deposit_url: null,
+        provider_full_url: null,
         notes: matchingLegacy?.notes ?? 'Review the remaining balance and invoice schedule before payment.',
         source: 'programs',
       });
@@ -174,8 +184,8 @@ export async function GET(request: NextRequest) {
           deposit_default_cents: deposit,
           legacy_deposit_min_cents: data.deposit_min_cents,
           legacy_deposit_default_cents: data.deposit_default_cents,
-          stripe_deposit_url: null,
-          stripe_full_url: null,
+          provider_deposit_url: null,
+          provider_full_url: null,
           source: 'program_pricing',
         });
       }

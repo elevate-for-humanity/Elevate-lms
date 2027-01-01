@@ -21,9 +21,11 @@ concurrency:
   group: google-runtime-us-central1
   cancel-in-progress: false
   queue: max
+env:
+  RELEASE_PINNED_SHA: ${{ inputs.image_sha }}
 jobs:
   deploy:
-    if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.ref == 'refs/heads/main' && github.workflow_ref == 'elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main' && inputs.component == 'lms' && inputs.image_sha == github.sha
+    if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.ref == 'refs/heads/main' && github.workflow_ref == 'elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main' && inputs.component == 'lms'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -33,6 +35,7 @@ jobs:
         component: ${{ fromJSON(inputs.component == 'all' && '["marketing","admin","lms"]' || format('["{0}"]', inputs.component)) }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.image_sha }}', persist-credentials: false }
       - uses: google-github-actions/auth@v3
         with:
           project_id: elegant-racer-299721
@@ -43,7 +46,7 @@ jobs:
           skip_install: true
       - name: Verify runner-supplied Google SDK compatibility
         run: node scripts/gcp/verify-sdk.mjs
-      - name: Update only the image of the existing migration service
+      - name: Update only the image of the existing service
         env:
           COMPONENT: ${{ matrix.component }}
           IMAGE_SHA: ${{ inputs.image_sha }}
@@ -54,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           PROJECT=elegant-racer-299721
-          SERVICE="elevate-$COMPONENT-migration"
+          SERVICE="elevate-$COMPONENT"
           IMAGE="us-central1-docker.pkg.dev/$PROJECT/elevate/$COMPONENT"
           SHA="$IMAGE_SHA"
           [[ "$SHA" =~ ^[a-f0-9]{40}$ ]]
@@ -84,7 +87,15 @@ jobs:
           esac
           CANDIDATE_SERVICE="$SERVICE" node scripts/gcp/cleanup-unused-candidate-tags.mjs
           CANDIDATE_SERVICE="$SERVICE" node scripts/gcp/preflight-web-rollout.mjs
-          gcloud run services update "$SERVICE" --project="$PROJECT" --region=us-central1 --image="$IMAGE@$DIGEST" --no-cpu-boost --no-traffic "${resource_args[@]}" --quiet
+          # Candidate creation goes through the commit-stamping script (see
+          # update-candidate-image.mjs): the same flags the gcloud invocation
+          # carried, applied as template mutations; traffic never moves here.
+          STAMP_FLAGS=(--no-cpu-boost "${resource_args[@]}")
+          CANDIDATE_SERVICE="$SERVICE" \
+          CANDIDATE_IMAGE="$IMAGE@$DIGEST" \
+          CANDIDATE_COMMIT="$SHA" \
+          CANDIDATE_GCLOUD_FLAGS="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${STAMP_FLAGS[@]}")" \
+            node scripts/gcp/update-candidate-image.mjs
       - name: Verify and activate the exact candidate before moving public traffic
         env:
           GH_TOKEN: ${{ github.token }}
@@ -92,7 +103,7 @@ jobs:
           IMAGE_SHA: ${{ inputs.image_sha }}
         run: |
           set -euo pipefail
-          export CANDIDATE_SERVICE="elevate-$COMPONENT-migration"
+          export CANDIDATE_SERVICE="elevate-$COMPONENT"
           export CANDIDATE_REVISION="$(gcloud run services describe "$CANDIDATE_SERVICE" --project=elegant-racer-299721 --region=us-central1 --format='value(status.latestCreatedRevisionName)')"
           node --test scripts/test-public-revision-activation.mjs
           node scripts/gcp/activate-tested-public-revision.mjs
@@ -103,7 +114,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SERVICE_URL="$(gcloud run services describe "elevate-$COMPONENT-migration" --project=elegant-racer-299721 --region=us-central1 --format='value(status.url)')"
+          SERVICE_URL="$(gcloud run services describe "elevate-$COMPONENT" --project=elegant-racer-299721 --region=us-central1 --format='value(status.url)')"
           [[ "$SERVICE_URL" =~ ^https://[a-z0-9.-]+\.run\.app$ ]]
           echo "url=$SERVICE_URL" >> "$GITHUB_OUTPUT"
       - uses: google-github-actions/auth@v3

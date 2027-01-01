@@ -164,7 +164,19 @@ async function findStagedIdentityDocuments(
  * document ids from the submission, rows already carrying the application id,
  * and staged rows matched by normalized email + program (the pre-account
  * upload pattern). Already-linked rows for this user are left untouched.
- * Uploads are never approved here — verified stays false until assembly.
+ *
+ * Linking APPROVES the document (owner rule, Nov 26 2026 — the same
+ * standing behavior the post-account verification route states: identity
+ * documents that are present and uploaded are approved on arrival; the
+ * files remain in private storage for staff exception review, and a wrong
+ * or unreadable document is failed correctively by staff). The previous
+ * behavior — link now, approve only when the whole application is
+ * approved and the packet (including SSN) evaluates complete — stranded
+ * uploaded IDs in pending_review for weeks whenever an application waited
+ * on a human or an applicant deferred their SSN (fix program L-01,
+ * Dec 30 2026). Packet completeness still governs the id_verifications
+ * record and the profile verified flag at assembly; it no longer holds
+ * the documents themselves hostage.
  */
 export async function linkStagedIdentityDocuments(
   db: SupabaseClient,
@@ -210,6 +222,9 @@ export async function linkStagedIdentityDocuments(
           uploaded_by: input.userId,
           owner_type: 'student',
           owner_id: input.userId,
+          status: 'approved',
+          verification_status: 'approved',
+          verified: true,
           ...(input.applicationId ? { application_id: input.applicationId } : {}),
           metadata,
         })

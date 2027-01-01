@@ -45,6 +45,15 @@ export default async function StorePlansPage({
         </Link>
       </section>
 
+      {/*
+        PlansPageClient renders the plan cards itself (server-rendered on
+        first paint, then interactive: interval toggle, add-ons, saved
+        checkout restore), all from BASE_PLANS in lib/store/platform-pricing.
+        /store/subscriptions redirects here, so this is the content that
+        route delivers. A second static plan list on this page duplicated
+        every plan heading and price for visitors and broke the
+        price-agreement contract; it was removed — one plan list only.
+      */}
       <PlansPageClient
         key={JSON.stringify([plan, addons, interval])}
         initialPlan={plan}

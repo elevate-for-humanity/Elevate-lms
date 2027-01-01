@@ -7,7 +7,7 @@ const workflow='release-approved-google-web.yml';
 // exact-commit CI success. verifyCI stays an injectable seam for tests.
 const noCIRequired = async () => {};
 export async function requireApprovedCourseRelease(env,{request=fetch,verifyCI=noCIRequired,verifySchema=requireReviewedSchemaRelease}={}) {
- const sha=env.GITHUB_SHA, token=env.GH_TOKEN, id=Number(env.GITHUB_RUN_ID);
+ const sha=env.RELEASE_PINNED_SHA??env.GITHUB_SHA, token=env.GH_TOKEN, id=Number(env.GITHUB_RUN_ID);
  if(env.GITHUB_REPOSITORY!==repository || env.GITHUB_REF!=='refs/heads/main' ||
     env.GITHUB_EVENT_NAME!=='workflow_dispatch' || env.GOOGLE_RELEASE_HOLD!=='false' ||
     !/^[a-f0-9]{40}$/.test(sha||'') || env.REQUESTED_SHA!==sha || !token?.trim() ||

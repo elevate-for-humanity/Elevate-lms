@@ -9,6 +9,7 @@ import { adminUrl } from '@/lib/utils/url-factory';
 import { organization } from '@/lib/config/organization';
 import { logger } from '@/lib/logger';
 import { WORKONE_INDY_BOOKING_URL } from '@/lib/workone/booking';
+import { isWorkOneInScope } from '@/lib/workone/access-scope';
 
 const WORKONE_INTAKE_URL = WORKONE_INDY_BOOKING_URL;
 const ICC_URL = 'https://www.indianacareerconnect.com';
@@ -113,7 +114,7 @@ export async function ensureWorkOneHandoffByReference(
   let applicationQuery = db
     .from('applications')
     .select(
-      'id, first_name, last_name, email, phone, reference_number, program_interest, program_slug, funding_type',
+      'id, first_name, last_name, email, phone, reference_number, program_interest, program_slug, funding_type, created_at',
     );
 
   if (applicationIdentifier.startsWith('EFH-')) {
@@ -132,6 +133,17 @@ export async function ensureWorkOneHandoffByReference(
 
   const fundingType = String(application.funding_type || '').toLowerCase();
   if (fundingType !== 'wioa' && fundingType !== 'wrg') {
+    return { required: false };
+  }
+
+  // WorkOne scope (lib/workone/access-scope.ts): WorkOne only ever sees
+  // students who start January 2027 or later. A pre-access application
+  // gets no WorkOne packet, no progress row, and no progress token —
+  // otherwise a row created later for a pre-access application would
+  // surface in the WorkOne-facing dashboards. Disposable QA identities
+  // are exempt: they are fictional, never emailed, and never visible to
+  // WorkOne (same carve-out the rest of this flow already applies).
+  if (!isQaE2EIdentity(application.email) && !isWorkOneInScope(application.created_at)) {
     return { required: false };
   }
 

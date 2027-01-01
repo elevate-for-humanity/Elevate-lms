@@ -24,10 +24,12 @@ own GitHub repository and your own Supabase project. You watch it happen
 live, and every job is recorded in a run ledger you can inspect.
 
 What makes Invicta different from AI coding tools that chat:
-• It does the job — a finished, deployed result, or the honest reason it
-  cannot be done. Never a spinner, never a queue that goes nowhere.
+• It does the job — finished work, staged on your own branch in your own
+  repository for your review, or the honest reason it cannot be done.
+  Never a spinner, never a queue that goes nowhere.
 • Your code stays yours. Work happens in your accounts, from the first
-  commit. Export everything and leave at any time.
+  commit. Your workspace is provisioned in your own accounts, and
+  completed work is staged on your own branch, for your review.
 • Repairs fix the root cause, not the symptom — and nothing is called
   done until it is verified.
 • Every credit is on a ledger. A standard job costs 2 credits; grants,
@@ -36,7 +38,8 @@ What makes Invicta different from AI coding tools that chat:
 Plans: Personal $20/month (60 credits), Pro $60/month (250 credits),
 Business $120/month (700 credits pooled across seats — built for schools,
 workforce programs, and companies). Start with a 14-day free trial with
-25 credits; no card required to look around.
+20 build credits and 5 Browser work credits; no card required to look
+around.
 
 Invicta is built and run by Elevate for Humanity, a career and technical
 institute in Indianapolis. Real people, real support:

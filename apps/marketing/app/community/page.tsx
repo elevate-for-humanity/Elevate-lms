@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import type { Metadata } from 'next';
+import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 export const metadata: Metadata = {
   manifest: '/manifest-community.json',
+  alternates: { canonical: `${PLATFORM_DEFAULTS.siteUrl}/community` },
   title: 'Join the Elevate Community',
   description:
     'Connect with learners, training businesses, host shops, and employers. Share your work, learn together, and find your next opportunity.',

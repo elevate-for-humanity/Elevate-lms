@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   title: 'Payment & Refund Options | Supersonic Fast Cash',
   description:
     'Understand paying upfront, eligible pay-from-refund options and optional refund advance loans.',
+  // Relative canonical, resolved against the tax-software layout's
+  // serving-host metadataBase (see app/tax-software/layout.tsx).
+  alternates: { canonical: '/tax-software/bank-products' },
 };
 export default function BankProducts() {
   return (

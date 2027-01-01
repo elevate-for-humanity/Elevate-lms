@@ -69,11 +69,15 @@ export default async function StaffTasksPage() {
   // tasks is server-only. Authorize above, then scope every service-role query
   // to this employee; only administrators may read the unassigned queue.
   const taskDb = await requireAdminClient();
+  // Own tasks: every task assigned to this staff member, whatever it is
+  // about. The previous related_type='application' filter also hid the
+  // tasks this page's own New Task button creates (the staff-task-create
+  // shell action writes related_type='staff'), so created tasks never
+  // appeared in the list.
   const { data: applicationTasks, error: applicationTaskError } = await taskDb
     .from('tasks')
     .select('id,title,description,status,priority')
     .eq('assigned_to', user.id)
-    .eq('related_type', 'application')
     .limit(100);
   if (applicationTaskError) throw new Error('Assigned application tasks could not load');
   tasks.push(...(applicationTasks || []).map((task) => ({

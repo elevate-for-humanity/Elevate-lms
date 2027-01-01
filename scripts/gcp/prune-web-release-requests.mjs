@@ -8,7 +8,19 @@ const nativeCaller='elevate-for-humanity/Elevate-lms/.github/workflows/release-a
 // exact-commit CI success. verifyCI stays an injectable seam for tests.
 const noCIRequired = async () => {};
 export async function nativeWebGuard(env,{workflow,requireBuild=false,request=fetch,verifyCI=noCIRequired,readClaim=readApprovedReleaseClaim,api=releaseApi}={}){
- const sha=env.GITHUB_SHA,parentRunId=Number(env.GITHUB_RUN_ID),token=env.GH_TOKEN;
+ // The release claim is written for the PINNED commit: schema-admission
+ // claims REQUESTED_SHA, and every child workflow carries that pin as
+ // workflow-level RELEASE_PINNED_SHA. GITHUB_SHA in these jobs is the
+ // main tip at controller dispatch, which the Dec 27 admission rule
+ // deliberately allows to run ahead of the pin. Keying the claim lookup
+ // on GITHUB_SHA therefore refused every pinned-behind-tip release with
+ // WEB_NATIVE_ROLLOUT_NOT_OWNER (controller 52572340031: pin
+ // 3877c17b5352, dispatch tip 8859a61330a, and the claim's owner was
+ // the run itself) — the same identity error
+ // require-reviewed-schema-release.mjs documents for controller
+ // 52452177903. Judge the pinned identity, as the sibling gates do;
+ // GITHUB_SHA remains the fallback for a caller that sets no pin.
+ const sha=env.RELEASE_PINNED_SHA||env.REQUESTED_SHA||env.GITHUB_SHA,parentRunId=Number(env.GITHUB_RUN_ID),token=env.GH_TOKEN;
  if(env.GITHUB_WORKFLOW_REF!==nativeCaller||env.GITHUB_EVENT_NAME!=='workflow_dispatch'||
     env.GITHUB_REPOSITORY!=='elevate-for-humanity/Elevate-lms'||env.GITHUB_REF!=='refs/heads/main'||
     !WEB_RELEASE_WORKFLOWS.includes(workflow)||!(/^[a-f0-9]{40}$/.test(sha||''))||
@@ -256,14 +268,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         repository,
         workflow: process.env.RELEASE_WORKFLOW,
         runId: process.env.GITHUB_RUN_ID,
-        commitSha: process.env.GITHUB_SHA,
+        commitSha: process.env.REQUESTED_SHA || process.env.GITHUB_SHA,
       })
     : process.argv.includes('--assert-tested-admin-rollout')
       ? await assertTestedAdminRollout({
           api,
           repository,
           runId: process.env.GITHUB_RUN_ID,
-          commitSha: process.env.GITHUB_SHA,
+          commitSha: process.env.REQUESTED_SHA || process.env.GITHUB_SHA,
         })
       : process.argv.includes('--assert-latest')
         ? await assertLatestWebReleaseRequest({

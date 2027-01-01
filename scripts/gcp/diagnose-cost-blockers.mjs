@@ -3,7 +3,7 @@ const scope=['--project='+PROJECT];
 const vm=JSON.parse(google(['compute','instances','describe','elevate-studio-browser-trial',...scope,'--zone=us-central1-a','--format=json']));
 console.log(JSON.stringify({kind:'trial-ownership',name:vm.name,idType:typeof vm.id,id:vm.id,zone:vm.zone,purpose:vm.labels?.purpose,disks:vm.disks?.map(d=>({source:d.source,autoDelete:d.autoDelete,boot:d.boot})),status:vm.status}));
 try {
- const rows=JSON.parse(google(['logging','read','resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-marketing-migration" AND textPayload:"[natural-voice]"',...scope,'--freshness=2h','--limit=20','--format=json']));
+ const rows=JSON.parse(google(['logging','read','resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-marketing" AND textPayload:"[natural-voice]"',...scope,'--freshness=2h','--limit=20','--format=json']));
  const codes=[...new Set(rows.flatMap(r=>(r.textPayload||'').match(/SPEECH_CACHE_[A-Z_]+|requireAdminClient\(\): SUPABASE_SERVICE_ROLE_KEY is not set|Google Cloud speech returned HTTP [0-9]+ \([A-Z_]+\)/g)||[]))];
  console.log(JSON.stringify({kind:'speech-error-codes',codes,matchingRows:rows.length}));
 }catch(error){console.log(JSON.stringify({kind:'speech-error-codes',unavailable:true,code:error.code||'unknown'}));}

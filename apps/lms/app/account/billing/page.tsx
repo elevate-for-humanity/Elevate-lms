@@ -19,7 +19,12 @@ import { getErrorContext, normalizeError } from '@/lib/errors/normalize-error';
 
 interface LicenseData {
   status: LicenseStatus;
-  planId: PlanId;
+  // The plan exactly as recorded on the profile. It is NOT defaulted:
+  // a profile with no subscription_plan has no plan to display, and a
+  // recorded plan that is not in the PLANS catalog renders as its
+  // recorded name only — never with another plan's price or features.
+  planId: PlanId | null;
+  recordedPlan: string | null;
   trialEndsAt: Date | null;
   currentPeriodEnd: Date | null;
   providerCustomerId: string | null;
@@ -49,7 +54,7 @@ export default function BillingPage() {
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select(
-          'stripe_customer_id, subscription_status, subscription_plan, trial_ends_at, current_period_end',
+          'provider_customer_id, billing_customer_id, subscription_status, subscription_plan, trial_ends_at, current_period_end',
         )
         .eq('id', user.id)
         .maybeSingle();
@@ -58,15 +63,24 @@ export default function BillingPage() {
         logger.error('Error fetching profile', normalizeError(profileError, 'Failed to fetch profile'), getErrorContext(profileError));
       }
 
-      if (profile) {
+      if (profile?.subscription_status) {
+        // A subscription exists only when the profile records one.
+        // Every signed-in user has a profiles row, so the row's mere
+        // existence proves nothing: defaulting a missing status to
+        // 'trial' and a missing plan to 'core' fabricated a Trial /
+        // Core Plan ($750/mo) for users who never subscribed.
         setLicense({
-          status: (profile.subscription_status as LicenseStatus) || 'trial',
-          planId: (profile.subscription_plan as PlanId) || 'core',
+          status: profile.subscription_status as LicenseStatus,
+          planId: (profile.subscription_plan as PlanId) ?? null,
+          recordedPlan: profile.subscription_plan ?? null,
           trialEndsAt: profile.trial_ends_at ? new Date(profile.trial_ends_at) : null,
           currentPeriodEnd: profile.current_period_end
             ? new Date(profile.current_period_end)
             : null,
-          providerCustomerId: profile.stripe_customer_id,
+          // Canonical provider identity only (QuickBooks / PayPal).
+          // The retired provider's legacy identifier column must never
+          // feed a live billing surface.
+          providerCustomerId: profile.provider_customer_id ?? profile.billing_customer_id ?? null,
         });
       } else {
         // No subscription data yet - show default state
@@ -140,11 +154,14 @@ export default function BillingPage() {
             : 'Subscription canceled',
         };
       default:
+        // A recorded status outside the catalog enum (e.g.
+        // 'paid_in_full') is real data: show it as recorded instead
+        // of relabeling it "Unknown".
         return {
-          label: 'Unknown',
+          label: String(licenseData.status).replace(/_/g, ' '),
           color: 'gray',
-          icon: AlertTriangle,
-          message: '',
+          icon: Check,
+          message: 'Status as recorded on your account',
         };
     }
   };
@@ -189,7 +206,7 @@ export default function BillingPage() {
               You don't have an active subscription yet. Explore our plans to get started.
             </p>
             <Link
-              href="/license/pricing"
+              href="https://www.elevateforhumanity.org/license/pricing"
               className="inline-flex items-center gap-2 bg-brand-orange-500 text-white px-6 py-3 rounded-lg font-bold hover:bg-brand-orange-600"
             >
               View Plans
@@ -206,7 +223,15 @@ export default function BillingPage() {
     );
   }
 
-  const plan = PLANS[license.planId];
+  // Only a recorded plan that exists in the catalog gets the catalog's
+  // price and feature list. Any other recorded plan renders by name
+  // alone; PLANS[planId] must never be dereferenced unchecked (a
+  // recorded plan outside the catalog made it undefined and crashed
+  // this page for the account that actually had a subscription).
+  const plan = license.planId ? PLANS[license.planId] : undefined;
+  const recordedPlanName = license.recordedPlan
+    ? license.recordedPlan.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+    : null;
   const status = getStatusDisplay(license);
   const StatusIcon = status.icon;
 
@@ -257,7 +282,8 @@ export default function BillingPage() {
                     })}
                   </p>
                   <p className="text-sm text-brand-blue-700">
-                    Your card will be charged ${plan.price}/{plan.interval} automatically.
+                    Billing runs through QuickBooks invoices and PayPal — nothing is charged
+                    automatically when a trial ends.
                   </p>
                 </div>
               </div>
@@ -279,10 +305,14 @@ export default function BillingPage() {
           <h2 className="text-lg font-bold text-slate-900 mb-4">Current Plan</h2>
           <div className="flex items-center justify-between p-4 bg-white rounded-lg">
             <div>
-              <p className="font-bold text-slate-900">{plan.name} Plan</p>
-              <p className="text-slate-700">
-                ${plan.price}/{plan.interval}
+              <p className="font-bold text-slate-900">
+                {plan ? `${plan.name} Plan` : recordedPlanName ? `${recordedPlanName}` : 'No plan recorded'}
               </p>
+              {plan && (
+                <p className="text-slate-700">
+                  ${plan.price}/{plan.interval}
+                </p>
+              )}
             </div>
             <button
               onClick={handleManageBilling}
@@ -293,17 +323,19 @@ export default function BillingPage() {
             </button>
           </div>
 
-          <div className="mt-4">
-            <h3 className="text-sm font-medium text-slate-900 mb-2">Included:</h3>
-            <ul className="space-y-1">
-              {plan.features.map((feature, idx) => (
-                <li key={idx} className="flex items-center gap-2 text-sm text-slate-700">
-                  <Check className="w-4 h-4 text-brand-green-600" />
-                  {feature}
-                </li>
-              ))}
-            </ul>
-          </div>
+          {plan && (
+            <div className="mt-4">
+              <h3 className="text-sm font-medium text-slate-900 mb-2">Included:</h3>
+              <ul className="space-y-1">
+                {plan.features.map((feature, idx) => (
+                  <li key={idx} className="flex items-center gap-2 text-sm text-slate-700">
+                    <Check className="w-4 h-4 text-brand-green-600" />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
         {/* Payment Method Card */}

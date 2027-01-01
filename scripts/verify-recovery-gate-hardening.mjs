@@ -140,15 +140,23 @@ for (const file of [
   requireText(file, 'environment: production', 'Google release must use protected production environment.');
   requireText(file, 'google-github-actions/auth@v3', 'Google workload identity is required.');
   requireText(file, 'elegant-racer-299721', 'Google release must use the approved production project.');
-  requireText(file, 'gcloud run services update', 'Release must update Google Cloud Run.');
+  requireText(file, 'node scripts/gcp/update-candidate-image.mjs', 'Release must create its Google Cloud Run candidate through the commit-stamping script.');
   forbidText(file, 'api.northflank.com', 'Never trigger Northflank from a Google release.');
 }
+// Candidate creation is one Cloud Run v2 template PATCH through the
+// commit-stamping script (the gcloud update was translated into it by the
+// deploy-routing rework); the update itself must stay on Google Cloud Run.
+requireText('scripts/gcp/update-candidate-image.mjs', 'run.googleapis.com/v2', 'Candidate creation must update Google Cloud Run.');
+requireText('scripts/gcp/update-candidate-image.mjs', 'updateMask=template', 'Candidate creation must be one template update.');
 requireText('.github/workflows/deploy-admin.yml', 'node scripts/gcp/verify-admin-revision.mjs', 'Admin release must execute the live exact revision verifier.');
-requireText('scripts/gcp/verify-admin-revision.mjs', 'verifyAdminRevision(process.env.GOOGLE_ADMIN_URL, process.env.GITHUB_SHA)', 'Admin verifier must receive the Google URL and exact release SHA.');
+requireText('scripts/gcp/verify-admin-revision.mjs', 'verifyAdminRevision(process.env.GOOGLE_ADMIN_URL, expectedAdminVerificationCommit())', 'Admin verifier must receive the Google URL and exact release SHA.');
+requireText('scripts/gcp/verify-admin-revision.mjs', 'env.IMAGE_SHA || env.RELEASE_PINNED_SHA || env.GITHUB_SHA', 'Admin verifier must resolve the exact release SHA from the image SHA or the release pin before the run head.');
+forbidText('scripts/gcp/verify-admin-revision.mjs', 'verifyAdminRevision(process.env.GOOGLE_ADMIN_URL, process.env.GITHUB_SHA)', 'Admin verification must use the pinned release SHA, not the controller run SHA.');
 requireText('scripts/gcp/verify-admin-revision.mjs', "response.status === 200 && body.service === 'admin' && body.commit === commit && body.healthy === true && body.dependencies?.supabase?.ok === true", 'Admin verifier must require the exact commit, Admin identity and healthy Supabase.');
 requireText('scripts/gcp/verify-admin-revision.mjs', 'process.exitCode = 1', 'Admin verification failures must fail the release.');
 requireText('.github/workflows/deploy-google-marketing-trigger.yml', 'git merge-base --is-ancestor', 'Marketing SHA must belong to main.');
-requireText('.github/workflows/deploy-google-marketing-trigger.yml', 'sha===process.env.GITHUB_SHA', 'Marketing public exact commit verification is required.');
+requireText('.github/workflows/deploy-google-marketing-trigger.yml', 'sha===process.env.RELEASE_PINNED_SHA', 'Marketing public exact commit verification is required.');
+forbidText('.github/workflows/deploy-google-marketing-trigger.yml', 'sha===process.env.GITHUB_SHA', 'Marketing public verification must use the pinned release SHA, not the trigger run SHA.');
 for (const old of ['northflank-trigger-dispatch.yml','deploy-lms.yml','deploy-marketing.yml','recover-marketing.yml','elevate-production-deploy.yml']) {
   if (fs.existsSync('.github/workflows/' + old)) failures.push('Retired deployment workflow still present: ' + old);
 }

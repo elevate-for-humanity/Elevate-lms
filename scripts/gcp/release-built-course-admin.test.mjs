@@ -12,7 +12,7 @@ function fixture(options={}){
   if(args[1]==='jobs'&&args[2]==='executions')return JSON.stringify(options.activeExecutions?[{status:{startTime:'active'}}]:[]);
   if(args[1]==='jobs')return JSON.stringify({spec:{template:{spec:{template:{spec:{containers:[{env:[{name:'ULTIMATE_LEARNER_RUNTHROUGH_URL',value:'https://course-qa-711c558f9db9---fixture.a.run.app/learner/runthrough'}]}]}}}}}});
   if(args[1]==='revisions')return JSON.stringify({spec:{containers:[{resources:{limits:{cpu:'2',memory:'4Gi'}}}]}});
-  const state=args[3]==='elevate-admin-migration'?admin:studio;
+  const state=args[3]==='elevate-admin'?admin:studio;
   if(args[2]==='update-traffic'){
    const removing=args.find(a=>a.startsWith('--remove-tags='));
    if(removing)studio.status.traffic=studio.status.traffic.filter(t=>!removing.slice(14).split(',').includes(t.tag));
@@ -20,7 +20,7 @@ function fixture(options={}){
   }
   if(args[2]==='update'){
    admin.spec.template.spec.containers[0].image=args.find(a=>a.startsWith('--image=')).slice(8);
-   admin.status.latestCreatedRevisionName='elevate-admin-migration-new';
+   admin.status.latestCreatedRevisionName='elevate-admin-new';
    if(options.drift)admin.spec.template.spec.serviceAccountName='unexpected';
   }
   return JSON.stringify(state);

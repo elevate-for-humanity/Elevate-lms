@@ -3,15 +3,23 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { getEnchantedHeartsProgram, formatUsd } from '@/lib/partners/enchanted-hearts';
+import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const program = getEnchantedHeartsProgram((await params).slug);
+  const { slug } = await params;
+  const program = getEnchantedHeartsProgram(slug);
   return {
     title: program ? `${program.title} | Elevate for Humanity` : 'Program not found',
     description: program?.summary,
+    // Self-referential at this template's own path. Routes that serve
+    // one of these programs at a different public URL (the QMA and
+    // Home Health Aide wrappers) override this with their own.
+    alternates: program
+      ? { canonical: `${PLATFORM_DEFAULTS.siteUrl}/programs/healthcare-training/${slug}` }
+      : undefined,
   };
 }
 export default async function HealthcareProgramPage({
@@ -62,6 +70,19 @@ export default async function HealthcareProgramPage({
             access, and career navigation. Program prerequisites, class dates, and seat availability
             are confirmed during enrollment.
           </p>
+          {'facts' in program && program.facts.length > 0 ? (
+            <>
+              <h2 className="mt-8 text-2xl font-black">Program facts</h2>
+              <dl className="mt-4 space-y-3 text-slate-700">
+                {program.facts.map((fact) => (
+                  <div key={fact.label}>
+                    <dt className="font-bold text-slate-900">{fact.label}</dt>
+                    <dd className="leading-7">{fact.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          ) : null}
         </article>
         <article className="rounded-2xl border border-fuchsia-200 bg-white p-6">
           <h2 className="font-bold">Elevate program tuition</h2>

@@ -11,6 +11,7 @@ import {
   VERIFIED_WORKFORCE_FUNDED_PROGRAMS,
 } from '@/lib/programs/funding-registry';
 import { sanitizePublicFundingText } from '@/lib/programs/public-funding-copy';
+import { catalogTuitionDollars } from '@/lib/programs/catalog-tuition';
 import { isWithdrawnProgram } from './withdrawn-programs.mjs';
 
 export type PublicProgramListItem = {
@@ -156,7 +157,7 @@ export async function loadPublicProgramList(): Promise<PublicProgramListResult> 
     const { data, error } = await db
       .from('programs')
       .select(
-        'slug,title,short_description,description,category,duration,duration_weeks,credential,credential_type,credential_name,image_url,published,status,tuition,price',
+        'slug,title,short_description,description,category,duration,duration_weeks,estimated_weeks,credential,credential_type,credential_name,image_url,published,status,tuition,price,total_cost',
       )
       .eq('is_active', true)
       .eq('published', true)
@@ -177,8 +178,14 @@ export async function loadPublicProgramList(): Promise<PublicProgramListResult> 
           if (p.slug === 'forklift' && staticProgram?.slug === p.slug) {
             return fromProgramSchema(staticProgram);
           }
-          const rawTuition = p.tuition ?? p.price ?? null;
-          const tuition = parsePrice(rawTuition);
+          // Canonical price derivation — the same precedence the program
+          // pages, checkout and the pricing API already use
+          // (catalogTuitionDollars): programs.price is the one catalog
+          // figure. The legacy tuition column must never outrank it on a
+          // public surface (it carried $5,565 for Medical Assistant and
+          // $4,750 for Phlebotomy against the ruled $5,000 / $1,500).
+          const derivedTuition = catalogTuitionDollars(p);
+          const tuition = derivedTuition > 0 ? derivedTuition : null;
           const dbProgram = buildProgramSchemaFromDb({
             slug: p.slug,
             title: p.title,
@@ -187,6 +194,7 @@ export async function loadPublicProgramList(): Promise<PublicProgramListResult> 
             category: p.category,
             credential: p.credential_name ?? p.credential ?? resolveCredentialLabel(p),
             duration_weeks: p.duration_weeks,
+            estimated_weeks: p.estimated_weeks,
             image_url: p.image_url,
           });
           const item = fromProgramSchema(dbProgram, tuition);

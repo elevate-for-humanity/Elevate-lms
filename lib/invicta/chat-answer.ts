@@ -22,6 +22,7 @@ import {
   shouldWebSearch,
 } from '@/lib/ai/paris-web-search';
 import { exactInvictaModelRoute, type InvictaModelId } from './model-catalog';
+import { getInvictaComputeGate } from './compute-tier';
 
 /**
  * Chat answers for Invicta (owner rulings, Dec 26–27, 2026).
@@ -317,7 +318,7 @@ async function tryFrontierChat(
   const turnId = randomUUID();
   try {
     await ensureChatGovernorPolicy(db, userId).catch(() => undefined);
-    const execution = await executePaidInference({
+    const execution = await executePaidInference<ChatCompletionResult>({
       db,
       authorize: () =>
         reservePaidInference(db, {
@@ -344,6 +345,7 @@ async function tryFrontierChat(
           temperature: 0.4,
           maxTokens: CHAT_MAX_TOKENS,
           signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
+          inferencePool: 'customer',
         });
         if (!served.content?.trim() || !served.usage) {
           throw new Error('INVICTA_CHAT_RECEIPT_UNVERIFIED');
@@ -360,19 +362,41 @@ async function tryFrontierChat(
   }
 }
 
+/**
+ * The tier a customer's chat may request from the owned engine
+ * (owner rule, Dec 28, 2026 — lib/invicta/compute-tier.ts): an
+ * active paid plan routes to the GPU tier; trial, standard, and
+ * unidentified standing route to the CPU tier only, and the GPU
+ * never starts for them. Resolution failure resolves to the CPU
+ * tier — the gate fails closed, never open.
+ */
+async function ownedChatTier(context: InvictaChatContext): Promise<'gpu' | 'cpu'> {
+  const { db, userId } = context;
+  if (!db || !userId) return 'cpu';
+  try {
+    return (await getInvictaComputeGate(db, userId)).tier;
+  } catch {
+    return 'cpu';
+  }
+}
+
 /** The owned engine's answer, with its honest tier receipt. */
 async function tryOwnedChat(
   messages: ChatTurnMessage[],
+  tier: 'gpu' | 'cpu',
 ): Promise<{ result: ChatCompletionResult } | null> {
   try {
     const result = await aiChat({
       providerPolicy: 'owned-only',
-      // A customer is waiting on this answer: route it to the GPU tier.
-      // The owned provider falls back to CPU (and marks the result) when
-      // the GPU endpoint is unavailable, so this can only get faster,
-      // never fail toward outage. The provider budgets the prompt
-      // against the serving tier's own context capacity stamp.
-      inferenceTier: 'gpu',
+      // The subscription gate (ownedChatTier) chose this tier: paid
+      // standing waits on the GPU tier; every other standing is
+      // served by the CPU tier. The owned provider falls back to
+      // CPU (and marks the result) when the GPU endpoint is
+      // unavailable, so this can only get faster, never fail toward
+      // outage. The provider budgets the prompt against the serving
+      // tier's own context capacity stamp.
+      inferenceTier: tier,
+      inferencePool: 'customer',
       messages,
       temperature: 0.4,
       maxTokens: CHAT_MAX_TOKENS,
@@ -395,7 +419,7 @@ async function answerDomain(
     ...historyTurns,
     { role: 'user', content: message + buildAttachmentContextBlock(context.attachments) },
   ];
-  const owned = await tryOwnedChat(messages);
+  const owned = await tryOwnedChat(messages, await ownedChatTier(context));
   if (owned) {
     return {
       body: owned.result.content.trim(),
@@ -505,7 +529,7 @@ async function answerGeneral(
 
   // Owned-engine fallback: externals unconfigured, governor-denied, or
   // down. The receipt names it — the app works with externals absent.
-  const owned = await tryOwnedChat(messages);
+  const owned = await tryOwnedChat(messages, await ownedChatTier(context));
   if (owned) {
     return {
       body: owned.result.content.trim(),
@@ -624,7 +648,7 @@ async function* streamFrontierAttempt(
   const dispatch = (async () => {
     try {
       await ensureChatGovernorPolicy(db, userId).catch(() => undefined);
-      const execution = await executePaidInference({
+      const execution = await executePaidInference<ChatCompletionResult>({
         db,
         authorize: () =>
           reservePaidInference(db, {
@@ -653,7 +677,7 @@ async function* streamFrontierAttempt(
             signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
           });
           let step = await gen.next();
-          while (!step.done) {
+          while (step.done === false) {
             if (step.value) push(step.value);
             step = await gen.next();
           }
@@ -699,20 +723,22 @@ async function* streamFrontierAttempt(
  */
 async function* streamOwnedAttempt(
   messages: ChatTurnMessage[],
+  tier: 'gpu' | 'cpu',
 ): AsyncGenerator<
   string,
   { served: { model: string; tier: 'gpu' | 'cpu'; tierFallback?: boolean } | null; emitted: number }
 > {
   const provider = new ElevateProvider();
   if (!provider.isAvailable()) return { served: null, emitted: 0 };
-  const connection = resolveOwnedModelConnection(process.env, { tier: 'gpu' }) as {
+  const connection = resolveOwnedModelConnection(process.env, { tier }) as {
     tier: 'gpu' | 'cpu';
     fellBack?: boolean;
   };
   let emitted = 0;
   try {
     const gen = provider.chatStream({
-      inferenceTier: 'gpu',
+      inferenceTier: tier,
+      inferencePool: 'customer',
       messages,
       temperature: 0.4,
       maxTokens: CHAT_MAX_TOKENS,
@@ -763,9 +789,9 @@ async function* streamDomainTurn(
     { role: 'user', content: message + buildAttachmentContextBlock(context.attachments) },
   ];
   let body = '';
-  const attempt = streamOwnedAttempt(messages);
+  const attempt = streamOwnedAttempt(messages, await ownedChatTier(context));
   let step = await attempt.next();
-  while (!step.done) {
+  while (step.done === false) {
     body += step.value;
     yield { type: 'delta', text: step.value };
     step = await attempt.next();
@@ -852,7 +878,7 @@ async function* streamGeneralTurn(
       let body = '';
       const attempt = streamFrontierAttempt(db, userId, candidate, messages);
       let step = await attempt.next();
-      while (!step.done) {
+      while (step.done === false) {
         body += step.value;
         yield { type: 'delta', text: step.value };
         step = await attempt.next();
@@ -895,9 +921,9 @@ async function* streamGeneralTurn(
 
   // Owned-engine fallback, streamed.
   let body = '';
-  const attempt = streamOwnedAttempt(messages);
+  const attempt = streamOwnedAttempt(messages, await ownedChatTier(context));
   let step = await attempt.next();
-  while (!step.done) {
+  while (step.done === false) {
     body += step.value;
     yield { type: 'delta', text: step.value };
     step = await attempt.next();

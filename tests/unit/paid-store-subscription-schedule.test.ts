@@ -11,7 +11,6 @@ const offers: Offer[] = [
   {type:'platform_subscription', key:'organization:org', product:'platform-subscription', terms:{organization_id:'org',tenant_id:'tenant',billing_interval:'annual',plan_id:'professional'}},
   {type:'individual_app_subscription', key:'user:buyer', product:'individual-app-grants', terms:{user_id:'buyer',app_slug:'grants',plan_id:'starter'}},
   {type:'course_builder_subscription', key:'user:buyer', product:'individual-app-course-builder', terms:{user_id:'buyer',plan_id:'starter'}},
-  {type:'host_shop_subscription', key:'partner:shop', product:'host-shop-subscription', terms:{partner_id:'shop',tier:'bronze'}},
 ];
 const id = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12,'0');
 const settle = (key=id(1)) => db.query<{id:string}>('select schedule_paid_store_subscription($1) as id',[key]);

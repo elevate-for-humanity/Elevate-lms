@@ -7,8 +7,8 @@ function fixture({target=revision,tag='studio-verify',percent=0,absent=false,dri
   const run=args=>{
     calls.push(args);
     if(args[2]==='update-traffic'){removed=true;return '';}
-    if(args[3]==='elevate-admin-migration')return JSON.stringify({status:{traffic:[{revisionName:'elevate-admin-migration-live',percent:100}]},spec:{template:{spec:{containers:[{env:[{name:'STUDIO_BROWSER_URL',value:adminUrl}]}]}}}});
-    if(args[1]==='revisions')return JSON.stringify({metadata:{name:args[3],labels:{'serving.knative.dev/service':'elevate-admin-migration'}},spec:{containers:[{env:[{name:'STUDIO_BROWSER_URL',value:servingAdminUrl}]}]}});
+    if(args[3]==='elevate-admin')return JSON.stringify({status:{traffic:[{revisionName:'elevate-admin-live',percent:100}]},spec:{template:{spec:{containers:[{env:[{name:'STUDIO_BROWSER_URL',value:adminUrl}]}]}}}});
+    if(args[1]==='revisions')return JSON.stringify({metadata:{name:args[3],labels:{'serving.knative.dev/service':'elevate-admin'}},spec:{containers:[{env:[{name:'STUDIO_BROWSER_URL',value:servingAdminUrl}]}]}});
     return JSON.stringify({spec:{template:{storage:'preserved',identity:'unchanged'},traffic:pendingTraffic?[{revisionName:revision,percent:100}]:[]},status:{latestCreatedRevisionName:revision,traffic:[
       {revisionName:old,percent:removed&&drift?90:100},
       ...(!removed&&!absent?[{revisionName:target,tag,percent}]:[]),

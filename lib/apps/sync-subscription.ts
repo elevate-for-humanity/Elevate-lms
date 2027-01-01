@@ -54,7 +54,7 @@ export async function syncIndividualAppSubscription(
   // Free/manual trials are authoritative locally. Once the deadline passes,
   // transition the record immediately so every page/API using this shared gate
   // stops access instead of relying on a stale `trial` status forever.
-  if (!row.stripe_subscription_id) {
+  if (!row.provider_subscription_id) {
     if (row.status === 'trial') {
       const trialEnd = row.trial_ends_at ? new Date(row.trial_ends_at).getTime() : NaN;
       const expired = !Number.isFinite(trialEnd) || trialEnd <= Date.now();
@@ -71,6 +71,23 @@ export async function syncIndividualAppSubscription(
           upgrade_url: appSubscriptionUpgradeUrl(appSlug, 'trial-expired'),
         };
       }
+    }
+    if (
+      row.status === 'inactive' &&
+      row.trial_ends_at &&
+      new Date(row.trial_ends_at).getTime() <= Date.now()
+    ) {
+      // A trial that expired on an EARLIER read: the row already flipped
+      // to inactive above, so keep reporting the reason durably.
+      // getInvictaAccess only evaluates purchased-credit standing when
+      // this reason is present — without it, the add-credits door on the
+      // trial wall would work only on the single read that flipped the
+      // row and never again (found by the lockdown suite, Dec 28, 2026).
+      return {
+        ...row,
+        access_reason: 'trial_expired',
+        upgrade_url: appSubscriptionUpgradeUrl(appSlug, 'trial-expired'),
+      };
     }
     return row;
   }

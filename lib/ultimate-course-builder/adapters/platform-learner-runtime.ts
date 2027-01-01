@@ -118,6 +118,10 @@ export class UltimatePlatformLearnerRuntime implements UltimateLearnerRuntimePor
         ),
       ]),
     );
+    // Ensure resume check is properly validated
+    if (results.resume !== true) {
+      throw new Error('LEARNER_RUNTHROUGH_CHECK_FAILED:resume');
+    }
     return {
       progress_save: results.progress_save,
       resume: results.resume,

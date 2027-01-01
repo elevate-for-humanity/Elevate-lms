@@ -12,7 +12,7 @@ describe('Google website narration', () => {
     await expect(generateGoogleNaturalVoice('private narration text')).rejects.toThrow('HTTP 403 (SERVICE_DISABLED)');
   });
   it('uses the attached Cloud Run identity instead of the rejected API key', async () => {
-    vi.stubEnv('K_SERVICE', 'elevate-marketing-migration');
+    vi.stubEnv('K_SERVICE', 'elevate-marketing');
     vi.stubEnv('GOOGLE_CLOUD_API_KEY', 'unused-key');
     const request = vi.fn()
       .mockResolvedValueOnce(Response.json({ access_token: 'test-access-token' }, { headers: { 'Metadata-Flavor': 'Google' } }))
@@ -24,7 +24,7 @@ describe('Google website narration', () => {
     expect(request.mock.calls[1][1].headers['x-goog-api-key']).toBeUndefined();
   });
   it('rejects an untrusted metadata response before sending a token to the speech service', async () => {
-    vi.stubEnv('K_SERVICE', 'elevate-marketing-migration');
+    vi.stubEnv('K_SERVICE', 'elevate-marketing');
     const request = vi.fn().mockResolvedValue(Response.json({ access_token: 'untrusted' }));
     vi.stubGlobal('fetch', request);
     await expect(generateGoogleNaturalVoice('Welcome.')).rejects.toThrow('identity is unavailable');

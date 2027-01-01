@@ -10,7 +10,7 @@ import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalParts
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection,restoreInspectionHistory,invalidateInspectionPath} from './paris-inspection-budget.mjs';
-import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,plannerWriteOnlyMode,writeOnlyActionConstraint,recordVerifiedReadPath,verifiedApplicationReadCount,PARIS_PLANNER_NO_WRITE_PROGRESS} from './paris-action-loop.mjs';
+import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,plannerWriteOnlyMode,writeOnlyActionConstraint,recordVerifiedReadPath,verifiedApplicationReadCount,PARIS_PLANNER_NO_WRITE_PROGRESS,plannerDeliverableGate,plannerDeliverableMode,deliverableActionConstraint,PARIS_PLANNER_DELIVERABLE_INCOMPLETE,plannerProgressMarkers,turnMadeProgress,nextNoProgressStreak,plannerNoProgressGate,plannerSettleRefusal,PARIS_PLANNER_NO_PROGRESS} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory,isMissingWorkflowApiError} from './paris-workflow-target.mjs';
 import {normalizeAttemptLedger,recordRefusedAttempt,refusedAttemptDecision,summarizeRefusedAttempts} from './paris-attempt-ledger.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -18,8 +18,12 @@ import {budgetRepairMessages,repairCompletionTokens,REPAIR_INFERENCE_TIMEOUT_MS,
 import {budgetRepairTurn,parisTurnReserveMs} from './repair-inference-time-budget.mjs';
 import {retryRepairInference} from './repair-inference-retry.mjs';
 import { probeOwnedModel } from '@/lib/ai/providers/owned-model-health.mjs';
+import { ownedContextTokensForTier } from '@/lib/ai/providers/elevate';
 import { NextResponse } from 'next/server';
-import { aiChat } from '@/lib/ai/ai-service';
+import { aiChat, firstAvailableRepairFallbackProvider } from '@/lib/ai/ai-service';
+import { classifyOwnedModelFailure } from '@/lib/ai/runtime/repair-inference-fallback.mjs';
+import { createSupabaseRepairEventStore, recordRepairEvent } from '@/lib/ai/runtime/repair-governance';
+import type { ChatCompletionResult } from '@/lib/ai/types';
 import {requireAdminClient} from '@/lib/supabase/admin';
 import {executePaidInference,recordProviderUsage,reservePaidInference,paidArtifactFingerprint,usageFromChatResult} from '@/lib/ai/paid-inference-gateway';
 import { hydrateProcessEnv } from '@/lib/secrets';
@@ -29,7 +33,7 @@ import { getGitHubAppToken } from '@/lib/devstudio/github-app-token';
 import { logger } from '@/lib/logger';
 import { PARIS_SYSTEM_IDENTITY } from '@/lib/ai/paris-identity';
 import { LONG_JOB_DEADLINE_MS } from '@/lib/ai/deadline-chain';
-import { PARIS_REPAIR_ACTION_POLICY, PARIS_REPAIR_WRITE_ONLY_POLICY } from './paris-repair-action-policy.mjs';
+import { PARIS_REPAIR_ACTION_POLICY, PARIS_REPAIR_WRITE_ONLY_POLICY, PARIS_REPAIR_DELIVERABLE_POLICY } from './paris-repair-action-policy.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -45,6 +49,16 @@ const repairSetting = (name: string, fallback: number) => {
 };
 const MAX_TURNS = repairSetting('PARIS_REPAIR_MAX_TURNS', 40);
 const MAX_WRITES = repairSetting('PARIS_REPAIR_MAX_FILES', 100);
+// Deliverable-completion extension (patch-gate starvation cure, 2026-12-27):
+// a checkpoint that spent the whole turn budget with its source correction
+// committed but its regression test never created (nine production rows at
+// exactly 38 inspections / 1 write / 0 tests) is not restarted and does not
+// re-plan — it resumes for a bounded number of additional turns in
+// deliverable mode, with the missing deliverable as the only reachable
+// work. The extension is spent only by turns actually executed past
+// MAX_TURNS and is persisted in the checkpoint, so it cannot be re-earned
+// by continuations within the same checkpoint lineage.
+const DELIVERABLE_EXTENSION_TURNS = repairSetting('PARIS_REPAIR_DELIVERABLE_EXTENSION_TURNS', 6);
 const MAX_READ_CHARS = 16_000;
 // A transient gateway fault must not discard a repair that already inspected
 // and understood the source. Retry the same turn a few times, and only treat it
@@ -413,9 +427,11 @@ export type ParisRepairCheckpoint = {
   inspectionHistory?: string[]; editHistory?: string[]; strategyStop?: {stops:number}; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
   barredEdits?: {entries:{key:string;path:string;lines:string[];recheckSource?:boolean}[];repeats:number}; goalPartsAddressed?: number[]; lastIncompleteGoal?: string;
   zeroWriteCorrectionUsed?: boolean;
+  forcedDeliverableTurns?: number; deliverableExtensionTurns?: number; deliverableCorrectionUsed?: boolean;
   surfaceDiscoverySha?: string;
   attemptLedger?: {entries:{key:string;kind:string;path:string;reason:string;reasonClass:string;at?:string}[]};
-  inferenceStrikes?: number; forcedWriteTurns?: number;
+  inferenceStrikes?: number; forcedWriteTurns?: number; noProgressTurns?: number;
+  crewCorrective?: boolean; noProgressAnswerOffered?: boolean;
   verifiedReadPaths?: string[];
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
   commits: string[]; writes: number; summary: string; complete: boolean;
@@ -425,6 +441,16 @@ type RepairContinuation = {
   runId?: number;
   getRebasedBarredEdits?: (baseSha: string) => ParisRepairCheckpoint['barredEdits'];
   sourceEvidence?: Record<string, unknown>;
+  /** Set by the caller when this claim resumes a checkpoint under the
+   * audited deliverable-gate recovery class: the resumed attempt starts
+   * with a fresh forced-deliverable allowance instead of inheriting the
+   * exhausted counter that settled the previous attempt. */
+  deliverableResume?: boolean;
+  /** Set by the caller when the owned model was classified not-ready
+   * (or its retry budget was exhausted) before this staging call: the
+   * turns below run on the first available configured fallback
+   * provider, with the engagement recorded (Item 7, Dec 28, 2026). */
+  providerFallback?: boolean;
   save: (checkpoint: ParisRepairCheckpoint) => Promise<void>;
 };
 
@@ -444,7 +470,27 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   const owner=await db.from('profiles').select('role').eq('id',actorId).maybeSingle();
   if(owner.error||!['admin','super_admin'].includes(owner.data?.role??''))
     return NextResponse.json({error:'PARIS_AUTOPILOT_OWNER_AUTHORITY_REQUIRED'},{status:403});
-  const provider=(process.env.AI_PROVIDER??'elevate').trim().toLowerCase();
+  let provider=(process.env.AI_PROVIDER??'elevate').trim().toLowerCase();
+  // Repair-path fallback engagement (Item 7, Dec 28, 2026): when the
+  // owned model is NOT READY in the configuration sense — or a prior
+  // attempt exhausted its retry budget and the caller flagged this
+  // staging call — the repair's turns run on the first available
+  // provider from the configured chain (AI_PROVIDER_ORDER) instead of
+  // dying as OWNED_MODEL_NOT_READY. The engagement is recorded on the
+  // repair's governance log below (event 'inference-fallback', naming
+  // the provider used) and in the checkpoint observations. Transient
+  // verdicts never engage: busy is not dead, those keep deferring.
+  let fallbackEngagement:{provider:string,kind:string,reason:string}|null=null;
+  const engageFallback=(kind:string,reason:string):boolean=>{
+    const fallback=firstAvailableRepairFallbackProvider();
+    if(!fallback)return false;
+    fallbackEngagement={provider:fallback,kind,reason};
+    provider=fallback;
+    return true;
+  };
+  if(provider==='elevate' && continuation?.providerFallback){
+    engageFallback('not-ready','caller-classified-owned-model-not-ready');
+  }
   // The cold-start readiness probe is only needed before the first turn. On a
   // planner continuation the owned model just served the previous turn, so
   // probing again spends 55s of the Admin route's 300s request budget and can
@@ -452,13 +498,30 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   // the platform deadline, which surfaces as an unattributed HTTP 502. A model
   // that goes down between turns is reported by the inference path itself.
   if(provider==='elevate' && !continuation?.checkpoint){
-    const owned = await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true});
+    // The probe verifies the tier the turns below will actually use:
+    // repair inference expresses the GPU preference (see ownedTier), so
+    // the readiness gate probes with the same preference — and the
+    // probe's request is what wakes the scale-to-zero GPU tier ahead
+    // of the first turn it gates.
+    const owned = await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true,tier:'gpu'});
     if (!owned.verified) {
-      const transient = owned.status === 'request_failed' || [408, 429, 500, 502, 503, 504].includes(owned.httpStatus ?? 0);
-      return NextResponse.json({error: (transient ? 'OWNED_MODEL_TEMPORARILY_UNAVAILABLE:' : 'OWNED_MODEL_NOT_READY:') + owned.status}, {status:503});
+      const classification=classifyOwnedModelFailure(owned);
+      if(classification.engage && engageFallback(classification.kind,classification.reason)){
+        // Fall through: the turns below run on the fallback provider.
+      }else{
+        const transient = classification.kind==='transient';
+        return NextResponse.json({error: (transient ? 'OWNED_MODEL_TEMPORARILY_UNAVAILABLE:' : 'OWNED_MODEL_NOT_READY:') + owned.status}, {status:503});
+      }
     }
   }
   const taskId = repairId ?? crypto.randomUUID();
+  if(fallbackEngagement && repairId){
+    // The engagement record lands BEFORE the first fallback turn runs,
+    // on the repair's one governance log — never a parallel record.
+    // Evidence only: a log failure never blocks the repair.
+    await recordRepairEvent(createSupabaseRepairEventStore(db),{repairId,actor:'PARIS',event:'inference-fallback',
+      payload:{provider:fallbackEngagement.provider,from:'elevate',kind:fallbackEngagement.kind,reason:fallbackEngagement.reason,phase:'engaged'}}).catch(()=>undefined);
+  }
   const saved = continuation?.checkpoint;
   let startedAt = saved?.startedAt ?? new Date().toISOString();
   let startedMs = Date.parse(startedAt);
@@ -490,7 +553,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   }
   if (saved && (saved.version !== 1 || !/^studio\/[a-z0-9-]+$/.test(saved.branch) ||
     !/^[a-f0-9]{40}$/.test(saved.baseSha) || !/^[a-f0-9]{40}$/.test(saved.headSha) ||
-    !Number.isInteger(saved.nextTurn) || saved.nextTurn < 0 || saved.nextTurn > MAX_TURNS)) {
+    !Number.isInteger(saved.nextTurn) || saved.nextTurn < 0 || saved.nextTurn > MAX_TURNS + DELIVERABLE_EXTENSION_TURNS)) {
     throw Error('PARIS_REPAIR_CHECKPOINT_INVALID');
   }
   const { branch, baseSha } = saved ?? await createTaskBranch(taskId);
@@ -502,6 +565,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   const observations: string[] = saved?.observations ?? [
     `Repository: ${REPOSITORY}`, `Base: ${BASE_BRANCH}@${baseSha}`, `Working branch: ${branch}`,
   ];
+  if(fallbackEngagement) observations.push(`INFERENCE_FALLBACK: owned model not ready (${fallbackEngagement.kind}: ${fallbackEngagement.reason}); this staging run's turns are served by ${fallbackEngagement.provider}.`);
   const sourceEvidence = continuation?.sourceEvidence ?? saved?.sourceEvidence;
   const evidenceChanged = JSON.stringify(sourceEvidence) !== JSON.stringify(saved?.sourceEvidence);
   const changedFiles = new Set<string>(saved?.changedFiles ?? []);
@@ -594,6 +658,44 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   // larger safety reserve than the attempt that failed (2026-12-11).
   let inferenceStrikes = Number.isSafeInteger(saved?.inferenceStrikes) && saved.inferenceStrikes > 0 ? saved.inferenceStrikes : 0;
   let forcedWriteTurns = Number.isSafeInteger(saved?.forcedWriteTurns) && saved.forcedWriteTurns > 0 ? saved.forcedWriteTurns : 0;
+  // Consecutive no-progress streak (Item 5, 2026-12-28): persisted in
+  // the checkpoint like forcedWriteTurns, so a continuation cannot
+  // reset it. See plannerNoProgressGate in paris-action-loop.mjs.
+  let noProgressTurns = Number.isSafeInteger(saved?.noProgressTurns) && saved.noProgressTurns > 0 ? saved.noProgressTurns : 0;
+  // Corrective-pass state (Dec 29, 2026): a checkpoint rebuilt by the
+  // crew-dissent law (crew-dissent.mjs reconstructPlannerCheckpoint)
+  // carries crewCorrective — the session exists to ANSWER a signed
+  // dissent against the already-staged candidate, so its completion
+  // routes back to crew re-judgment rather than through goal-part
+  // accounting only new writes can satisfy. noProgressAnswerOffered
+  // persists the one no-progress-settle refusal (paris-action-loop.mjs
+  // plannerSettleRefusal) so a continuation cannot re-earn it.
+  const crewCorrectiveSession = saved?.crewCorrective === true;
+  let noProgressAnswerOffered = saved?.noProgressAnswerOffered === true;
+  let dissentAnswered = false;
+  // Deliverable-gate state (2026-12-27): forced turns spent under the
+  // deliverable gate, extension turns spent past MAX_TURNS, and the one
+  // corrective turn granted after a completion that still owed the test.
+  // All persist in the checkpoint like forcedWriteTurns. A claim admitted
+  // under the caller's deliverable-gate recovery class starts with a
+  // fresh forced allowance (continuation.deliverableResume) — the
+  // extension counter is NOT reset, so the total budget of a checkpoint
+  // lineage stays MAX_TURNS + DELIVERABLE_EXTENSION_TURNS.
+  let forcedDeliverableTurns = continuation?.deliverableResume === true ? 0 :
+    (Number.isSafeInteger(saved?.forcedDeliverableTurns) && saved.forcedDeliverableTurns > 0 ? saved.forcedDeliverableTurns : 0);
+  let deliverableExtensionTurns = Number.isSafeInteger(saved?.deliverableExtensionTurns) && saved.deliverableExtensionTurns > 0 ? saved.deliverableExtensionTurns : 0;
+  let deliverableCorrectionUsed = saved?.deliverableCorrectionUsed === true;
+  // Deliverable-completion extension: only a resumed checkpoint whose
+  // sole missing deliverable is the regression test qualifies, and only
+  // for the extension turns it has not already spent. A fresh session
+  // plans inside MAX_TURNS — the deliverable gate makes the test the
+  // immediate next deliverable after the correction, so it never needs
+  // the extension to reach the gate honestly.
+  const deliverableExtensionAvailable = Boolean(saved) &&
+    hasApplicationSourceCorrection([...changedFiles]) &&
+    missingRepairDeliverables(changedFiles, newRegressionTests) &&
+    deliverableExtensionTurns < DELIVERABLE_EXTENSION_TURNS;
+  const turnCap = MAX_TURNS + (deliverableExtensionAvailable ? DELIVERABLE_EXTENSION_TURNS - deliverableExtensionTurns : 0);
   let usedProvider=provider;
   const checkpoint = async () => {
     if (!continuation) return;
@@ -601,14 +703,14 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
     await continuation.save({version:1,boundedCpuEdits:true,startedAt,budgetRunId:continuation?.runId ?? saved?.budgetRunId,branch,baseSha,headSha,nextTurn,surfaceDiscoverySha,
-      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],
-      verifiedReadPaths,newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
+      observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],noProgressTurns,crewCorrective:crewCorrectiveSession,noProgressAnswerOffered,
+      verifiedReadPaths,newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns,forcedDeliverableTurns,deliverableExtensionTurns,deliverableCorrectionUsed});
   };
 
   try {
     // Save the task branch before inference; never place job credentials in it.
     if (continuation && !saved) await checkpoint();
-    const stopTurn = continuation ? Math.min(MAX_TURNS, nextTurn + 1) : MAX_TURNS;
+    const stopTurn = continuation ? Math.min(turnCap, nextTurn + 1) : turnCap;
     for (let turn = nextTurn; !complete && turn < stopTurn; turn += 1) {
       // Never start an inference turn that could outlive this workflow's budget.
       if (Date.now() - startedMs > REPAIR_PLANNING_BUDGET_MS - REPAIR_TURN_RESERVE_MS) {
@@ -616,6 +718,38 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         return NextResponse.json({error:'PARIS_REPAIR_PLANNING_DEADLINE_REACHED',
           branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
       }
+      // No-progress cutoff (Item 5, 2026-12-28): the specific gates
+      // (inspection budget, write-progress, deliverable, strategy
+      // breaker) each count only their own turn shape; heterogeneous
+      // non-progress turns were counted by nothing and burned the whole
+      // MAX_TURNS budget into a generic prose settle. When the durable
+      // streak has already reached the bound, settle BEFORE another
+      // inference turn is spent, under the distinct code, with the
+      // checkpoint preserved (mirrors PARIS_PLANNER_REPEATED_INSPECTION).
+      // Record-integrity bound (Dec 29, 2026): plannerSettleRefusal
+      // refuses the settle ONCE when the checkpoint already holds both
+      // deliverables — a no-progress label over a complete staged
+      // candidate misrecords the session. The planner is directed to
+      // answer with its staged candidate; the settle proceeds only if
+      // it still does not answer.
+      const settleRefusal = plannerSettleRefusal({noProgressTurns,
+        deliverablesComplete: !missingRepairDeliverables(changedFiles, newRegressionTests),
+        answerOffered: noProgressAnswerOffered});
+      if (settleRefusal.decision === 'offer-answer') {
+        noProgressAnswerOffered = true;
+        observations.push(`NO-PROGRESS SETTLE REFUSED: this session already holds a staged correction and regression test (${[...changedFiles].join(', ')}), so a no-progress settle would misrecord it. Inspection is closed: answer now with complete — your staged candidate is the answer — or commit a further write.`);
+        await checkpoint();
+      } else if (settleRefusal.decision === 'settle') {
+        observations.push(`NO_PROGRESS: ${noProgressTurns} consecutive turns produced no committed write, no new verified application source read and no newly addressed goal part. Settling blocked instead of burning the remaining turn budget.`);
+        await checkpoint();
+        return NextResponse.json({error:PARIS_PLANNER_NO_PROGRESS,no_progress_turns:noProgressTurns,branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6),
+          settle_evidence:{guard:'plannerNoProgressGate',noProgressTurns,
+            markers:plannerProgressMarkers({writes, changedFiles, verifiedSourceExcerpts, verifiedReadPaths, goalPartsAddressed}),
+            deliverablesComplete:!missingRepairDeliverables(changedFiles, newRegressionTests),
+            answerOffered:noProgressAnswerOffered}}, {status:422});
+      }
+      const turnProgressBefore = plannerProgressMarkers({writes, changedFiles, verifiedSourceExcerpts, verifiedReadPaths, goalPartsAddressed});
+      let turnDeferredToInfrastructure = false;
       try {
       const outstanding = outstandingGoalTurn(goalParts, goalPartsAddressed, lastIncompleteGoal, writes, MAX_WRITES);
       // Write-only mode (inspection closed): show only the write/complete
@@ -624,16 +758,31 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       // directive as the action constraint instead of offering another
       // read the gate would refuse to execute.
       const writeOnly = plannerWriteOnlyMode({writes, verifiedSourceExcerpts, verifiedReadPaths, forcedWriteTurns});
+      // Deliverable mode (2026-12-27): the correction is committed and
+      // the regression test is the only missing deliverable — present
+      // the deliverable-only policy and constraint so the prompt's
+      // reachable action set matches what the deliverable gate below
+      // will actually execute. Mutually exclusive with write-only mode,
+      // which requires zero writes.
+      const deliverableMode = !writeOnly && plannerDeliverableMode({changedFiles: [...changedFiles], newRegressionTests, forcedDeliverableTurns, extensionActive: turnCap > MAX_TURNS});
       const remainingPartNumbers = outstanding.numbers;
       const needsMoreSource = remainingPartNumbers.length > 0 && !missingRepairDeliverables(changedFiles, newRegressionTests);
-      const ownedTier = provider === 'elevate' ? resolveOwnedModelConnection().tier : undefined;
+      // The tier that will serve this planner's calls: repair inference
+      // is waited-on work, so it expresses the GPU preference through
+      // the same resolver the provider dispatches with (honest CPU
+      // fallback when the GPU tier is unarmed or unconfigured). The
+      // budgets below key off the SERVING tier — before this, the tier
+      // was read from the bare default resolution, which is always the
+      // CPU tier, so turns were budgeted (and dispatched) as CPU work
+      // even on a machine with a live GPU tier.
+      const ownedTier = provider === 'elevate' ? resolveOwnedModelConnection(process.env, {tier:'gpu'}).tier : undefined;
       const inferenceOptions = {
         correlationId: taskId,
         messages: [
           {
             role: 'system',
             content:
-              PARIS_SYSTEM_IDENTITY + '\n' + (writeOnly ? PARIS_REPAIR_WRITE_ONLY_POLICY : PARIS_REPAIR_ACTION_POLICY),
+              PARIS_SYSTEM_IDENTITY + '\n' + (writeOnly ? PARIS_REPAIR_WRITE_ONLY_POLICY : deliverableMode ? PARIS_REPAIR_DELIVERABLE_POLICY : PARIS_REPAIR_ACTION_POLICY),
           },
           {
             role: 'user',
@@ -644,7 +793,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
               writes,
               maximumWrites: MAX_WRITES,
               observations: repairPlannerObservations(observations,verifiedSourceExcerpts),
-              discoveredFiles: writeOnly ? [] : discoveredFiles,
+              discoveredFiles: (writeOnly || deliverableMode) ? [] : discoveredFiles,
               changedFiles: [...changedFiles],
               inspectionAlreadyPerformed: writeOnly ? [] : [...new Set(inspectionHistory)].slice(-20),
               blockedEditsAlreadyAttempted: [...new Set(editHistory)].slice(-20),
@@ -653,6 +802,8 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
               ...(remainingPartNumbers.length ? {goalPartsOutstanding: remainingPartNumbers} : {}),
               nextActionConstraint: (writeOnly
                 ? writeOnlyActionConstraint(verifiedApplicationReadCount(verifiedSourceExcerpts, verifiedReadPaths))
+                : deliverableMode
+                ? deliverableActionConstraint([...changedFiles])
                 : needsMoreSource
                 ? 'Continue with the outstanding numbered parts of the original task. Use verified source before editing.'
                 : nextRepairActionConstraint(verifiedSourceRead,writes,[...changedFiles],newRegressionTests,verifiedSourceExcerpts)) +
@@ -666,10 +817,22 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         maxTokens: repairCompletionTokens(ownedTier, observations, verifiedSourceRead),
         jsonMode: true,
       } as Parameters<typeof aiChat>[0];
+      if (fallbackEngagement) {
+        // Pin this turn to the engaged fallback provider under the
+        // repair-fallback policy: aiChat serves exactly this provider
+        // (never a silent substitution) and the paid-inference wrapper
+        // below meters it under its real name.
+        inferenceOptions.provider = fallbackEngagement.provider;
+        inferenceOptions.providerPolicy = 'repair-fallback';
+      }
       if (provider === 'elevate') {
+        // Dispatch with the same GPU preference the budgets assumed:
+        // without the option on the call itself the provider resolves
+        // the default (CPU) tier no matter what ownedTier computed.
+        inferenceOptions.inferenceTier = 'gpu';
         const reserveMs = parisTurnReserveMs(inferenceStrikes);
         inferenceOptions.messages = budgetRepairMessages(inferenceOptions.messages,
-          Number(process.env.ELEVATE_LLM_CONTEXT_TOKENS ?? 8192), inferenceOptions.maxTokens, ownedTier, reserveMs);
+          ownedContextTokensForTier(ownedTier ?? 'cpu'), inferenceOptions.maxTokens, ownedTier, reserveMs);
         // PR2 (#2515): estimate this turn against the 210s CPU budget
         // BEFORE dispatching. A turn that cannot fit is deferred with its
         // checkpoint intact instead of burning the single CPU slot for a
@@ -678,6 +841,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         const turnBudget = budgetRepairTurn({messages: inferenceOptions.messages,
           maxTokens: inferenceOptions.maxTokens, deadlineMs: REPAIR_INFERENCE_TIMEOUT_MS, tier: ownedTier, reserveMs});
         if (!turnBudget.fits) {
+          turnDeferredToInfrastructure = true;
           inferenceStrikes += 1;
           observations.push(`INFERENCE_DEFERRED: turn ${turn + 1} estimated ${turnBudget.estimatedMs}ms for ${turnBudget.promptTokens} prompt tokens; exceeds the 210s CPU budget. No inference call was made. Inference strike ${inferenceStrikes}; safety reserve now ${parisTurnReserveMs(inferenceStrikes)}ms.`);
           await checkpoint();
@@ -694,10 +858,11 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       const inferenceTimeoutMs = Math.min(REPAIR_INFERENCE_TIMEOUT_MS,
         (repairRequestDeadline.getStore() ?? Infinity) - Date.now() - 30_000);
       if (inferenceTimeoutMs <= 0) {
+        turnDeferredToInfrastructure = true;
         await checkpoint();
         return NextResponse.json({error:'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE'}, {status:503});
       }
-      const infer=(signal: AbortSignal)=>aiChat({...inferenceOptions,signal});
+      const infer=(signal: AbortSignal)=>aiChat({...inferenceOptions,signal,usageMetering:'caller'});
       // A single transient gateway fault (e.g. HTTP 502) must not discard a
       // repair that has already inspected the source. Retry the same turn a few
       // times; if the provider stays down, surface a retryable infrastructure
@@ -707,7 +872,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       try {
         result = await retryRepairInference(async (signal: AbortSignal) => {
           const dispatch=()=>infer(signal);
-          const paid=provider==='elevate'?null:await executePaidInference({db,authorize:()=>reservePaidInference(db,{scopeKey:'studio-chat',actorId,runId:taskId,artifactFingerprint:paidArtifactFingerprint({taskId,turn,task}),idempotencyKey:`paris-repair:${taskId}:${turn}`,provider,model:'canonical',operation:'paris-code-repair',projectedCostMicros:Math.max(0,Number(process.env.STUDIO_CHAT_PROJECTED_COST_MICROS??'100000'))}),dispatch,usageOf:usageFromChatResult,meterAs:{provider,model:'canonical'}});
+          const paid=provider==='elevate'?null:await executePaidInference<ChatCompletionResult>({db,authorize:()=>reservePaidInference(db,{scopeKey:'studio-chat',actorId,runId:taskId,artifactFingerprint:paidArtifactFingerprint({taskId,turn,task}),idempotencyKey:`paris-repair:${taskId}:${turn}`,provider,model:'canonical',operation:'paris-code-repair',projectedCostMicros:Math.max(0,Number(process.env.STUDIO_CHAT_PROJECTED_COST_MICROS??'100000'))}),dispatch,usageOf:usageFromChatResult,meterAs:{provider,model:'canonical'}});
           if(paid&&paid.decision!=='approved')throw Error('PARIS_INFERENCE_'+paid.decision.toUpperCase());
           if(paid&&!paid.value)throw Error('PARIS_INFERENCE_RESULT_REQUIRED');
           return paid?paid.value!:await dispatch();
@@ -724,6 +889,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         // abort left no reason in the ledger, so the next attempt was
         // budgeted identically to the one that died. The strike makes
         // the next attempt's reserve strictly larger.
+        turnDeferredToInfrastructure = true;
         inferenceStrikes += 1;
         const failureReason = 'reason' in error && typeof error.reason === 'string' ? error.reason : 'unknown';
         observations.push(`INFERENCE_UNAVAILABLE: turn ${turn + 1} failed (${failureReason}). Inference strike ${inferenceStrikes}; safety reserve now ${parisTurnReserveMs(inferenceStrikes)}ms.`);
@@ -800,6 +966,28 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       if (progressGate.decision === 'force-write') {
         forcedWriteTurns += 1;
         observations.push(`INSPECTION CLOSED: you have verified ${progressGate.verifiedReads} source files and committed zero writes. Inspection actions will no longer execute. NEXT action must be replace or create using source text already inspected, or complete with an explicit limitation. Do not invent a fix.`);
+        continue;
+      }
+      // Deliverable gate (2026-12-27): the mirror of the write-progress
+      // gate for the second deliverable. Once the source correction is
+      // committed, inspection reopens under the progress gate (it only
+      // governs zero writes) — the Dec 27-28 production checkpoints spent
+      // up to 38 turns inspecting after their correction and exhausted
+      // the budget with the regression test never created. While the
+      // test is the only missing deliverable, inspection actions no
+      // longer execute: a bounded number of forced turns directs the
+      // planner to create it, and spending them still inspecting settles
+      // blocked with the distinct deliverable code instead of burning
+      // the remaining turns (or, in an extension, the extension turns).
+      const deliverableGate = plannerDeliverableGate({changedFiles: [...changedFiles], newRegressionTests, forcedDeliverableTurns, actionType: action.type});
+      if (deliverableGate.decision === 'settle') {
+        observations.push(`DELIVERABLE INCOMPLETE: a source correction is committed but the regression test was never created, after ${forcedDeliverableTurns} forced deliverable turns. Settling blocked instead of inspecting further.`);
+        await checkpoint();
+        return NextResponse.json({error:PARIS_PLANNER_DELIVERABLE_INCOMPLETE,branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
+      }
+      if (deliverableGate.decision === 'force-deliverable') {
+        forcedDeliverableTurns += 1;
+        observations.push('DELIVERABLE REQUIRED: a source correction is committed and the only missing deliverable is the regression test. Inspection actions will no longer execute. NEXT action must be create of a new regression test under tests/, a replace refining the correction, or complete.');
         continue;
       }
       // Repeated empty searches can exhaust the durable planner budget without
@@ -1021,7 +1209,26 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
           verifiedSourceExcerpts = rememberVerifiedRepairSource(verifiedSourceExcerpts,file);
           verifiedReadPaths = recordVerifiedReadPath(verifiedReadPaths, file.path);
           if (!anchorExistsInSource(file.content, action)) {
-            observations.push(`ANCHOR_NOT_GROUNDED ${action.path}: proposed anchor does not appear in the verified source for this file and was not executed. Copy a SHORT exact contiguous anchor verbatim from this ACTUAL CURRENT TEXT (sha ${file.sha}), then replace:\n${file.excerpt}`);
+            // Grounding evidence escalation (Jan 1, 2027 — repair
+            // 9893cd15 burned two full attempts here): the old
+            // observation showed only the file's head excerpt, so a
+            // planner whose target sat past the excerpt kept
+            // re-proposing reconstructed blocks that exist nowhere in
+            // the file and settled PARIS_PLANNER_NO_PROGRESS with zero
+            // writes. Show the ACTUAL source neighborhood of the
+            // proposal's most distinctive line when that line exists
+            // (the same corrective span the REPLACE BLOCKED path
+            // uses), so the next anchor is copied from the real block
+            // it belongs to; when no line of the proposal exists in
+            // the file at all, say exactly that — the anchor belongs
+            // to different content, and re-anchoring on this file's
+            // real text is the only way forward.
+            const span = correctiveSourceSpan(file.content, normalizeEscapedProposal(action.old));
+            if (span) {
+              observations.push(`ANCHOR_NOT_GROUNDED ${action.path}: proposed anchor does not appear in the verified source for this file and was not executed. The block as written does not exist, but its most distinctive line is real — lines ${span.fromLine}-${span.toLine} of the ACTUAL CURRENT TEXT (sha ${file.sha}) read:\n${span.text}\nCopy a SHORT exact contiguous anchor verbatim from those lines, then replace.`);
+            } else {
+              observations.push(`ANCHOR_NOT_GROUNDED ${action.path}: proposed anchor does not appear in the verified source for this file and was not executed. No line of the proposed anchor exists in this file at all — the anchor belongs to different content. Copy a SHORT exact contiguous anchor verbatim from this ACTUAL CURRENT TEXT (sha ${file.sha}), then replace:\n${file.excerpt}`);
+            }
             continue;
           }
           groundedFile = file;
@@ -1203,6 +1410,28 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         continue;
       }
 
+      // Dissent-answering re-affirmation (Dec 29, 2026): in a session
+      // re-engaged by a signed crew dissent, when the checkpoint
+      // already holds both deliverables, a completion IS the answer
+      // the dissent law asked for — the planner stands by its staged
+      // candidate, and the candidate returns to the crew for fresh
+      // judgment (the phase worker's enqueueParisCrewRejudgment on
+      // prepare completion). Before this, the completion fell into
+      // the goal-part gate below: goal parts are addressable only by
+      // writes, the rebuilt checkpoint carries none of the original
+      // session's addressed parts, so every re-affirmation was
+      // rejected, the session inspected until the no-progress cutoff
+      // settled it, and the ledger stamped PARIS_PLANNER_NO_PROGRESS
+      // on a planner that had staged a complete fix (18 arcs). The
+      // completion counts as progress in the streak accounting below.
+      if (crewCorrectiveSession && !missingRepairDeliverables(changedFiles, newRegressionTests)) {
+        observations.push('CREW DISSENT ANSWERED: the planner re-affirms the staged candidate; routing to crew re-judgment.');
+        dissentAnswered = true;
+        summary = action.summary;
+        complete = true;
+        break;
+      }
+
       if (remainingPartNumbers.length) {
         observations.push('COMPLETE REJECTED: ' + goalPartsDirective(goalParts, goalPartsAddressed));
         // Permit one corrective proposal per outstanding set. A repeated
@@ -1244,7 +1473,19 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
             base_sha: baseSha,
             changed_files: [],
             observations: observations.slice(-6),
+            settle_evidence: {guard: 'zeroWriteCompletionContract', plannerSummary: reason, zeroWriteCorrectionUsed: true},
           }, { status: 422 });
+        }
+        // One corrective turn for the partial-deliverable completion
+        // (2026-12-27), mirroring the zero-write correction above: when
+        // the correction is committed and only the test is missing, the
+        // planner is told exactly what it still owes and may act on it,
+        // instead of the completion settling the repair at the gate.
+        // Persisted in the checkpoint so a continuation cannot re-earn it.
+        if (hasApplicationSourceCorrection([...changedFiles]) && !deliverableCorrectionUsed) {
+          deliverableCorrectionUsed = true;
+          observations.push('COMPLETE REJECTED: a source correction is committed but the regression test is still missing — there is nothing independent validation can certify yet. NEXT action must be create of the new regression test under tests/, then complete.');
+          continue;
         }
         observations.push('COMPLETE REJECTED: no source correction and regression test were both committed.');
         complete = true;
@@ -1254,11 +1495,26 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       complete = true;
       break;
       } finally {
+        // Extension accounting: only turns executed past the base budget
+        // spend the deliverable-completion extension, and the spend is
+        // persisted by the checkpoint below, so the extension cannot be
+        // re-earned inside this checkpoint lineage.
+        if (turn >= MAX_TURNS) deliverableExtensionTurns += 1;
+        // No-progress accounting (Item 5): a turn that grew no durable
+        // progress marker extends the streak; a progress turn resets
+        // it; an infrastructure deferral (no planner action was ever
+        // taken) leaves it unchanged. Persisted by the checkpoint
+        // below, so the streak survives continuations.
+        noProgressTurns = nextNoProgressStreak(noProgressTurns, {
+          madeProgress: dissentAnswered || turnMadeProgress(turnProgressBefore,
+            plannerProgressMarkers({writes, changedFiles, verifiedSourceExcerpts, verifiedReadPaths, goalPartsAddressed})),
+          deferred: turnDeferredToInfrastructure,
+        });
         nextTurn = turn + 1;
         await checkpoint();
       }
     }
-    if (continuation && !complete && nextTurn < MAX_TURNS) {
+    if (continuation && !complete && nextTurn < turnCap) {
       return NextResponse.json({pending:true,turn:nextTurn}, {status:202});
     }
 
@@ -1285,7 +1541,13 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       }, { status: 422 });
     }
     const unmetGoalParts = missingGoalParts(goalParts, goalPartsAddressed);
-    if (unmetGoalParts.length) {
+    // A dissent-answering re-affirmation is exempt from goal-part
+    // accounting: the parts were addressed by the ORIGINAL session's
+    // writes that staged this candidate, and the rebuilt corrective
+    // checkpoint carries none of that ledger — the exemption is the
+    // record of that fact, not a relaxation (both deliverables are
+    // verified present above before this point can be reached).
+    if (unmetGoalParts.length && !dissentAnswered) {
       return NextResponse.json({
         error: 'PARIS_REPAIR_GOAL_PARTS_UNADDRESSED',
         repository: REPOSITORY, branch: { name: branch, sha: branchSha }, base_sha: baseSha,

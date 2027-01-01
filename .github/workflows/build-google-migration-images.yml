@@ -5,6 +5,10 @@ on:
       component:
         type: string
         required: true
+      requested_sha:
+        type: string
+        required: false
+        description: Pinned commit to build (defaults to the run head for manual builds)
   workflow_dispatch:
     inputs:
       component:
@@ -12,6 +16,10 @@ on:
         required: true
         description: Build and upload only; does not start services or switch domains
         options: [marketing, admin, lms, store, ultimate-worker, studio-browser, llm-gpu-worker, media-gpu-worker]
+      requested_sha:
+        type: string
+        required: false
+        description: Pinned commit to build (defaults to the run head)
 permissions:
   contents: read
   id-token: write
@@ -28,10 +36,12 @@ jobs:
     timeout-minutes: 120
     env:
       COMPONENT: ${{ inputs.component }}
+      RELEASE_PINNED_SHA: ${{ inputs.requested_sha || github.sha }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.requested_sha || github.sha }}', persist-credentials: false }
       # Build before Google authentication; no federation credentials enter the build.
       - name: Verify independent build boundary
         run: node --test scripts/gcp/admin-build-boundary.test.mjs
@@ -46,9 +56,9 @@ jobs:
             test "$NEXT_PUBLIC_SUPABASE_URL" = "https://cuxzzpsyufcewtmicszk.supabase.co"
             test -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY"
           fi
-          docker build -f "$FILE" -t "elevate-$COMPONENT:$GITHUB_SHA" \
+          docker build -f "$FILE" -t "elevate-$COMPONENT:$RELEASE_PINNED_SHA" \
             --build-arg "APPLICATION_SERVICE=$COMPONENT" \
-            --build-arg "GIT_SHA=$GITHUB_SHA" \
+            --build-arg "GIT_SHA=$RELEASE_PINNED_SHA" \
             --build-arg "BUILD_TIMESTAMP=$(date -u +%FT%TZ)" \
             --build-arg NEXT_PUBLIC_SUPABASE_URL \
             --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY .
@@ -74,7 +84,7 @@ jobs:
             gcloud artifacts repositories create elevate --project=elegant-racer-299721 --location=us-central1 --repository-format=docker
           fi
           gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
-          IMAGE="us-central1-docker.pkg.dev/elegant-racer-299721/elevate/$COMPONENT:$GITHUB_SHA"
-          docker tag "elevate-$COMPONENT:$GITHUB_SHA" "$IMAGE"
+          IMAGE="us-central1-docker.pkg.dev/elegant-racer-299721/elevate/$COMPONENT:$RELEASE_PINNED_SHA"
+          docker tag "elevate-$COMPONENT:$RELEASE_PINNED_SHA" "$IMAGE"
           docker push "$IMAGE"
           printf 'Uploaded image: %s\nNo runtime deployed.\n' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"

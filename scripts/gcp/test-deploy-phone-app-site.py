@@ -87,6 +87,14 @@ def verify_upstream_host_pin(updated):
     handle = deploy.BLOCK.split('handle @phoneApp {', 1)[1]
     assert 'reverse_proxy https://admin.elevateforhumanity.org {' in handle
     assert 'header_up Host admin.elevateforhumanity.org' in handle
+    # v5 also marks proxied requests with the public origin, so the Admin
+    # app serves the installable Elevate Phone identity only to the
+    # standalone origin (one phone app, not one per origin).
+    assert 'header_up X-Elevate-Public-Host phone.elevateforhumanity.org' in handle
+    assert 'X-Elevate-Public-Host' not in deploy.V4_BLOCK
+    upgraded_v4, changed_v4 = deploy.apply_block(
+        FIXTURE.replace(deploy.ANCHOR, deploy.V4_BLOCK + deploy.ANCHOR))
+    assert changed_v4 is True and upgraded_v4 == updated
     # The defective generations carry no Host pin; they are recognized as
     # legacy and upgraded to the pinned block, never left in place.
     assert 'header_up Host' not in deploy.LEGACY_BLOCK
@@ -270,6 +278,42 @@ def verify_roll_back_and_positive_receipts(page_bytes):
                 assetlinks_asset.unlink.assert_not_called()
 
 
+def verify_install_landing_supersede():
+    """The on-gateway landing is this repository's own page: an older
+    generation of it is superseded in place (same inode), never refused;
+    the current page is left untouched."""
+    import io
+    import contextlib
+    import tempfile
+    old_bytes = b'<html>previous generation of the phone landing</html>'
+    new_bytes = b'<html>current phone landing</html>'
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        mount = root / 'config'
+        landing_dir = mount / deploy.LANDING_NAME
+        landing_dir.mkdir(parents=True)
+        landing = landing_dir / 'index.html'
+        landing.write_bytes(old_bytes)
+        inode_before = landing.stat().st_ino
+        with patch.multiple(
+            deploy,
+            CONFIG_MOUNT=mount, LANDING_DIR=landing_dir, LANDING_FILE=landing,
+            LANDING_SHA256=hashlib.sha256(new_bytes).hexdigest(),
+            trusted_path=Mock(),
+        ):
+            receipt = io.StringIO()
+            with contextlib.redirect_stdout(receipt):
+                assert deploy.install_landing(new_bytes) is True
+            assert landing.read_bytes() == new_bytes
+            assert landing.stat().st_ino == inode_before
+            assert hashlib.sha256(old_bytes).hexdigest() in receipt.getvalue()
+            # Already current: no rewrite, no receipt, not a change.
+            receipt = io.StringIO()
+            with contextlib.redirect_stdout(receipt):
+                assert deploy.install_landing(new_bytes) is False
+            assert receipt.getvalue() == ''
+
+
 def main():
     # Happy path: block inserted once, before the healthz anchor, and the
     # pre-existing SIP + provisioner handlers are untouched.
@@ -369,6 +413,7 @@ def main():
     verify_upstream_host_pin(updated)
     verify_gateway_fixtures()
     verify_roll_back_and_positive_receipts(page.read_bytes())
+    verify_install_landing_supersede()
 
     print('PASS deploy-phone-app-site scoped insertion, mounts, checksum, and rollback tests')
 

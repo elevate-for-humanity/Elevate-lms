@@ -12,7 +12,8 @@ import {
 } from '@/lib/invicta/memory';
 import { openVaultEnvelope, sealVaultEnvelope } from '@/lib/invicta/vault';
 import { advanceScheduleTime, composeInvictaDigest } from '@/lib/invicta/schedules';
-import { validateInvictaImagePrompt } from '@/lib/invicta/media';
+import { MEDIA_DAILY_INCLUDED, mediaImageCharge, validateInvictaImagePrompt } from '@/lib/invicta/media';
+import { INVICTA_CREDIT_COSTS } from '@/lib/invicta/credit-policy';
 
 describe('invicta per-action permissions', () => {
   it('defaults preserve the pre-permissions behavior', () => {
@@ -163,5 +164,25 @@ describe('invicta media', () => {
     expect(validateInvictaImagePrompt({ prompt: '  a golden phoenix  ' })).toBe('a golden phoenix');
     expect(() => validateInvictaImagePrompt({ prompt: 'no' })).toThrow();
     expect(() => validateInvictaImagePrompt({})).toThrow();
+  });
+
+  it('meters images past the daily included allowance (owner ruling, Dec 27 2026)', () => {
+    // The owner's number: 20 included a day.
+    expect(MEDIA_DAILY_INCLUDED).toBe(20);
+    // Creations 1..20 are included — the 20th image (count 19 before it) is still free.
+    expect(mediaImageCharge(0)).toEqual({ included: true, credits: 0 });
+    expect(mediaImageCharge(MEDIA_DAILY_INCLUDED - 1)).toEqual({ included: true, credits: 0 });
+    // Creation 21 (count 20 before it) and beyond are charged at the policy rate.
+    expect(mediaImageCharge(MEDIA_DAILY_INCLUDED)).toEqual({
+      included: false,
+      credits: INVICTA_CREDIT_COSTS.media_image,
+    });
+    expect(mediaImageCharge(MEDIA_DAILY_INCLUDED + 5)).toEqual({
+      included: false,
+      credits: INVICTA_CREDIT_COSTS.media_image,
+    });
+    // The rate is a real, positive, whole-credit price from the policy table.
+    expect(Number.isInteger(INVICTA_CREDIT_COSTS.media_image)).toBe(true);
+    expect(INVICTA_CREDIT_COSTS.media_image).toBeGreaterThan(0);
   });
 });

@@ -57,7 +57,7 @@ describe('Automotive and Diesel public tuition and invoice terms', () => {
     expect(data).toMatchObject({
       program_slug: slug, source: 'programs', tuition_cents: price * 100,
       deposit_min_cents: deposit, deposit_default_cents: deposit,
-      payment_frequency: 'monthly', payment_weeks: 3, stripe_deposit_url: null, stripe_full_url: null,
+      payment_frequency: 'monthly', payment_weeks: 3, provider_deposit_url: null, provider_full_url: null,
     });
     expect(fixture.tables).toEqual(['programs', 'programs']);
     for (const fields of fixture.columns) {

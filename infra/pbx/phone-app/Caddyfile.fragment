@@ -19,10 +19,16 @@
 #                             which routes by Host, so forwarding this origin's
 #                             Host would land on the load balancer's default
 #                             backend (a sibling app) instead of Admin.
+#                             v5 also sends X-Elevate-Public-Host with the
+#                             standalone origin on proxied requests, so the
+#                             Admin app can reserve the installable Elevate
+#                             Phone identity for this origin only; the same
+#                             /phone pages on the Admin origin remain the
+#                             configuration surface, not a second app.
 #   /ws (SIP) and /internal/pbx/* (provisioner) are NOT matched here and stay
 #   on their existing local handlers. /download and /elevate-phone.apk keep
 #   their existing static handlers (native Android option).
-  # elevate-phone-app-site v4: standalone Elevate Phone app at this origin.
+  # elevate-phone-app-site v5: standalone Elevate Phone app at this origin.
   @phoneAppAssetLinks path /.well-known/assetlinks.json
   handle @phoneAppAssetLinks {
     root * /config/elevate-phone-app
@@ -39,5 +45,6 @@
   handle @phoneApp {
     reverse_proxy https://admin.elevateforhumanity.org {
       header_up Host admin.elevateforhumanity.org
+      header_up X-Elevate-Public-Host phone.elevateforhumanity.org
     }
   }

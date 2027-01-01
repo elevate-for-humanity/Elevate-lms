@@ -190,6 +190,12 @@ const adminConfig = {
       { source: '/start', destination: 'https://www.elevateforhumanity.org/apply', permanent: false },
       { source: '/support', destination: 'https://www.elevateforhumanity.org/support', permanent: false },
       { source: '/terms-of-service', destination: 'https://www.elevateforhumanity.org/legal/terms', permanent: false },
+      { source: '/email', destination: '/mail', permanent: false },
+      { source: '/invoices', destination: '/billing/invoices', permanent: false },
+      // Partners-admin surfaces live on the marketing app (route group
+      // (partner)); the Admin subdomain has no such route, so send staff to
+      // the canonical surface instead of the Admin 404 (Dec 30 walk finding).
+      { source: '/partners/admin/placements', destination: 'https://www.elevateforhumanity.org/partners/admin/placements', permanent: false },
       { source: '/announcements/new', destination: '/instructor/announcements/new', permanent: false },
       { source: '/lms/attendance', destination: '/instructor/attendance', permanent: false },
       { source: '/organization/edit', destination: '/organization/profile', permanent: false },
@@ -200,7 +206,19 @@ const adminConfig = {
   outputFileTracingExcludes: { '*': sharedStandaloneTraceExcludes },
   outputFileTracingIncludes: {
     '/api/admin/site-audit': ['app/**/*.ts','app/**/*.tsx'],
-    '/api/**': ['lib/logger.ts', 'lib/video/kokoro-narration-worker.mjs'],
+    '/api/**': [
+      'lib/logger.ts',
+      'lib/video/kokoro-narration-worker.mjs',
+      // The lesson video renderer reaches @remotion/* only through
+      // require.resolve (lib/video/remotion-host-compat.mjs) and dynamic
+      // imports (lib/video/remotion-render.ts), which standalone tracing
+      // cannot follow. Without these explicit includes the deployed Admin
+      // cannot resolve '@remotion/renderer' and every video render fails
+      // with "Cannot find module '@remotion/renderer'".
+      'lib/video/remotion-host-compat.mjs',
+      'node_modules/@remotion/**/*',
+      'node_modules/remotion/**/*',
+    ],
     '/studio/**': ['lib/logger.ts'],
   },
 

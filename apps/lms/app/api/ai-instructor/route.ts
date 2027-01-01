@@ -87,6 +87,7 @@ async function _POST(request: NextRequest) {
     try {
       finalResponse = await answerLearner({
         teachingContext: SYSTEM_PROMPT,
+        actorId: auth.userId,
         messages: [{ role: 'user', content: `Current student context:\n${contextMessage}` },
           ...history, { role: 'user', content: message }],
         signal: request.signal, maxTokens: 800,

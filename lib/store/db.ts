@@ -24,8 +24,8 @@ export interface Product {
   category_id?: string;
   image_url: string;
   images?: ProductImage[];
-  stripe_price_id?: string;
-  stripe_product_id?: string;
+  provider_price_id?: string;
+  provider_product_id?: string;
   is_active: boolean;
   is_featured: boolean;
   badge?: string;

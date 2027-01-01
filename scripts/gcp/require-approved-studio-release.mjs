@@ -8,7 +8,7 @@ export async function requireApprovedStudioRelease(env,{verifyCI=noCIRequired,at
  const native=`${repo}/.github/workflows/release-approved-google-web.yml@refs/heads/main`;
  const direct=`${repo}/.github/workflows/repair-google-studio-browser.yml@refs/heads/main`;
  if(env.GITHUB_REPOSITORY!==repo||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_EVENT_NAME!=='workflow_dispatch'||
-    env.GOOGLE_RELEASE_HOLD!=='false'||!(/^[a-f0-9]{40}$/.test(env.REQUESTED_SHA||''))||env.REQUESTED_SHA!==env.GITHUB_SHA||
+    env.GOOGLE_RELEASE_HOLD!=='false'||!(/^[a-f0-9]{40}$/.test(env.REQUESTED_SHA||''))||env.REQUESTED_SHA!==(env.RELEASE_PINNED_SHA??env.GITHUB_SHA)||
     !((caller===native&&env.STUDIO_CANDIDATE_ONLY==='false')||(caller===direct&&env.STUDIO_CANDIDATE_ONLY==='true'))) {
   throw Error('STUDIO_APPROVED_SOURCE_REQUIRED');
  }

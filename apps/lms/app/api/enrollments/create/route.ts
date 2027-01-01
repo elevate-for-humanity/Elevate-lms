@@ -94,7 +94,7 @@ async function _POST(request: NextRequest) {
 
     const { data: course, error: courseError } = await supabase
       .from('courses')
-      .select('id, title, status, is_active')
+      .select('id, title, status, is_active, program_id')
       .eq('id', courseId)
       .maybeSingle();
 
@@ -155,12 +155,30 @@ async function _POST(request: NextRequest) {
       return NextResponse.json({ success: true, enrollment: reactivated, reactivated: true });
     }
 
+    // program_enrollments requires the course's program identity on insert:
+    // enforce_program_enrollment_hours raises when program_id is NULL, and
+    // the RAPIDS queue trigger raises on a NULL program_slug for active
+    // enrollments. The enforced program path writes both fields; this
+    // course-only insert omitted them, so every direct course enrollment
+    // failed with a 500 (verified live 2026-12-31). Carry them here too.
+    let programSlug: string | null = null;
+    if (course.program_id) {
+      const { data: program } = await supabase
+        .from('programs')
+        .select('slug')
+        .eq('id', course.program_id)
+        .maybeSingle();
+      programSlug = (program as { slug?: string } | null)?.slug ?? null;
+    }
+
     const { data: enrollment, error } = await supabase
       .from('program_enrollments')
       .insert({
         user_id: user.id,
         course_id: courseId,
         course_version_id: courseVersionId,
+        program_id: course.program_id ?? null,
+        program_slug: programSlug,
         status: 'active',
         progress_percent: 0,
         started_at: new Date().toISOString(),

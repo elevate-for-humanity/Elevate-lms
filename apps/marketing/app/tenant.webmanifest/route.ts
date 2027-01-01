@@ -36,9 +36,21 @@ async function resolveTenantSlug(): Promise<string | null> {
     .ilike('hostname', host)
     .eq('status', 'active')
     .maybeSingle();
-  if (!domain?.website_id) return null;
-  const snapshot = await loadPublishedWebsiteSnapshot(db, { websiteId: domain.website_id });
-  return snapshot?.subdomain || null;
+  if (domain?.website_id) {
+    const snapshot = await loadPublishedWebsiteSnapshot(db, { websiteId: domain.website_id });
+    if (snapshot?.subdomain) return snapshot.subdomain;
+  }
+
+  // Tenant subdomains (<slug>.elevateforhumanity.org) are not rows in
+  // website_domains — that table holds custom domains only — so manifest
+  // requests on a tenant's own subdomain fell through to the bare "Site"
+  // manifest even though the tenant's pages resolve fine. Parse the slug
+  // from the host itself; platform hosts are not tenants. The caller's
+  // published-site load still verifies the slug is a real published site.
+  const PLATFORM_HOSTS = new Set(['www', 'app', 'admin', 'lms', 'store', 'phone', 'studio', 'api']);
+  const sub = host.match(/^([a-z0-9-]+)\.elevateforhumanity\.org$/);
+  if (sub && !PLATFORM_HOSTS.has(sub[1])) return sub[1];
+  return null;
 }
 
 export async function GET() {
@@ -74,7 +86,14 @@ export async function GET() {
       ]
     : branding.logoImage
       ? [{ src: branding.logoImage, sizes: 'any', type: 'image/png', purpose: 'any' }]
-      : [];
+      : [
+          // No logo of its own: the platform emblem set, the builder's
+          // existing fallback pattern (the same set the platform
+          // manifest declares). A named tenant manifest must not ship
+          // an empty icon list.
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        ];
 
   return NextResponse.json(
     {

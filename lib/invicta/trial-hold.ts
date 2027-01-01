@@ -28,6 +28,7 @@ import { getAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { INVICTA_APP_SLUG } from './plans';
 import { INVICTA_TRIAL } from './credit-policy';
+import { INVICTA_WORK_CREDIT_APP_SLUG } from './credits';
 import { ensureInvictaWorkspace } from './provisioning';
 
 /** Launch day: December 27, 2026, 12:00 a.m. America/New_York (EST, UTC-5). */
@@ -116,6 +117,20 @@ export async function activateInvictaTrialIfDue(
       logger.warn('[invictaTrialHold] Invicta credit wallet will initialize lazily', {
         userId,
         message: walletError.message,
+      });
+    }
+    // The Browser's own free trial rides the same activation (owner
+    // ruling, Dec 28, 2026): 5 work credits into the work purse,
+    // granted exactly once by the same wallet RPC under its own slug.
+    const { error: workWalletError } = await db.rpc('ensure_app_trial_wallet', {
+      p_user_id: userId,
+      p_app_slug: INVICTA_WORK_CREDIT_APP_SLUG,
+      p_trial_credits: INVICTA_TRIAL.workCredits,
+    });
+    if (workWalletError) {
+      logger.warn('[invictaTrialHold] Invicta work-credit wallet will initialize lazily', {
+        userId,
+        message: workWalletError.message,
       });
     }
     // Same best-effort auto-provisioning a normal trial start runs.

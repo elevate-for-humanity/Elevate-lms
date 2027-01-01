@@ -3,6 +3,7 @@ import { requireRole } from '@/lib/auth/require-role';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
+import RemediationExceptionsPanel from './RemediationExceptionsPanel';
 import {
   Zap,
   Mail,
@@ -110,6 +111,7 @@ export default async function AutomationLogPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 py-8">
+        <RemediationExceptionsPanel />
         {/* Stats */}
         <div className="grid md:grid-cols-4 gap-6 mb-8">
           {stats.map((stat) => (

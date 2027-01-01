@@ -3,6 +3,7 @@ import { apiRequireAdmin } from '@/lib/admin/guards';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { safeError, safeInternalError } from '@/lib/api/safe-error';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { paidArtifactFingerprint, recordProviderUsage } from '@/lib/ai/paid-inference-gateway';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -87,6 +88,7 @@ RULES:
     ? `Improve this existing draft. Keep what's good, fix what's weak:\n\n${existing}\n\n${fieldPrompt}`
     : fieldPrompt;
 
+  const inferenceStartedAt = Date.now();
   try {
     const res = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -111,6 +113,20 @@ RULES:
     }
 
     const data = await res.json();
+    // Bookkeeping (Dec 29, 2026 — LLM inventory): direct provider call,
+    // previously invisible to provider_usage_ledger. Record its real
+    // usage, attributed to the acting admin. Best-effort only.
+    await recordProviderUsage(db, {
+      scopeKey: 'platform',
+      actorId: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(auth.id ?? '') ? auth.id : null,
+      artifactFingerprint: paidArtifactFingerprint({ route: 'admin-grant-narrative', field }),
+      provider: 'openai',
+      model: 'gpt-4o-mini',
+      operation: 'admin-grant-narrative',
+      inputUnits: data.usage?.prompt_tokens ?? 0,
+      outputUnits: data.usage?.completion_tokens ?? 0,
+      latencyMs: Date.now() - inferenceStartedAt,
+    }).catch(() => undefined);
     const text = data.choices?.[0]?.message?.content?.trim() ?? '';
     return NextResponse.json({ text, field, source: 'ai_drafted_narrative' });
   } catch (e) {

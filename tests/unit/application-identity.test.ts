@@ -257,7 +257,7 @@ describe('captureApplicationIdentity (submission time)', () => {
     db.seed('profiles', [{ id: USER_ID, date_of_birth: null, address: null, verified: false }]);
   });
 
-  it('stores only the SSN hash + last4 and links staged documents unverified', async () => {
+  it('stores only the SSN hash + last4 and links staged documents approved on arrival', async () => {
     const result = await captureApplicationIdentity(db as any, {
       userId: USER_ID,
       applicationId: APPLICATION_ID,
@@ -286,8 +286,11 @@ describe('captureApplicationIdentity (submission time)', () => {
     const docs = db.rows('documents');
     expect(docs.every((d) => d.user_id === USER_ID)).toBe(true);
     expect(docs.every((d) => d.application_id === APPLICATION_ID)).toBe(true);
-    // Uploads are created unverified; approval happens at assembly time.
-    expect(docs.every((d) => d.verified === false)).toBe(true);
+    // Owner rule (Nov 26 2026): identity documents that are present and
+    // uploaded are approved on arrival — linking approves them; packet
+    // completeness still governs the id_verifications record at assembly.
+    expect(docs.every((d) => d.verified === true)).toBe(true);
+    expect(docs.every((d) => d.status === 'approved')).toBe(true);
     expect(result.linkedDocumentIds.sort()).toEqual(['doc-back', 'doc-front', 'doc-selfie']);
   });
 

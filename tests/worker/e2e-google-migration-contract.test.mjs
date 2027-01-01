@@ -21,13 +21,16 @@ test('browser shards connect to the separately provisioned QA project',()=>{
   assert.ok(preflight>=0 && preflight<remaining && remaining<learner && learner<host && host<rolePreflight);
   assert.ok(cleanup);
   assert.match(cleanup.if,/always\(\)/);
-  // The consolidated provisioner rejects every non-QA host by default;
-  // isolated PR shards must never supply its explicit production opt-in.
+  // The consolidated provisioner rejects every non-QA host outright;
+  // the explicit production opt-in was retired by owner order
+  // (2026-12-27), so no shard may supply it in any form.
   assert.notEqual(shard.env.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES,'1');
   assert.notEqual(shard.steps[host].env?.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES,'1');
   assert.notEqual(cleanup.env?.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES,'1');
   const fixture=readFileSync(new URL('../../scripts/qa/provision-apprenticeship-e2e.mjs',import.meta.url),'utf8');
-  assert.match(fixture,/if \(!\(allowProductionDisposables && qaHostname === 'cuxzzpsyufcewtmicszk\.supabase\.co'\)\)/);
+  assert.match(fixture,/if \(qaHostname !== 'isdgjcdabhxxozarmxta\.supabase\.co'\)/);
+  assert.doesNotMatch(fixture,/allowProductionDisposables/);
+  assert.doesNotMatch(fixture,/process\.env\.QA_E2E_ALLOW_PRODUCTION_DISPOSABLES/);
 });
 test('same dedicated QA identities are used for both legacy TEST and canonical E2E variables',()=>{
   for(const role of ['ADMIN','PROGRAM_HOLDER']){

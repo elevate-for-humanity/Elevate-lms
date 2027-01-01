@@ -130,7 +130,7 @@ async function _POST(request: NextRequest, signal: AbortSignal, context: { param
   config = ensureComposableSiteConfig(config);
   const catalog = websiteCatalog(config);
   if (catalog.length) config.products = catalog;
-  const validation = validateSiteConfig(config);
+  const validation = validateSiteConfig(config, { forGeneration: true });
   // A template's sample statistics, testimonials, and prices are
   // claims about a fictional sample business — they can never be
   // pre-verified, and this route never marks them verified. The

@@ -123,7 +123,7 @@ export function buildTemplateSiteConfig(templateId: string, options: { businessN
     });
 
   const featureSource = itemsOf(featuresContent).length ? itemsOf(featuresContent) : itemsOf(servicesContent);
-  const designPreferences = readWebsiteDesign({ template: summary.designChoiceId });
+  const designPreferences = readWebsiteDesign({ template: summary.designChoiceId, designSystem: summary.designSystemId, layout: summary.heroLayout, heroScheme: summary.heroScheme });
 
   const config: TenantSiteConfig = ensureComposableSiteConfig({
     ...fallback,
@@ -138,7 +138,7 @@ export function buildTemplateSiteConfig(templateId: string, options: { businessN
         buttonStyle: design.style.buttonStyle,
         cardStyle: design.style.cardStyle,
         headerStyle: design.style.headerStyle,
-        heroStyle: design.style.heroStyle,
+        heroStyle: summary.heroLayout,
         spacing: design.style.spacing,
         headingStyle: /playfair|merriweather|georgia/i.test(design.fonts.heading) ? 'serif' : 'sans',
       },
@@ -191,6 +191,8 @@ export function buildTemplateSiteConfig(templateId: string, options: { businessN
       designSystem: design.id,
       designDirection: summary.designChoiceId,
       designPreferences,
+      designQuality: 'premium',
+      premiumTemplateVersion: 2,
       templateSample: true,
       templateSampleBusiness: sampleName,
       parisInterviewCompleted: false,

@@ -34,6 +34,7 @@ export type WebsiteDesignChoices = {
    * design system dresses the site's template block (fonts, full
    * palette, style tokens) on top of the classic look above. */
   designSystem?: string;
+  heroScheme?: 'light' | 'brand';
 };
 export const DEFAULT_WEBSITE_DESIGN: WebsiteDesignChoices = { template: 'executive', layout: 'split', density: 'comfortable', speaker: 'warm', narration: true, imageStyle: 'customer' };
 const obj = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -48,6 +49,7 @@ export function readWebsiteDesign(value: unknown): WebsiteDesignChoices {
     imageStyle: v.imageStyle === 'editorial' || v.imageStyle === 'product' ? v.imageStyle : 'customer',
   };
   if (typeof v.designSystem === 'string' && TEMPLATE_DESIGNS.some(d => d.id === v.designSystem)) result.designSystem = v.designSystem;
+  if (v.heroScheme === 'light' || v.heroScheme === 'brand') result.heroScheme = v.heroScheme;
   return result;
 }
 export function interviewWebsiteDesign(answers: Record<string, string>) {
@@ -58,7 +60,7 @@ export function applyWebsiteDesign(config: TenantSiteConfig, raw: unknown, optio
   const template = WEBSITE_TEMPLATES.find(t => t.id === choices.template)!;
   const [primary, accent, background] = template.colors;
   const result = structuredClone(config);
-  result.meta = { ...result.meta, designPreferences: choices, designDirection: choices.template, designQuality: 'premium', ...(options.applyPalette ? { brandingExplicit: true } : {}) };
+  result.meta = { ...result.meta, designPreferences: choices, designDirection: choices.template, designQuality: 'premium', premiumTemplateVersion: 2, ...(options.applyPalette ? { brandingExplicit: true } : {}) };
   result.template = { ...result.template, name: template.name, style: { ...result.template.style, heroStyle: choices.layout, productDensity: choices.density, headingStyle: ['botanical', 'executive', 'minimal'].includes(choices.template) ? 'serif' : 'sans' } };
   if (options.applyPalette) result.branding = { ...result.branding, primaryColor: primary, secondaryColor: accent, accentColor: accent, backgroundColor: background, textColor: '#17251c' };
   if (choices.designSystem) {
@@ -78,7 +80,7 @@ export function applyWebsiteDesign(config: TenantSiteConfig, raw: unknown, optio
           buttonStyle: design.style.buttonStyle,
           cardStyle: design.style.cardStyle,
           headerStyle: design.style.headerStyle,
-          heroStyle: design.style.heroStyle,
+          heroStyle: choices.layout,
           spacing: design.style.spacing,
           headingStyle: /playfair|merriweather|georgia/i.test(design.fonts.heading) ? 'serif' : 'sans',
         },

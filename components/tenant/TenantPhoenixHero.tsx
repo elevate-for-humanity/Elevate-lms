@@ -14,6 +14,13 @@ import { useEffect, useRef, useState } from 'react';
  * visitor prefers reduced motion beyond a single still frame, the original
  * mark simply remains. three.js is imported dynamically so no other tenant
  * page pays for it.
+ *
+ * Presentation law for this mark: the artwork was authored gold on pure
+ * black, and the pieces' alpha is keyed from the max RGB channel — a key
+ * that only composites correctly over black. Over a light page the canvas
+ * lets the page colour flood every shadow feather and the mark reads
+ * muddy grey-brown. So the stage is always presented on a black panel:
+ * the mark is shown exactly as authored, never recoloured, never re-keyed.
  */
 
 // Geometry of the cuts, in the original artwork's pixel space (793 x 892).
@@ -192,21 +199,23 @@ export function TenantPhoenixHero({ image, imageAlt, caption }: { image: string;
 
   return (
     <figure className="tenant-hero-media" data-phoenix-hero="webgl-3d">
-      <div ref={wrapRef} className="relative mx-auto w-full max-w-[560px]" style={{ aspectRatio: `${CANVAS_W} / ${CANVAS_H}` }}>
-        <img
-          src={image}
-          alt={imageAlt}
-          draggable={false}
-          className="absolute inset-0 h-full w-full object-contain transition-opacity duration-700"
-          style={{ opacity: live ? 0 : 1 }}
-        />
-        <canvas
-          ref={canvasRef}
-          data-phoenix-canvas="true"
-          aria-hidden="true"
-          className="absolute inset-0 h-full w-full transition-opacity duration-700"
-          style={{ opacity: live ? 1 : 0 }}
-        />
+      <div className="mx-auto w-full max-w-[560px] rounded-[2rem] bg-black p-5 shadow-2xl ring-1 ring-black/10 sm:p-7">
+        <div ref={wrapRef} className="relative w-full" style={{ aspectRatio: `${CANVAS_W} / ${CANVAS_H}` }}>
+          <img
+            src={image}
+            alt={imageAlt}
+            draggable={false}
+            className="absolute inset-0 h-full w-full object-contain transition-opacity duration-700"
+            style={{ opacity: live ? 0 : 1 }}
+          />
+          <canvas
+            ref={canvasRef}
+            data-phoenix-canvas="true"
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full transition-opacity duration-700"
+            style={{ opacity: live ? 1 : 0 }}
+          />
+        </div>
       </div>
       {caption ? <figcaption className="mt-6 text-center text-sm">{caption}</figcaption> : null}
     </figure>

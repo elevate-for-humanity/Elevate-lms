@@ -279,6 +279,10 @@ export class TaskOrchestrator {
 
     // Auto-retry if attempts remaining
     if (failedTask.attempts < failedTask.maxAttempts) {
+      this.retryTask(taskId);
+    } else {
+      this.clearTaskRetry(taskId);
+    }sk.maxAttempts) {
       this.scheduleRetry(taskId);
     } else {
       this.clearTaskTimeout(taskId);

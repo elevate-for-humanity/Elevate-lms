@@ -108,31 +108,38 @@ const mabelHandler = (html: string) => (prompt: any) => {
   return prompt.write.path === 'index.html' ? fileJson('index.html', html) : fileJson('styles.css', 'body { font-family: Georgia, serif; }\n');
 };
 
-test('manifest parse failure is a correctable turn defect, not a verdict (b25fbaba shape)', async () => {
-  let manifestCalls = 0;
-  const h = harness((prompt) => {
-    if (!Object.hasOwn(prompt, 'write')) {
-      manifestCalls++;
-      const clean = manifestJson([{ path: 'index.html', brief: 'The bakery one-page site' }]);
-      return manifestCalls === 1 ? '```json\n' + clean + '\n```' : clean;
-    }
-    return fileJson('index.html', plainHtml);
-  });
-  const checkpoint = await prepareCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId);
-  assert.equal(manifestCalls, 2, 'the fenced manifest was re-asked inside the same job');
-  assert.equal(h.turns.length, 2);
-  assert.match(h.turns[0].defects.join(' '), /not valid JSON in the exact shapes asked/);
-  assert.deepEqual(h.turns[1].defects, []);
-  assert.match(h.prompts[1].instruction, /CORRECTION/);
-  assert.ok(checkpoint.files.some((f) => f.path === 'index.html'));
-  const result = await publishCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId);
-  assert.equal(result.status, 'platform_staged');
+test('a fenced or prose-wrapped manifest is read in the shape asked, first turn (Jan 1, 2027 reader law)', async () => {
+  // The Dec 30 jobs (b25fbaba shape) died on fenced manifests: the
+  // strict reader rejected a valid manifest wearing a fence and the
+  // correction loop burned turns re-asking. The reader now unwraps
+  // deterministically (owner order, Jan 1, 2027), so a fenced answer
+  // — and one wrapped in a sentence of prose — validates on the
+  // first turn with no correction spent.
+  for (const wrap of [
+    (clean: string) => '```json\n' + clean + '\n```',
+    (clean: string) => 'Here is the plan: ' + clean + ' Let me know if you want changes.',
+  ]) {
+    let manifestCalls = 0;
+    const h = harness((prompt) => {
+      if (!Object.hasOwn(prompt, 'write')) {
+        manifestCalls++;
+        return wrap(manifestJson([{ path: 'index.html', brief: 'The bakery one-page site' }]));
+      }
+      return fileJson('index.html', plainHtml);
+    });
+    const checkpoint = await prepareCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId);
+    assert.equal(manifestCalls, 1, 'the wrapped manifest was read on the first turn, no re-ask');
+    assert.equal(h.turns.length, 1);
+    assert.deepEqual(h.turns[0].defects, []);
+    assert.ok(checkpoint.files.some((f) => f.path === 'index.html'));
+    const result = await publishCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId);
+    assert.equal(result.status, 'platform_staged');
+  }
 });
 
-test('a fenced manifest on every turn exhausts the bound and the failure carries its evidence', async () => {
-  const clean = manifestJson([{ path: 'index.html', brief: 'The bakery one-page site' }]);
+test('a manifest answer with no JSON object in it exhausts the bound and the failure carries its evidence', async () => {
   const h = harness((prompt) => {
-    if (!Object.hasOwn(prompt, 'write')) return '```json\n' + clean + '\n```';
+    if (!Object.hasOwn(prompt, 'write')) return 'I would build a lovely bakery page with a hero, a menu, and hours.';
     return fileJson('index.html', plainHtml);
   });
   let caught: any = null;
@@ -142,18 +149,21 @@ test('a fenced manifest on every turn exhausts the bound and the failure carries
   assert.equal(h.calls.manifest, 4, 'four turns, one manifest invoke each');
   assert.equal(h.calls.file, 0, 'no file invoke is spent on a turn whose manifest failed');
   assert.equal(caught.failureDetail?.stage, 'manifest');
-  assert.ok(caught.failureDetail?.outputExcerpt?.startsWith('```'), 'the excerpt shows the fencing that killed the Dec 30 jobs');
+  assert.ok(caught.failureDetail?.outputExcerpt?.startsWith('I would build'), 'the excerpt shows the prose answer that carries no manifest');
   assert.match(caught.failureDetail?.defects?.join(' ') ?? '', /not valid JSON in the exact shapes asked/);
   assert.equal(h.files.size, 0, 'nothing was written');
   assert.equal(h.checkpoint(), null, 'no plan was recorded');
 });
 
 test('an off-shape file answer is a correctable turn defect and the job stages on the re-ask', async () => {
+  // A fenced file answer is no longer off-shape (the Jan 1, 2027
+  // reader unwraps it, as with the manifest); a wrong-path answer
+  // remains a named, correctable defect.
   let fileCalls = 0;
   const h = harness((prompt) => {
     if (!Object.hasOwn(prompt, 'write')) return manifestJson([{ path: 'index.html', brief: 'The bakery one-page site' }]);
     fileCalls++;
-    return fileCalls === 1 ? '```json\n' + fileJson('index.html', plainHtml) + '\n```' : fileJson('index.html', plainHtml);
+    return fileCalls === 1 ? fileJson('home.html', plainHtml) : fileJson('index.html', plainHtml);
   });
   await prepareCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId);
   assert.equal(h.turns.length, 2);

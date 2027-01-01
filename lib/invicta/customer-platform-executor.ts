@@ -290,8 +290,16 @@ const PLATFORM_FILE_RULES =
 
 /** The completion cap for one turn's manifest invoke. A manifest
  * is paths and one-sentence briefs — small by construction — and
- * the cap keeps it that way: no file content rides in it. */
-export const PLATFORM_MANIFEST_MAX_TOKENS = 1024;
+ * the cap keeps it that way: no file content rides in it. The cap
+ * must still cover the largest manifest the gates themselves
+ * permit: GENERAL_JOB_CAPS.maxFiles (12) files with briefs up to
+ * the 600-character limit the manifest parse enforces is ~7,200
+ * characters of briefs alone, plus paths and asset prompts. At
+ * 1,024 tokens a legal manifest truncated mid-JSON and every
+ * correction turn regenerated the same truncation (Dec 31, 2026
+ * record: valid JSON head, the violation in the unrecorded tail).
+ * 3,072 covers the gates' own worst case with headroom. */
+export const PLATFORM_MANIFEST_MAX_TOKENS = 3072;
 
 function manifestPrompt(job: PlatformJob, budget: { promptBytes: number }, correction?: string): string {
   const prompt = JSON.stringify({
@@ -341,6 +349,28 @@ function filePrompt(job: PlatformJob, budget: { promptBytes: number }, manifest:
  * answer's head kept as the evidence. The repository fences
  * (assertGeneralPath) still fail immediately — a denied path is
  * not a correctable defect. */
+/** Reader-side shape normalization (owner order, Jan 1, 2027: the
+ * planner's output is produced and validated in the exact shape
+ * the reader expects — when it goes to read the file, it's there).
+ * The model regularly wraps its JSON answer in a markdown fence or
+ * a sentence of prose; a strict JSON.parse of the raw answer
+ * failed those answers outright and the correction loop burned
+ * turns re-asking for what was already a valid answer wearing a
+ * fence. The reader now unwraps deterministically — a surrounding
+ * fence, or the outermost {...} span — and every downstream gate
+ * validates the extracted object with the same checks in the same
+ * order. An answer carrying no JSON object extracts to itself and
+ * fails parsing exactly as before, with the same named defect. */
+function extractJsonAnswerText(content: string): string {
+  const trimmed = content.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*\n?([\s\S]*?)\n?```$/);
+  if (fenced) return fenced[1].trim();
+  const start = trimmed.indexOf('{');
+  const end = trimmed.lastIndexOf('}');
+  if (start >= 0 && end > start) return trimmed.slice(start, end + 1);
+  return trimmed;
+}
+
 function parsePlatformManifest(content: string):
   | { ok: true; files: Array<{ path: string; brief: string }>; rawAssets: unknown; assets: AssetNeed[] }
   | { ok: false; defect: string } {
@@ -361,7 +391,7 @@ function parsePlatformManifest(content: string):
   const defect = (specific: string): { ok: false; defect: string } =>
     ({ ok: false, defect: PLATFORM_SHAPE_DEFECT + ' Specifically: ' + specific });
   let out: any;
-  try { out = JSON.parse(content); } catch (cause) {
+  try { out = JSON.parse(extractJsonAnswerText(content)); } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);
     return defect('the manifest answer did not parse as JSON (' + message.slice(0, 160) + '). Return the manifest object alone, exactly in the shape asked.');
   }
@@ -397,7 +427,7 @@ function parsePlatformFileAnswer(content: string, expectedPath: string):
   const defect = (specific: string): { ok: false; defect: string } =>
     ({ ok: false, defect: PLATFORM_SHAPE_DEFECT + ' Specifically: ' + specific });
   let out: any;
-  try { out = JSON.parse(content); } catch (cause) {
+  try { out = JSON.parse(extractJsonAnswerText(content)); } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);
     return defect('the answer for "' + expectedPath + '" did not parse as JSON (' + message.slice(0, 160) + '). Return the file object alone, exactly in the shape asked.');
   }

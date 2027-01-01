@@ -94,11 +94,12 @@ test('backlog classifier: the gate settles are requeue-eligible, not unknown-det
   }
 });
 
-test('backlog classifier: requeue demotion guards still bind the new rules', () => {
-  // A second attempt is a specialised recovery, never a generic requeue.
+test('backlog classifier: the checkpoint guard still binds; attempt counts and consumed recoveries no longer demote (v8)', () => {
+  // A second attempt is a generic requeue on its merits — the former
+  // specialised-recovery demotion at attempt_count >= 2 was removed
+  // by classifier v8 under the fresh-generation law (Jan 1, 2027).
   const second = classifyBlockedRepair(blockedRow('PARIS_PATCH_FAILED: PARIS_PLANNER_NO_PROGRESS', {attempt_count: 2}));
-  assert.equal(second.disposition, 'manual_review');
-  assert.equal(second.reasonCode, 'PATCH_FAILURE_SPECIALIZED_RECOVERY_REQUIRED');
+  assert.equal(second.disposition, 'requeue_eligible');
   // A non-zero-write candidate is preserved for review.
   const withWrites = classifyBlockedRepair(blockedRow('PARIS_PATCH_FAILED: PARIS_PLANNER_NO_WRITE_PROGRESS', {
     candidate: {kind: 'planner-checkpoint', checkpoint: {writes: 1, commits: ['c'], changedFiles: ['lib/x.ts'],
@@ -106,12 +107,13 @@ test('backlog classifier: requeue demotion guards still bind the new rules', () 
   }));
   assert.equal(withWrites.disposition, 'manual_review');
   assert.equal(withWrites.reasonCode, 'PATCH_FAILURE_CHECKPOINT_REVIEW');
-  // The one-bounded-recovery guard (E3) still demotes a repeat.
+  // A consumed recovery (E3) re-enters as a fresh generation instead
+  // of the former write-off.
   const repeated = classifyBlockedRepair(blockedRow('PARIS_PATCH_FAILED: PARIS_PLANNER_NO_PROGRESS', {
     attempt_history: [{error: 'PARIS_PATCH_FAILED: PARIS_PLANNER_NO_PROGRESS', retryReason: 'backlog-disposition-requeue'}],
   }));
-  assert.equal(repeated.disposition, 'write_off');
-  assert.equal(repeated.reasonCode, 'PATCH_FAILURE_ALREADY_REQUEUED_ONCE');
+  assert.equal(repeated.disposition, 'requeue_eligible');
+  assert.equal(repeated.reasonCode, 'PATCH_FAILURE_REQUEUED_FRESH_GENERATION');
 });
 
 test('backlog classifier: transient and terminal patch causes get named dispositions', () => {

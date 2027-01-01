@@ -1,4 +1,5 @@
 import { TEMPLATE_DESIGNS } from '@/lib/templates/designs';
+import type { WebsiteDesignChoices } from './design-choices';
 
 /**
  * The Website Builder template catalog — our own template library,
@@ -74,6 +75,10 @@ export type WebsiteTemplateSummary = {
   /** Home-page hero copy, used by the gallery's framed preview. */
   heroTitle: string;
   heroText: string;
+  /** Original editorial sample photography for the gallery only. */
+  previewImage: string;
+  heroLayout: WebsiteDesignChoices['layout'];
+  heroScheme: 'light' | 'brand';
   /** The pages the template includes, in navigation order. */
   pages: Array<{ slug: string; title: string }>;
   /** What the preview lists as included: pages, sections, features. */
@@ -97,6 +102,9 @@ const platformListing: TemplateListing = { creatorId: 'elevate-platform', creato
 export const TEMPLATE_CATALOG: WebsiteTemplateSummary[] = [
   {
     id: 'cleaning-service',
+    previewImage: '/images/website-templates/cleaning-service.webp',
+    heroLayout: 'split',
+    heroScheme: 'light',
     name: 'Cleaning Service',
     styleTag: '(Clean)',
     industry: 'home-services',
@@ -124,6 +132,9 @@ export const TEMPLATE_CATALOG: WebsiteTemplateSummary[] = [
   },
   {
     id: 'barber-shop',
+    previewImage: '/images/website-templates/barber-shop.webp',
+    heroLayout: 'cover',
+    heroScheme: 'brand',
     name: 'Barber Shop',
     styleTag: '(Bold)',
     industry: 'beauty-grooming',
@@ -151,6 +162,9 @@ export const TEMPLATE_CATALOG: WebsiteTemplateSummary[] = [
   },
   {
     id: 'beauty-salon-spa',
+    previewImage: '/images/website-templates/beauty-salon-spa.webp',
+    heroLayout: 'editorial',
+    heroScheme: 'light',
     name: 'Beauty Salon & Spa',
     styleTag: '(Elegant)',
     industry: 'beauty-grooming',
@@ -178,6 +192,9 @@ export const TEMPLATE_CATALOG: WebsiteTemplateSummary[] = [
   },
   {
     id: 'hvac-home-services',
+    previewImage: '/images/website-templates/hvac-home-services.webp',
+    heroLayout: 'split',
+    heroScheme: 'brand',
     name: 'HVAC & Home Services',
     styleTag: '(Professional)',
     industry: 'home-services',
@@ -205,6 +222,9 @@ export const TEMPLATE_CATALOG: WebsiteTemplateSummary[] = [
   },
   {
     id: 'restaurant-food',
+    previewImage: '/images/website-templates/restaurant-food.webp',
+    heroLayout: 'cover',
+    heroScheme: 'brand',
     name: 'Restaurant & Food',
     styleTag: '(Warm)',
     industry: 'food-drink',
@@ -232,6 +252,9 @@ export const TEMPLATE_CATALOG: WebsiteTemplateSummary[] = [
   },
   {
     id: 'nonprofit-community',
+    previewImage: '/images/website-templates/nonprofit-community.webp',
+    heroLayout: 'cover',
+    heroScheme: 'light',
     name: 'Nonprofit & Community',
     styleTag: '(Bold)',
     industry: 'community-nonprofit',
@@ -259,6 +282,9 @@ export const TEMPLATE_CATALOG: WebsiteTemplateSummary[] = [
   },
   {
     id: 'business-consulting',
+    previewImage: '/images/website-templates/business-consulting.webp',
+    heroLayout: 'split',
+    heroScheme: 'light',
     name: 'Business Consulting',
     styleTag: '(Modern)',
     industry: 'business-services',
@@ -286,6 +312,9 @@ export const TEMPLATE_CATALOG: WebsiteTemplateSummary[] = [
   },
   {
     id: 'fitness-wellness',
+    previewImage: '/images/website-templates/fitness-wellness.webp',
+    heroLayout: 'editorial',
+    heroScheme: 'light',
     name: 'Fitness & Wellness',
     styleTag: '(Dynamic)',
     industry: 'health-fitness',
@@ -313,6 +342,9 @@ export const TEMPLATE_CATALOG: WebsiteTemplateSummary[] = [
   },
   {
     id: 'retail-store',
+    previewImage: '/images/website-templates/retail-store.webp',
+    heroLayout: 'cover',
+    heroScheme: 'light',
     name: 'Retail Store',
     styleTag: '(Bright)',
     industry: 'retail-shops',
@@ -340,6 +372,9 @@ export const TEMPLATE_CATALOG: WebsiteTemplateSummary[] = [
   },
   {
     id: 'creative-portfolio',
+    previewImage: '/images/website-templates/creative-portfolio.webp',
+    heroLayout: 'editorial',
+    heroScheme: 'light',
     name: 'Creative Portfolio',
     styleTag: '(Minimalist)',
     industry: 'creative',

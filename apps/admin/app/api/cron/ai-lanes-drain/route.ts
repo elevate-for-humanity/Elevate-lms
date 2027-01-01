@@ -8,6 +8,7 @@ import {
 } from '@/lib/ai/lizzy/engine';
 import { applyLizzyRecovery } from '@/lib/ai/lizzy/recovery';
 import { recordLizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
+import { recordLaneFeedHealth } from '@/lib/ai/lanes/feed-health';
 import { produceZoraComplianceTasks } from '@/lib/ai/zora-producer';
 import { checkZoraSecret } from '@/lib/ai/zora-alarm';
 import { drainStudioMediaAcquisition } from '@/lib/studio/media-acquisition/worker';
@@ -138,6 +139,18 @@ async function handleDrain(request: NextRequest) {
       logger.error('[ai-lanes-drain] LIZZY feed health recording failed', error);
       return null;
     });
+    // ELLIE + ZORA lane feed health (Jan 1, 2027): the same derived
+    // status + heartbeat LIZZY and PARIS already record, for the two
+    // lanes that had no watchdog — a recording failure parks as null,
+    // never strands the drains.
+    const ellieFeed = await recordLaneFeedHealth(db, 'ELLIE', now).catch((error) => {
+      logger.error('[ai-lanes-drain] ELLIE feed health recording failed', error);
+      return null;
+    });
+    const zoraFeed = await recordLaneFeedHealth(db, 'ZORA', now).catch((error) => {
+      logger.error('[ai-lanes-drain] ZORA feed health recording failed', error);
+      return null;
+    });
     // Server-side media acquisition: claims planning scene-gap studio_runs
     // and sources licensed assets (Pexels API, then the held Envato
     // session) so media runs never sit waiting on a browser session.
@@ -160,7 +173,7 @@ async function handleDrain(request: NextRequest) {
       logger.error('[ai-lanes-drain] media acquisition stage failed', error);
       media = { error: error instanceof Error ? error.message : 'media acquisition failed' };
     }
-    return NextResponse.json({ success: true, lanes, crewRecovery, crewOrphanReap, zoraProducer, recovery, zora, feed, media });
+    return NextResponse.json({ success: true, lanes, crewRecovery, crewOrphanReap, zoraProducer, recovery, zora, feed, ellieFeed, zoraFeed, media });
   } catch (error) {
     logger.error('[ai-lanes-drain] failed', error);
     return NextResponse.json({ error: 'AI lanes drain failed' }, { status: 500 });

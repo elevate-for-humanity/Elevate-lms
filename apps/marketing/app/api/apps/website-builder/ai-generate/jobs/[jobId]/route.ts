@@ -294,10 +294,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return failJob('Invalid website presentation configuration.', 422, { validation: { valid: false, errors: backdropErrors } });
   }
   const pages = sanitizePages(generated.pages);
+  if (!pages.length) return failJob('PARIS did not generate any website pages. No credits were charged.', 422, { retryable: true });
   let config: TenantSiteConfig = ensureComposableSiteConfig({
     ...fallback,
     branding: { ...fallback.branding, ...(generated.branding || {}), ...(generated.footer?.showLogo === true ? { logoImage: suppliedFooterLogo(generated.branding?.logoImage, Object.values(answers)) } : {}), logoText: safeString(generated.branding?.logoText, businessName, 160), tagline: safeString(generated.branding?.tagline, fallback.branding.tagline || '', 300) },
-    pages: pages.length ? pages : fallback.pages,
+    pages,
     contact: suppliedWebsiteContact(generated.contact, [answers.brief, answers.contacts, answers.locations, answers.scheduling, answers.hours].filter((value): value is string => typeof value === 'string')),
     navigationGroups: generated.navigationGroups,
     footer: { ...fallback.footer, showLogo: generated.footer?.showLogo, layout: generated.footer?.layout, socialLinks: suppliedFooterSocialLinks(generated.footer?.socialLinks, Object.values(answers)), showContactDetails: generated.footer?.showContactDetails, linkGroups: generated.footer?.linkGroups },
@@ -324,7 +325,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return failJob('The asset engine could not dress this draft (brand kit, layouts, pictures). No credits were charged.', 502, { retryable: true });
   }
   config.products = websiteCatalog(config);
-  const validation = validateSiteConfig(config);
+  const validation = validateSiteConfig(config, { forGeneration: true });
   if (!validation.valid) {
     logger.warn('[website-builder] async generated draft failed validation', { errors: validation.errors });
     return failJob('PARIS generated a draft that failed website validation. No credits were charged.', 422, { validation, retryable: true });

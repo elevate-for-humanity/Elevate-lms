@@ -211,6 +211,11 @@ export function assignLayouts(config: TenantSiteConfig): { config: TenantSiteCon
   const pageTemplates: Record<string, string> = {};
   let previousHeroLayout: string | null = null;
 
+  const preferences = result.meta?.designPreferences as Record<string, unknown> | undefined;
+  const homepageLayout = preferences?.layout;
+  const chosenHero = homepageLayout === 'cover' || homepageLayout === 'editorial' || homepageLayout === 'split'
+    ? `hero-${homepageLayout}`
+    : undefined;
   for (const page of result.pages || []) {
     const template = choosePageTemplate(page);
     pageTemplates[page.slug] = template.id;
@@ -235,6 +240,7 @@ export function assignLayouts(config: TenantSiteConfig): { config: TenantSiteCon
           layoutId = DEFAULT_LAYOUT_BY_TYPE[section.type];
         }
       }
+      if (section.type === 'hero' && page.slug === '/' && chosenHero && previousHeroLayout === null) layoutId = chosenHero;
       if (section.type === 'rich_text' && layoutId?.startsWith('editorial-split')) splitCount += 1;
       if (section.type === 'hero' && layoutId && layoutId === previousHeroLayout && template.heroAlternate) {
         layoutId = template.heroAlternate;

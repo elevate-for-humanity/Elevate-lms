@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Plus, ExternalLink, Pencil, Globe2, Upload, Sparkles, X, LayoutTemplate } from 'lucide-react';
+import { ExternalLink, Pencil, Globe2, Upload, Sparkles, X, LayoutTemplate } from 'lucide-react';
 import { PromptWebsiteCreator } from '@/components/website-builder/PromptWebsiteCreator';
 import { ParisWebsiteChatInterview } from '@/components/website-builder/ParisWebsiteChatInterview';
 import { TemplateGallery } from '@/components/website-builder/TemplateGallery';
@@ -39,8 +39,6 @@ const plansUrl = '/store/apps/website-builder#plans';
 
 export function WebsiteBuilderApp({ subscription, websites: initialWebsites, trialDaysRemaining, trialCreditBalance }: Props) {
   const [websites, setWebsites] = useState(initialWebsites);
-  const [creating, setCreating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [showInterview, setShowInterview] = useState(false);
   const [interviewMode, setInterviewMode] = useState<'chat' | 'form'>('chat');
   const isTrial = subscription.status === 'trial';
@@ -48,24 +46,6 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
   const cannotGenerate = isTrial && trialCreditBalance !== null && trialCreditBalance < generationCost;
   const showUpgrade = isTrial && (cannotGenerate || trialDaysRemaining <= 3);
 
-  const createWebsite = async () => {
-    setCreating(true);
-    setError(null);
-    try {
-      const response = await fetch('/api/apps/website-builder/sites', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ siteName: `My Website ${websites.length + 1}` }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Could not create website');
-      window.location.href = `/apps/website-builder/edit/${data.website.id}`;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create website');
-    } finally {
-      setCreating(false);
-    }
-  };
 
   return (
     <main className="bg-slate-50 px-4 py-10">
@@ -87,9 +67,6 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
                   <Sparkles className="h-5 w-5" /> Build with PARIS
                 </button>
               )}
-              <button type="button" onClick={createWebsite} disabled={creating} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-60">
-                <Plus className="h-5 w-5" /> {creating ? 'Creating…' : 'Blank Website'}
-              </button>
               <a href="#template-gallery" className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 font-bold text-slate-800 hover:bg-slate-50">
                 <LayoutTemplate className="h-5 w-5" /> Browse templates
               </a>
@@ -123,8 +100,6 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
             {!cannotGenerate && <Link href={plansUrl} className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800">Upgrade my plan</Link>}
           </section>
         )}
-
-        {error && <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-800">{error}</div>}
 
         {showInterview ? (
           <section id="paris-website-interview" className="mt-8 rounded-3xl border border-brand-red-200 bg-brand-red-50/40 p-3 sm:p-5">
@@ -160,7 +135,7 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
         <TemplateGallery />
 
         {websites.length === 0 ? (
-          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             <Link href="/apps/website-builder/import" className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:border-brand-red-300 hover:shadow-md">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-red-50 text-brand-red-700"><Upload className="h-5 w-5" /></div>
               <h2 className="mt-4 text-xl font-black text-slate-950">Bring your existing website</h2>
@@ -181,13 +156,6 @@ export function WebsiteBuilderApp({ subscription, websites: initialWebsites, tri
               <p className="mt-2 text-sm leading-6 text-slate-600">Pick from Elevate’s own complete templates — cleaning, barber, restaurant, nonprofit, retail, and more — each fully written and ready to make yours.</p>
               <span className="mt-5 inline-flex font-black text-brand-red-700 group-hover:underline">Browse templates →</span>
             </a>
-
-            <button type="button" onClick={createWebsite} disabled={creating} className="group rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm hover:border-brand-red-300 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-red-50 text-brand-red-700"><Plus className="h-5 w-5" /></div>
-              <h2 className="mt-4 text-xl font-black text-slate-950">Start from a blank website</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">Skip the AI draft and open the editor with an empty site you shape yourself. You can ask PARIS for help from inside the editor at any time.</p>
-              <span className="mt-5 inline-flex font-black text-brand-red-700 group-hover:underline">{creating ? 'Creating…' : 'Create a blank website →'}</span>
-            </button>
           </div>
         ) : (
           <section className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">

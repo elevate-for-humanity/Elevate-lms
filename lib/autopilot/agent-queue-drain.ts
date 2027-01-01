@@ -13,6 +13,7 @@ import { drainUnifiedTasks, type UnifiedDrainSummary, type UnifiedEngineDeps } f
 import { recoverStaleAiTasks } from '@/lib/devstudio/os/task-runner';
 import { recordLizzyFeedHealth, type LizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
 import { recordParisFeedHealth, type ParisFeedHealth } from '@/lib/ai/paris/feed-health';
+import { recordLaneFeedHealth, type LaneFeedHealth } from '@/lib/ai/lanes/feed-health';
 import { recordQueueWatch, type QueueWatchVerdict } from '@/lib/ai/paris/queue-watch';
 import { recordCredentialHealth, type CredentialHealth } from '@/lib/ai/paris/credential-health';
 import { runMachineryGapWatch, type MachineryGapWatchSummary } from '@/lib/ai/paris/machinery-gaps';
@@ -54,6 +55,14 @@ export interface AgentQueueDrainResult {
    * reason as LIZZY's feed: a recording failure must not strand the
    * drains, and a stale verdict is a signal, not a drain error. */
   parisFeed?: (ParisFeedHealth & { recorded: boolean; refired: boolean }) | null;
+  /** ELLIE + ZORA lane feed health (Jan 1, 2027): the two lanes
+   * drain real work on this same sweep but had no watchdog at
+   * all — their registry status was the static seed value while
+   * they completed tasks. Same isolation as the other watchdogs:
+   * a recording failure is a missing heartbeat on the next cycle,
+   * never a stranded drain. */
+  ellieFeed?: (LaneFeedHealth & { recorded: boolean }) | null;
+  zoraFeed?: (LaneFeedHealth & { recorded: boolean }) | null;
   /** Anti-queue watcher (owner regime, Dec 24, 2026): critical-workflow
    * runs (tick + deploys) that sit queued past threshold are cancelled,
    * re-dispatched, and — for tick jobs — re-woken on the JIT runner
@@ -134,7 +143,7 @@ export async function runAgentQueueDrain(
 ): Promise<AgentQueueDrainResult> {
   const result: AgentQueueDrainResult = {
     lizzy: null, ellie: null, zora: null, unified: null, staleRecovered: null, feed: null,
-    parisFeed: null, studioDisposition: null, studioSteps: null, errors: [],
+    parisFeed: null, ellieFeed: null, zoraFeed: null, studioDisposition: null, studioSteps: null, errors: [],
     queueWatch: null, credentialHealth: null, machineryGaps: null,
   };
 
@@ -222,6 +231,20 @@ export async function runAgentQueueDrain(
     // Same isolation as the LIZZY feed: the watchdog must never strand
     // the drains; a missing heartbeat is itself the staleness signal.
     result.parisFeed = null;
+  }
+
+  try {
+    result.ellieFeed = await recordLaneFeedHealth(db, 'ELLIE');
+  } catch {
+    // Same isolation as the LIZZY feed: the watchdog must never strand
+    // the drains; a missing heartbeat is itself the staleness signal.
+    result.ellieFeed = null;
+  }
+
+  try {
+    result.zoraFeed = await recordLaneFeedHealth(db, 'ZORA');
+  } catch {
+    result.zoraFeed = null;
   }
 
   try {

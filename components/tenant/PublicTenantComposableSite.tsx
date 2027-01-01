@@ -386,8 +386,27 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   const groupedIds = new Set(resolveSiteLinkGroups(config.navigationGroups, config.pages || []).flatMap(group => group.links.map(page => page.id)));
   const flatNavigation = navigation.filter(page => !groupedIds.has(page.id));
   const design = config.meta?.designPreferences ? readWebsiteDesign(config.meta.designPreferences) : null;
-  const heroScheme = (config.meta?.designPreferences as Record<string, unknown> | undefined)?.heroScheme === 'light' ? 'light' : undefined;
   const isLegacy83 = config.template.id === 'legacy83-premium';
+  const premiumVersion = !isLegacy83 && config.meta?.designQuality === 'premium' && config.meta?.premiumTemplateVersion === 2;
+  const preferredScheme = (config.meta?.designPreferences as Record<string, unknown> | undefined)?.heroScheme;
+  const heroScheme = preferredScheme === 'light' || (premiumVersion && preferredScheme !== 'brand' && ['retail', 'botanical', 'modern', 'minimal'].includes(design?.template || '')) ? 'light' : undefined;
+  const fontFamily = (name: string | undefined, fallback: string) =>
+    name && /^[\p{L}\p{N} -]{1,60}$/u.test(name) ? `"${name}", ${fallback}` : fallback;
+  const radiusMap: Record<string, string> = { none: '0px', sm: '4px', md: '8px', lg: '12px', xl: '18px', full: '24px' };
+  const templateStyle = config.template.style || {};
+  const premiumTypography = premiumVersion ? {
+    '--tenant-heading-font': fontFamily(config.template.fonts?.heading, templateStyle.headingStyle === 'serif' ? 'Georgia, serif' : 'system-ui, sans-serif'),
+    '--tenant-body-font': fontFamily(config.template.fonts?.body, 'system-ui, sans-serif'),
+    '--tenant-design-radius': radiusMap[templateStyle.borderRadius] || '8px',
+  } : {};
+  const savedFontUrl = config.template.fonts?.googleFontsUrl;
+  let fontStylesheet: string | undefined;
+  if (premiumVersion && savedFontUrl) {
+    try {
+      const url = new URL(savedFontUrl);
+      if (url.origin === 'https://fonts.googleapis.com' && url.pathname === '/css2' && !url.username && !url.password && url.searchParams.has('family')) fontStylesheet = url.href;
+    } catch { /* Invalid legacy font URLs fall back to the local font stack. */ }
+  }
   const legacy83Schedule = site.id === LEGACY83_WEBSITE_ID && site.subdomain === 'legacy83' && config.pages?.some(item => item.slug === '/schedule-a-call');
   function navigateDraft(event: MouseEvent<HTMLDivElement>) {
     if (!onNavigate || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -420,7 +439,9 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   if (text(config.contact?.address)) tenantJsonLd.address = text(config.contact?.address);
 
   return (
-    <TenantCommerce site={{...site,config}} basePath={basePath}><div data-template={design?.template} data-density={design?.density} data-page={page.slug} data-design-quality={config.meta?.designQuality === 'premium' && !isLegacy83 ? 'premium' : undefined} data-hero-scheme={heroScheme} onClickCapture={onNavigate ? navigateDraft : undefined} className={`min-h-screen antialiased ${design ? 'tenant-designed' : ''} ${isLegacy83 ? "legacy83-premium" : ""}`} style={{ backgroundColor: background, color: textColor, '--tenant-primary': primary, '--tenant-accent': config.branding.accentColor || secondary, '--tenant-paper': background } as unknown as CSSProperties}>
+    <TenantCommerce site={{...site,config}} basePath={basePath}><div data-template={design?.template} data-density={design?.density} data-page={page.slug} data-design-quality={config.meta?.designQuality === 'premium' && !isLegacy83 ? 'premium' : undefined} data-hero-scheme={heroScheme} data-premium-version={premiumVersion ? '2' : undefined} data-design-system={premiumVersion ? config.template.id : undefined} data-card-style={premiumVersion ? templateStyle.cardStyle : undefined} data-spacing={premiumVersion ? templateStyle.spacing : undefined} onClickCapture={onNavigate ? navigateDraft : undefined} className={`min-h-screen antialiased ${design ? 'tenant-designed' : ''} ${isLegacy83 ? "legacy83-premium" : ""}`} style={{ backgroundColor: background, color: textColor, '--tenant-primary': primary, '--tenant-accent': config.branding.accentColor || secondary, '--tenant-paper': background, ...premiumTypography } as unknown as CSSProperties}>
+      {fontStylesheet ? <link rel="stylesheet" href={fontStylesheet} /> : null}
+
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(tenantJsonLd) }} />
       {config.homepage.announcement ? <div className="px-4 py-2 text-center text-sm font-black text-white" style={{ backgroundColor: primary }}>{config.homepage.announcement}</div> : null}
       {/* Real document links remain usable when client routing cannot complete. */}

@@ -78,6 +78,7 @@ describe('template catalog', () => {
       expect(entry.description.length).toBeGreaterThan(40);
       expect(getTemplateById(entry.designSystemId)).toBeTruthy();
       expect(WEBSITE_TEMPLATES.some((look) => look.id === entry.designChoiceId)).toBe(true);
+      expect(entry.previewImage).toBe(`/images/website-templates/${entry.id}.webp`);
       expect(entry.pages.length).toBeGreaterThanOrEqual(5);
       expect(entry.pages[0].slug).toBe('/');
       expect(entry.includes.length).toBeGreaterThanOrEqual(5);
@@ -130,10 +131,13 @@ describe('template build through the real engine path', () => {
       expect(config.branding.logoText).toBe(summary.sampleBusinessName);
       expect(config.meta?.builderTemplateId).toBe(summary.id);
       expect(config.meta?.templateSample).toBe(true);
+      expect(config.meta?.designQuality).toBe('premium');
+      expect(config.meta?.premiumTemplateVersion).toBe(2);
+      expect(config.meta?.designPreferences).toMatchObject({ designSystem: design.id, layout: summary.heroLayout, heroScheme: summary.heroScheme });
       expect(config.meta?.parisInterviewCompleted).toBe(false);
       expect(kit.primaryColor).toBe(design.colors.primary);
       expect(kit.headingFont).toBe(design.fonts.heading);
-      const validation = validateSiteConfig(config);
+      const validation = validateSiteConfig(config, { forGeneration: true });
       // The only permissible findings are claim-verification ones: a
       // template's sample statistics, testimonials, and prices are
       // claims about a fictional business and can never be

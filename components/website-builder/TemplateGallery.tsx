@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import './template-gallery.css';
 import { ArrowRight, Check, LayoutTemplate, Loader2, Monitor, Smartphone, X } from 'lucide-react';
 import {
   TEMPLATE_CATALOG,
@@ -24,38 +25,31 @@ function MiniPreview({ template, frame }: { template: WebsiteTemplateSummary; fr
   const design = templateDesign(template.id);
   const colors = design?.colors;
   const primary = colors?.primary || '#173e5a';
-  const accent = colors?.accent || '#a8752e';
   const background = colors?.background || '#ffffff';
-  const surface = colors?.surface || '#f8fafc';
   const text = colors?.text || '#17251c';
+  const dark = template.heroScheme === 'brand';
+  const heroBackground = dark ? primary : background;
+  const heroText = dark ? colors?.textOnPrimary || '#ffffff' : text;
   return (
-    <div
-      className={`overflow-hidden rounded-lg ring-1 ring-slate-900/10 ${frame === 'mobile' ? 'mx-auto w-[210px]' : 'w-full'}`}
-      style={{ background }}
-      aria-hidden="true"
-    >
-      <div className="flex items-center justify-between px-3 py-2" style={{ background: surface }}>
-        <span className="truncate text-[10px] font-black" style={{ color: text, fontFamily: design?.fonts.heading }}>{template.sampleBusinessName}</span>
-        <span className="hidden gap-2 sm:flex">
-          {template.pages.slice(1, 4).map((entry) => (
-            <span key={entry.slug} className="text-[8px] font-semibold" style={{ color: text, opacity: 0.65 }}>{entry.title}</span>
-          ))}
-        </span>
+    <div className="template-visual-preview" data-frame={frame} data-layout={template.heroLayout}
+      data-look={template.designChoiceId} style={{ background, color: text, fontFamily: design?.fonts.body }} aria-hidden="true">
+      <div className="template-visual-header" style={{ background, color: text }}>
+        <strong style={{ fontFamily: design?.fonts.heading }}>{template.sampleBusinessName}</strong>
+        <div>{template.pages.slice(1, 4).map((entry) => <span key={entry.slug}>{entry.title}</span>)}</div>
       </div>
-      <div className="px-3 py-3">
-        <p className="text-[8px] font-bold uppercase tracking-widest" style={{ color: accent }}>{template.industryLabel}</p>
-        <p className={`mt-1 font-black leading-tight ${frame === 'mobile' ? 'text-[13px]' : 'text-[15px]'}`} style={{ color: text, fontFamily: design?.fonts.heading }}>{template.heroTitle}</p>
-        <p className="mt-1 line-clamp-2 text-[9px] leading-relaxed" style={{ color: text, opacity: 0.75 }}>{template.heroText}</p>
-        <span className="mt-2 inline-block rounded-full px-2 py-1 text-[8px] font-bold text-white" style={{ background: primary }}>Get started</span>
+      <div className="template-visual-hero" style={{ background: heroBackground, color: heroText }}>
+        <div className="template-visual-copy">
+          <p className="template-visual-eyebrow">{template.tagline}</p>
+          <p className="template-visual-title" style={{ fontFamily: design?.fonts.heading }}>{template.heroTitle}</p>
+          <p className="template-visual-description">{template.heroText}</p>
+          <span className="template-visual-action" style={{ background: dark ? background : primary, color: dark ? primary : colors?.textOnPrimary || '#fff' }}>
+            {template.format === 'store' ? 'Shop the collection' : template.format === 'booking' ? 'Explore & book' : template.format === 'nonprofit' ? 'Get involved' : 'Discover more'}
+          </span>
+        </div>
+        <img src={template.previewImage} alt="" loading="lazy" width={512} height={307} />
       </div>
-      <div className={`grid gap-2 px-3 pb-3 ${frame === 'mobile' ? 'grid-cols-1' : 'grid-cols-3'}`}>
-        {[0, 1, 2].map((index) => (
-          <div key={index} className="rounded-md p-2" style={{ background: surface }}>
-            <div className="h-1.5 w-3/4 rounded" style={{ background: primary, opacity: 0.85 }} />
-            <div className="mt-1.5 h-1.5 w-full rounded" style={{ background: text, opacity: 0.3 }} />
-            <div className="mt-1 h-1.5 w-2/3 rounded" style={{ background: text, opacity: 0.2 }} />
-          </div>
-        ))}
+      <div className="template-visual-pages" style={{ borderColor: colors?.border }}>
+        {template.pages.slice(1, 4).map(entry => <span key={entry.slug}>{entry.title}</span>)}
       </div>
     </div>
   );
@@ -63,6 +57,8 @@ function MiniPreview({ template, frame }: { template: WebsiteTemplateSummary; fr
 
 export function TemplateGallery() {
   const [industry, setIndustry] = useState('all');
+  const [format, setFormat] = useState('all');
+  const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<WebsiteTemplateSummary | null>(null);
   const [frame, setFrame] = useState<'desktop' | 'mobile'>('desktop');
   const [businessName, setBusinessName] = useState('');
@@ -70,8 +66,12 @@ export function TemplateGallery() {
   const [error, setError] = useState<string | null>(null);
 
   const visible = useMemo(
-    () => (industry === 'all' ? TEMPLATE_CATALOG : TEMPLATE_CATALOG.filter((template) => template.industry === industry)),
-    [industry],
+    () => TEMPLATE_CATALOG.filter(template =>
+      (industry === 'all' || template.industry === industry) &&
+      (format === 'all' || template.format === format) &&
+      [template.name, template.goodFor, template.industryLabel, template.formatLabel].join(' ').toLowerCase().includes(search.trim().toLowerCase())
+    ),
+    [industry, format, search],
   );
 
   const openPreview = (template: WebsiteTemplateSummary) => {
@@ -107,14 +107,24 @@ export function TemplateGallery() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-brand-red-700"><LayoutTemplate className="h-4 w-4" /> Template library</p>
-          <h2 className="mt-1 text-2xl font-black text-slate-950">Start from a complete template</h2>
+          <h2 className="mt-1 text-2xl font-black text-slate-950">Choose a premium website template</h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
-            Every template is a complete, fully written website — pages, services, prices, and pictures included — dressed in a
-            professional design system. Start from one, then PARIS walks you through replacing the sample wording with your real business details.
+            Explore complete websites designed for your industry. Choose a design, then personalize the pages, brand, imagery and business features with PARIS.
           </p>
         </div>
       </div>
 
+      <div className="mt-5 flex flex-wrap gap-3">
+        <label className="flex-1 min-w-[200px] text-sm font-semibold text-slate-700">Search templates
+          <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search business or industry" className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" />
+        </label>
+        <label className="text-sm font-semibold text-slate-700">Website type
+          <select value={format} onChange={event => setFormat(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal">
+            <option value="all">All website types</option>
+            {[...new Map(TEMPLATE_CATALOG.map(template => [template.format, template.formatLabel])).entries()].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+      </div>
       <div className="mt-5 flex flex-wrap gap-2" role="tablist" aria-label="Template industries">
         <button
           type="button"
@@ -139,6 +149,7 @@ export function TemplateGallery() {
         ))}
       </div>
 
+      {visible.length === 0 ? <p role="status" className="mt-5 text-slate-600">No templates match that search. Try another industry or website type.</p> : null}
       <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((template) => (
           <article key={template.id} className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-brand-red-300 hover:shadow-md">
@@ -188,7 +199,7 @@ export function TemplateGallery() {
                 </div>
                 <div className="rounded-2xl bg-slate-100 p-4">
                   <MiniPreview template={selected} frame={frame} />
-                  <p className="mt-3 text-center text-xs font-semibold text-slate-500">Sample site: {selected.sampleBusinessName} — “{selected.tagline}”</p>
+                  <p className="mt-3 text-center text-xs font-semibold text-slate-500">Sample site: {selected.sampleBusinessName} · Illustrative gallery photography</p>
                 </div>
                 <div className="mt-4">
                   <h4 className="text-sm font-black uppercase tracking-wide text-slate-500">Pages included</h4>

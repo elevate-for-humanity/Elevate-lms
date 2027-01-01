@@ -19,6 +19,28 @@ it('evaluator: a fresh tick with execution activity is healthy', () => {
   expect(health.reasons).toEqual([]);
 });
 
+it('evaluator: status derivation — fresh tick with a recent execution claim reads active (Jan 1, 2027 cure)', () => {
+  const health = evaluateParisFeedHealth({
+    now: NOW, lastTickAt: fresh, waitingCount: 3, lastExecutionAt: fresh,
+  });
+  expect(health.operationalStatus).toBe('active');
+});
+
+it('evaluator: status derivation — fresh tick, nothing waiting, no recent execution reads idle standby, not error', () => {
+  const health = evaluateParisFeedHealth({
+    now: NOW, lastTickAt: fresh, waitingCount: 0, lastExecutionAt: stale,
+  });
+  expect(health.stale).toBe(false);
+  expect(health.operationalStatus).toBe('idle');
+});
+
+it('evaluator: status derivation — stale evidence reads error', () => {
+  const health = evaluateParisFeedHealth({
+    now: NOW, lastTickAt: stale, waitingCount: 0, lastExecutionAt: fresh,
+  });
+  expect(health.operationalStatus).toBe('error');
+});
+
 it('evaluator: a tick older than three missed cadences is stale even with nothing waiting', () => {
   const health = evaluateParisFeedHealth({
     now: NOW, lastTickAt: stale, waitingCount: 0, lastExecutionAt: fresh,
@@ -90,7 +112,7 @@ function fixtureDb(state: {
   return { db, agent, updates, notifications };
 }
 
-it('record: healthy tick persists the heartbeat and stays silent', async () => {
+it('record: healthy tick with execution activity persists the heartbeat, reads active, and stays silent', async () => {
   const { db, agent, updates, notifications } = fixtureDb({ lastTickAt: fresh, waiting: 2, lastExecutionAt: fresh });
   const health = await recordParisFeedHealth(db as any, NOW);
   expect(health.stale).toBe(false);
@@ -98,8 +120,11 @@ it('record: healthy tick persists the heartbeat and stays silent', async () => {
   expect(health.refired).toBe(false);
   expect(notifications).toHaveLength(0);
   expect(updates).toHaveLength(1);
-  expect(agent.status).toBe('idle');
-  expect(agent.metadata.paris_feed).toMatchObject({ stale: false, waiting: 2, last_tick_at: fresh });
+  // Jan 1, 2027 derivation cure: a PARIS that ticked AND executed
+  // inside the window reports 'active' — the pre-cure contract
+  // wrote 'idle' here, indistinguishable from a stopped PARIS.
+  expect(agent.status).toBe('active');
+  expect(agent.metadata.paris_feed).toMatchObject({ stale: false, waiting: 2, last_tick_at: fresh, operational_status: 'active' });
 });
 
 it('record: a killed tick is detected and surfaced as a defect — and NO tick is dispatched (owner order, Dec 26, 2026)', async () => {

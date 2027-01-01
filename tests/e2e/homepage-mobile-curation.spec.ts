@@ -26,8 +26,8 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 // Read-only public tests. Point PLAYWRIGHT_BASE_URL at the candidate deployment.
-const SHOPS = ['Cal’s Kutz Studio', 'Kountry Kutz Barbershop', 'Salon Saloon', 'Top Shelf Barber Lounge'];
-const SHOP_LINKS = ['/host-shops/cals-kutz-studio', '/host-shops/kountry-kutz-barbershop', '/host-shops/salon-saloon', '/host-shops/top-shelf-barber-lounge'];
+const SHOPS = ['Cal’s Kutz Studio', 'Kountry Kutz Barbershop', 'Salon Saloon'];
+const SHOP_LINKS = ['/host-shops/cals-kutz-studio', '/host-shops/kountry-kutz-barbershop', '/host-shops/salon-saloon'];
 
 for (const width of [320, 390, 768, 1440]) {
   test(`enrollment cards reserve readable copy at ${width}px`, async ({ page }) => {
@@ -61,7 +61,12 @@ for (const width of [320, 390, 768, 1440]) {
       const home = page.locator('main[data-homepage-curation="20261004"]');
       await expect(home).toBeVisible();
       const cards = home.locator('[data-featured-shop]');
-      await expect(cards).toHaveCount(4);
+      await expect(cards).toHaveCount(SHOPS.length);
+      await expect(home.locator('aside[aria-labelledby="downtown-beauty-preview"]')).toHaveCount(0);
+      for (const card of await cards.all()) {
+        await expect(card.locator('img')).toHaveCount(1);
+        await expect(card.locator('a')).toHaveCount(1);
+      }
       expect(await cards.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-featured-shop')))).toEqual(SHOPS);
       expect(await cards.locator('a').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')))).toEqual(SHOP_LINKS);
       for (const image of await cards.locator('img').all()) {

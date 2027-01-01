@@ -477,7 +477,7 @@ async function invokePlatformTurn(
   // the job — carrying this detail as its evidence. The receipt
   // covers exactly the invokes actually made.
   const manifest = parsePlatformManifest(manifestResult.content);
-  if (!manifest.ok) {
+  if (manifest.ok === false) {
     return {
       kind: 'defects', defects: [manifest.defect], receipt: combineReceipt(),
       detail: {
@@ -491,7 +491,7 @@ async function invokePlatformTurn(
     const result = await adapter.invoke({ dispatchId, prompt: filePrompt(job, budget, manifest.files, entry, correction), model: route.model, maxTokens: budget.completionTokens, intensity: job.intensity });
     receipts.push(exactUsage(result, route, budget.completionTokens, dispatchId));
     const parsedFile = parsePlatformFileAnswer(result.content, entry.path);
-    if (!parsedFile.ok) {
+    if (parsedFile.ok === false) {
       return {
         kind: 'defects', defects: [parsedFile.defect], receipt: combineReceipt(),
         detail: {

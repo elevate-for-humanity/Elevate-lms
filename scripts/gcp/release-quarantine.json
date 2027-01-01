@@ -29,30 +29,6 @@
       }
     },
     {
-      "id": "typescript-marketing-typescript-marketing",
-      "area": "TypeScript — marketing — TypeScript — marketing",
-      "job": "TypeScript — marketing",
-      "failureSignature": "TypeScript — marketing",
-      "since": "2027-01-01T15:00:42.540Z",
-      "provedRedBy": {
-        "runId": 53150234809,
-        "sha": "7032410998f7ef8581b1c260d7941b3797c8cb8a"
-      },
-      "introducedBy": null,
-      "surfacesHeld": [
-        "marketing"
-      ],
-      "investigation": {
-        "name": "Release quarantine — per-surface admission (owner ruling, Dec 30, 2026)",
-        "ref": "gate-train/promotion-policy-fix-20261230.md"
-      },
-      "fix": {
-        "state": "in-motion",
-        "detail": "Registered under per-surface admission: this area is red at 7032410998 and holds marketing at its current build while the green surfaces promote on the same candidate. The PARIS repair queue owns the fix; the held surface promotes on the first candidate whose CI is green for it.",
-        "lastMovementAt": "2027-01-01T15:00:42.540Z"
-      }
-    },
-    {
       "id": "ci-preflight-ci-preflight",
       "area": "CI Preflight — CI Preflight",
       "job": "CI Preflight",

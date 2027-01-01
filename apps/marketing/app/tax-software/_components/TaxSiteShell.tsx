@@ -34,6 +34,13 @@ export function TaxSiteShell({ children }: { children: ReactNode }) {
           className="whitespace-nowrap !text-white underline underline-offset-4"
         >
           (317) 760-7908
+        </a>{' '}
+        ·{' '}
+        <a
+          href="https://supersonicfastcash.org"
+          className="whitespace-nowrap !text-white underline underline-offset-4"
+        >
+          supersonicfastcash.org
         </a>
       </div>
       <header className="relative z-30 border-b border-slate-200 bg-white">
@@ -155,6 +162,12 @@ export function TaxSiteShell({ children }: { children: ReactNode }) {
                 className="mt-5 inline-block text-lg font-bold text-[#082b66]"
               >
                 (317) 760-7908
+              </a>
+              <a
+                href="https://supersonicfastcash.org"
+                className="mt-1 block text-lg font-bold text-[#082b66]"
+              >
+                supersonicfastcash.org
               </a>
             </div>
             <nav aria-label="Tax service footer">

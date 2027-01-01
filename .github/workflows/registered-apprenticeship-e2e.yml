@@ -205,7 +205,7 @@ jobs:
           retention-days: 14
   production-authenticated-e2e:
     # A verified deployment receipt admits live acceptance; source tests run in isolated desktop QA.
-    if: inputs.paris_documents != true && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.deployment_run_id != '' && inputs.deployed_sha != '' && inputs.component != ''
+    if: ${{ !cancelled() && inputs.paris_documents != true && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.deployment_run_id != '' && inputs.deployed_sha != '' && inputs.component != '' }}
     concurrency:
       # Full and focused runs share dedicated identities, so serialize both.
       group: registered-apprenticeship-e2e-deployment
@@ -523,3 +523,4 @@ jobs:
           path: paris-production-receipt.json
           retention-days: 14
           if-no-files-found: error
+

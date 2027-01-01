@@ -169,8 +169,16 @@ export default function AILiveChat({ userId, userName, userEmail }: AILiveChatPr
         ]);
       }
     } catch (error) {
-      /* Error handled silently */
-      // Error: $1
+      console.error('Failed to connect human agent:', error);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now().toString(),
+          content: 'Failed to connect with a human agent. Please try again.',
+          sender: 'bot',
+          timestamp: new Date(),
+        },
+      ]);
     } finally {
       setIsLoading(false);
     }

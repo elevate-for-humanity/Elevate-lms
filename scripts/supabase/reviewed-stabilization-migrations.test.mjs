@@ -991,3 +991,14 @@ test('lesson walk checkpoint repair uses legal target correlation and exact revi
  assert.ok(first);
  assert.match(first,/from public\.module_completion_rules prev, public\.course_lessons cl\s+where cl\.id = r\.required_checkpoint_lesson_id\s+and cl\.module_id = r\.module_id\s+and prev\.course_id = r\.course_id\s+and prev\.module_id = r\.required_previous_module_id;/i);
 });
+
+// The final readback must attest the reviewed successor, not the retired
+// settlement body. Derive the expected digest from the committed SQL.
+test('store settlement readback pins the reviewed provider-neutral migration body',()=>{
+ const migration=readFileSync(new URL('../../supabase/migrations/20261231050000_rename_retired_stripe_identifiers_to_provider.sql',import.meta.url),'utf8');
+ const match=migration.match(/CREATE OR REPLACE FUNCTION public\.settle_paid_implementation_order\([\s\S]*?AS \$function\$([\s\S]*?)\$function\$/);
+ assert.ok(match,'reviewed successor function missing');
+ const digest=createHash('sha256').update(match[1]).digest('hex');
+ const verifier=readFileSync(new URL('./reviewed-stabilization-migrations.mjs',import.meta.url),'utf8');
+ assert.ok(verifier.includes("('public.settle_paid_implementation_order(uuid)','"+digest+"')"));
+});

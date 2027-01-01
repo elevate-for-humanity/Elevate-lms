@@ -183,9 +183,10 @@ test.describe('Beauty apprenticeships — canonical checkout handoff', () => {
 
 test.describe('Beauty apprenticeship program pages — published pricing and full-payment handoff', () => {
   // Current public payment cards expose estimates for both full tuition and
-  // the canonical $600 minimum (or a larger down payment). Neither choice
-  // starts payment until pricing is confirmed and enrollment chooses an
-  // available provider. Verify the SSR and interactive contract without
+  // the canonical $600 minimum (or a larger down payment). The controls
+  // must be inert before hydration. After hydration, published pricing
+  // permits navigation to enrollment, which validates the invoice against
+  // the database before choosing a provider. Verify the contract without
   // creating a real invoice or charging a card.
   const programs = [
     { slug: 'barber-apprenticeship', tuition: 498000 },
@@ -258,6 +259,7 @@ test.describe('Beauty apprenticeship program pages — published pricing and ful
         expect(response?.ok()).toBe(true);
         await expect(ssrPage.getByText(`Published tuition: ${formatUSD(tuition)}`, { exact: false })).toBeVisible();
         await expect(ssrPage.getByRole('button', { name: /Pay in full/ })).toBeVisible();
+        await expect(ssrPage.getByRole('button', { name: /Pay in full/ })).toBeDisabled();
         await expect(ssrPage.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveValue('600');
         await expect(ssrPage.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeDisabled();
         expect(blockedNextScripts, 'Next hydration bundles must be intercepted').toBeGreaterThan(0);
@@ -265,9 +267,9 @@ test.describe('Beauty apprenticeship program pages — published pricing and ful
         await preHydration.close();
       }
 
-      // Live agreement: checkout stays locked until the live pricing
-      // fetch confirms, and the displayed tuition then follows the API —
-      // proven by answering with a perturbed tuition.
+      // Live agreement: the hydrated card permits enrollment navigation
+      // from published pricing even if a refresh hangs; the refreshed
+      // tuition must still replace the displayed amount when it arrives.
       let releasePricing: () => void = () => {};
       const pendingPricing = new Promise<void>(resolve => { releasePricing = resolve; });
       await page.route('**/api/programs/pricing?slug=*', async route => {
@@ -279,11 +281,11 @@ test.describe('Beauty apprenticeship program pages — published pricing and ful
         await gotoWithRetry(page, url);
         await pricingRequested;
         const payInFull = page.getByRole('button', { name: /Pay in full/ });
-        await expect(payInFull).toBeDisabled();
-        await expect(page.getByText('Confirming current tuition. You can edit your down payment while we check.', { exact: true })).toBeVisible();
+        await expect(payInFull).toBeEnabled();
+        await expect(page.getByText(`Published tuition: ${formatUSD(tuition)}`, { exact: false })).toBeVisible();
         const deposit = page.getByRole('spinbutton', { name: 'Down payment calculator' });
         const installments = page.getByRole('button', { name: /Deposit \+ payment plan/ });
-        await expect(installments).toBeDisabled();
+        await expect(installments).toBeEnabled();
         await expect(deposit).toHaveValue('600');
         await deposit.fill('900.25');
         await expect(deposit).toHaveValue('900.25');
@@ -329,20 +331,28 @@ test.describe('Beauty apprenticeship program pages — published pricing and ful
     });
   }
 
-  test('Nail payment card stays locked and recoverable when the pricing API fails', async ({ page }) => {
+  test('Nail published pricing stays usable for enrollment with a disclosed failed refresh and retry', async ({ page }) => {
     await page.route('**/api/programs/pricing?slug=*', route => route.fulfill({
       status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Pricing temporarily unavailable.' }),
     }));
     await gotoWithRetry(page, `${BASE}/programs/nail-technician-apprenticeship`);
-    await expect(page.getByText('Pricing temporarily unavailable.', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Pay in full/ })).toBeDisabled();
+    await expect(page.getByRole('status').filter({ hasText: 'a live refresh did not complete' })).toBeVisible();
+    await expect(page.getByText(`Published tuition: ${formatUSD(600000)}`, { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Pay in full/ })).toBeEnabled();
+    await expect(page.getByRole('button', { name: /Deposit \+ payment plan/ })).toBeEnabled();
     await page.unroute('**/api/programs/pricing?slug=*');
     await page.route('**/api/programs/pricing?slug=*', route => route.fulfill({
-      status: 200, contentType: 'application/json', body: JSON.stringify({ program_slug: 'nail-technician-apprenticeship', program_name: 'Nail Technician', tuition_cents: 600000, source: 'programs' }),
+      status: 200, contentType: 'application/json', body: JSON.stringify({ program_slug: 'nail-technician-apprenticeship', program_name: 'Nail Technician', tuition_cents: 610000, source: 'programs' }),
     }));
     await page.getByRole('button', { name: 'Retry pricing' }).click();
     await expect(page.getByRole('button', { name: /Pay in full/ })).toBeEnabled();
-    await expect(page.getByText(`Published tuition: ${formatUSD(600000)}`, { exact: false })).toBeVisible();
+    await expect(page.getByText(`Published tuition: ${formatUSD(610000)}`, { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Retry pricing' })).toHaveCount(0);
+    await page.route('**/enroll/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>QA intercepted enrollment handoff</body></html>' }));
+    const handoff = page.waitForRequest(r => r.isNavigationRequest() && r.resourceType() === 'document' && new URL(r.url()).pathname === '/enroll/nail-technician-apprenticeship');
+    await page.getByRole('button', { name: /Pay in full/ }).click();
+    const destination = new URL((await handoff).url());
+    expect([...destination.searchParams.entries()]).toEqual([['payment_plan', 'full']]);
   });
 });
 

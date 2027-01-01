@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
-import { requireAuth } from '@/lib/api/requireAuth';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { createClient } from '@/lib/supabase/server';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
@@ -14,14 +14,22 @@ async function _POST(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'api');
   if (rateLimited) return rateLimited;
 
-  const auth = await requireAuth(request);
-  if (auth.error) return auth.error;
-  if (!auth.userId || auth.userId === 'service-role') {
-    return NextResponse.json({ error: 'User authentication required' }, { status: 401 });
+  // Use the same SSR session resolver as the import page, site editor and draft API.
+  // The legacy cookie parser cannot resolve Supabase's base64/chunked sessions.
+  const supabase = await createClient();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      { error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
+  if (verifiedSession.status !== 'authenticated' || !user?.id || user.id === 'service-role') {
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
 
-  const supabase = await createClient();
-  const access = await getWebsiteBuilderAccess(auth.userId, supabase);
+  const access = await getWebsiteBuilderAccess(user.id, supabase);
   if (!access.allowed) {
     return NextResponse.json(
       {

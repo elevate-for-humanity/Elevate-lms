@@ -2433,8 +2433,10 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   // with the gate receipt named in the corrective instruction; the
   // landing pull request and validation receipts are cleared because
   // they belong to the superseded head. The attempt stamp is the
-  // bound: a row already carrying it is not corrected twice — the
-  // classifier writes that row off (INPROCESS_CANDIDATE_CI_CORRECTION_EXHAUSTED).
+  // bound for THIS corrective pass: a row already carrying it is not
+  // corrected twice here — the backlog classifier re-enters it as a
+  // fresh generation instead (INPROCESS_CANDIDATE_CI_FRESH_GENERATION,
+  // classifier v8, Jan 1, 2027).
   if(repair.error_code==='PARIS_INPROCESS_CANDIDATE_CI_FAILED'&&repair.candidate?.branch?.sha&&
      !(repair.attempt_history??[]).some((entry:any)=>entry?.retryReason==='candidate-ci-correction')){
    const ciReceipt=(repair.verification as any)?.inProcessValidation??null;
@@ -3200,7 +3202,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
    }
   }
  }
- const queued=await db.from('paris_code_repairs').select('id,ledger_revision,status,attempt_count,source_job_id,attempt_history,workflow_run_id,candidate,goal,verification,fingerprint,release_sha,dispatched_at,error_code,priority')
+ const queued=await db.from('paris_code_repairs').select('id,ledger_revision,status,attempt_count,source_job_id,attempt_history,workflow_run_id,candidate,goal,verification,fingerprint,release_sha,dispatched_at,error_code,priority,created_at')
   .eq('status','queued').order('created_at',{ascending:true}).limit(1000);
  if(queued.data?.length===1000)throw Error('PARIS_QUEUED_REPAIR_SCAN_LIMIT');
  if(queued.error)throw queued.error;

@@ -38,6 +38,7 @@ const sections = [
       { label: 'Platform & Licensing', href: '/platform' },
       { label: 'Store & Products', href: '/store' },
       { label: '2Exclusive Platinum Cleaning', href: ROUTES.platinumCleaning },
+      { label: 'Work Today Staffing', href: ROUTES.workTodayStaffing },
       { label: 'Curvature Body Sculpting', href: ROUTES.curvatureBodySculpting },
     ],
   },

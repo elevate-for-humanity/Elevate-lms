@@ -148,6 +148,43 @@ test('a fenced manifest on every turn exhausts the bound and the failure carries
   assert.equal(h.checkpoint(), null, 'no plan was recorded');
 });
 
+test('a picture declared inside "files" is relocated to assets, not a four-turn brief defect (42a6574f shape)', async () => {
+  // The Jan 1, 2027 demo job 42a6574f died at the manifest stage:
+  // the model declared menu.jpg in the asset shape (path, prompt,
+  // customerOwn) inside the "files" list, the parser named it "the
+  // brief for menu.jpg was missing or empty", and the correction
+  // loop re-asked that wrong instruction four times to a refund.
+  // A picture declaration in the wrong list is honored where it
+  // belongs — the job must converge in ONE manifest turn.
+  const h = harness((prompt) => {
+    if (!Object.hasOwn(prompt, 'write')) {
+      return JSON.stringify({
+        files: [
+          { path: 'index.html', brief: 'The main HTML file containing the structure of the bakery website.' },
+          { path: 'style.css', brief: 'The CSS file defining the styles for the bakery website.' },
+          { path: 'menu.jpg', prompt: 'A photo of the bakery menu with a variety of baked goods.', customerOwn: false },
+        ],
+        assets: [
+          { path: 'call-to-action-button.png', prompt: "A button image with the text 'Call Us' for the main call to action.", customerOwn: false },
+        ],
+      });
+    }
+    return prompt.write.path === 'index.html'
+      ? fileJson('index.html', plainHtml)
+      : fileJson('style.css', 'body { font-family: Georgia, serif; }\n');
+  });
+  const deps = {
+    ...h.deps,
+    createImage: async (_prompt: string) => ({ bytes: jpegBytes, contentType: 'image/jpeg', creditsCharged: 1 }),
+  };
+  const checkpoint = await prepareCustomerPlatformJob(deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(h.calls.manifest, 1, 'the misplaced picture declaration converges in one manifest turn');
+  assert.deepEqual(h.turns[0].defects, []);
+  assert.ok(checkpoint.files.some((f) => f.path === 'index.html'));
+  const result = await publishCustomerPlatformJob(deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(result.status, 'platform_staged');
+});
+
 test('an off-shape file answer is a correctable turn defect and the job stages on the re-ask', async () => {
   let fileCalls = 0;
   const h = harness((prompt) => {

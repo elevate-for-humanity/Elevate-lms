@@ -61,6 +61,12 @@ export default function About() {
               >
                 (317) 760-7908
               </a>
+              <a
+                href="https://supersonicfastcash.org"
+                className="mt-1 block text-xl font-bold text-[#082b66]"
+              >
+                supersonicfastcash.org
+              </a>
               <p className="mt-5 text-sm leading-7 text-slate-600">
                 Contact us to confirm the appropriate service or appointment before visiting. Keep
                 tax documents and identity information out of public inquiry forms.

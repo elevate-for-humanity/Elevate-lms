@@ -192,6 +192,49 @@ test('a picture declared inside "files" is relocated to assets, not a four-turn 
   assert.equal(result.status, 'platform_staged');
 });
 
+test('a picture in an uncreatable format inside "files" draws the picture rule, not a brief defect (1c209ea5 shape)', async () => {
+  // The Jan 1, 2027 demo job 1c209ea5 died at the manifest stage:
+  // the model declared texture.svg in "files" with no brief, the
+  // brief check named "the brief for texture.svg was missing or
+  // empty" three turns running — an instruction the model cannot
+  // follow for a picture (briefing it walks it into the path fence,
+  // which denies .svg outright) — and the job exhausted its turns.
+  // The picture rule must be named on the FIRST turn, and the
+  // corrected manifest (the texture redeclared as a creatable
+  // asset) must converge and stage.
+  let manifestCalls = 0;
+  const h = harness((prompt) => {
+    if (!Object.hasOwn(prompt, 'write')) {
+      manifestCalls++;
+      if (manifestCalls === 1) {
+        return JSON.stringify({
+          files: [
+            { path: 'index.html', brief: 'The bakery one-page site' },
+            { path: 'texture.svg' },
+          ],
+          assets: [],
+        });
+      }
+      return manifestJson(
+        [{ path: 'index.html', brief: 'The bakery one-page site' }],
+        [{ path: 'texture.jpg', prompt: 'A warm crumb texture backdrop for the bakery page.', customerOwn: false }],
+      );
+    }
+    return fileJson('index.html', plainHtml);
+  });
+  const deps = {
+    ...h.deps,
+    createImage: async (_prompt: string) => ({ bytes: jpegBytes, contentType: 'image/jpeg', creditsCharged: 1 }),
+  };
+  await prepareCustomerPlatformJob(deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(manifestCalls, 2, 'the svg declaration is corrected in one re-ask');
+  assert.match(h.turns[0].defects.join(' '), /format the platform does not create/);
+  assert.doesNotMatch(h.turns[0].defects.join(' '), /brief for "texture\.svg" was missing/);
+  assert.deepEqual(h.turns[1].defects, []);
+  const result = await publishCustomerPlatformJob(deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(result.status, 'platform_staged');
+});
+
 test('an off-shape file answer is a correctable turn defect and the job stages on the re-ask', async () => {
   // A fenced file answer is no longer off-shape (the Jan 1, 2027
   // reader unwraps it, as with the manifest); a wrong-path answer

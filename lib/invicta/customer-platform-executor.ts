@@ -408,6 +408,20 @@ function parsePlatformManifest(content: string):
   const relocatedAssets: Array<Record<string, unknown>> = [];
   for (const [index, entry] of (out.files as Array<any>).entries()) {
     if (typeof entry?.path !== 'string') return defect('file ' + (index + 1) + ' in the manifest had no usable "path" string.');
+    // A picture in a format the platform does not create (svg and
+    // its kin) can never be a text file either — the path fence
+    // denies its extension outright. This check must precede the
+    // brief check below (Jan 1, 2027, demo job 1c209ea5): an
+    // unbriefed "texture.svg" in "files" drew "the brief for
+    // texture.svg was missing or empty" three turns running — an
+    // instruction the model cannot follow for a picture, since
+    // briefing it only walks it into the fence — and the job died
+    // one turn from the answer that would have saved it. Name the
+    // real rule on the first turn: pictures are declared under
+    // "assets", in a format the platform creates.
+    if (/\.(?:svg|avif|ico|bmp|tiff?|heic|heif)$/i.test(entry.path)) {
+      return defect('"' + entry.path + '" is a picture in a format the platform does not create. Pictures are declared under "assets" as .jpg, .png, .webp or .gif, each with a "prompt" saying what the picture must show — do not list pictures in "files", in any format.');
+    }
     // A picture declared inside "files" is an asset declaration in
     // the wrong list, not a file missing its brief (Jan 1, 2027):
     // the model plans a page, needs a photo, and writes the asset

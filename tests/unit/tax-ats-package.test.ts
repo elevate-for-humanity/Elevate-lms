@@ -80,18 +80,24 @@ describe('local IRS test-package composition', () => {
       .replace(id, '0'.repeat(20))
       .replace('</soap:Body>', `<!-- ${id} --></soap:Body>`);
     await expect(
-      buildIfaTransmission({ soapEnvelopeXml: commented, submissions: [submission] }),
+      buildIfaTransmission({
+        soapEnvelopeXml: commented,
+        submissions: [submission],
+        envelopeContentLocation: 'Envelope1040',
+      }),
     ).rejects.toThrow();
     await expect(
       buildIfaTransmission({
         soapEnvelopeXml: envelope.replace('<Cnt>1</Cnt>', '<Cnt>2</Cnt>'),
         submissions: [submission],
+        envelopeContentLocation: 'Envelope1040',
       }),
     ).rejects.toThrow('count');
     await expect(
       buildIfaTransmission({
         soapEnvelopeXml: envelope.replace('http://schemas.xmlsoap.org/soap/envelope/', 'urn:wrong'),
         submissions: [submission],
+        envelopeContentLocation: 'Envelope1040',
       }),
     ).rejects.toThrow('namespace');
   });
@@ -105,6 +111,7 @@ describe('local IRS test-package composition', () => {
         submissions: [
           { ...submission, content: await changed.generateAsync({ type: 'nodebuffer' }) },
         ],
+        envelopeContentLocation: 'Envelope1040',
       }),
     ).rejects.toThrow();
     await expect(
@@ -115,6 +122,7 @@ describe('local IRS test-package composition', () => {
         ),
         submissions: [submission],
         boundary: 'Collision',
+        envelopeContentLocation: 'Envelope1040',
       }),
     ).rejects.toThrow('boundary collides');
   });
@@ -222,10 +230,11 @@ describe('local IRS test-package composition', () => {
       soapEnvelopeXml: envelope,
       submissions: [submission],
       boundary: 'TestBoundary',
+      envelopeContentLocation: 'Envelope1040',
     });
-    const marker = Buffer.from('Content-Transfer-Encoding: Binary\r\n\r\n');
+    const marker = Buffer.from('Content-Location: SubmissionZip\r\n\r\n');
     const start = result.content.indexOf(marker) + marker.length;
-    const end = result.content.lastIndexOf(Buffer.from('\r\n\r\n--TestBoundary--'));
+    const end = result.content.lastIndexOf(Buffer.from('\r\n\r\n\r\n--TestBoundary--'));
     const zip = await JSZip.loadAsync(result.content.subarray(start, end));
     expect(Object.keys(zip.files)).toEqual([id + '.zip']);
     expect(result.content.toString('utf8', 0, start)).toContain('\r\n\r\n--TestBoundary\r\n');
@@ -237,8 +246,42 @@ describe('local IRS test-package composition', () => {
       buildIfaTransmission({
         soapEnvelopeXml: envelope.replace(id, '0'.repeat(20)),
         submissions: [await archive()],
+        envelopeContentLocation: 'Envelope1040',
       }),
     ).rejects.toThrow();
+  });
+  it('emits the Pub. 5446 sample layout natively (v3)', async () => {
+    const submission = await archive();
+    const result = await buildIfaTransmission({
+      soapEnvelopeXml: envelope,
+      submissions: [submission],
+      envelopeContentLocation: 'Envelope1040',
+    });
+    const text = result.content.toString('utf8');
+    expect(
+      text.startsWith(
+        'MIME-Version: 1.0\r\n' +
+          'Content-Type: Multipart/Related; boundary="MIMEBoundary"; type="text/xml"\r\n' +
+          'Content-Description: Transmission File containing one Submission.\r\n' +
+          'X-eFileRoutingCode: MEF\r\n\r\n--MIMEBoundary\r\n' +
+          'Content-Type: text/xml; charset=UTF-8\r\n' +
+          'Content-Transfer-Encoding: 8Bit\r\n' +
+          'Content-Location: Envelope1040\r\n\r\n' +
+          '<?xml version="1.0" encoding="UTF-8"?>\r\n<SOAP:Envelope ',
+      ),
+    ).toBe(true);
+    expect(text).toContain('Content-Location: SubmissionZip');
+    expect(text).toContain(
+      'xsi:schemaLocation="http://schemas.xmlsoap.org/soap/envelope/ ../message/SOAP.xsd http://www.irs.gov/efile ../message/efileMessageIFA.xsd"',
+    );
+    expect(text).toContain('<SOAP:Header>\r\n<IFATransmissionHeader>');
+    expect(text.endsWith('--MIMEBoundary--')).toBe(true);
+  });
+  it('requires the envelope Content-Location', async () => {
+    const submission = await archive();
+    await expect(
+      buildIfaTransmission({ soapEnvelopeXml: envelope, submissions: [submission] }),
+    ).rejects.toThrow('Content-Location');
   });
   it('creates an actual export artifact and never labels local generation as IRS transmission', async () => {
     const hub = new TransmissionHub().register(new CertificationExportAdapter());

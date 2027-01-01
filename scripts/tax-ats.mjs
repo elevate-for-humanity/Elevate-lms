@@ -169,9 +169,14 @@ async function packageTransmission() {
       content: fs.readFileSync(local(attachment.path)),
     })),
   });
+  if (!spec.envelopeContentLocation)
+    throw new Error(
+      'Provide envelopeContentLocation in the package spec (the Pub. 5446 envelope Content-Location, e.g. Envelope1040, Envelope4868, Envelope1040SS)',
+    );
   const transmission = await buildIfaTransmission({
     soapEnvelopeXml: envelopeArtifact.content,
     submissions: [submission],
+    envelopeContentLocation: spec.envelopeContentLocation,
   });
   const output = path.resolve(option('out', 'output/tax-ats'));
   fs.mkdirSync(output, { recursive: true, mode: 0o700 });

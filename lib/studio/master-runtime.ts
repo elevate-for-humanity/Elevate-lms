@@ -6,23 +6,23 @@ import { ensureCanonicalStudioRun, appendStudioRunEvent } from '@/lib/devstudio/
 import { authorizeInvictaStudioJob } from '@/lib/invicta/job-gate';
 import type { InvictaCreditOperation } from '@/lib/invicta/credit-policy';
 
-export type MasterStudioSpecialist = 'ELLIE' | 'PARIS' | 'LIZZY' | 'ZORA' | 'OPENHANDS' | 'ROUTER';
+export type MasterStudioSpecialist = 'ELLIE' | 'PARIS' | 'LIZZY' | 'ZORA' | 'OWN_ENGINE' | 'ROUTER';
 
 const SPECIALIST_RULES: Array<{ specialist: MasterStudioSpecialist; pattern: RegExp }> = [
   { specialist: 'ELLIE', pattern: /\b(course|curriculum|lesson|assessment|student|lms|credential)\b/i },
   { specialist: 'PARIS', pattern: /\b(application|admission|interview|website|marketing|workforce|employer|media)\b/i },
   { specialist: 'ZORA', pattern: /\b(compliance|policy|audit|security|rls|claim|governance)\b/i },
-  { specialist: 'OPENHANDS', pattern: /\b(refactor|typescript|repository|codebase|multi-file|implementation)\b/i },
+  { specialist: 'OWN_ENGINE', pattern: /\b(refactor|typescript|repository|codebase|multi-file|implementation)\b/i },
   { specialist: 'LIZZY', pattern: /\b(deploy|build|container|operations|github|database|supabase|workflow|runtime)\b/i },
 ];
 
 export function selectMasterStudioSpecialist(command: string): MasterStudioSpecialist {
-  // The OPENHANDS specialist label is retained for historical plan records
-  // only — no executor maps it to OpenHands, and OpenHands has been
+  // The OWN_ENGINE specialist label is retained for historical plan records
+  // only — no executor maps it to OwnEngine, and OwnEngine has been
   // removed. Code work always falls through to ROUTER (the owned engine),
-  // never to OpenHands.
+  // never to OwnEngine.
   const matched = SPECIALIST_RULES.find((rule) => rule.pattern.test(command))?.specialist ?? 'ROUTER';
-  if (matched === 'OPENHANDS') return 'ROUTER';
+  if (matched === 'OWN_ENGINE') return 'ROUTER';
   return matched;
 }
 

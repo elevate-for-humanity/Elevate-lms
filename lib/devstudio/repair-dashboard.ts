@@ -1,5 +1,5 @@
 import { certifiedRepairSha } from '../ai/runtime/repair-certification.server.mjs';
-import { isProviderConfirmationSnapshot } from './openhands/provider-confirmation.mjs';
+import { isProviderConfirmationSnapshot } from './own-engine/provider-confirmation.mjs';
 
 const repository = 'elevate-for-humanity/Elevate-lms';
 const identifier = /^[A-Za-z0-9_-]{1,128}$/;
@@ -9,7 +9,8 @@ const scalar = (value: unknown, pattern: RegExp): string | null =>
   typeof value === 'string' && pattern.test(value) ? value : null;
 
 export function repairTaskId(row: any): string | null {
-  return scalar(row.candidate?.openhands_task_id ?? row.candidate?.checkpoint?.taskId, uuid);
+  // Dual-read: candidates recorded before the rename carry openhands_task_id.
+  return scalar(row.candidate?.own_engine_task_id ?? row.candidate?.openhands_task_id ?? row.candidate?.checkpoint?.taskId, uuid);
 }
 
 /** Read-only receipt. Never expose prompts, raw provider payloads or approval reasons. */
@@ -34,9 +35,10 @@ export function repairDashboardReceipt(row: any, task: any, actorId: string) {
     repairId: row.id, sourceJobId: scalar(row.source_job_id, uuid), status: row.status,
     area: row.source_job_id ? 'Course Builder' : 'Engineering', repository, operation: 'Source repair',
     // The engine label must reflect evidence: 'openhands' only when the
-    // repair actually ran on OpenHands (provider or checkpoint kind). A
-    // repair with no candidate yet runs on the owned internal engine by
-    // default — it must never be labelled OpenHands.
+    // repair actually ran on the retired provider (legacy provider value
+    // or checkpoint kind on a historical row). A repair with no candidate
+    // yet runs on the owned internal engine by default — it must never be
+    // labelled with the retired provider's name.
     engine: candidate?.provider === 'openhands' || candidate?.kind === 'openhands-checkpoint' ? 'openhands' : 'internal',
     taskId, conversationId: owned ? scalar(task.tool_output?.conversation_id, identifier) : null,
     // Keep the previous API field so older clients also suppress provider actions.

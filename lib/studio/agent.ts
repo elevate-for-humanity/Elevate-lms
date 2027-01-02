@@ -1,7 +1,7 @@
 /**
- * OpenHands Agent Core for Open Studio
+ * OwnEngine Agent Core for Open Studio
  * 
- * This module provides the core agent integration using OpenHands SDK concepts.
+ * This module provides the core agent integration using OwnEngine SDK concepts.
  * It handles conversation management, tool execution, and skill activation.
  */
 

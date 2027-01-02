@@ -19,8 +19,8 @@
  *   ADMIN_URL             - Admin authority base URL
  *   PARIS_ID_TOKEN        - short-lived signed workflow identity
  */
-import { approvalsSatisfied, protectedMergeReadiness, requiredChecksSatisfied } from '../lib/devstudio/openhands/protected-merge-decision.mjs';
-import { protectedMainPolicyVerified, requiredMainChecks, requiredMainReviewCount } from '../lib/devstudio/openhands/acceptance-contract.mjs';
+import { approvalsSatisfied, protectedMergeReadiness, requiredChecksSatisfied } from '../lib/devstudio/own-engine/protected-merge-decision.mjs';
+import { protectedMainPolicyVerified, requiredMainChecks, requiredMainReviewCount } from '../lib/devstudio/own-engine/acceptance-contract.mjs';
 
 const REPOSITORY = process.env.REPAIR_REPOSITORY || 'elevate-for-humanity/Elevate-lms';
 const API = 'https://api.github.com';

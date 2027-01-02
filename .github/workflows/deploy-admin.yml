@@ -231,7 +231,7 @@ jobs:
           set -euo pipefail
           case "$PARIS_REPAIR_ENGINE" in
             internal) ;;
-            *) echo '::error::PARIS_REPAIR_ENGINE must be internal (OpenHands execution has been removed)'; exit 1 ;;
+            *) echo '::error::PARIS_REPAIR_ENGINE must be internal (the retired provider execution path has been removed)'; exit 1 ;;
           esac
           IMAGE='us-central1-docker.pkg.dev/elegant-racer-299721/elevate/admin'
           [[ "$IMAGE_DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]

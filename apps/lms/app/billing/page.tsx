@@ -9,6 +9,8 @@ import { isAffirmInvoiceAmount } from '@/lib/billing/invoice-checkout';
 import { AffirmInvoiceButton } from '@/components/payments/AffirmInvoiceButton';
 import { MandatoryBillingSetup } from '@/components/learner/MandatoryBillingSetup';
 import { loadLearnerBillingRequirement } from '@/lib/billing/learner-billing-requirement';
+import { getStudentBalanceBreakdown } from '@/lib/billing/student-balance';
+import { StudentBalanceBreakdownCard } from '@/components/billing/StudentBalanceBreakdown';
 import { CreditCard, FileText, Clock, CheckCircle, AlertCircle, ArrowRight } from 'lucide-react';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
@@ -62,6 +64,8 @@ export default async function BillingPage() {
       billing_invoice_id: null,
     })),
   ].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+
+  const balanceBreakdown = await getStudentBalanceBreakdown(db, user.id).catch(() => null);
 
   const openStatuses = new Set(['draft', 'open', 'pending', 'unpaid', 'overdue', 'past_due']);
   const totalOwed = invoices
@@ -119,6 +123,9 @@ export default async function BillingPage() {
             <strong>Payment reminder:</strong> Review each invoice due date and payment link. Your
             learner portal remains available while billing is resolved.
           </div>
+        ) : null}
+        {balanceBreakdown && balanceBreakdown.totalOwedCents > 0 ? (
+          <StudentBalanceBreakdownCard breakdown={balanceBreakdown} />
         ) : null}
         <div className="bg-white rounded-xl border border-slate-200 mb-8">
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">

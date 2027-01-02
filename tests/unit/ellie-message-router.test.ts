@@ -71,7 +71,7 @@ describe('durable orchestration planning', () => {
   it('routes provider credential health to read-only Studio health', () => {
     expect(
       planAIToolFromCommand(
-        'Inspect current provider health. Report whether the existing OpenHands engineering credential is configured. Read only.',
+        'Inspect current provider health. Report whether the existing OwnEngine engineering credential is configured. Read only.',
       ),
     ).toEqual({ name: 'devstudio.health', input: {} });
   });

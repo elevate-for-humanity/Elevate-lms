@@ -104,12 +104,12 @@ jobs:
       - name: Hosted tenant release regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --experimental-strip-types --test scripts/test-hosted-website-management.mjs scripts/test-hosted-domain-management.mjs scripts/test-hosted-website-claims.mjs scripts/test-tenant-assessment-options.mjs scripts/test-tenant-paris.mjs
-      - name: Protected OpenHands release evidence regressions
+      - name: Protected OwnEngine release evidence regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: node --test tests/worker/openhands-protected-acceptance.test.mjs tests/worker/openhands-paris-protected-merge.test.mjs tests/worker/openhands-policy-readback.test.mjs tests/worker/paris-protected-merge-decision.test.mjs tests/worker/paris-merge-authorization.test.mjs tests/worker/paris-protected-merge-driver.test.mjs tests/worker/paris-exact-main-ci-request.test.mjs
-      - name: PARIS OpenHands handoff and supervision regressions
+        run: node --test tests/worker/own-engine-protected-acceptance.test.mjs tests/worker/own-engine-paris-protected-merge.test.mjs tests/worker/own-engine-policy-readback.test.mjs tests/worker/paris-protected-merge-decision.test.mjs tests/worker/paris-merge-authorization.test.mjs tests/worker/paris-protected-merge-driver.test.mjs tests/worker/paris-exact-main-ci-request.test.mjs
+      - name: PARIS OwnEngine handoff and supervision regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: node --test tests/worker/paris-openhands-handoff.test.mjs tests/worker/paris-openhands-supervision.test.mjs
+        run: node --test tests/worker/paris-own-engine-handoff.test.mjs tests/worker/paris-own-engine-supervision.test.mjs
       - name: Dev Studio container configuration regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test tests/devstudio-jsonc.test.mjs tests/studio-model-health-budget.test.mjs scripts/gcp/verify-runtime-readiness.test.mjs scripts/gcp/verify-admin-revision.test.mjs
@@ -140,7 +140,7 @@ jobs:
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: |
           node --test scripts/run-critical-cron.test.mjs
-          pnpm exec vitest run tests/unit/openhands-reconciliation-queue.test.ts tests/unit/devstudio-inhouse-execution.test.ts tests/unit/cron-scheduler-session.test.ts
+          pnpm exec vitest run tests/unit/own-engine-reconciliation-queue.test.ts tests/unit/devstudio-inhouse-execution.test.ts tests/unit/cron-scheduler-session.test.ts
       - name: Verify isolated admissions recovery dispatch
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test tests/cron/admissions-selected-dispatch.node.test.mjs

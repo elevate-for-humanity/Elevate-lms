@@ -1,12 +1,12 @@
 import {beforeEach,expect,it,vi} from 'vitest';
-import {repairDashboardReceipt} from '@/lib/devstudio/repair-dashboard';
+import {repairDashboardReceipt,repairTaskId} from '@/lib/devstudio/repair-dashboard';
 import {evaluateRepairCompletion} from '@/lib/ai/runtime/completion-evidence.mjs';
 
 const h=vi.hoisted(()=>({auth:{id:'owner',error:null as any},reads:[] as any[],taskError:null as any}));
 const repairId='11111111-1111-4111-8111-111111111111';
 const taskId='22222222-2222-4222-8222-222222222222';
 const originalJob='33333333-3333-4333-8333-333333333333';
-const repair=()=>({id:repairId,status:'blocked',source_job_id:originalJob,error_code:'PARIS_OPENHANDS_APPROVAL_REQUIRED',
+const repair=()=>({id:repairId,status:'blocked',source_job_id:originalJob,error_code:'PARIS_OWN_ENGINE_APPROVAL_REQUIRED',
  candidate:{kind:'openhands-checkpoint',checkpoint:{taskId,branch:'studio/original'}},verification:null,release_sha:null,workflow_run_id:12});
 const task=()=>({id:taskId,user_id:'owner',tenant_id:null,tool_name:'openhands.execute',requires_approval:true,approval_status:'pending',
  tool_output:{conversation_id:'original-conversation',raw:{api_key:'SECRET'}},approval_reason:'PRIVATE PROMPT'});
@@ -94,7 +94,7 @@ it('unauthorized requests cannot read repair or conversation records',async()=>{
 
 it('offers provider confirmation only for the owned accepted provider wait',()=>{
  const pending={...task(),status:'awaiting_approval',correlation_id:`paris-repair:${repairId}:attempt:1`,
-  approval_reason:'OpenHands is waiting for confirmation. Elevate retains approval authority.',
+  approval_reason:'OwnEngine is waiting for confirmation. Elevate retains approval authority.',
   tool_output:{conversation_id:'original-conversation',start_task_id:'original-start'}};
  expect(repairDashboardReceipt(repair(),pending,'owner')).toMatchObject({providerConfirmationRequired:false, providerConfirmationWasRequested:true});
  for(const change of [{status:'completed'},{approval_reason:'Missing verifiable GitHub output'},
@@ -104,4 +104,15 @@ it('offers provider confirmation only for the owned accepted provider wait',()=>
  }
  const receipt=repairDashboardReceipt(repair(),pending,'owner');
  expect(JSON.stringify(receipt)).not.toContain(pending.approval_reason);
+});
+
+it('reads the task id from both candidate key shapes (dual-read)',()=>{
+ expect(repairTaskId({candidate:{own_engine_task_id:taskId}})).toBe(taskId);
+ expect(repairTaskId({candidate:{openhands_task_id:taskId}})).toBe(taskId);
+ expect(repairTaskId({candidate:{own_engine_task_id:taskId,openhands_task_id:originalJob}})).toBe(taskId);
+ expect(repairTaskId({candidate:{checkpoint:{taskId}}})).toBe(taskId);
+});
+it('labels legacy provider evidence with the retired name and own-engine evidence as internal',()=>{
+ expect(repairDashboardReceipt({...repair(),candidate:{kind:'planner-checkpoint',provider:'openhands'}},null,'owner').engine).toBe('openhands');
+ expect(repairDashboardReceipt({...repair(),candidate:{kind:'planner-checkpoint',provider:'own-engine'}},null,'owner').engine).toBe('internal');
 });

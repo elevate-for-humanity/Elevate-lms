@@ -3,14 +3,14 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * Item 7 — Dev Studio completion + OpenHands removal.
+ * Item 7 — Dev Studio completion + OwnEngine removal.
  *
- * Guard: the OpenHands execution modules are deleted and no execution-path
+ * Guard: the OwnEngine execution modules are deleted and no execution-path
  * source references them or their entry points. History projections stay.
  *
  * Execution: every Dev Studio task type runs end-to-end through the shared
  * in-house service (lib/devstudio/engineering-execution.ts) on the
- * canonical task runner; a task pinned to the retired OpenHands tool
+ * canonical task runner; a task pinned to the retired OwnEngine tool
  * fails closed and never reaches the command executor.
  */
 
@@ -43,14 +43,14 @@ import {
 } from '@/lib/devstudio/engineering-execution';
 import { runTaskExecution } from '@/lib/devstudio/os/task-runner';
 import { repairDashboardReceipt } from '@/lib/devstudio/repair-dashboard';
-import { publicOpenHandsEvidence } from '@/lib/devstudio/openhands/public-lifecycle';
+import { publicLegacyProviderEvidence } from '@/lib/devstudio/own-engine/public-lifecycle';
 
 const executeMock = vi.mocked(executeAICommand);
 const enqueueMock = vi.mocked(enqueueParisRepair);
 
 const ROOT = process.cwd();
 
-describe('OpenHands execution removal guard', () => {
+describe('OwnEngine execution removal guard', () => {
   it('the provider client, dispatch runtime and Paris adapter are deleted', () => {
     for (const file of [
       'lib/devstudio/openhands/client.ts',
@@ -61,19 +61,19 @@ describe('OpenHands execution removal guard', () => {
     }
   });
 
-  it('no execution-path source references the removed OpenHands execution entry points', () => {
+  it('no execution-path source references the removed OwnEngine execution entry points', () => {
     const banned = [
       'openhands/runtime',
       'openhands/client',
-      'paris-openhands-adapter',
-      'dispatchOpenHandsTask',
-      'refreshOpenHandsTask',
-      'reconcileOpenHandsTasks',
-      'startOpenHandsTask',
-      'sendOpenHandsMessage',
-      'resumeOpenHandsSandbox',
-      'getOpenHandsLifecycle',
-      'getHydratedOpenHandsConfig',
+      'paris-own-engine-adapter',
+      'dispatchOwnEngineTask',
+      'refreshOwnEngineTask',
+      'reconcileOwnEngineTasks',
+      'startOwnEngineTask',
+      'sendOwnEngineMessage',
+      'resumeOwnEngineSandbox',
+      'getLegacyProviderLifecycle',
+      'getHydratedOwnEngineConfig',
     ];
     const offenders: string[] = [];
     const walk = (dir: string) => {
@@ -98,7 +98,7 @@ describe('OpenHands execution removal guard', () => {
   });
 
   it('the retired tool fails closed at the shared service boundary', () => {
-    expect(() => assertInHouseExecutionTool('openhands.execute')).toThrow('OPENHANDS_EXECUTION_RETIRED');
+    expect(() => assertInHouseExecutionTool('openhands.execute')).toThrow('OWN_ENGINE_EXECUTION_RETIRED');
     expect(() => assertInHouseExecutionTool(IN_HOUSE_ENGINEERING_TOOL)).not.toThrow();
     expect(() => assertInHouseExecutionTool(null)).not.toThrow();
   });
@@ -220,14 +220,14 @@ describe('Dev Studio task execution on the in-house path', () => {
     expect(updates.find((patch) => patch.status === 'completed')).toBeTruthy();
   });
 
-  it('refuses to execute a historical OpenHands task and never calls the executor', async () => {
+  it('refuses to execute a historical OwnEngine task and never calls the executor', async () => {
     const { db } = fakeDb(planningTask('openhands.execute'), STEPS);
-    await expect(executeStudioTask(db, 'task-1', 'admin')).rejects.toThrow('OPENHANDS_EXECUTION_RETIRED');
-    await expect(runTaskExecution(db, 'task-1', 'admin')).rejects.toThrow('OPENHANDS_EXECUTION_RETIRED');
+    await expect(executeStudioTask(db, 'task-1', 'admin')).rejects.toThrow('OWN_ENGINE_EXECUTION_RETIRED');
+    await expect(runTaskExecution(db, 'task-1', 'admin')).rejects.toThrow('OWN_ENGINE_EXECUTION_RETIRED');
     expect(executeMock).not.toHaveBeenCalled();
   });
 
-  it('refuses to create a task pinned to the retired OpenHands tool', async () => {
+  it('refuses to create a task pinned to the retired OwnEngine tool', async () => {
     const { db } = fakeDb(planningTask(null), STEPS);
     await expect(
       createStudioTask(db, {
@@ -235,7 +235,7 @@ describe('Dev Studio task execution on the in-house path', () => {
         requestedBy: 'admin',
         toolName: 'openhands.execute',
       }),
-    ).rejects.toThrow('OPENHANDS_EXECUTION_RETIRED');
+    ).rejects.toThrow('OWN_ENGINE_EXECUTION_RETIRED');
     expect(executeMock).not.toHaveBeenCalled();
   });
 
@@ -247,8 +247,8 @@ describe('Dev Studio task execution on the in-house path', () => {
   });
 });
 
-describe('historical OpenHands records remain readable', () => {
-  it('projects a historical OpenHands repair receipt without executing anything', () => {
+describe('historical OwnEngine records remain readable', () => {
+  it('projects a historical OwnEngine repair receipt without executing anything', () => {
     const taskId = '11111111-1111-4111-8111-111111111111';
     const row = {
       id: 'repair-historical',
@@ -256,7 +256,7 @@ describe('historical OpenHands records remain readable', () => {
       source_job_id: null,
       workflow_run_id: null,
       release_sha: null,
-      error_code: 'PARIS_OPENHANDS_EXECUTION_FAILED',
+      error_code: 'PARIS_OWN_ENGINE_EXECUTION_FAILED',
       updated_at: '2026-11-24T00:00:00.000Z',
       candidate: { kind: 'openhands-checkpoint', checkpoint: { taskId, branch: 'studio/paris-openhands-x-1' } },
       verification: null,
@@ -275,11 +275,11 @@ describe('historical OpenHands records remain readable', () => {
     expect(receipt.taskId).toBe(taskId);
     expect(receipt.engine).toBe('openhands');
     expect(receipt.conversationId).toBe('conversation-1');
-    expect(receipt.blockerCode).toBe('PARIS_OPENHANDS_EXECUTION_FAILED');
+    expect(receipt.blockerCode).toBe('PARIS_OWN_ENGINE_EXECUTION_FAILED');
   });
 
   it('redacts provider credentials from historical evidence at read time', () => {
-    const projected = publicOpenHandsEvidence({
+    const projected = publicLegacyProviderEvidence({
       tool_output: { session_api_key: 'secret-value', status: 'failed' },
     }) as any;
     expect(projected.tool_output.session_api_key).toBe('[REDACTED]');

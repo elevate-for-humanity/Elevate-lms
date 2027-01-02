@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
-import {approvalsSatisfied, protectedMergeReadiness} from '../../lib/devstudio/openhands/protected-merge-decision.mjs';
-import {protectedMainPolicyVerified, requiredMainReviewCount, requiredMainChecks} from '../../lib/devstudio/openhands/acceptance-contract.mjs';
+import {approvalsSatisfied, protectedMergeReadiness} from '../../lib/devstudio/own-engine/protected-merge-decision.mjs';
+import {protectedMainPolicyVerified, requiredMainReviewCount, requiredMainChecks} from '../../lib/devstudio/own-engine/acceptance-contract.mjs';
 
 // The generic event-driven auto-merge workflow was retired. Keep this contract
 // entry point for existing CI consumers, but exercise the actual signed,

@@ -29,7 +29,7 @@ it('reports an unreadable failed approval without exposing response bodies',asyn
  expect(screen.queryByText(/private gateway/)).toBeNull();
 });
 
-it('preserves stored OpenHands states as read-only history while owned approvals stay actionable', async () => {
+it('preserves stored OwnEngine states as read-only history while owned approvals stay actionable', async () => {
   const tasks = [
     {id: 'retired-pending', title: 'Historical request', status: 'awaiting_approval', tool_name: 'openhands.execute'},
     {id: 'retired-running', title: 'Historical dispatch', status: 'running', tool_name: 'openhands.execute'},
@@ -42,8 +42,8 @@ it('preserves stored OpenHands states as read-only history while owned approvals
   expect(screen.getAllByRole('button', {name: 'Approve'})).toHaveLength(1);
   expect(screen.getAllByRole('button', {name: 'Reject and cancel'})).toHaveLength(1);
   expect(screen.queryByRole('button', {name: 'Cancel'})).toBeNull();
-  expect(screen.getByText('Retired OpenHands · recorded as running')).toBeVisible();
-  expect(screen.getByText('Retired OpenHands · recorded as awaiting approval')).toBeVisible();
+  expect(screen.getByText('Retired OwnEngine · recorded as running')).toBeVisible();
+  expect(screen.getByText('Retired OwnEngine · recorded as awaiting approval')).toBeVisible();
 });
 
 it('includes standalone historical repairs after a chat restores and can narrow history to that chat', async () => {
@@ -52,7 +52,7 @@ it('includes standalone historical repairs after a chat restores and can narrow 
   const chatReceipt = {...legacy, id:'linked', title:'Chat receipt'};
   const fetcher = vi.fn(async (url: string) => {
     const query = new URL(url, 'https://studio.invalid').searchParams;
-    const tasks = query.get('view') === 'openhands-history'
+    const tasks = query.get('view') === 'retired-history'
       ? (query.has('conversationId') ? [chatReceipt] : [legacy,chatReceipt])
       : [current];
     return Response.json({tasks: tasks.map(task => ({...task, created_at:'2026-11-25T12:00:00Z'}))});
@@ -60,7 +60,7 @@ it('includes standalone historical repairs after a chat restores and can narrow 
   vi.stubGlobal('fetch', fetcher);
   render(<TasksClient embedded conversationId="test-conversation" />);
   await screen.findByText('Pending review');
-  const history = screen.getByRole('button',{name:'OpenHands history'});
+  const history = screen.getByRole('button',{name:'OwnEngine history'});
   fireEvent.click(history);
   expect(await screen.findByText('Standalone repair')).toBeVisible();
   expect(screen.queryByRole('button',{name:'Approve'})).toBeNull();
@@ -74,7 +74,7 @@ it('includes standalone historical repairs after a chat restores and can narrow 
     const q = new URL(url,'https://studio.invalid').searchParams;
     return [q.get('view'),q.get('conversationId')];
   })).toEqual([
-    ['current','test-conversation'],['openhands-history',null],
-    ['openhands-history','test-conversation'],['current','test-conversation'],
+    ['current','test-conversation'],['retired-history',null],
+    ['retired-history','test-conversation'],['current','test-conversation'],
   ]);
 });

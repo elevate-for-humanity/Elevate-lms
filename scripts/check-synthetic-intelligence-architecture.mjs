@@ -37,7 +37,7 @@ for (const path of [
   'lib/workflows/action-policy.ts',
   'lib/devstudio/os/task-runner.ts',
   'lib/devstudio/engineering-execution.ts',
-  'lib/devstudio/openhands/github-verifier.ts',
+  'lib/devstudio/own-engine/github-verifier.ts',
   'apps/admin/app/api/admin/dev-studio/plan/route.ts',
   'services/llm-gpu-worker/Dockerfile',
   'services/llm-gpu-worker/entrypoint.sh',
@@ -70,35 +70,35 @@ requireText('lib/ai/tools/registry.ts', 'approvalRequired', 'tool approval polic
 requireText('lib/ai/tools/registry.ts', 'idempotent', 'tool idempotency policy');
 requireText('lib/ai/tools/registry.ts', 'retryAttempts', 'tool retry policy');
 requireText('lib/ai/tools/registry.ts', 'audit', 'tool audit policy');
-requireText('lib/ai/tools/planner.ts', 'routeEngineeringExecution(lower)', 'unconditional owned-engine engineering routing (OpenHands removed)');
-requireText('lib/ai/tools/planner.ts', "name: 'courses.generate'", 'Course Builder remains outside OpenHands');
-// OpenHands removal contract: the API routes are deleted and no AI tool,
+requireText('lib/ai/tools/planner.ts', 'routeEngineeringExecution(lower)', 'unconditional owned-engine engineering routing (OwnEngine removed)');
+requireText('lib/ai/tools/planner.ts', "name: 'courses.generate'", 'Course Builder remains outside OwnEngine');
+// OwnEngine removal contract: the API routes are deleted and no AI tool,
 // planner route, or executor branch may reference them.
 forbidFile('apps/admin/app/api/admin/dev-studio/openhands/chat/route.ts');
 forbidFile('apps/admin/app/api/admin/dev-studio/openhands/agent/route.ts');
-forbidText('lib/ai/tools/registry.ts', 'openhands.execute', 'removed OpenHands execution tool');
-forbidText('lib/ai/tools/registry.ts', 'openhands.status', 'removed OpenHands status tool');
-forbidText('lib/ai/tools/registry.ts', '/api/admin/dev-studio/openhands', 'removed OpenHands route path');
-forbidText('lib/ai/tools/executor.ts', 'dev-studio/openhands', 'removed OpenHands route dispatch');
-forbidText('lib/ai/tools/planner.ts', "name: 'openhands.status'", 'removed OpenHands status routing');
-forbidText('lib/autopilot/platform-autopilot.ts', 'reconcileOpenHandsTasks', 'retired provider scheduler');
-forbidText('lib/ai/runtime/code-repair.ts', 'observeParisOpenHandsRepair', 'retired provider supervisor');
-forbidText('lib/ai/runtime/code-repair.ts', 'superviseAcceptedOpenHandsRepair', 'retired provider continuation');
+forbidText('lib/ai/tools/registry.ts', 'openhands.execute', 'removed OwnEngine execution tool');
+forbidText('lib/ai/tools/registry.ts', 'openhands.status', 'removed retired-provider status tool');
+forbidText('lib/ai/tools/registry.ts', '/api/admin/dev-studio/openhands', 'removed retired-provider route path');
+forbidText('lib/ai/tools/executor.ts', 'dev-studio/openhands', 'removed retired-provider route dispatch');
+forbidText('lib/ai/tools/planner.ts', "name: 'openhands.status'", 'removed retired-provider status routing');
+forbidText('lib/autopilot/platform-autopilot.ts', 'reconcileOwnEngineTasks', 'retired provider scheduler');
+forbidText('lib/ai/runtime/code-repair.ts', 'observeParisOwnEngineRepair', 'retired provider supervisor');
+forbidText('lib/ai/runtime/code-repair.ts', 'superviseAcceptedOwnEngineRepair', 'retired provider continuation');
 requireText('lib/ai/tools/executor.ts', "status: 'accepted'", 'asynchronous governed tool status');
 requireText('lib/ai/runtime/command-executor.ts', "status: 'running'", 'async command lifecycle');
 
-// OpenHands execution removal contract: the provider client, its dispatch
+// Retired-provider execution removal contract: the provider client, its dispatch
 // runtime, and the Paris adapter that called them are deleted. Historical
 // records stay readable through the history projections that remain.
 forbidFile('lib/devstudio/openhands/client.ts');
 forbidFile('lib/devstudio/openhands/runtime.ts');
 forbidFile('lib/devstudio/paris-openhands-adapter.ts');
 requireText('lib/devstudio/engineering-execution.ts', 'studio.engineering.execute', 'in-house engineering tool');
-requireText('lib/devstudio/engineering-execution.ts', 'OPENHANDS_EXECUTION_RETIRED', 'retired OpenHands execution fails closed');
-forbidText('lib/devstudio/os/task-runner.ts', 'openhands/runtime', 'task runner must not import the removed OpenHands runtime');
-forbidText('lib/devstudio/os/task-runner.ts', 'openhands/client', 'task runner must not import the removed OpenHands client');
-requireText('lib/devstudio/openhands/github-verifier.ts', '/pulls/', 'OpenHands PR verification');
-requireText('lib/devstudio/openhands/github-verifier.ts', '/check-runs', 'OpenHands CI verification');
+requireText('lib/devstudio/engineering-execution.ts', 'OWN_ENGINE_EXECUTION_RETIRED', 'retired provider execution fails closed');
+forbidText('lib/devstudio/os/task-runner.ts', 'openhands/runtime', 'task runner must not import the removed provider runtime');
+forbidText('lib/devstudio/os/task-runner.ts', 'openhands/client', 'task runner must not import the removed provider client');
+requireText('lib/devstudio/own-engine/github-verifier.ts', '/pulls/', 'OwnEngine PR verification');
+requireText('lib/devstudio/own-engine/github-verifier.ts', '/check-runs', 'OwnEngine CI verification');
 requireText('lib/platform/planner.ts', "'awaiting_approval'", 'approval-aware plan state');
 requireText('lib/platform/planner.ts', 'verification_rule', 'plan verification contract');
 requireText('apps/admin/app/api/admin/dev-studio/plan/route.ts', 'createAiTask', 'canonical persisted task execution');
@@ -145,7 +145,7 @@ console.log('- canonical agent/tool runtime retained');
 console.log('- planner checkpoints and uses persisted ai_tasks');
 console.log('- shared context composes existing memory/workflow/RAG authorities');
 console.log('- evaluator and approval-aware plan state present');
-console.log('- historical OpenHands receipts retained; background provider execution disconnected');
-console.log('- OpenHands API routes and AI tools are removed; engineering execution is owned-engine only');
-console.log('- Course Builder remains on the normal inference path, not the OpenHands engineering path');
+console.log('- historical OwnEngine receipts retained; background provider execution disconnected');
+console.log('- OwnEngine API routes and AI tools are removed; engineering execution is owned-engine only');
+console.log('- Course Builder remains on the normal inference path, not the OwnEngine engineering path');
 console.log('- workflow primitives are governed separately from domain AI tools');

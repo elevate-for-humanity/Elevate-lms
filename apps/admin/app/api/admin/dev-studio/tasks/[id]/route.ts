@@ -4,7 +4,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { safeError, safeInternalError } from '@/lib/api/safe-error';
 import { isMissingTable, jsonOk, tableNotReadyResponse } from '@/lib/devstudio/os/api-helpers';
-import { publicOpenHandsEvidence } from '@/lib/devstudio/openhands/public-lifecycle';
+import { publicLegacyProviderEvidence } from '@/lib/devstudio/own-engine/public-lifecycle';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       logs: logs.data ?? [],
       approvals: approvals.data ?? [],
     };
-    return jsonOk(task.tool_name === 'openhands.execute' ? publicOpenHandsEvidence(detail) : detail,
+    return jsonOk(task.tool_name === 'openhands.execute' ? publicLegacyProviderEvidence(detail) : detail,
       { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     return safeInternalError(err, 'Failed to load task');

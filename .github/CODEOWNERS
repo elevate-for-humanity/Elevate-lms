@@ -29,9 +29,9 @@
 /apps/admin/app/api/ @elevateforhumanity
 /apps/lms/ @elevateforhumanity
 /apps/marketing/ @elevateforhumanity
-/lib/devstudio/openhands/ @elevateforhumanity
-/tests/unit/openhands-* @elevateforhumanity
-/tests/worker/openhands-* @elevateforhumanity
+/lib/devstudio/own-engine/ @elevateforhumanity
+/tests/unit/own-engine-* @elevateforhumanity
+/tests/worker/own-engine-* @elevateforhumanity
 
 # Serverless functions
 /netlify/functions/ @elevateforhumanity

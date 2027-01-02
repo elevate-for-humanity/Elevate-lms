@@ -117,7 +117,7 @@ describe('Lizzy engine', () => {
     expect(execute).not.toHaveBeenCalled();
     const row = store.get('oh-1');
     expect(row.status).toBe('failed');
-    expect(row.error_message).toContain('LIZZY_OPENHANDS_RETIRED');
+    expect(row.error_message).toContain('LIZZY_OWN_ENGINE_RETIRED');
   });
 
   it('(1c) does not claim awaiting_approval, terminal, or other-agent rows', async () => {
@@ -231,7 +231,7 @@ function fixtureRows(): LizzyTaskRow[] {
 describe('Lizzy recovery disposition', () => {
   it('(2) classifies every baseline class into the right bucket', () => {
     const byId = new Map(fixtureRows().map((r) => [r.id, classifyLizzyRecovery(r, NOW)]));
-    expect(byId.get('f-openhands')).toMatchObject({ bucket: 'WRITE_OFF', reason: 'OPENHANDS_RETIRED' });
+    expect(byId.get('f-openhands')).toMatchObject({ bucket: 'WRITE_OFF', reason: 'OWN_ENGINE_RETIRED' });
     expect(byId.get('f-browser')).toMatchObject({ bucket: 'WRITE_OFF', reason: 'BROWSER_SESSION_NOT_REPLAYABLE' });
     expect(byId.get('f-courses')).toMatchObject({ bucket: 'REQUEUE', reason: 'FAILED_SUPPORTED_TOOL' });
     expect(byId.get('f-engineering')).toMatchObject({ bucket: 'REQUEUE', reason: 'FAILED_SUPPORTED_TOOL' });
@@ -239,9 +239,9 @@ describe('Lizzy recovery disposition', () => {
     expect(byId.get('f-unknown')).toMatchObject({ bucket: 'WRITE_OFF', reason: 'UNSUPPORTED_TOOL' });
     expect(byId.get('b-1')).toMatchObject({ bucket: 'WRITE_OFF', reason: 'BLOCKED_CAPABILITY_UNAVAILABLE' });
     expect(byId.get('q-courses')).toMatchObject({ bucket: 'REQUEUE', reason: 'STRANDED_QUEUE_SUPPORTED_TOOL' });
-    expect(byId.get('q-openhands')).toMatchObject({ bucket: 'WRITE_OFF', reason: 'OPENHANDS_RETIRED' });
+    expect(byId.get('q-openhands')).toMatchObject({ bucket: 'WRITE_OFF', reason: 'OWN_ENGINE_RETIRED' });
     expect(byId.get('q-browser')).toMatchObject({ bucket: 'WRITE_OFF', reason: 'BROWSER_SESSION_NOT_REPLAYABLE' });
-    expect(byId.get('r-stuck')).toMatchObject({ bucket: 'WRITE_OFF', reason: 'STALE_RUNNING_OPENHANDS_RETIRED' });
+    expect(byId.get('r-stuck')).toMatchObject({ bucket: 'WRITE_OFF', reason: 'STALE_RUNNING_OWN_ENGINE_RETIRED' });
     expect(byId.get('r-fresh')).toMatchObject({ bucket: 'LEAVE', reason: 'RUNNING_WITHIN_STALE_WINDOW' });
     expect(byId.get('done-1')).toMatchObject({ bucket: 'LEAVE', reason: 'TERMINAL' });
   });
@@ -266,7 +266,7 @@ describe('Lizzy recovery disposition', () => {
       lizzy_recovery: { disposition: 'REQUEUE', reason: 'FAILED_SUPPORTED_TOOL', from_status: 'failed' },
     });
     expect(store.get('r-stuck').status).toBe('cancelled');
-    expect(store.get('r-stuck').error_message).toContain('STALE_RUNNING_OPENHANDS_RETIRED');
+    expect(store.get('r-stuck').error_message).toContain('STALE_RUNNING_OWN_ENGINE_RETIRED');
   });
 
   it('(4) recovery is idempotent — a second run changes nothing', async () => {

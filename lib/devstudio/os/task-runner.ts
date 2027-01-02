@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { isOpenHandsManagedTask } from '@/lib/devstudio/openhands/studio-timeout-policy.mjs';
+import { isOwnEngineManagedTask } from '@/lib/devstudio/own-engine/studio-timeout-policy.mjs';
 import { approvalReason, detectRiskTags, requiresApproval } from './risk';
 import { newTraceId, writeDevAuditLog } from './audit';
 import { ensureOriginalStudioTaskAudit } from './original-task-audit.mjs';
@@ -11,7 +11,7 @@ import { PARIS_SURFACE_SLUGS, parisCapabilityRole, type ParisCapabilityRole } fr
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { isUnregisteredInvoiceExecution } from '@/lib/ai/command-intent';
 import { reconcileStudioRunFromTask } from '@/lib/devstudio/studio-run-reconciler';
-import { isProviderConfirmationSnapshot } from '@/lib/devstudio/openhands/provider-confirmation.mjs';
+import { isProviderConfirmationSnapshot } from '@/lib/devstudio/own-engine/provider-confirmation.mjs';
 import { evaluateCorrectiveRepairAutoApproval } from '@/lib/devstudio/paris-auto-approval.mjs';
 import { commandFromTask, verifyProducedOutput } from '@/lib/ai/runtime/zora-verification.mjs';
 import {
@@ -197,11 +197,11 @@ export async function createAiTask(
     toolName: input.toolName,
     toolInput: input.toolInput,
   });
-  // The retired OpenHands tool is not in the registry, so the planner can
+  // The retired OwnEngine tool is not in the registry, so the planner can
   // never resolve to it; fail closed anyway so no future registry change
   // can resurrect a provider execution path from a pinned tool name.
   if (plannedTool?.name === RETIRED_OPENHANDS_TOOL) {
-    throw new Error('OPENHANDS_EXECUTION_RETIRED');
+    throw new Error('OWN_ENGINE_EXECUTION_RETIRED');
   }
   const tool = plannedTool ? getAITool(plannedTool.name) : null;
   const riskTags = Array.from(
@@ -395,7 +395,7 @@ export async function runTaskExecution(
   if (lookupError) throw lookupError;
   if (!task) throw new Error('Task not found');
 
-  // Historical OpenHands rows are preserved for the record but can never
+  // Historical OwnEngine rows are preserved for the record but can never
   // execute again: the provider execution path is removed. Approval and
   // recovery disposition those rows; execution fails closed. The literal is
   // RETIRED_OPENHANDS_TOOL's value (see ./types): this pre-claim segment is
@@ -403,7 +403,7 @@ export async function runTaskExecution(
   // its execution collaborators — the same reason approveTask below compares
   // against the literal.
   if (task.tool_name === 'openhands.execute') {
-    throw new Error('OPENHANDS_EXECUTION_RETIRED');
+    throw new Error('OWN_ENGINE_EXECUTION_RETIRED');
   }
 
   if (task.status === 'awaiting_approval') {
@@ -1125,7 +1125,7 @@ export async function approveTask(
         task.tool_input?.repository !== 'elevate-for-humanity/Elevate-lms' ||
         !/^studio\/[a-zA-Z0-9/_-]+$/.test(task.tool_input?.branch ?? '')
     ))) {
-      throw new Error('OPENHANDS_APPROVAL_RECEIPT_OR_OWNER_MISMATCH');
+      throw new Error('OWN_ENGINE_APPROVAL_RECEIPT_OR_OWNER_MISMATCH');
     }
     // Owner policy (Elizabeth Greene, 2026-12-10): there is no human
     // approval step for a PARIS corrective repair. A repair whose only
@@ -1138,7 +1138,7 @@ export async function approveTask(
     // path, which reads the approval resolved on this record.
     const autoApproval = isParisRepair ? evaluateCorrectiveRepairAutoApproval(task) : null;
     if (!autoApproval) {
-      throw new Error('OPENHANDS_PROVIDER_RETIRED');
+      throw new Error('OWN_ENGINE_PROVIDER_RETIRED');
     }
     const { error: approvalError } = await db
       .from('ai_approvals')
@@ -1308,7 +1308,7 @@ export async function recoverStaleAiTasks(
   }
 
   for (const task of stale ?? []) {
-    if (isOpenHandsManagedTask(task)) continue;
+    if (isOwnEngineManagedTask(task)) continue;
     if (task.updated_at && Date.parse(task.updated_at) >= Date.parse(cutoff)) continue;
     let review: string | null | undefined;
     try {

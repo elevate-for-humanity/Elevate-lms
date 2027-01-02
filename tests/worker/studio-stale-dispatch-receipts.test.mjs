@@ -29,7 +29,7 @@ function fixture({ course = false, missing = false, mismatch = false, moved = fa
     ultimate_course_builds: { id: buildId, course_id: courseId, status: 'running', ownerPaused: paused },
   };
   const notes = [], projected = [], reads = [], updates = [];
-  const recover = new Function('engineeringRequestKey', 'isOpenHandsManagedTask', 'reconcileStudioRunFromTask', 'appendTaskLog',
+  const recover = new Function('engineeringRequestKey', 'isOwnEngineManagedTask', 'reconcileStudioRunFromTask', 'appendTaskLog',
     stripTypeScriptTypes(fn) + '\nreturn recoverStaleAiTasks;'
   )(() => 'fixture-key', () => false, async (_db, row) => projected.push(row.status),
     async (_db, _id, note) => notes.push(note));

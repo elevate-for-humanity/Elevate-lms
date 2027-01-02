@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {acceptedOpenHandsNeedsObservation, nextAcceptedOpenHandsObservation, superviseAcceptedOpenHandsRepair} from '../../lib/devstudio/paris-openhands-supervision.mjs';
+import {acceptedOwnEngineNeedsObservation, nextAcceptedOwnEngineObservation, superviseAcceptedOwnEngineRepair} from '../../lib/devstudio/paris-own-engine-supervision.mjs';
 
 function fixture(code = 'REPAIR_WORKFLOW_failure') {
   const repair = {id: 'repair', status: 'blocked', error_code: code, workflow_run_id: 12,
@@ -26,22 +26,22 @@ function fixture(code = 'REPAIR_WORKFLOW_failure') {
 
 test('generic prepare failure observes the existing accepted task without another attempt or dispatch', async () => {
   const f = fixture();
-  assert.equal(Boolean(acceptedOpenHandsNeedsObservation(f.repair)), true);
-  const result = await superviseAcceptedOpenHandsRepair(f.repair, f.deps);
+  assert.equal(Boolean(acceptedOwnEngineNeedsObservation(f.repair)), true);
+  const result = await superviseAcceptedOwnEngineRepair(f.repair, f.deps);
   assert.equal(result.awaitingProvider, true);
   assert.equal(f.state.observations, 1);
   assert.equal(f.state.jobReads, 1);
   assert.equal(f.state.claims.length, 0);
   assert.equal(f.repair.attempt_count, 1);
   assert.equal(f.state.records[0].prior, 'preserved');
-  assert.equal(f.state.records[0].openhandsObservation.taskId, 'same-task');
+  assert.equal(f.state.records[0].ownEngineObservation.taskId, 'same-task');
 });
 
 test('a late result after a timed-out prepare re-enters independent validation with original history', async () => {
   const f = fixture('REPAIR_WORKFLOW_timed_out');
   f.jobs.jobs[0].conclusion = 'timed_out';
   f.deps.observe = async () => ({state: 'ready', candidate: {immutable: 'candidate'}});
-  const result = await superviseAcceptedOpenHandsRepair(f.repair, f.deps);
+  const result = await superviseAcceptedOwnEngineRepair(f.repair, f.deps);
   assert.equal(result.dispatchRequired, true);
   const claim = f.state.claims[0];
   assert.equal(claim.status, 'dispatched');
@@ -61,23 +61,23 @@ for (const [name, change] of [
   ['truncated job response', f => {f.jobs.total_count = 101;}],
 ]) test(`${name} cannot resume observation or validation`, async () => {
   const f = fixture(); change(f);
-  await superviseAcceptedOpenHandsRepair(f.repair, f.deps);
+  await superviseAcceptedOwnEngineRepair(f.repair, f.deps);
   assert.equal(f.state.observations, 0);
   assert.equal(f.state.claims.length, 0);
-  assert.equal(f.state.records[0].openhandsObservation.reason, 'FAILED_PREPARE_EVIDENCE_REQUIRED');
+  assert.equal(f.state.records[0].ownEngineObservation.reason, 'FAILED_PREPARE_EVIDENCE_REQUIRED');
 });
 
 test('job lookup failure preserves the record and never observes or claims a task', async () => {
   const f = fixture(); f.deps.jobs = async () => {throw Error('HTTP 403');};
-  await assert.rejects(superviseAcceptedOpenHandsRepair(f.repair, f.deps), /HTTP 403/);
+  await assert.rejects(superviseAcceptedOwnEngineRepair(f.repair, f.deps), /HTTP 403/);
   assert.equal(f.state.observations, 0);
   assert.equal(f.state.records.length, 0);
   assert.equal(f.state.claims.length, 0);
 });
 
 test('a still-required provider approval stays blocked without candidate admission', async () => {
-  const f = fixture(); f.deps.observe = async () => {throw Error('PARIS_OPENHANDS_APPROVAL_REQUIRED');};
-  assert.equal((await superviseAcceptedOpenHandsRepair(f.repair, f.deps)).awaitingProvider, true);
+  const f = fixture(); f.deps.observe = async () => {throw Error('PARIS_OWN_ENGINE_APPROVAL_REQUIRED');};
+  assert.equal((await superviseAcceptedOwnEngineRepair(f.repair, f.deps)).awaitingProvider, true);
   assert.equal(f.state.claims.length, 0);
   assert.equal(f.repair.error_code, 'REPAIR_WORKFLOW_failure');
 });
@@ -85,9 +85,9 @@ test('a still-required provider approval stays blocked without candidate admissi
 test('cancellation, exhausted receipt, and prior rejection cannot enter the observation path', () => {
   for (const change of [f => {f.repair.error_code = 'REPAIR_WORKFLOW_cancelled';},
     f => {delete f.repair.candidate.checkpoint.taskId;},
-    f => {f.repair.verification.openhandsObservation = {state: 'rejected'};}]) {
+    f => {f.repair.verification.ownEngineObservation = {state: 'rejected'};}]) {
     const f = fixture(); change(f);
-    assert.equal(Boolean(acceptedOpenHandsNeedsObservation(f.repair)), false);
+    assert.equal(Boolean(acceptedOwnEngineNeedsObservation(f.repair)), false);
   }
 });
 
@@ -96,13 +96,13 @@ test('pending observations rotate fairly without changing input order, owner, or
   const second = {...fixture().repair, id: 'b', actor_id: 'owner'};
   const unrelated = {...fixture().repair, id: '0', actor_id: 'other'};
   const rejected = {...fixture().repair, id: '1', actor_id: 'owner',
-    verification: {openhandsObservation: {state: 'rejected'}}};
+    verification: {ownEngineObservation: {state: 'rejected'}}};
   const rows = [unrelated, rejected, second, first];
-  assert.equal(nextAcceptedOpenHandsObservation(rows, 'owner'), first);
-  first.verification = {openhandsObservation: {checkedAt: '2026-11-13T20:00:00Z', state: 'pending'}};
-  assert.equal(nextAcceptedOpenHandsObservation(rows, 'owner'), second);
-  second.verification = {openhandsObservation: {checkedAt: '2026-11-13T20:01:00Z', state: 'pending'}};
-  assert.equal(nextAcceptedOpenHandsObservation(rows, 'owner'), first);
+  assert.equal(nextAcceptedOwnEngineObservation(rows, 'owner'), first);
+  first.verification = {ownEngineObservation: {checkedAt: '2026-11-13T20:00:00Z', state: 'pending'}};
+  assert.equal(nextAcceptedOwnEngineObservation(rows, 'owner'), second);
+  second.verification = {ownEngineObservation: {checkedAt: '2026-11-13T20:01:00Z', state: 'pending'}};
+  assert.equal(nextAcceptedOwnEngineObservation(rows, 'owner'), first);
   assert.deepEqual(rows.map(row => row.id), ['0', '1', 'b', 'a']);
-  assert.equal(nextAcceptedOpenHandsObservation(rows, 'missing-owner'), undefined);
+  assert.equal(nextAcceptedOwnEngineObservation(rows, 'missing-owner'), undefined);
 });

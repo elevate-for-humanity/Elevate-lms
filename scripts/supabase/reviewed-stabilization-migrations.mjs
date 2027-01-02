@@ -1373,6 +1373,24 @@ const hvacServiceCallPolicyCanonicalMigrations = Object.freeze([
 const studioReviewResidualIndexDropMigrations = Object.freeze([
   Object.freeze({version:'20270103133000',name:'drop_residual_ai_tool_runs_idempotency_index',sha256:'4b444ee18962f14180c21ef1c6dd3854eb7e70a0a04fc7b7cc20fe9ea3e81c58'}),
 ]);
+// Registered Jan 2, 2027 (release-train final-verification drive,
+// fourth stall in the same family): with the studio read-back green,
+// controller 53287336880's schema leg failed at
+// REVIEWED_MIGRATION_COUNCIL_RESERVATION_READBACK_FAILED.
+// councilReservationQuery pins body sha256 8c3dc13e... for
+// public.reserve_paid_inference_v1 -- the body written by reviewed
+// migration 20261207112200, which is ledger-recorded with that exact
+// CREATE OR REPLACE statement. Production's live body hashes to
+// 54cbb25d..., the earlier 20260915221500 body: the December
+// replacement was reverted out-of-ledger (every other clause --
+// prosecdef, service_role-only execute, search_path="" -- still
+// matches). No migration after 20261207112200 touches the function
+// and a clean replay ends at the pinned body. This migration
+// re-applies the exact reviewed 20261207112200 file. No pin
+// changes. Highest version in the reviewed set; appended last.
+const councilReservationBodyRestoreMigrations = Object.freeze([
+  Object.freeze({version:'20270103140000',name:'restore_council_reserve_paid_inference_body',sha256:'d5f0304b22a257a069f511ad775430dd15691bf3759d4c46a6eef5eaa527ec09'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -1510,6 +1528,7 @@ export const reviewedMigrations = Object.freeze([
   ...holderMouProjectionResidualRetirementMigrations,
   ...hvacServiceCallPolicyCanonicalMigrations,
   ...studioReviewResidualIndexDropMigrations,
+  ...councilReservationBodyRestoreMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

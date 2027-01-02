@@ -111,7 +111,7 @@ async function _PATCH(request: Request) {
       // Preserve the credential and the last real test evidence. The retired
       // provider is not a dependency and must not receive diagnostic traffic.
       return NextResponse.json({ success: true, status: 'retired',
-        message: 'OpenHands is retired. Saved credentials and historical test evidence are unchanged.' });
+        message: 'OwnEngine is retired. Saved credentials and historical test evidence are unchanged.' });
     }
 
     const db = await requireAdminClient();

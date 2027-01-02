@@ -7,7 +7,7 @@ on:
       - '.github/workflows/paris-code-repair.yml'
       - 'lib/ai/runtime/code-repair.ts'
       - 'lib/devstudio/paris-code-engineer.ts'
-      - 'lib/devstudio/paris-openhands-*'
+      - 'lib/devstudio/paris-own-engine-*'
       - 'lib/ai/runtime/supervision.ts'
       - 'lib/ai/runtime/code-repair-policy.mjs'
       - 'lib/ai/providers/**'

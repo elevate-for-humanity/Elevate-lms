@@ -43,8 +43,8 @@ const taskList = (query: string) => getTasks(new NextRequest('https://studio.inv
 const taskQuery = () => requests.find(url => url.pathname.endsWith('/ai_tasks'))!.searchParams;
 
 it.each([
-  ['OPENHANDS_APPROVAL_RECEIPT_OR_OWNER_MISMATCH', 403],
-  ['OPENHANDS_PROVIDER_RETIRED', 409],
+  ['OWN_ENGINE_APPROVAL_RECEIPT_OR_OWNER_MISMATCH', 403],
+  ['OWN_ENGINE_PROVIDER_RETIRED', 409],
 ] as const)('returns the expected approval response for %s without reading back a task', async (reason, status) => {
   vi.mocked(approveTask).mockRejectedValueOnce(new Error(reason));
   const request = new NextRequest('https://studio.invalid/api/admin/dev-studio/tasks/task/approve', { method: 'POST' });
@@ -61,7 +61,7 @@ it('reports the policy-granted automatic approval for a PARIS corrective repair 
     decision: 'auto_approved',
     policy: 'paris-corrective-repair-auto-approval-v1',
     basis: 'provider-confirmation-wait',
-    approvalReason: 'OpenHands is waiting for confirmation. Elevate retains approval authority.',
+    approvalReason: 'OwnEngine is waiting for confirmation. Elevate retains approval authority.',
     taskId: 'task',
     correlationId: 'paris-repair:11111111-1111-4111-8111-111111111111:attempt:1',
     decidedAt: '2026-12-10T00:00:00.000Z',
@@ -103,7 +103,7 @@ it.each([
 ])('scopes retired history to verified authority ($roles, $tenant)', async ({ roles, tenant, expectedTenant, expectedActor }) => {
   state.roles = roles;
   state.tenant = tenant;
-  expect((await taskList('view=openhands-history&limit=100&conversationId=conversation')).ok).toBe(true);
+  expect((await taskList('view=retired-history&limit=100&conversationId=conversation')).ok).toBe(true);
   expect(requests).toHaveLength(1);
   expect(taskQuery().get('tool_name')).toBe('eq.openhands.execute');
   expect(taskQuery().get('tenant_id')).toBe(expectedTenant);
@@ -115,7 +115,7 @@ it.each([
 
 it('combines the verified tenant with only the authenticated operator’s personal receipts in a single history query', async () => {
   state.tenant = 'tenant-a';
-  const response = await taskList('view=openhands-history&tenantId=tenant-b&userId=another-operator&limit=2');
+  const response = await taskList('view=retired-history&tenantId=tenant-b&userId=another-operator&limit=2');
   expect(response.ok).toBe(true);
   expect(requests).toHaveLength(1);
   const query = taskQuery();
@@ -129,11 +129,11 @@ it('combines the verified tenant with only the authenticated operator’s person
 
 it('fails closed before querying receipts when actor or tenant authority cannot be verified', async () => {
   state.tenantLookupError = true;
-  expect((await taskList('view=openhands-history')).status).toBe(500);
+  expect((await taskList('view=retired-history')).status).toBe(500);
   expect(requests).toHaveLength(0);
   state.tenantLookupError = false;
   state.actor = '';
-  expect((await taskList('view=openhands-history')).status).toBe(500);
+  expect((await taskList('view=retired-history')).status).toBe(500);
   expect(requests).toHaveLength(0);
 });
 

@@ -102,7 +102,7 @@ function normalizePath(value: unknown): string {
  * a bare boolean, so a denied secret, a protected control path and a
  * malformed traversal all collapsed into one receipt. The block is unchanged.
  * NOTE: this definition is intentionally self-contained in this file —
- * tests/worker/paris-openhands-handoff.test.mjs evaluates this file with
+ * tests/worker/paris-own-engine-handoff.test.mjs evaluates this file with
  * import lines stripped, so it cannot import the pure copy. Keep in sync
  * with ./paris-blocked-path.ts (unit-tested there; equivalence is verified
  * by the validation harness in the PR notes).
@@ -466,7 +466,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
   if(!actorId)return NextResponse.json({error:'PARIS repair actor is required.'},{status:403});
   const db=await requireAdminClient();
   // Direct callers and resumed turns must satisfy the same current-owner
-  // policy as the OpenHands adapter before model calls or repository writes.
+  // policy as the OwnEngine adapter before model calls or repository writes.
   const owner=await db.from('profiles').select('role').eq('id',actorId).maybeSingle();
   if(owner.error||!['admin','super_admin'].includes(owner.data?.role??''))
     return NextResponse.json({error:'PARIS_AUTOPILOT_OWNER_AUTHORITY_REQUIRED'},{status:403});

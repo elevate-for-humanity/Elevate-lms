@@ -18,7 +18,7 @@ const intentNames=Object.keys(intent);
 const intentValues=Object.values(intent);
 const plan=compile('lib/ai/tools/planner.ts','planAIToolFromCommand',['getAITool',...intentNames],[()=>null,...intentValues]);
 const decompose=compile('lib/platform/planner.ts','decomposePlan',['buildUnifiedEngineeringStages',...intentNames],[
- ()=>[{id:'engineering',title:'Engineering',command:'code work',runner:'OPENHANDS',dependsOn:[],maxAttempts:1}],...intentValues]);
+ ()=>[{id:'engineering',title:'Engineering',command:'code work',runner:'OWN_ENGINE',dependsOn:[],maxAttempts:1}],...intentValues]);
 const context=JSON.stringify({workspace:'course',courseId:id(1),lessonId:id(2),buildId:id(3),title:'Complete Lesson Build'});
 test('lesson edits route to the scoped editor with exact selected identities',()=>{
  const result=plan('Rewrite the introduction to explain sanitation.\n\n'+context);
@@ -27,11 +27,11 @@ test('lesson edits route to the scoped editor with exact selected identities',()
 });
 test('workspace titles cannot turn lesson changes into repository engineering',()=>{
  const steps=decompose('Change the lesson introduction.\n\n'+context).steps;
- assert.equal(steps.length,1);assert.match(steps[0].command,/introduction/);assert.notEqual(steps[0].runner,'OPENHANDS');
+ assert.equal(steps.length,1);assert.match(steps[0].command,/introduction/);assert.notEqual(steps[0].runner,'OWN_ENGINE');
 });
 test('explicit code work still uses engineering planning',()=>{
  const steps=decompose('Change the TypeScript component code.\n\n'+context).steps;
- assert.equal(steps[0].runner,'OPENHANDS');
+ assert.equal(steps[0].runner,'OWN_ENGINE');
 });
 test('student progress never falls back to a course edit or an unrelated tool',()=>{
  const requests=[

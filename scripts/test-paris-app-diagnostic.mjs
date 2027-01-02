@@ -45,7 +45,7 @@ test('credential failure stays redacted in response and log', async () => {
 });
 
 test('scheduler-only authority cannot enter any diagnostic or release path', async () => {
-  for (const phase of ['app-auth-diagnostic','auth-diagnostic','openhands-auth-diagnostic','prepare','publish','merge']) {
+  for (const phase of ['app-auth-diagnostic','auth-diagnostic','own-engine-auth-diagnostic','prepare','publish','merge']) {
     const r=route({authorized:false,scheduler:true,phase});
     const result=await r.post();
     assert.equal(result.status,403);

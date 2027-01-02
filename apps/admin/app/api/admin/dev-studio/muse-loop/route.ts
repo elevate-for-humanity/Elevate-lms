@@ -1,7 +1,7 @@
 /**
  * POST /api/admin/dev-studio/muse-loop
  *
- * Drive the Muse-style change loop from Dev Studio, without OpenHands:
+ * Drive the Muse-style change loop from Dev Studio, without OwnEngine:
  *   read base -> create branch -> commit files -> open (draft) PR -> check CI.
  *
  * GET  — returns the Muse integration descriptor and the capability registry.
@@ -9,7 +9,7 @@
  *        { action: 'execute', ...input } runs the loop and returns the PR + CI state.
  *
  * Auth: admin/super_admin (apiRequireDevStudio) AND the access_dev_tools
- * permission, same gate as the OpenHands chat route. Never merges to main
+ * permission, same gate as the OwnEngine chat route. Never merges to main
  * and never writes to production.
  */
 import { NextRequest, NextResponse } from 'next/server';

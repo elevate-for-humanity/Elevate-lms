@@ -217,7 +217,7 @@ async function dispatchToolRequest(
     );
     return POST(new NextRequest(url, init));
   }
-  // OpenHands has been removed: its tools are not registered, so any caller
+  // The retired provider has been removed: its tools are not registered, so any caller
   // naming them is rejected in executeRegisteredAITool with "Tool is not
   // registered." There is deliberately no dispatch branch for them here.
   return fetch(url, init);
@@ -513,7 +513,7 @@ export async function executeRegisteredAITool(
         headers.set('content-type', 'application/json');
         // The registry enforces approval before dispatch. Forward the verified
         // phrase to endpoints that independently enforce the same boundary.
-        // Without this, approved tools such as OpenHands fail a second time at
+        // Without this, approved external tools fail a second time at
         // their route-level guard even though the executor already approved it.
         init.body = JSON.stringify(
           typeof context.confirmationText === 'string'

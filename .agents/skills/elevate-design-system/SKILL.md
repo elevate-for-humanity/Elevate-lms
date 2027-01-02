@@ -10,7 +10,7 @@ responsive behavior, shared UI components, imagery, accessibility, or visual QA.
 
 ## Authority
 
-The current repository and live Elevate surfaces are authoritative. OpenHands is
+The current repository and live Elevate surfaces are authoritative. OwnEngine is
 the implementation container; it is not the visual brand. Do not copy another
 product's interface, protected assets, or component implementation.
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
-import {isProviderConfirmationSnapshot} from '../../lib/devstudio/openhands/provider-confirmation.mjs';
+import {isProviderConfirmationSnapshot} from '../../lib/devstudio/own-engine/provider-confirmation.mjs';
 import {evaluateCorrectiveRepairAutoApproval, PARIS_AUTO_APPROVAL_POLICY} from '../../lib/devstudio/paris-auto-approval.mjs';
 
 const taskId = '06a8492f-9792-479a-8274-70cd9728dc44';
@@ -10,7 +10,7 @@ const owner = 'owner';
 const task = () => ({
   id: taskId, user_id: owner, tenant_id: null, tool_name: 'openhands.execute',
   status: 'awaiting_approval', requires_approval: true, approval_status: 'pending',
-  approval_reason: 'OpenHands is waiting for confirmation. Elevate retains approval authority.',
+  approval_reason: 'OwnEngine is waiting for confirmation. Elevate retains approval authority.',
   correlation_id: 'paris-repair:11111111-1111-4111-8111-111111111111:attempt:1',
   tool_input: {repository: 'elevate-for-humanity/Elevate-lms', branch: 'studio/paris-openhands-11111111-1111-4111-8111-111111111111-1'},
   tool_output: {start_task_id: 'original-start'}, trace_id: 'trace',
@@ -104,7 +104,7 @@ test('wrong owner, missing receipt and altered approval reason fail closed',asyn
     [{...task(),approval_status:'rejected'},owner],
   ]){
     const h=harness(invalid[0]);
-    await assert.rejects(h.approve(invalid[1]),/OPENHANDS_APPROVAL_RECEIPT_OR_OWNER_MISMATCH/);
+    await assert.rejects(h.approve(invalid[1]),/OWN_ENGINE_APPROVAL_RECEIPT_OR_OWNER_MISMATCH/);
     assert.equal(h.writes.length,0);
     assert.equal(h.dispatches(),0);
   }
@@ -112,7 +112,7 @@ test('wrong owner, missing receipt and altered approval reason fail closed',asyn
 
 test('standalone retired-provider approvals never enter the generic approval RPC', async () => {
   const h = harness({...task(), correlation_id: null});
-  await assert.rejects(h.approve(owner), /OPENHANDS_PROVIDER_RETIRED/);
+  await assert.rejects(h.approve(owner), /OWN_ENGINE_PROVIDER_RETIRED/);
   assert.equal(h.writes.length, 0);
   assert.equal(h.dispatches(), 0);
 });

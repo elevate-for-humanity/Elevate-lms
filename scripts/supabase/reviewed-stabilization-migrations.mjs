@@ -1945,6 +1945,18 @@ export function runReviewedCLI(args, options, spawn = spawnSync) {
 // A later reviewed claim body must not be mistaken for database drift.
 // Keep exact pins for every installed generation; unknown bodies still fail.
 export function parisCoreClaimDigest(history) {
+  // Generation Jan 2, 2027 (Crew 1's owner_agent claim): migration
+  // 20270102023000 re-creates claim_paris_core_dispatch with the
+  // owner_agent stamp in the dispatch UPDATE. The pin below is the
+  // sha256 of that file's function body, verified equal to
+  // production's live prosrc digest at reconciliation time (the
+  // controller's final verification failed
+  // PARIS_EXECUTION_GUARD_READBACK_FAILED:core_dispatch_digest on
+  // every candidate whose history included 20270102023000 until this
+  // generation was pinned — the selection fell through to the
+  // 20261227090000 body, which production no longer runs).
+  if (history.some(row=>row.version==='20270102023000' && row.name==='paris_claim_owner_agent'))
+    return 'dc6a4d41973b44e324a6aff786c52885c1566498caadbf301327110a04befaa0';
   if (history.some(row=>row.version==='20261227090000' && row.name==='paris_claim_reconciles_orphaned_runs'))
     return '83ea9429ef242cca6830e1e5408089ad82a2b5c46b4e1789dd41903b33b4b9c3';
   if (history.some(row=>row.version==='20261226190000' && row.name==='paris_no_attempt_ceiling'))

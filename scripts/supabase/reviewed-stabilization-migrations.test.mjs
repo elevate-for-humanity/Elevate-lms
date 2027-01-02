@@ -912,6 +912,14 @@ for (const [version,name] of generations) {
     assert.equal(parisCoreClaimDigest(history),createHash('sha256').update(body).digest('hex'));
   });
 }
+test('claim verification pins the exact SQL body for paris_claim_owner_agent',()=>{
+  const sql=readFileSync(new URL('../../supabase/migrations/20270102023000_paris_claim_owner_agent.sql',import.meta.url),'utf8');
+  const body=sql.match(/function public\.claim_paris_core_dispatch\([\s\S]*?as \$function\$([\s\S]*?)\$function\$/i)?.[1];
+  assert.ok(body);
+  const history=[...generations,['20270102023000','paris_claim_owner_agent']].map(([version,name])=>({version,name}));
+  assert.equal(parisCoreClaimDigest(history),createHash('sha256').update(body).digest('hex'));
+  assert.equal(parisCoreClaimDigest([{version:'20270102023000',name:'unreviewed'}]),parisCoreClaimDigest([]));
+});
 test('an unknown migration name cannot authorize the newer claim body',()=>{
   assert.equal(parisCoreClaimDigest([{version:'20261227090000',name:'unreviewed'}]),parisCoreClaimDigest([]));
 });

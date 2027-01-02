@@ -75,6 +75,18 @@ export function weeklyPaymentCents(downPaymentDollars: number): number {
 }
 
 /**
+ * List price for Barber Apprenticeship in cents.
+ * This is the total price shown on marketing pages and store listings.
+ */
+export const LIST_PRICE_CENTS = 600000; // $6,000
+
+/**
+ * Pay-in-full discount price in cents.
+ * This is the discounted price shown on marketing pages and store listings.
+ */
+export const PAY_IN_FULL_DISCOUNT_CENTS = 498000; // $4,980
+
+/**
  * Remaining hours for display only — never used in pricing.
  * @param transferHoursClaimed — unverified student-reported hours
  */

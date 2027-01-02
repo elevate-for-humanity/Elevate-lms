@@ -14,6 +14,7 @@ import { recoverStaleAiTasks } from '@/lib/devstudio/os/task-runner';
 import { recordLizzyFeedHealth, type LizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
 import { recordParisFeedHealth, type ParisFeedHealth } from '@/lib/ai/paris/feed-health';
 import { recordLaneFeedHealth, type LaneFeedHealth } from '@/lib/ai/lanes/feed-health';
+import { recordAllPersonaFeedHealth, type PersonaFeedHealth } from '@/lib/ai/personas/feed-health';
 import { recordQueueWatch, type QueueWatchVerdict } from '@/lib/ai/paris/queue-watch';
 import { recordCredentialHealth, type CredentialHealth } from '@/lib/ai/paris/credential-health';
 import { runMachineryGapWatch, type MachineryGapWatchSummary } from '@/lib/ai/paris/machinery-gaps';
@@ -72,6 +73,14 @@ export interface AgentQueueDrainResult {
    * lane with a static registry status. Same isolation. */
   ellisFeed?: (LaneFeedHealth & { recorded: boolean }) | null;
   zoraFeed?: (LaneFeedHealth & { recorded: boolean }) | null;
+  /** Builder-persona feed health (Jan 2, 2027, Crew 3 item 2): the
+   * ten Dev Studio builder personas execute real work keyed on
+   * ai_tasks.agent_id but had no watchdog — their registry status
+   * was the static seed. recordAllPersonaFeedHealth derives each
+   * persona's status from its own execution evidence on this same
+   * cadence, with per-persona failure isolation inside the module.
+   * Same isolation as the lane watchdogs. */
+  personaFeeds?: Record<string, (PersonaFeedHealth & { recorded: boolean }) | null> | null;
   /** Anti-queue watcher (owner regime, Dec 24, 2026): critical-workflow
    * runs (tick + deploys) that sit queued past threshold are cancelled,
    * re-dispatched, and — for tick jobs — re-woken on the JIT runner
@@ -152,7 +161,7 @@ export async function runAgentQueueDrain(
 ): Promise<AgentQueueDrainResult> {
   const result: AgentQueueDrainResult = {
     lizzy: null, ellie: null, ellis: null, zora: null, unified: null, staleRecovered: null, feed: null,
-    parisFeed: null, ellieFeed: null, ellisFeed: null, zoraFeed: null, studioDisposition: null, studioSteps: null, errors: [],
+    parisFeed: null, ellieFeed: null, ellisFeed: null, zoraFeed: null, personaFeeds: null, studioDisposition: null, studioSteps: null, errors: [],
     queueWatch: null, credentialHealth: null, machineryGaps: null,
   };
 
@@ -269,6 +278,15 @@ export async function runAgentQueueDrain(
     result.zoraFeed = await recordLaneFeedHealth(db, 'ZORA');
   } catch {
     result.zoraFeed = null;
+  }
+
+  try {
+    result.personaFeeds = await recordAllPersonaFeedHealth(db);
+  } catch {
+    // Same isolation as the lane watchdogs (per-persona failures are
+    // already isolated inside the module; this guards the loop
+    // itself): a persona-feed failure must never strand the drains.
+    result.personaFeeds = null;
   }
 
   try {

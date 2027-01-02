@@ -51,6 +51,19 @@ export default function AILiveChat({ userId, userName, userEmail }: AILiveChatPr
     }
   }, [isOpen, userName, messages.length]);
 
+  // Ensure initial welcome message is sent only once
+  useEffect(() => {
+    if (isOpen && messages.length === 0 && userName) {
+      const welcomeMessage: Message = {
+        id: '1',
+        content: `Hi${userName ? ` ${userName}` : ''}! 👋 I'm your AI assistant. How can I help you today?`,
+        sender: 'bot',
+        timestamp: new Date(),
+      };
+      setMessages([welcomeMessage]);
+    }
+  }, [isOpen, userName, messages.length]);
+
   useEffect(() => {
     scrollToBottom();
   }, [messages]);

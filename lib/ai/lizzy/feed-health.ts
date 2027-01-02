@@ -54,6 +54,7 @@
 
 import { logger } from '@/lib/logger';
 import { LIZZY_CLAIMABLE_STATUSES, isDrainEligibleTask } from './engine';
+import { recordAgentStatusSnapshot } from '@/lib/ai/lane-recording';
 
 export const LIZZY_FEED_STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 export const LIZZY_DRAIN_HEARTBEAT_STALE_AFTER_MS = 30 * 60 * 1000;
@@ -207,6 +208,23 @@ export async function recordLizzyFeedHealth(
       .eq('id', agent.id);
     if (updateError) throw new Error(`LIZZY_FEED_HEARTBEAT_WRITE_FAILED: ${updateError.message}`);
     recorded = true;
+    // Dead-table rewire: the derived status also lands as a
+    // snapshot row in ai_agent_status (single writer:
+    // lib/ai/lane-recording.ts; failure-isolated by construction).
+    await recordAgentStatusSnapshot(db, {
+      agentType: 'LIZZY',
+      status: health.operationalStatus,
+      activeTasks: health.claimableCount,
+      metadata: {
+        slug: 'lizzy',
+        stale: health.stale,
+        reasons: health.reasons,
+        last_completed_at: health.lastCompletedAt,
+        ineligible_waiting: ineligibleWaiting,
+        checked_at: health.checkedAt,
+        source: 'lizzy_feed_health',
+      },
+    });
   } else {
     logger.error('[LIZZY] feed health: no ai_agents row with slug=lizzy — heartbeat not recorded');
   }

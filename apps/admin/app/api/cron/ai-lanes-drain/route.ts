@@ -31,6 +31,7 @@ export const dynamic = 'force-dynamic';
  * it). Before this, LIZZY drained 10/day inside the daily autopilot
  * and ELLIE/ZORA ai_tasks had no consumer at all. Now each lane
  * drains executing as itself: ELLIE=learner/course support,
+ * ELLIS=infrastructure/database (added Jan 1, 2027 with his lane),
  * LIZZY=operations (25/tick, so the 13-row pre-Dec 14 backlog clears
  * in one sweep), ZORA=scoped compliance actions (10/tick).
  * PARIS queued work stays with the gated repair lane.
@@ -147,6 +148,13 @@ async function handleDrain(request: NextRequest) {
       logger.error('[ai-lanes-drain] ELLIE feed health recording failed', error);
       return null;
     });
+    // ELLIS lane feed health (Jan 1, 2027): his lane drains above
+    // via AI_LANE_AGENTS from the day it was built, and his
+    // watchdog starts with the lane — same isolation.
+    const ellisFeed = await recordLaneFeedHealth(db, 'ELLIS', now).catch((error) => {
+      logger.error('[ai-lanes-drain] ELLIS feed health recording failed', error);
+      return null;
+    });
     const zoraFeed = await recordLaneFeedHealth(db, 'ZORA', now).catch((error) => {
       logger.error('[ai-lanes-drain] ZORA feed health recording failed', error);
       return null;
@@ -173,7 +181,7 @@ async function handleDrain(request: NextRequest) {
       logger.error('[ai-lanes-drain] media acquisition stage failed', error);
       media = { error: error instanceof Error ? error.message : 'media acquisition failed' };
     }
-    return NextResponse.json({ success: true, lanes, crewRecovery, crewOrphanReap, zoraProducer, recovery, zora, feed, ellieFeed, zoraFeed, media });
+    return NextResponse.json({ success: true, lanes, crewRecovery, crewOrphanReap, zoraProducer, recovery, zora, feed, ellieFeed, ellisFeed, zoraFeed, media });
   } catch (error) {
     logger.error('[ai-lanes-drain] failed', error);
     return NextResponse.json({ error: 'AI lanes drain failed' }, { status: 500 });

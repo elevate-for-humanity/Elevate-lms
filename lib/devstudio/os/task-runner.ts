@@ -91,6 +91,12 @@ function runtimeAgentForDevAgent(slug?: string | null, role?: string | null): AI
   const haystack = `${slug ?? ''} ${role ?? ''}`.toLowerCase();
   if (haystack.includes('paris') || haystack.includes('public_guide')) return 'PARIS';
   if (haystack.includes('ellie') || haystack.includes('curriculum')) return 'ELLIE';
+  // ELLIS — the dedicated infrastructure/database engineer (adopted
+  // spec §14, Jan 1, 2027): his registry role key is
+  // infrastructure_engineering, which previously fell through to
+  // the LIZZY fallback. Checked before the generic fallbacks so an
+  // infrastructure identity never resolves to another lane.
+  if (haystack.includes('ellis') || haystack.includes('infrastructure')) return 'ELLIS';
   if (haystack.includes('lizzy') || haystack.includes('platform_operations')) return 'LIZZY';
   if (haystack.includes('compliance') || haystack.includes('qa')) return 'ZORA';
   return 'LIZZY';

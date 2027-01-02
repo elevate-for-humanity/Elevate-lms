@@ -1,8 +1,9 @@
 /**
  * lib/ai/lanes/feed-health.ts
  *
- * Lane feed health for ELLIE and ZORA (owner cure, Jan 1, 2027 —
- * unified engineering team spec).
+ * Lane feed health for ELLIE, ELLIS and ZORA (owner cure, Jan 1,
+ * 2027 — unified engineering team spec; ELLIS added the same day
+ * when his lane was built).
  *
  * The defect this closes: ELLIE and ZORA drain real work on the
  * 5-minute sweep (ZORA completed a task at 13:55Z on Jan 1, 2027
@@ -51,6 +52,7 @@ import {
   isDrainEligibleTask,
   type AiLaneAgent,
 } from '@/lib/ai/lizzy/engine';
+import { recordAgentStatusSnapshot } from '@/lib/ai/lane-recording';
 
 export const LANE_FEED_STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 export const LANE_DRAIN_HEARTBEAT_STALE_AFTER_MS = 30 * 60 * 1000;
@@ -201,6 +203,25 @@ export async function recordLaneFeedHealth(
       .eq('id', agentRow.id);
     if (updateError) throw new Error(`${agent}_FEED_HEARTBEAT_WRITE_FAILED: ${updateError.message}`);
     recorded = true;
+    // Dead-table rewire: every derived status also lands as a
+    // snapshot row in ai_agent_status (lib/ai/lane-recording.ts is
+    // the table's single writer). The writer is failure-isolated,
+    // so a snapshot failure never strands the watchdog or the
+    // drains behind it.
+    await recordAgentStatusSnapshot(db, {
+      agentType: agent,
+      status: health.operationalStatus,
+      activeTasks: health.claimableCount,
+      metadata: {
+        slug,
+        stale: health.stale,
+        reasons: health.reasons,
+        last_completed_at: health.lastCompletedAt,
+        ineligible_waiting: ineligibleWaiting,
+        checked_at: health.checkedAt,
+        source: 'lane_feed_health',
+      },
+    });
   } else {
     logger.error(`[${agent}] feed health: no ai_agents row with slug=${slug} — heartbeat not recorded`);
   }

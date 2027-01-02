@@ -1286,6 +1286,20 @@ const websiteSaveUnpublishSnapshotMigrations = Object.freeze([
 const unifiedTeamRegistryMigrations = Object.freeze([
   Object.freeze({version:'20270101150000',name:'unified_team_registry_reconciliation',sha256:'2750ef04124a56e1fa6ac6bff05af20a99ceb5b5303be54a0b6a643054f28db7'}),
 ]);
+// Registered Jan 1, 2027 (unified-team permission-map / ELLIS lane /
+// dead-table rewire drive): populates the least-privilege,
+// lane-scoped ai_agents.permissions maps the runtime reads
+// (lib/ai/agent-permissions.ts), repoints the
+// agent_task_assignments.agent_id FK from the empty
+// workforce_agents table at ai_agents, and widens the
+// ai_agent_status CHECK vocabulary to the real team (PARIS + ELLIS;
+// derived 'idle'/'error' statuses) so the rewired writers can
+// record real work. It carries the highest version in the reviewed
+// set, so the flat list appends it last (the ordering contract
+// requires version order).
+const agentPermissionMapMigrations = Object.freeze([
+  Object.freeze({version:'20270103090000',name:'agent_permission_maps_and_dead_table_rewire',sha256:'d2dcebf3f3d5ac2cf12614a0e81e443560bd58a6872e7c9a30433b48398d7802'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -1418,6 +1432,7 @@ export const reviewedMigrations = Object.freeze([
   ...parisInprocessValidationEvidenceMigrations,
   ...websiteSaveUnpublishSnapshotMigrations,
   ...unifiedTeamRegistryMigrations,
+  ...agentPermissionMapMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

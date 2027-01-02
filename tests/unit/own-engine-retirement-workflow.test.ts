@@ -47,6 +47,51 @@ it('the actual production workflow retains exact release matching', () => {
   expect(result.stderr).toContain('OWN_ENGINE_DIAGNOSTIC_LIVE_REVISION_MISMATCH');
 });
 
+// Regression for run 53294740459 (Jan 2, 2027): this workflow runs from
+// main but verifies the SERVING revision, which still answered only the
+// pre-rename phase name 'openhands-auth-diagnostic' and returned HTTP 400
+// 'Unsupported phase' for 'own-engine-auth-diagnostic'. The step must fall
+// back to the legacy phase name on HTTP 400 only, with every receipt
+// assertion unchanged; any other HTTP status must fail immediately.
+function executePhaseAware(payload: unknown, failures: Record<string, number>) {
+  const fixture =
+    `import io,json,urllib.request,urllib.error\nclass FixtureResponse(io.StringIO):\n    status=200\n` +
+    `FAIL=${JSON.stringify(failures)}\n` +
+    `def _open(req,*args,**kwargs):\n` +
+    `    data=req.data.decode() if getattr(req,'data',None) else ''\n` +
+    `    for sub,code in FAIL.items():\n` +
+    `        if sub in data: raise urllib.error.HTTPError('fixture',code,'err',{},None)\n` +
+    `    return FixtureResponse(${JSON.stringify(JSON.stringify(payload))})\n` +
+    `urllib.request.urlopen=_open\n`;
+  return spawnSync('python3', ['-c', fixture + source], {
+    encoding: 'utf8', env: { ...process.env, PARIS_ID_TOKEN: 'fixture-identity', EXPECTED_SHA: sha },
+  });
+}
+
+it('falls back to the legacy phase name when the serving revision predates the rename', () => {
+  const result = executePhaseAware(retired, { 'own-engine-auth-diagnostic': 400 });
+  expect(result.status, result.stderr).toBe(0);
+  expect(JSON.parse(result.stdout)).toMatchObject({ type: 'openhands_retirement', status: 'retired' });
+});
+
+it('still fully asserts the receipt obtained through the legacy phase name', () => {
+  const result = executePhaseAware({ ...retired, retired: false }, { 'own-engine-auth-diagnostic': 400 });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('OWN_ENGINE_RETIREMENT_UNVERIFIED');
+});
+
+it('fails when neither phase name is supported by the serving revision', () => {
+  const result = executePhaseAware(retired, { 'own-engine-auth-diagnostic': 400, 'openhands-auth-diagnostic': 400 });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('OWN_ENGINE_RUNTIME_DIAGNOSTIC_HTTP_FAILURE');
+});
+
+it('does not fall back on an authorization failure', () => {
+  const result = executePhaseAware(retired, { 'own-engine-auth-diagnostic': 401 });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('OWN_ENGINE_RUNTIME_DIAGNOSTIC_HTTP_FAILURE');
+});
+
 // The second half of this file used to extract and exercise the
 // 'Stage the PARIS patch' step from paris-code-repair.yml. That step —
 // the old workflow handoff — was retired on Dec 26, 2026 (owner

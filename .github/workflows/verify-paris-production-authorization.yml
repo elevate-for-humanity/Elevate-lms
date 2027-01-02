@@ -129,6 +129,17 @@ jobs:
       - name: Verify retired-provider retirement on the serving revision
         # Verify the compatibility diagnostic makes no provider request. The
         # owned engine and GitHub authority are verified independently above.
+        # This workflow runs from main but verifies the SERVING revision,
+        # which may predate the diagnostic phase rename (c523d4dab renamed
+        # 'openhands-auth-diagnostic' to 'own-engine-auth-diagnostic' in the
+        # route and this workflow together, while production kept serving
+        # the pre-rename revision). A pre-rename serving revision answers
+        # the new phase name with HTTP 400 'Unsupported phase' — run
+        # 53294740459 failed exactly that way against serving 0cc3d6b1. So
+        # try the current name first, then the legacy name on HTTP 400
+        # only. Both names invoke the same read-only retirement probe and
+        # every receipt assertion below is unchanged: the fallback accepts
+        # a different phase NAME, never a weaker receipt.
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha || github.sha }}
         run: |
@@ -136,18 +147,30 @@ jobs:
           import os,json,urllib.request,urllib.error
           token=os.environ.get('PARIS_ID_TOKEN','')
           if not token: raise SystemExit('PARIS_WORKFLOW_IDENTITY_UNAVAILABLE')
-          request=urllib.request.Request(
-            'https://admin.elevateforhumanity.org/api/cron/paris-code-repair',
-            data=json.dumps({'phase':'own-engine-auth-diagnostic'}).encode(),
-            headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','Cache-Control':'no-store'},method='POST')
-          try:
-            with urllib.request.urlopen(request,timeout=45) as response:
-              body=json.load(response)
-          except urllib.error.HTTPError as error:
-            print(json.dumps({'type':'openhands_retirement','httpStatus':error.code,'verified':False}))
+          body=None
+          last_http_status=None
+          for phase in ['own-engine-auth-diagnostic','openhands-auth-diagnostic']:
+            request=urllib.request.Request(
+              'https://admin.elevateforhumanity.org/api/cron/paris-code-repair',
+              data=json.dumps({'phase':phase}).encode(),
+              headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','Cache-Control':'no-store'},method='POST')
+            try:
+              with urllib.request.urlopen(request,timeout=45) as response:
+                body=json.load(response)
+              break
+            except urllib.error.HTTPError as error:
+              last_http_status=error.code
+              if error.code==400:
+                # 'Unsupported phase' from a serving revision that predates
+                # (or postdates) this phase name: try the other name.
+                continue
+              print(json.dumps({'type':'openhands_retirement','httpStatus':error.code,'verified':False}))
+              raise SystemExit('OWN_ENGINE_RUNTIME_DIAGNOSTIC_HTTP_FAILURE')
+            except Exception:
+              raise SystemExit('OWN_ENGINE_RUNTIME_DIAGNOSTIC_UNAVAILABLE')
+          if body is None:
+            print(json.dumps({'type':'openhands_retirement','httpStatus':last_http_status,'verified':False}))
             raise SystemExit('OWN_ENGINE_RUNTIME_DIAGNOSTIC_HTTP_FAILURE')
-          except Exception:
-            raise SystemExit('OWN_ENGINE_RUNTIME_DIAGNOSTIC_UNAVAILABLE')
           fields=['diagnosticVersion','readOnly','agentStarted','writeAuthority','commit','revision',
             'credentialRead','providerRequestMade','status','verified','retired','engineeringProvider']
           receipt={field:body.get(field) for field in fields}

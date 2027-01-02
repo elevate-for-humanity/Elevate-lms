@@ -14,6 +14,7 @@ import {
   uploadIdentityDocument,
 } from '@/lib/applications/upload-identity-document';
 import ApprenticeshipFundingNotice from '@/components/apply/ApprenticeshipFundingNotice';
+import AutopayRequirementNotice from '@/components/apply/AutopayRequirementNotice';
 import { WORKONE_INDY_BOOKING_URL } from '@/lib/workone/booking';
 import { resolveProgram } from '@/lib/program-registry';
 import { safeStudentApplicationNextStep, isExternalStudentApplicationNextStep } from '@/lib/enrollment/paid-admission-response';
@@ -758,6 +759,12 @@ export default function StudentApplicationForm({
           <div><h3 className="text-xl font-black text-slate-950">Funding and eligibility</h3><p className="mt-1 text-sm text-slate-700">{isApprenticeship ? (workforceFundingOfferedFor(form.program) ? "Apprenticeship tuition is normally self-pay. If you have workforce or employer funding, choose it below — funded applications go to Admissions for review and no deposit is required." : "This apprenticeship program is self-pay only — WIOA, WorkOne, and Workforce Ready Grant funding do not cover it. Choose your payment option below.") : "Funding eligibility is determined by the applicable workforce agency, not by submitting this form."}</p></div>
           {isApprenticeship ? <ApprenticeshipFundingNotice /> : null}
           <div><label htmlFor="fundingSource" className={labelClass}>How do you plan to pay? *</label><select id="fundingSource" name="fundingSource" required value={form.fundingSource} onChange={handleChange} className={fieldClass}><option value="">Select an option</option>{fundingOptionsForProgram(form.program, FUNDING_SOURCE_OPTIONS).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div>
+
+          {/* Owner requirement (Jan 2, 2027): self-pay applicants are told,
+              before any deposit is paid, that automatic payments and the
+              signed recurring-payment paperwork are required after the
+              deposit. Agency/program-funded applicants never see it. */}
+          {form.fundingSource === 'self_pay' ? <AutopayRequirementNotice /> : null}
 
           {requiresWorkOne && (
             <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-5 text-amber-950">

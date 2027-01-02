@@ -156,7 +156,7 @@ Each program needs:
 
 ## BILLING
 
-Billing is QuickBooks + PayPal only, with Affirm as the financing option. Stripe is not used anywhere in this platform (eradicated Dec 24, 2026) — do not add Stripe products, payment links, checkout, webhooks, or env keys. Student payments run through QuickBooks invoices and manual payment schedules; dashboards highlight PAY NOW / NEXT PAYMENT / PAST DUE / PAID from QuickBooks state.
+Billing is QuickBooks + PayPal only, with Affirm as the financing option. Stripe is not used anywhere in this platform (eradicated Dec 24, 2026) — do not add Stripe products, payment links, checkout, webhooks, or env keys. Student payments run through QuickBooks invoices. Self-pay students are REQUIRED to be on automatic payments — a signed recurring-payment release plus a PayPal billing agreement, provisioned through the platform's billing machinery (lib/billing/learner-billing-requirement.ts, recurring-release.ts, providers/paypal-subscriptions.ts) — as a condition of starting, and the requirement is disclosed in the application before the deposit is paid (owner rule, Jan 2, 2027). Manual payment schedules are the exception path (for example while a release is pending, or the manual-invoice rail), never the standard model, and agency-funded students are never asked for a deposit or autopay paperwork. Dashboards highlight PAY NOW / NEXT PAYMENT / PAST DUE / PAID from QuickBooks state.
 
 ---
 

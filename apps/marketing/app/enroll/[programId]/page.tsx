@@ -16,6 +16,7 @@ import { ACCOUNT_EMAIL_REQUIRED_ERROR, isPayerEmail } from '@/lib/billing/payer-
 import { paymentSetupTarget } from '@/lib/enrollment/payment-setup-target';
 import { siteUrls } from '@/lib/utils/site-urls';
 import { PaidEnrollmentHandoff, readVerifiedPaymentHandoff, type VerifiedPaymentHandoff } from '@/components/programs/PaidEnrollmentHandoff';
+import AutopayRequirementNotice from '@/components/apply/AutopayRequirementNotice';
 
 function getClientSearchParam(name: string) {
   if (typeof window === 'undefined') return null;
@@ -617,6 +618,13 @@ export default function EnrollPage() {
 
               {!program.is_free && (program.price || program.total_cost) && fundingPath === 'self_pay' ? (
                 <>
+                  {/* Owner requirement (Jan 2, 2027): the autopay disclosure
+                      is shown on the self-pay path BEFORE the deposit is
+                      paid. Funded paths never render this branch, so
+                      agency-funded applicants never see it. */}
+                  <div className="mb-6">
+                    <AutopayRequirementNotice />
+                  </div>
                   <fieldset className="mb-6 rounded-xl border border-slate-200 bg-white p-4">
                     <legend className="px-1 font-black text-slate-950">
                       Who is the invoice for?

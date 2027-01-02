@@ -14,27 +14,33 @@ export function MandatoryBillingSetup({
   if (!requirement.required) return null;
 
   const complete = requirement.status === 'active';
-  const heading = complete ? 'Billing setup complete' : 'Your payment setup';
+  const heading = complete
+    ? 'Billing setup complete'
+    : 'Required before you start: automatic payment setup';
   // Dec 7, 2026: when the invoice ledger already evidences a live plan (a
   // paid deposit/installment invoice on file), the plan terms ARE configured
-  // — in QuickBooks. The remaining step is staff issuing the release request,
-  // not "finishing payment terms". Say so instead of contradicting the
-  // tuition card and invoice list rendered next to this panel.
+  // — in QuickBooks. Say so instead of contradicting the tuition card and
+  // invoice list rendered next to this panel.
+  // Jan 2, 2027 (owner requirement): automatic payments are a condition of
+  // starting for every self-pay student, disclosed in the application
+  // before the deposit. The signing is therefore framed here as the
+  // STUDENT's required next step — never as a staff-side errand the student
+  // waits on.
   const planEvidencedByInvoices = requirement.invoices.some(
     (invoice) => invoice.status.toLowerCase() === 'paid',
   );
   const copy = {
     configuration_required: planEvidencedByInvoices
-      ? 'Your payment plan is already set up and billing through QuickBooks — your tuition account and invoices are below. The remaining step is your signed recurring-payment release: our team will issue the release request so automatic payments can be enabled.'
-      : 'Your self-pay enrollment requires a recurring-payment release. Elevate must finish your payment terms before the release can be issued; this task stays open until the release is approved.',
+      ? 'Your payment plan is already set up and billing through QuickBooks — your tuition account and invoices are below. Your required next step is to sign the recurring-payment release and approve the PayPal billing agreement so your weekly payments run automatically. If your release is not open yet, contact billing setup to open it; this required task stays open until the release is approved and your agreement is active.'
+      : 'Your self-pay enrollment requires automatic payments. Your required next step is to sign the recurring-payment release and approve the PayPal billing agreement; Elevate first finishes your payment terms so your release can be issued. This required task stays open until the release is approved and your agreement is active.',
     release_required:
       requirement.authorizationStatus === 'rejected'
-        ? `Replace the recurring-payment release before automatic payments can be enabled.${requirement.rejectionReason ? ` Correction needed: ${requirement.rejectionReason}` : ''}`
-        : 'Upload the signed recurring-payment release. After staff approval, approve the PayPal billing agreement once. QuickBooks will record confirmed payments.',
+        ? `Required before you start: replace the recurring-payment release so automatic payments can be enabled.${requirement.rejectionReason ? ` Correction needed: ${requirement.rejectionReason}` : ''}`
+        : 'Required before you start: upload the signed recurring-payment release. After staff approval, approve the PayPal billing agreement once. QuickBooks will record confirmed payments.',
     release_submitted:
       'Your recurring-payment release was submitted and is awaiting staff approval. This required task remains open until approval is complete.',
     paypal_approval_required:
-      'Your recurring-payment release is approved. Complete the PayPal billing agreement to activate automatic payments; QuickBooks will record each confirmed payment.',
+      'Your recurring-payment release is approved. Required before you start: complete the PayPal billing agreement to activate automatic payments; QuickBooks will record each confirmed payment.',
     active:
       'Your recurring-payment release and PayPal automatic-payment agreement are active. QuickBooks records confirmed payments.',
     not_required: '',

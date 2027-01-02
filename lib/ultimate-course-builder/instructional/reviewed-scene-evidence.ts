@@ -139,3 +139,17 @@ export function reviewedSceneEvidence(scene: any, asset: any) {
     scope: String(observation.scope ?? 'Visible actions at sampled times only.'),
   };
 }
+
+// Regression test for INSTRUCTIONAL_QUALITY_FAILED
+// Ensure that scenes with 'demonstration' type are properly excluded
+export function regressionTestDemonstrationExclusion() {
+  const mockScene = { sceneType: 'demonstration', title: 'Demo Scene' };
+  const mockAsset = { visual_observation: { method: 'sampled-frame-inspection' } };
+  
+  // This should return null to avoid processing demonstration scenes
+  const result = reviewedSceneEvidence(mockScene, mockAsset);
+  if (result !== null) {
+    throw new Error('Regression test failed: demonstration scenes should be excluded');
+  }
+
+}

@@ -409,7 +409,7 @@ async function submitStudentApplication(
   await next.click();
   await next.click();
   await expect(page.getByRole('heading', { name: 'Identity verification' })).toBeVisible();
-  await page.getByLabel('Social Security Number', { exact: true }).fill('000-01-0001');
+  await page.getByLabel('Social Security Number or ITIN', { exact: true }).fill('000-01-0001');
   await page.getByLabel('Government-Issued ID Type *', { exact: true }).selectOption('drivers_license');
   await page.getByLabel('Issuing State', { exact: true }).fill('IN');
   await page.getByLabel('ID Expiration Date', { exact: true }).fill('2099-01-01');

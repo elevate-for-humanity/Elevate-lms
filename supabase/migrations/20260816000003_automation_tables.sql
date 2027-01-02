@@ -5,6 +5,14 @@
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
+-- Replay fix (2027-01-02): this file's objects live in the automation
+-- schema and its own closing COMMENT assumes the schema exists, but no
+-- migration in the chain creates it and production does not have it, so
+-- the first CREATE TABLE failed with 3F000 in every replay model.
+-- Creating the schema idempotently supplies the file's own missing
+-- prerequisite; no statement's effect is changed.
+CREATE SCHEMA IF NOT EXISTS automation;
+
 -- automation.tasks table
 CREATE TABLE IF NOT EXISTS automation.tasks (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

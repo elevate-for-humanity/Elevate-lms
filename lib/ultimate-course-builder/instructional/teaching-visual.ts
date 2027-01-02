@@ -35,6 +35,8 @@ export function produceTeachingVisual(narration: string, stage: string): Teachin
       narrationQuote: value,
     })),
   };
+  // Ensure the visual plan is valid before returning
+  validateTeachingVisual(plan, narration);
   validateTeachingVisual(plan, narration);
   return plan;
 }

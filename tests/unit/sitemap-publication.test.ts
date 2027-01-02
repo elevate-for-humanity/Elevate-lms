@@ -43,6 +43,9 @@ vi.mock('@/lib/images/programImages', () => ({
       slug, { hero: '/images/training.webp', card: '/images/training.webp', alt: 'Training' },
     ]),
   ),
+  // Mirror the real module's fallbacks for slugs with no curated entry.
+  getProgramHeroImage: () => '/images/training-cohort.webp',
+  getProgramImageAlt: (_slug: string, fallback = 'Career training at Elevate for Humanity') => fallback,
 }));
 vi.mock('@/lib/programs/host-shops', () => ({ getApprovedShops: async () => [] }));
 vi.mock('@/content/blog/posts', () => ({ STATIC_POSTS: [] }));
@@ -84,6 +87,17 @@ describe('program publication in public sitemaps', () => {
     expect(images).toContain('/programs/ai-engineering</loc>');
     expect(urls).not.toContain('/programs/commercial-cleaning');
     expect(images).not.toContain('/programs/commercial-cleaning</loc>');
+  });
+
+  it('includes a published program that has no static data file in both indexes', async () => {
+    source.error = null;
+    source.rows = [{ slug: 'welding' }];
+    const urls = (await sitemap()).map(({ url }) => new URL(url).pathname);
+    const images = await (await imageSitemap()).text();
+    expect(urls).toContain('/programs/welding');
+    expect(images).toContain('/programs/welding</loc>');
+    expect(urls).not.toContain('/programs/bookkeeping');
+    expect(images).not.toContain('/programs/bookkeeping</loc>');
   });
 
   it('preserves canonical entries when publication cannot be verified', async () => {

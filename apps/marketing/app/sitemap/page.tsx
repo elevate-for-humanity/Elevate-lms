@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ROUTES } from '@/lib/navigation/routes';
 import { publicRouteGroups } from '@/lib/navigation/public-route-registry';
+import { createPublicClient } from '@/lib/supabase/public';
+import { loadPublishedProgramsListing } from '@/lib/programs/load-program-catalog';
 
 export const metadata: Metadata = {
   title: 'Sitemap | Elevate for Humanity',
@@ -9,8 +11,19 @@ export const metadata: Metadata = {
   alternates: { canonical: '/sitemap' },
 };
 
-export default function SitemapPage() {
+export default async function SitemapPage() {
   const groups = Array.from(publicRouteGroups().entries());
+  // The hand-maintained registry only names a few program pages. Publication
+  // lives in the Supabase programs rows — the same listing the /programs
+  // index renders — so this directory lists every published program from
+  // that source instead of the registry subset.
+  let publishedPrograms: { slug: string; title: string }[] = [];
+  try {
+    const { programs } = await loadPublishedProgramsListing(createPublicClient());
+    publishedPrograms = programs.map((program) => ({ slug: program.slug, title: program.title }));
+  } catch {
+    publishedPrograms = [];
+  }
 
   return (
     <main className="min-h-screen bg-white">
@@ -31,6 +44,20 @@ export default function SitemapPage() {
       </nav>
       <section className="mx-auto max-w-6xl px-4 py-8">
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+          {publishedPrograms.length > 0 && (
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-xl font-black text-slate-950">Programs</h2>
+              <ul className="mt-4 space-y-2">
+                {publishedPrograms.map((program) => (
+                  <li key={program.slug}>
+                    <Link href={`/programs/${program.slug}`} className="font-semibold text-blue-700 hover:underline">
+                      {program.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {groups.map(([category, routes]) => (
             <section key={category} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <h2 className="text-xl font-black text-slate-950">{category}</h2>

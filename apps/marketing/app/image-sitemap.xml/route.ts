@@ -1,6 +1,6 @@
 import { STATIC_PROGRAM_MAP } from '@/data/programs';
 import { loadPublishedProgramSlugs, NON_INDEXABLE_PROGRAM_PATHS } from '@/lib/programs/published-program-slugs';
-import { getProgramHeroImage, PROGRAM_IMAGES } from '@/lib/images/programImages';
+import { getProgramHeroImage, getProgramImageAlt, PROGRAM_IMAGES } from '@/lib/images/programImages';
 import pageImages from '@/lib/marketing/public-page-images.json';
 
 export const dynamic = 'force-dynamic';
@@ -18,15 +18,24 @@ export async function GET() {
   for (const page of pageImages)
     pages.set(page.path, [{ image: page.image, description: page.description }]);
   const publishedProgramSlugs = await loadPublishedProgramSlugs();
-  for (const [slug, program] of STATIC_PROGRAM_MAP) {
-    if (!publishedProgramSlugs.has(slug) || NON_INDEXABLE_PROGRAM_PATHS.has(`/programs/${slug}`)) continue;
+  // Iterate the published programs themselves, not the static data registry:
+  // publication lives in the Supabase programs rows, and a published program
+  // without an authored static file still has a page (and a canonical hero
+  // image via getProgramHeroImage) that belongs in this index. The static
+  // record only enriches the entry when one exists for the slug.
+  for (const slug of publishedProgramSlugs) {
+    if (NON_INDEXABLE_PROGRAM_PATHS.has(`/programs/${slug}`)) continue;
+    const program = STATIC_PROGRAM_MAP.get(slug);
     const entry = PROGRAM_IMAGES[slug];
-    const images = [...new Set([entry?.hero, entry?.card, program.heroImage])]
+    const images = [...new Set([entry?.hero, entry?.card, program?.heroImage])]
       .filter((image): image is string => Boolean(image?.startsWith('/images/')));
     if (images.length === 0) images.push(getProgramHeroImage(slug));
     pages.set(
       `/programs/${slug}`,
-      images.map((image) => ({ image, description: entry?.alt ?? program.heroImageAlt })),
+      images.map((image) => ({
+        image,
+        description: entry?.alt ?? program?.heroImageAlt ?? getProgramImageAlt(slug),
+      })),
     );
   }
   const entries = [...pages]

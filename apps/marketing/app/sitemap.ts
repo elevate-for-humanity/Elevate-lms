@@ -262,8 +262,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const programRoutes: MetadataRoute.Sitemap = [...STATIC_PROGRAM_MAP.keys()]
-    .filter((slug) => publishedProgramSlugs.has(slug))
+  // Every published program gets a sitemap entry. Publication is decided by
+  // the Supabase programs rows (the same source the /programs index and the
+  // /programs/[program] page read), NOT by the static data registry: the
+  // static map only enriches pages for slugs that have an authored data file,
+  // so gating discovery on it silently omitted every published program
+  // without one (38 of 77 published programs missing, Jan 2, 2027 audit).
+  const programRoutes: MetadataRoute.Sitemap = [...publishedProgramSlugs]
     .map((slug) => `/programs/${slug}`)
     .filter((path) => !NON_INDEXABLE_PROGRAM_PATHS.has(path))
     .map((path) => ({

@@ -284,30 +284,46 @@ END $$;
 -- Access Pattern: Shop owners and admins only
 -- -----------------------------------------------------------------------------
 
-DROP POLICY IF EXISTS "subscriptions_shop_access" ON host_shop_subscriptions;
-DROP POLICY IF EXISTS "subscriptions_admin_all" ON host_shop_subscriptions;
+-- Replay guard (2027-01-02): public.host_shop_subscriptions does not
+-- exist in production (verified against information_schema; the table is
+-- created only by 20260810000006, an applied record whose CREATE TABLE
+-- no-ops against production), so even the DROP POLICY statements failed
+-- with 42P01. The whole section now runs only when the table exists;
+-- where it does (a fresh replay at this file's position), the original
+-- statements execute unchanged.
+DO $$
+BEGIN
+  IF to_regclass('public.host_shop_subscriptions') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS "subscriptions_shop_access" ON host_shop_subscriptions';
+    EXECUTE 'DROP POLICY IF EXISTS "subscriptions_admin_all" ON host_shop_subscriptions';
 
--- Shop owners and admins can view subscriptions
-CREATE POLICY "subscriptions_shop_access"
-  ON host_shop_subscriptions FOR SELECT
-  TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM host_shops hs
-      JOIN profiles p ON p.id = auth.uid()
-      WHERE hs.id = host_shop_subscriptions.tenant_id
-      AND (
-        hs.owner_email = p.email
-        OR p.role IN ('admin', 'super_admin', 'staff')
-      )
-    )
-  );
+    -- Shop owners and admins can view subscriptions
+    EXECUTE $pol$
+      CREATE POLICY "subscriptions_shop_access"
+        ON host_shop_subscriptions FOR SELECT
+        TO authenticated
+        USING (
+          EXISTS (
+            SELECT 1 FROM host_shops hs
+            JOIN profiles p ON p.id = auth.uid()
+            WHERE hs.id = host_shop_subscriptions.tenant_id
+            AND (
+              hs.owner_email = p.email
+              OR p.role IN ('admin', 'super_admin', 'staff')
+            )
+          )
+        )
+    $pol$;
 
--- Only admins can modify subscriptions
-CREATE POLICY "subscriptions_admin_all"
-  ON host_shop_subscriptions FOR ALL
-  TO authenticated
-  USING (public.is_admin());
+    -- Only admins can modify subscriptions
+    EXECUTE $pol$
+      CREATE POLICY "subscriptions_admin_all"
+        ON host_shop_subscriptions FOR ALL
+        TO authenticated
+        USING (public.is_admin())
+    $pol$;
+  END IF;
+END $$;
 
 -- -----------------------------------------------------------------------------
 -- TABLE: host_shops

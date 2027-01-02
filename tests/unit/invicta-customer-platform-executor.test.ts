@@ -194,13 +194,13 @@ test('a picture declared inside "files" is relocated to assets, not a four-turn 
 
 test('a picture in an uncreatable format inside "files" draws the picture rule, not a brief defect (1c209ea5 shape)', async () => {
   // The Jan 1, 2027 demo job 1c209ea5 died at the manifest stage:
-  // the model declared texture.svg in "files" with no brief, the
-  // brief check named "the brief for texture.svg was missing or
-  // empty" three turns running — an instruction the model cannot
-  // follow for a picture (briefing it walks it into the path fence,
-  // which denies .svg outright) — and the job exhausted its turns.
-  // The picture rule must be named on the FIRST turn, and the
-  // corrected manifest (the texture redeclared as a creatable
+  // the model declared a picture in "files" with no brief, the
+  // brief check named "the brief for it was missing or empty" three
+  // turns running — an instruction the model cannot follow for a
+  // picture (briefing it walks it into the path fence, which denies
+  // binary picture formats outright) — and the job exhausted its
+  // turns. The picture rule must be named on the FIRST turn, and
+  // the corrected manifest (the texture redeclared as a creatable
   // asset) must converge and stage.
   let manifestCalls = 0;
   const h = harness((prompt) => {
@@ -210,7 +210,7 @@ test('a picture in an uncreatable format inside "files" draws the picture rule, 
         return JSON.stringify({
           files: [
             { path: 'index.html', brief: 'The bakery one-page site' },
-            { path: 'texture.svg' },
+            { path: 'texture.avif' },
           ],
           assets: [],
         });
@@ -227,11 +227,40 @@ test('a picture in an uncreatable format inside "files" draws the picture rule, 
     createImage: async (_prompt: string) => ({ bytes: jpegBytes, contentType: 'image/jpeg', creditsCharged: 1 }),
   };
   await prepareCustomerPlatformJob(deps as never, h.job.runId, h.job.ownerId);
-  assert.equal(manifestCalls, 2, 'the svg declaration is corrected in one re-ask');
+  assert.equal(manifestCalls, 2, 'the avif declaration is corrected in one re-ask');
   assert.match(h.turns[0].defects.join(' '), /format the platform does not create/);
-  assert.doesNotMatch(h.turns[0].defects.join(' '), /brief for "texture\.svg" was missing/);
+  assert.doesNotMatch(h.turns[0].defects.join(' '), /brief for "texture\.avif" was missing/);
   assert.deepEqual(h.turns[1].defects, []);
   const result = await publishCustomerPlatformJob(deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(result.status, 'platform_staged');
+});
+
+test('an svg declared in "files" is a text file the planner authors as markup (850409c9 shape)', async () => {
+  // The Jan 1, 2027 demo job 850409c9 died at the manifest stage
+  // even with the picture rule named: the planner repeated
+  // "logo.svg" through all four turns, because it never meant a
+  // provisioned picture — it meant to AUTHOR the logo as SVG
+  // markup, a text file. The fence now admits .svg as a text file,
+  // so the declaration validates on the first turn, the planner
+  // writes the markup in its file turn, and the job stages with
+  // the logo among its files.
+  const svgMarkup = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#b5651d"/></svg>';
+  const h = harness((prompt) => {
+    if (!Object.hasOwn(prompt, 'write')) {
+      return manifestJson([
+        { path: 'index.html', brief: 'The bakery one-page site' },
+        { path: 'logo.svg', brief: 'The bakery logo, authored as SVG markup' },
+      ]);
+    }
+    return prompt.write.path === 'logo.svg'
+      ? fileJson('logo.svg', svgMarkup)
+      : fileJson('index.html', plainHtml);
+  });
+  const checkpoint = await prepareCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId);
+  assert.equal(h.calls.manifest, 1, 'the svg text file validates on the first turn');
+  assert.deepEqual(h.turns[0].defects, []);
+  assert.ok(checkpoint.files.some((f) => f.path === 'logo.svg'), 'the authored svg is among the planned files');
+  const result = await publishCustomerPlatformJob(h.deps as never, h.job.runId, h.job.ownerId);
   assert.equal(result.status, 'platform_staged');
 });
 

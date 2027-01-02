@@ -234,6 +234,10 @@ const CONTENT_TYPES: Record<string, string> = {
   png: 'image/png',
   webp: 'image/webp',
   gif: 'image/gif',
+  // Planner-authored SVG markup is a text file (see assertGeneralPath);
+  // it must still serve as its image type under nosniff or a logo
+  // will not render in the preview.
+  svg: 'image/svg+xml; charset=utf-8',
 };
 
 export function contentTypeForPath(path: string): string {
@@ -285,7 +289,7 @@ async function platformAdapter(deps: PlatformDeps, job: PlatformJob) {
 }
 
 const PLATFORM_FILE_RULES =
-  'Only text files with extensions ts, tsx, js, jsx, css, scss, html, md, json or txt. Never write credentials, env files, auth, config, secret, token or middleware paths, .github content, or node_modules. ' +
+  'Only text files with extensions ts, tsx, js, jsx, css, scss, html, md, json, txt or svg (an svg is markup — write it as a text file). Never write credentials, env files, auth, config, secret, token or middleware paths, .github content, or node_modules. ' +
   'This builds the files in the customer\u2019s Invicta-provided workspace for review; it does not merge or deploy anywhere.';
 
 /** The completion cap for one turn's manifest invoke. A manifest
@@ -408,18 +412,21 @@ function parsePlatformManifest(content: string):
   const relocatedAssets: Array<Record<string, unknown>> = [];
   for (const [index, entry] of (out.files as Array<any>).entries()) {
     if (typeof entry?.path !== 'string') return defect('file ' + (index + 1) + ' in the manifest had no usable "path" string.');
-    // A picture in a format the platform does not create (svg and
-    // its kin) can never be a text file either — the path fence
-    // denies its extension outright. This check must precede the
-    // brief check below (Jan 1, 2027, demo job 1c209ea5): an
-    // unbriefed "texture.svg" in "files" drew "the brief for
-    // texture.svg was missing or empty" three turns running — an
-    // instruction the model cannot follow for a picture, since
-    // briefing it only walks it into the fence — and the job died
-    // one turn from the answer that would have saved it. Name the
-    // real rule on the first turn: pictures are declared under
-    // "assets", in a format the platform creates.
-    if (/\.(?:svg|avif|ico|bmp|tiff?|heic|heif)$/i.test(entry.path)) {
+    // A picture in a BINARY format the platform does not create
+    // (avif, ico, bmp, tiff, heic) can never be a text file either —
+    // the path fence denies its extension outright. This check must
+    // precede the brief check below (Jan 1, 2027, demo job
+    // 1c209ea5): an unbriefed picture in "files" drew "the brief for
+    // it was missing or empty" turn after turn — an instruction the
+    // model cannot follow for a picture, since briefing it only
+    // walks it into the fence. Name the real rule on the first
+    // turn: pictures are declared under "assets", in a format the
+    // platform creates. SVG is NOT in this class: it is XML markup,
+    // and demo job 850409c9 proved the planner means to AUTHOR it
+    // as a text file — it repeated "logo.svg" through all four
+    // turns against this very defect — so the fence admits .svg as
+    // a text file and the brief check below treats it as one.
+    if (/\.(?:avif|ico|bmp|tiff?|heic|heif)$/i.test(entry.path)) {
       return defect('"' + entry.path + '" is a picture in a format the platform does not create. Pictures are declared under "assets" as .jpg, .png, .webp or .gif, each with a "prompt" saying what the picture must show — do not list pictures in "files", in any format.');
     }
     // A picture declared inside "files" is an asset declaration in
@@ -454,7 +461,7 @@ function parsePlatformManifest(content: string):
     if (entry.brief.length > 600) return defect('the brief for "' + entry.path + '" was ' + entry.brief.length + ' characters; the limit is 600. Shorten that brief to one sentence.');
     if (Object.hasOwn(entry ?? {}, 'content')) return defect('"' + entry.path + '" carried its content inside the manifest. The manifest is paths and briefs only — contents are asked for separately, one file at a time.');
     try { assertGeneralPath(entry.path); } catch {
-      return defect('"' + entry.path + '" is not a path the workspace can hold. File paths end in .ts, .tsx, .js, .jsx, .css, .scss, .html, .md, .json or .txt, with no dot-segments and no env, auth, config, credential, secret, token or middleware segments; pictures are declared under "assets", never as files. Rename or drop that entry.');
+      return defect('"' + entry.path + '" is not a path the workspace can hold. File paths end in .ts, .tsx, .js, .jsx, .css, .scss, .html, .md, .json, .txt or .svg, with no dot-segments and no env, auth, config, credential, secret, token or middleware segments; pictures are declared under "assets", never as files. Rename or drop that entry.');
     }
     if (seen.has(entry.path)) return defect('"' + entry.path + '" appeared more than once in the manifest. List each file exactly once.');
     seen.add(entry.path);

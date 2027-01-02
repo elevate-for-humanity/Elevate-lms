@@ -226,6 +226,17 @@ test('denied paths from the model are refused before any repository write', asyn
   }
 });
 
+test('svg is admitted as the text file it is', () => {
+  // Jan 1, 2027: the planner authors logos as SVG markup; fencing
+  // the format as an uncreatable picture killed three demo jobs in
+  // a row (42a6574f lineage through 850409c9). The segment denials
+  // still apply to it — 'auth/logo.svg' stays refused above the
+  // same way 'auth/logo.png' is.
+  assert.equal(assertGeneralPath('assets/logo.svg'), 'assets/logo.svg');
+  assert.equal(assertGeneralPath('logo.svg'), 'logo.svg');
+  assert.throws(() => assertGeneralPath('auth/logo.svg'), /INVICTA_GENERAL_FILE_SCOPE_DENIED/);
+});
+
 test('an unreferenced image placeholder costs nothing and cannot become a git blob', async (t) => {
   const f = fixture(t), job = f.makeJob('alice');
   f.flags.setFiles([{ path: 'assets/logo.png', content: 'fake' }]);

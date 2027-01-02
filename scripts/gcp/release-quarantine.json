@@ -29,28 +29,6 @@
       }
     },
     {
-      "id": "lint-lib-ai-runtime-code-repair-ts",
-      "area": "Lint — lib/ai/runtime/code-repair.ts",
-      "job": "Lint",
-      "failureSignature": "lib/ai/runtime/code-repair.ts",
-      "since": "2027-01-02T05:10:07.744Z",
-      "provedRedBy": {
-        "runId": 53250257963,
-        "sha": "357960c591874bfdd74636c9abeafd76ff086fbc"
-      },
-      "introducedBy": null,
-      "surfacesHeld": [],
-      "investigation": {
-        "name": "Release quarantine — per-surface admission (owner ruling, Dec 30, 2026)",
-        "ref": "gate-train/promotion-policy-fix-20261230.md"
-      },
-      "fix": {
-        "state": "in-motion",
-        "detail": "Registered under per-surface admission: this shared area is red at 357960c591 and is quarantined — it holds no surface, and every surface whose own checks are green promotes on the same candidate. The PARIS repair queue owns the fix.",
-        "lastMovementAt": "2027-01-02T05:10:07.744Z"
-      }
-    },
-    {
       "id": "functional-tests-repo-hygiene-tests-unit-platform-subscription-transaction-test-",
       "area": "Functional Tests & Repo Hygiene — tests/unit/platform/subscription-transaction.test.ts",
       "job": "Functional Tests & Repo Hygiene",

@@ -392,6 +392,10 @@ export async function ingestCourse(input: IngestInput, chat: CourseAuthoringChat
   // Step 4: validate and populate warnings
   validateAndWarn(blueprint);
 
+  // Step 5: Ensure learning_objectives is always an array
+  if (!Array.isArray(blueprint.learning_objectives)) {
+    blueprint.learning_objectives = [];
+  }
 
   return blueprint;
 }

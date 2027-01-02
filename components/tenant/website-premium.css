@@ -68,6 +68,12 @@
 [data-design-quality="premium"] .tenant-cards[data-variant="band"] .tenant-section-intro a { background: var(--tenant-accent) !important; color: var(--tenant-primary) !important; border-color: transparent !important; }
 [data-design-quality="premium"] .tenant-card-grid > article { border-radius: 10px; border-color: var(--premium-rule); box-shadow: 0 8px 28px color-mix(in srgb, var(--tenant-primary) 7%, transparent); }
 [data-design-quality="premium"] .tenant-cards[data-variant="band"] .tenant-card-grid > article { box-shadow: 0 14px 36px rgba(0, 0, 0, .28); border-color: transparent; }
+/* The band's cards are white; the band section's paper ink is for the deep
+   brand field behind them, never for type on the cards themselves. Card
+   content returns to the site's own text color (exposed by the renderer
+   as --tenant-text) — without this, card headings inherited the paper
+   color and rendered paper-on-white, effectively invisible. */
+[data-design-quality="premium"] .tenant-cards[data-variant="band"] .tenant-card-grid > article { color: var(--tenant-text, #0f172a); }
 [data-design-quality="premium"] .tenant-card-grid:has(> article:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 [data-design-quality="premium"] .tenant-card-body { padding: clamp(24px, 3vw, 36px); }
 [data-design-quality="premium"] .tenant-card-marker { display: block; font-family: Georgia, serif; font-size: 30px; line-height: 1; color: var(--premium-highlight); margin-bottom: 18px; }

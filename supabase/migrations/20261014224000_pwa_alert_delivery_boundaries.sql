@@ -4,6 +4,11 @@ begin
  if new.enabled and (tg_op='INSERT' or not old.enabled) then new.enabled_at=now(); else new.enabled_at=old.enabled_at; end if;
  return new;
 end $$;
+-- Replay guard (2027-01-02): this trigger already exists on the
+-- production-shaped database (the applied twin 20261014223421 created
+-- it), so the unguarded CREATE TRIGGER failed with 42710. It is now
+-- preceded by DROP TRIGGER IF EXISTS; the definition is unchanged.
+drop trigger if exists stamp_pwa_alert_opt_in on public.pwa_alert_preferences;
 create trigger stamp_pwa_alert_opt_in before insert or update on public.pwa_alert_preferences for each row execute function public.stamp_pwa_alert_opt_in();
 create index if not exists pwa_alert_deliveries_queued on public.pwa_alert_deliveries(status) where status in ('queued','processing');
 create or replace function public.emit_recorded_student_alerts() returns void language plpgsql security definer set search_path='' as $$

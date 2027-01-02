@@ -98,7 +98,10 @@
 }
 @media (max-width: 767px) {
   [data-design-quality="premium"] > header > div { min-height: 76px; }
-  [data-design-quality="premium"] > header > div > a:first-child { max-width: 60%; letter-spacing: .06em; }
+  /* The brand link wraps onto its own row on phones (see the header flex
+     basis in PublicTenantComposableSite), so it may use the full row —
+     capping it at 60% would truncate the site name it exists to show. */
+  [data-design-quality="premium"] > header > div > a:first-child { max-width: 100%; letter-spacing: .06em; }
   [data-design-quality="premium"] .tenant-hero > div { padding-block: 44px; }
   [data-design-quality="premium"] .tenant-hero h1 { font-size: clamp(38px, 9vw, 60px); }
   [data-design-quality="premium"] .tenant-hero-highlights { gap: 12px; }

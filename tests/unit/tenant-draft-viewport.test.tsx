@@ -4,6 +4,14 @@ import { TenantDraftViewport } from '@/components/website-builder/TenantDraftVie
 
 afterEach(cleanup);
 
+it('names the loading state instead of showing a blank frame while the draft loads', async () => {
+  render(<TenantDraftViewport width={390} title="Customer mobile draft"><button>Draft control</button></TenantDraftViewport>);
+  expect(screen.getByRole('status')).toHaveTextContent('Loading preview…');
+  const frame = screen.getByTitle('Customer mobile draft') as HTMLIFrameElement;
+  await waitFor(() => expect(within(frame.contentDocument!.body).getByRole('button', { name: 'Draft control' })).toBeTruthy());
+  expect(screen.queryByRole('status')).toBeNull();
+});
+
 it('renders the unsaved draft and its active controls inside the selected viewport', async () => {
   const action = vi.fn();
   render(<TenantDraftViewport width={390} title="Customer mobile draft"><button onClick={action}>Draft control</button></TenantDraftViewport>);

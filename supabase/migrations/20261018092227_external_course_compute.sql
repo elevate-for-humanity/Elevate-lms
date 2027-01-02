@@ -12,7 +12,9 @@
 -- object is absent (a fresh replay), the original statement executes
 -- unchanged. The claim_ultimate_build_job patch block at the end is
 -- untouched: its anchor text is present verbatim in production's
--- live definition, so it executes as authored.
+-- live definition, so it executes as authored. The
+-- ultimate_build_jobs.external_execution_id ADD COLUMN likewise
+-- already exists in production and now carries IF NOT EXISTS.
 
 begin;
 -- The canonical grant/refund RPCs return a column named balance. Their
@@ -71,7 +73,7 @@ create table if not exists public.external_course_executions (
 );
 -- One receipt covers one bounded lesson attempt. Retrying paid execution needs
 -- explicit reconciliation; never delete a receipt to dispatch it again.
-alter table public.ultimate_build_jobs add column external_execution_id uuid
+alter table public.ultimate_build_jobs add column if not exists external_execution_id uuid
   references public.external_course_executions(id);
 alter table public.external_compute_policies enable row level security;
 alter table public.external_course_executions enable row level security;

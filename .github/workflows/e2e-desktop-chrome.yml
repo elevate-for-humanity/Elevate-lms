@@ -569,6 +569,123 @@ jobs:
             browser-shard.json
           retention-days: 14
 
+  e2e-authenticated-acceptance:
+    # P8 (Jan 2, 2027): the three signed-in surfaces with no dedicated
+    # release-acceptance coverage — learner → LMS dashboard, admin →
+    # Admin dashboard, same admin session → the unified /studio root.
+    # The spec fails (never skips) when its QA identities are not
+    # provisioned, and the evidence check below requires skipped == 0,
+    # so this job can only pass on real signed-in evidence. Registered
+    # in lib/ai/runtime/paris-release-acceptance.mjs (browserJobs) so
+    # the release train reads its result by this exact job name.
+    concurrency:
+      group: desktop-browser-authenticated-acceptance-${{ github.ref }}
+      cancel-in-progress: false
+      queue: max
+    if: ${{ github.event_name != 'pull_request' || github.event.action != 'closed' }}
+    name: E2E authenticated acceptance
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble@sha256:3bed4b1a12f2338642f3d8cba28e291deef3c66bd4a964bbeb3e57bbff511dbd
+      options: --init --shm-size=1g
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 120
+    env:
+      PLAYWRIGHT_HTML_OPEN: never
+      NODE_OPTIONS: '--max-old-space-size=6144'
+      EXPECTED_LMS_SHA: ${{ github.sha }}
+      QA_PORTAL_E2E_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-authenticated-acceptance
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_MARKETING_URL: http://localhost:3000
+      NEXT_PUBLIC_ADMIN_URL: http://localhost:3001
+      NEXT_PUBLIC_LMS_URL: http://localhost:3002
+      NEXT_PUBLIC_APP_URL: http://localhost:3002
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.E2E_SUPABASE_SERVICE_ROLE_KEY }}
+      TEST_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
+      TEST_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+      E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
+      E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+      TEST_STUDENT_EMAIL: ${{ secrets.E2E_LEARNER_EMAIL }}
+      TEST_STUDENT_PASSWORD: ${{ secrets.E2E_LEARNER_PASSWORD }}
+      E2E_LEARNER_EMAIL: ${{ secrets.E2E_LEARNER_EMAIL }}
+      E2E_LEARNER_PASSWORD: ${{ secrets.E2E_LEARNER_PASSWORD }}
+      TEST_MODE: 'true'
+      E2E_SERVE_MODE: production
+      ELEVATE_PLAYWRIGHT_DEV: '1'
+      NEXT_PUBLIC_ISOLATED_QA_ORIGINS: '1'
+      NEXT_PUBLIC_ELEVATE_PLAYWRIGHT_DEV: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10.28.2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --strict-peer-dependencies=false
+      - name: Build applications for the production E2E serve
+        run: pnpm run build:all
+      - name: Overlay shared public assets into each app
+        run: |
+          for app in marketing admin lms; do
+            cp -r public/. "apps/$app/public/"
+          done
+      - name: Verify isolated QA database and three-service E2E configuration
+        run: node scripts/qa/verify-e2e-service-config.mjs --infrastructure-only
+      - name: Provision disposable Employer, Instructor, Staff, Case Manager and Admin QA identities
+        id: provision_remaining
+        run: node scripts/qa/provision-remaining-portal-e2e.mjs provision
+      - name: Provision disposable Learner and Program Holder QA identities
+        id: provision_learner_holder
+        run: node scripts/qa/provision-learner-program-holder-e2e.mjs provision
+      - name: Seal credential-free isolated QA teardown receipt
+        run: node scripts/qa/interrupted-shard-receipt.mjs
+      - name: Save sealed QA teardown receipt before browser execution
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-cleanup-${{ env.QA_PORTAL_E2E_RUN_ID }}
+          path: ${{ runner.temp }}/qa-cleanup-receipt.bin
+          retention-days: 3
+          if-no-files-found: error
+      - name: Verify preinstalled Playwright browsers
+        run: node scripts/verify-playwright-runtime.mjs chromium
+      - name: Require dedicated authenticated acceptance credentials
+        run: |
+          for key in E2E_ADMIN_EMAIL E2E_ADMIN_PASSWORD E2E_LEARNER_EMAIL E2E_LEARNER_PASSWORD; do
+            if [[ -z "${!key:-}" ]]; then echo "Missing required QA credential: $key"; exit 1; fi
+          done
+      - name: Run authenticated acceptance spec
+        if: ${{ success() }}
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: browser-shard.json
+        run: pnpm test:e2e tests/e2e/authenticated-acceptance.spec.ts --reporter=line,html,json
+      - name: Require complete authenticated acceptance evidence
+        run: |
+          node -e 'const s = require("./browser-shard.json").stats; if (!s || !Number.isInteger(s.expected) || s.expected < 1 || s.skipped !== 0 || s.unexpected !== 0 || s.flaky !== 0) { console.error("Incomplete authenticated acceptance evidence"); process.exit(1); }'
+      - name: Clean up disposable Learner and Program Holder QA identities
+        if: ${{ always() && (steps.provision_learner_holder.outcome == 'success' || steps.provision_learner_holder.outcome == 'failure' || steps.provision_learner_holder.outcome == 'cancelled') }}
+        run: node scripts/qa/provision-learner-program-holder-e2e.mjs cleanup
+      - name: Clean up disposable Employer, Instructor, Staff, Case Manager and Admin QA identities
+        if: ${{ always() && (steps.provision_remaining.outcome == 'success' || steps.provision_remaining.outcome == 'failure' || steps.provision_remaining.outcome == 'cancelled') }}
+        run: node scripts/qa/provision-remaining-portal-e2e.mjs cleanup
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-authenticated-acceptance
+          path: |
+            playwright-report/
+            test-results/
+            browser-shard.json
+          retention-days: 14
+
   # Preserve the exact required job name. The matrix result is successful
   # only when every shard succeeds; skipped, canceled and failed all fail closed.
   desktop-chrome:

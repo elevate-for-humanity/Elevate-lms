@@ -336,3 +336,237 @@ registerSimulation({
   description:
     'A filing-season day: Form 8867 due diligence on an unsubstantiated EITC claim, a worked Schedule SE computation, a ghost-preparation refusal, a duplicate-SSN reject resolved by tie-breaker rules, and a closing file audit.',
 });
+
+registerSimulation({
+  id: 'dental-assistant-operatory-lab',
+  title: 'Operatory Lab — Set Up, Assist, Protect, and Turn Over',
+  trade: 'dental-assisting',
+  component: 'ScenarioSimulator',
+  description:
+    'Work one restorative appointment the way the course teaches it: turn the operatory over to infection-control standard, verify the setup against the procedure tray, make the radiography safety call, calculate a material mix, read the patient finding that changes the plan, and close the chart.',
+});
+
+registerSimulation({
+  id: 'pharmacy-technician-fill-lab',
+  title: 'Fill Counter Lab — Verify, Calculate, Fill, and Counsel Within Scope',
+  trade: 'pharmacy',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a morning at the fill counter: screen the queue for the orders that must stop, verify a days-supply calculation, make the controlled-substance call, judge look-alike/sound-alike risks, and hand off counselling the way the law requires.',
+});
+
+registerSimulation({
+  id: 'medical-assistant-clinic-lab',
+  title: 'Clinic Lab — Room the Patient, Run the Numbers, Protect the Record',
+  trade: 'medical-assisting',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a clinic morning as the medical assistant: room patients and judge what must be escalated, convert and calculate the measurements the chart depends on, make the injection-safety call, and protect the record at checkout.',
+});
+
+registerSimulation({
+  id: 'phlebotomy-draw-lab',
+  title: 'Draw Station Lab — Identify, Order, Draw, and Label It Right',
+  trade: 'phlebotomy',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a morning draw list: verify the orders that must stop, follow the order of draw, make the patient-identification call, calculate the paediatric volume limit, and label and transport to standard.',
+});
+
+registerSimulation({
+  id: 'dsp-support-lab',
+  title: 'Support Lab — Dignity, Observation, and the Right Escalation',
+  trade: 'direct-support',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a support shift in a group home: judge the morning observations that must be reported, make the rights call at the door, calculate medication-pass timing from the MAR, and close the shift note to standard.',
+});
+
+registerSimulation({
+  id: 'chw-field-lab',
+  title: 'Field Lab — Visit, Screen, Connect, and Follow Through',
+  trade: 'community-health',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a CHW field day: prioritise the home-visit findings, make the confidentiality call in a shared household, calculate a screening result, and connect a family to resources without overstepping scope.',
+});
+
+registerSimulation({
+  id: 'first-aid-response-lab',
+  title: 'Response Lab — Recognise, Act, and Hand Over',
+  trade: 'first-aid',
+  component: 'ScenarioSimulator',
+  description:
+    'Work one community event as the first-aid responder: run the scene check, make the bleeding-control call, calculate compression depth and rate targets from the guidelines the course teaches, and hand over to EMS to standard.',
+});
+
+registerSimulation({
+  id: 'electrical-service-lab',
+  title: 'Service Lab — De-Energise, Calculate, Wire, and Test',
+  trade: 'electrical',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a residential service day: prove the panel safe before touching it, make the lockout call, run the load calculation the NEC method teaches, judge the defects in a rough-in, and test before you energise.',
+});
+
+registerSimulation({
+  id: 'plumbing-service-lab',
+  title: 'Service Call Lab — Make It Safe, Size It, Fit It, Prove It',
+  trade: 'plumbing',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a plumbing service day: make the water-heater call safe, judge the defects in a DWV rough-in, run the fixture-unit calculation, and prove the finished work before you leave.',
+});
+
+registerSimulation({
+  id: 'diesel-diagnostics-lab',
+  title: 'Diagnostics Lab — Safety First, Then Follow the Evidence',
+  trade: 'diesel',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a diesel diagnostics bay day: make the truck safe to work on, follow the no-start evidence in order, run the voltage-drop calculation, and make the repair-versus-replace call with the customer.',
+});
+
+registerSimulation({
+  id: 'building-maintenance-rounds-lab',
+  title: 'Rounds Lab — Walk It, Rank It, Fix It Right',
+  trade: 'building-maintenance',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a building maintenance rounds shift: walk the plant and judge what you find, make the life-safety call, run the work-order math, and close out documentation the next shift can trust.',
+});
+
+registerSimulation({
+  id: 'solar-install-lab',
+  title: 'Install Lab — Assess, Calculate, Mount, and Commission Safely',
+  trade: 'solar',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a residential rooftop install day: assess the site findings that change the design, make the fall-protection call, run the string-sizing calculation, and commission the system to standard.',
+});
+
+registerSimulation({
+  id: 'intro-trades-lab',
+  title: 'Trades Sampler Lab — Measure It, Level It, Work Safe',
+  trade: 'skilled-trades',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a sampler day across the trades stations: run the safety round every trade shares, make the PPE call, work the tape-measure and materials math the trades run on, and judge finished work like a pro.',
+});
+
+registerSimulation({
+  id: 'admin-assistant-office-lab',
+  title: 'Front Office Lab — Prioritise, Protect, and Produce It Right',
+  trade: 'administrative',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a front-office day: triage the inbox and the desk for what must not wait or must not leave, make the confidentiality call, run the meeting-cost calculation, and produce documents to office standard.',
+});
+
+registerSimulation({
+  id: 'customer-service-desk-lab',
+  title: 'Service Desk Lab — Listen, Verify, Solve, and Log It',
+  trade: 'customer-service',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a customer-service shift: judge the contacts that must escalate, make the verification call before touching an account, run the refund math, and close contacts with records the next agent can use.',
+});
+
+registerSimulation({
+  id: 'insurance-needs-lab',
+  title: 'Needs Analysis Lab — Ask, Calculate, Recommend Within the Law',
+  trade: 'insurance',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a licensed agent\'s day: screen the client facts that change the recommendation, make the replacement call the regulations govern, run the needs calculation, and document suitability the way an examiner will read it.',
+});
+
+registerSimulation({
+  id: 'real-estate-transaction-lab',
+  title: 'Transaction Lab — Disclose, Calculate, Protect the Client',
+  trade: 'real-estate',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a transaction day as the agent: screen the file for disclosure defects, make the dual-agency call, run the closing-cost and commission math, and protect earnest money the way the licence law requires.',
+});
+
+registerSimulation({
+  id: 'tax-practice-office-lab',
+  title: 'Tax Office Lab — Verify, Compute, File, and Refuse Right',
+  trade: 'tax-preparation',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a filing-season day in a small tax office: screen the intake facts that change the return, make the due-diligence call, run the self-employment computation, and protect client data at every step.',
+});
+
+registerSimulation({
+  id: 'it-support-ticket-lab',
+  title: 'Ticket Lab — Triage, Verify, Fix, and Document',
+  trade: 'it-support',
+  component: 'ScenarioSimulator',
+  description:
+    'Work an IT support shift: triage the ticket queue by real impact, make the security call on a \'helpful\' request, run the subnet and storage math support work runs on, and close tickets with notes the next tech can trust.',
+});
+
+registerSimulation({
+  id: 'cybersecurity-soc-lab',
+  title: 'SOC Lab — Detect, Triage, Contain, and Report',
+  trade: 'cybersecurity',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a SOC analyst shift: triage the alert queue by evidence, make the containment call, run the log math that sizes an incident, and write the report an incident commander can act on.',
+});
+
+registerSimulation({
+  id: 'data-analytics-lab',
+  title: 'Analytics Lab — Question, Clean, Calculate, and Don\'t Mislead',
+  trade: 'data-analytics',
+  component: 'ScenarioSimulator',
+  description:
+    'Work an analyst\'s day: judge the dataset defects that invalidate results, make the chart-integrity call, run the core rate calculations, and deliver a finding a decision-maker can trust.',
+});
+
+registerSimulation({
+  id: 'web-dev-ship-lab',
+  title: 'Ship-It Lab — Review, Secure, Test, and Release',
+  trade: 'web-development',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a junior developer\'s release day: review the pull request for the defects that ship breaches, make the secrets call, run the performance budget math, and release only what testing actually proved.',
+});
+
+registerSimulation({
+  id: 'career-readiness-lab',
+  title: 'Launch Lab — Portfolio, Numbers, and the Professional Call',
+  trade: 'career-readiness',
+  component: 'ScenarioSimulator',
+  description:
+    'Work your graduation-to-career capstone as a real launch: judge the portfolio pieces that are not ready, make the application-integrity call, run the job-offer comparison math, and handle the workplace situations your first 90 days will actually bring.',
+});
+
+registerSimulation({
+  id: 'life-coach-session-lab',
+  title: 'Coaching Session Lab — Listen, Bound, and Refer Right',
+  trade: 'life-coaching',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a coaching day: judge the session moments that cross scope, make the crisis-referral call, run the practice\'s session math, and document within the coaching (not therapy) lane.',
+});
+
+registerSimulation({
+  id: 'nrf-retail-lab',
+  title: 'Retail Floor Lab — Serve, Protect, and Do the Till Math',
+  trade: 'retail',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a retail shift the RISE Up way: judge the floor situations that need action, make the loss-prevention call that keeps you legal and safe, run the register math, and close the sale like a professional.',
+});
+
+registerSimulation({
+  id: 'reentry-navigation-lab',
+  title: 'Reentry Navigation Lab — Plan, Prioritise, and Keep the Trust',
+  trade: 'reentry',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a reentry specialist\'s week: triage a returning citizen\'s first-week needs by what unblocks everything else, make the confidentiality call, run the supervision-timeline math, and build a plan the client actually owns.',
+});

@@ -221,13 +221,55 @@ create trigger trg_evaluate_host_shop_after_document_change
 after insert or update of status,document_type,file_url on public.partner_documents
 for each row execute function public.evaluate_host_shop_after_document_change();
 
-create or replace view public.public_host_shops as
-select id,public_slug,coalesce(dba,shop_name,name) as display_name,description,
-       logo_url,flyer_url,website_url,website,phone,address_line1,address_line2,
-       city,state,zip,programs,featured,display_order,public_profile_published_at
-from public.partners
-where approval_status='approved'
-  and status='active'
-  and coalesce(is_active,true)=true
-  and verification_status='verified'
-  and public_slug is not null;
+-- Replay guard (2027-01-02): production's public_host_shops is the later
+-- directory shape (24 columns, built on directory_private
+-- .list_public_host_shops() by the 2026-09-02 directory migrations);
+-- this file's 19-column definition would drop five trailing columns,
+-- which CREATE OR REPLACE VIEW forbids (42P16). The replace now runs
+-- only when the existing view is absent or its ordered column list is
+-- a prefix of this definition (the fresh-replay case, where the
+-- applied twin 20260818222829 created the same 19-column view); where
+-- a later shape already stands, it is left untouched.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.views
+    WHERE table_schema = 'public' AND table_name = 'public_host_shops'
+  ) OR (
+    SELECT string_agg(column_name, ',' ORDER BY ordinal_position)
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'public_host_shops'
+  ) IN (
+    'id',
+    'id,public_slug',
+    'id,public_slug,display_name',
+    'id,public_slug,display_name,description',
+    'id,public_slug,display_name,description,logo_url',
+    'id,public_slug,display_name,description,logo_url,flyer_url',
+    'id,public_slug,display_name,description,logo_url,flyer_url,website_url',
+    'id,public_slug,display_name,description,logo_url,flyer_url,website_url,website',
+    'id,public_slug,display_name,description,logo_url,flyer_url,website_url,website,phone',
+    'id,public_slug,display_name,description,logo_url,flyer_url,website_url,website,phone,address_line1',
+    'id,public_slug,display_name,description,logo_url,flyer_url,website_url,website,phone,address_line1,address_line2',
+    'id,public_slug,display_name,description,logo_url,flyer_url,website_url,website,phone,address_line1,address_line2,city',
+    'id,public_slug,display_name,description,logo_url,flyer_url,website_url,website,phone,address_line1,address_line2,city,state',
+    'id,public_slug,display_name,description,logo_url,flyer_url,website_url,website,phone,address_line1,address_line2,city,state,zip',
+    'id,public_slug,display_name,description,logo_url,flyer_url,website_url,website,phone,address_line1,address_line2,city,state,zip,programs',
+    'id,public_slug,display_name,description,logo_url,flyer_url,website_url,website,phone,address_line1,address_line2,city,state,zip,programs,featured',
+    'id,public_slug,display_name,description,logo_url,flyer_url,website_url,website,phone,address_line1,address_line2,city,state,zip,programs,featured,display_order',
+    'id,public_slug,display_name,description,logo_url,flyer_url,website_url,website,phone,address_line1,address_line2,city,state,zip,programs,featured,display_order,public_profile_published_at'
+  ) THEN
+    EXECUTE $vw$
+    create or replace view public.public_host_shops as
+    select id,public_slug,coalesce(dba,shop_name,name) as display_name,description,
+           logo_url,flyer_url,website_url,website,phone,address_line1,address_line2,
+           city,state,zip,programs,featured,display_order,public_profile_published_at
+    from public.partners
+    where approval_status='approved'
+      and status='active'
+      and coalesce(is_active,true)=true
+      and verification_status='verified'
+      and public_slug is not null
+    $vw$;
+  END IF;
+END $$;

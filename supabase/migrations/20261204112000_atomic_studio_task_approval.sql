@@ -21,7 +21,7 @@ begin
   end if;
   -- Provider-owned confirmations cannot authorize a new local dispatch.
   if v_task.tool_name = 'openhands.execute' and v_task.correlation_id like 'paris-repair:%' then
-    raise check_violation using message = 'OPENHANDS_PROVIDER_CONFIRMATION_REQUIRED';
+    raise check_violation using message = 'OWN_ENGINE_PROVIDER_CONFIRMATION_REQUIRED';
   end if;
 
   update public.ai_approvals

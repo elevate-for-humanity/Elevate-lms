@@ -1311,6 +1311,27 @@ const parisPersonaSplitMigrations = Object.freeze([
 const agentPermissionMapMigrations = Object.freeze([
   Object.freeze({version:'20270103090000',name:'agent_permission_maps_and_dead_table_rewire',sha256:'d2dcebf3f3d5ac2cf12614a0e81e443560bd58a6872e7c9a30433b48398d7802'}),
 ]);
+// Registered Jan 2, 2027 (release-train final-verification drive):
+// controller 53269161078's schema leg failed final verification with
+// REVIEWED_MIGRATION_HOLDER_PROJECTION_READBACK_FAILED. Production's
+// license_agreement_acceptances carries the trigger
+// trg_sync_program_holder_mou_acceptance_v1 again even though
+// 20261207070359 retired it, 20261207070400 re-asserted the retirement
+// (its three restrictive policies are live in production), and both
+// versions are recorded in the production ledger with the exact DROP
+// statement. No ledger version after 20261207070400 creates the
+// trigger, and no code path in this repository creates it: the
+// binding was re-created by a direct apply outside the migration
+// ledger after the retirement. This migration re-executes the
+// retirement through the reviewed path so the ledger and the live
+// catalog agree; it is idempotent and drops only the trigger,
+// exactly as the original retirement did (the orphaned function
+// stays, as the original left it). It carries the highest version
+// in the reviewed set, so the flat list appends it last (the
+// ordering contract requires version order).
+const holderMouProjectionResidualRetirementMigrations = Object.freeze([
+  Object.freeze({version:'20270103120000',name:'retire_residual_unscoped_holder_mou_projection',sha256:'19a8e502f107024e990c71711f51c0168958332ac74cd7a11209985d0bbd1e90'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -1445,6 +1466,7 @@ export const reviewedMigrations = Object.freeze([
   ...unifiedTeamRegistryMigrations,
   ...parisPersonaSplitMigrations,
   ...agentPermissionMapMigrations,
+  ...holderMouProjectionResidualRetirementMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

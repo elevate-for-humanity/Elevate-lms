@@ -1,4 +1,4 @@
-'use client';
+use client';
 
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -48,7 +48,7 @@ function PayPalFullPaymentReturnContent() {
       </h1>
       <p role="status" className="mt-4 text-base text-slate-700">{message}</p>
       {failed && (
-        <a className="mt-6 rounded-xl bg-slate-900 px-5 py-3 font-bold text-white" href="/store">
+        <a className="mt-6 rounded-xl bg-slate-900 px-5 py-3 font-bold text-white" href="/store/checkout/cancel">
           Return to the store
         </a>
       )}

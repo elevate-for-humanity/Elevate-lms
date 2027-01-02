@@ -13,7 +13,7 @@ import { PGlite } from '@electric-sql/pglite';
 // the migration under test must restore enforcement without failing on
 // already-orphaned rows.
 const migration = await readFile(
-  new URL('../../supabase/migrations/20261220130000_workbook_responses_section_fk.sql', import.meta.url),
+  new URL('../../supabase/migrations/20270102105800_workbook_responses_section_fk.sql', import.meta.url),
   'utf8',
 );
 

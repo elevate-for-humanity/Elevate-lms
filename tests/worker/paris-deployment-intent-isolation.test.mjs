@@ -19,5 +19,9 @@ test('PARIS reads historical deployment intents only for the exact target SHA an
  assert.ok(start>=0&&end>start,'active controller section must be found');
  const activeSection=code.slice(start,end);
  const destinations=[...activeSection.matchAll(/\/workflows\/([^\x60\n]+)\/dispatches/g)].map(match=>match[1]);
- assert.deepEqual(destinations,['paris-protected-merge.yml'],'the existing controller alone dispatches deployments');
+ assert.deepEqual([...new Set(destinations)],['paris-protected-merge.yml'],'the existing controller alone dispatches deployments');
+ // The protected-merge workflow is dispatched from exactly two sites in
+ // this section — the initial intent dispatch and the bounded
+ // recorded-refusal redrive (Jan 2, 2027) — and never a web release.
+ assert.equal(destinations.length,2,'exactly the initial dispatch and the bounded redrive dispatch the protected merge');
 });

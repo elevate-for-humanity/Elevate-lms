@@ -570,3 +570,84 @@ registerSimulation({
   description:
     'Work a reentry specialist\'s week: triage a returning citizen\'s first-week needs by what unblocks everything else, make the confidentiality call, run the supervision-timeline math, and build a plan the client actually owns.',
 });
+
+registerSimulation({
+  id: 'phlebotomy-cpt-practicum-lab',
+  title: 'Phlebotomy CPT Practicum Lab — Cultures, Timed Draws, and Specimens That Survive the Lab',
+  trade: 'phlebotomy',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a timed CPT practicum round: collect blood cultures aseptically, hit a glucose tolerance draw time, judge the technique faults that haemolyse specimens, respond to a fainting patient, and decide which specimens the lab will reject.',
+});
+
+registerSimulation({
+  id: 'ekg-12lead-recording-lab',
+  title: 'EKG 12-Lead Recording Lab — Placement, Rate, Artifact, and the Tracing You Escalate',
+  trade: 'ekg',
+  component: 'ScenarioSimulator',
+  description:
+    'Run morning ECG cart rounds: verify V1–V6 and limb electrode placement by landmark, calculate a heart rate from the tracing, diagnose the artifact ruining a recording, troubleshoot patient prep, and make the escalation call when a patient reports chest pain.',
+});
+
+registerSimulation({
+  id: 'billing-claims-workstation-lab',
+  title: 'Billing Claims Workstation Lab — Scrub It, Read the EOB, Work the Denial, Bill Only What Is Documented',
+  trade: 'medical-billing',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a biller\'s queue at a multi-provider clinic: scrub CMS-1500 claims for the errors a clearinghouse will reject, calculate the true patient balance from an EOB, find the root cause of a denial, make the eligibility and prior-authorisation call, and hold the line on compliance.',
+});
+
+registerSimulation({
+  id: 'pct-care-round-lab',
+  title: 'Care Round Lab — Report, Protect, and Stay in Scope',
+  trade: 'patient-care',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a PCT morning care round on a medical-surgical unit: judge a full set of vital signs, work intake and output, move a fall-risk patient safely, protect a patient at aspiration risk, and check specimen, catheter, and ostomy care.',
+});
+
+registerSimulation({
+  id: 'peer-recovery-session-lab',
+  title: 'Peer Recovery Session Lab — Support With Boundaries',
+  trade: 'peer-recovery',
+  component: 'ScenarioSimulator',
+  description:
+    'Work a peer support specialist\'s day at an Indiana recovery community center: hold professional boundaries, use motivational interviewing in a one-to-one session, document only what belongs in a progress note, bill time in correct units, and act when safety overrides confidentiality.',
+});
+
+registerSimulation({
+  id: 'peer-recovery-jri-support-lab',
+  title: 'Peer Recovery JRI Support Lab — First Steps in Peer Support',
+  trade: 'peer-recovery',
+  component: 'ScenarioSimulator',
+  description:
+    'Try the basics of peer support in one short lab: recognize what peer support is and is not, listen well, connect someone to a community resource, add up a week of check-ins, and learn the moment a supervisor needs to step in.',
+});
+
+registerSimulation({
+  id: 'automotive-diagnostic-bay-lab',
+  title: 'Diagnostic Bay Lab — Prove It Before You Replace It',
+  trade: 'automotive',
+  component: 'ScenarioSimulator',
+  description:
+    'Work one repair order in a diagnostic bay: secure the vehicle and the bay, follow a scan-tool diagnostic strategy in order, measure with precision, judge brakes against the discard specification, and handle refrigerant the legal way.',
+});
+
+registerSimulation({
+  id: 'manufacturing-production-lab',
+  title: 'Production Lab — Safe Station, True Dimensions',
+  trade: 'manufacturing',
+  component: 'ScenarioSimulator',
+  description:
+    'Run a first shift on a bracket production line: make the workstation safe, read the blueprint for the dimension that controls the part, work the tolerance calculation, and triage defects the way a quality-minded technician does.',
+});
+
+registerSimulation({
+  id: 'forklift-yard-lab',
+  title: 'Forklift Yard Lab — Walk It, Weigh It, Then Move It',
+  trade: 'forklift',
+  component: 'ScenarioSimulator',
+  description:
+    'Start a warehouse shift the OSHA way: walk the pre-operation inspection and ground a defective truck, work the data-plate capacity calculation for a long load, then make the travel, people, and parking calls that keep a busy yard safe.',
+});

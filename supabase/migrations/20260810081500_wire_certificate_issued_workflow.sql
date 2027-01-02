@@ -1,3 +1,15 @@
+-- Replay guard (2027-01-02): this file re-states the cert_issued wiring
+-- already applied to production by its earlier twin
+-- 20260810063107_wire_certificate_issued_workflow.sql. Re-executing the
+-- original block against the production-shaped database fails with
+-- P0001: workflow_runs.trigger_id references workflow_triggers
+-- ON DELETE SET NULL, so deleting the event trigger updates every run
+-- that references it, and terminal-status runs are immutable
+-- (workflow_runs_terminal_immutable). The block now runs only when the
+-- wiring is not already in its end state (the certificate.issued event
+-- trigger and the send_email step both present); where it runs, the
+-- original statements execute unchanged.
+
 do $$
 declare
   v_workflow_id uuid;
@@ -5,6 +17,20 @@ begin
   select id into v_workflow_id from public.workflows where workflow_key='cert_issued' limit 1;
   if v_workflow_id is null then
     raise exception 'Certificate workflow not found';
+  end if;
+
+  if exists (
+    select 1 from public.workflow_triggers
+    where workflow_id = v_workflow_id
+      and trigger_type = 'event'
+      and event_filter = jsonb_build_object('event_type','certificate.issued','subject_type','certificate')
+  ) and exists (
+    select 1 from public.workflow_steps
+    where workflow_id = v_workflow_id
+      and step_order = 1
+      and action_type = 'send_email'
+  ) then
+    return;
   end if;
 
   delete from public.workflow_triggers where workflow_id=v_workflow_id and trigger_type='event';

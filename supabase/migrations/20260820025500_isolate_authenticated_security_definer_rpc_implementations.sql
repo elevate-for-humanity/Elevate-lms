@@ -29,6 +29,22 @@ BEGIN
       AND p.prokind = 'f'
       AND p.prosecdef
       AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      -- Replay guard (2027-01-02): 34 of the swept functions already have
+      -- an rpc_private namesake on the production-shaped database (the
+      -- applied twin 20260820025125 performed the move; later migrations
+      -- recreated the public SECURITY DEFINER originals), so the loop's
+      -- ALTER FUNCTION ... SET SCHEMA rpc_private collided with 42723.
+      -- Functions whose rpc_private copy already exists are excluded
+      -- from the sweep and keep their standing state; every other
+      -- function is swept exactly as authored.
+      AND NOT EXISTS (
+        SELECT 1
+        FROM pg_proc p2
+        JOIN pg_namespace n2 ON n2.oid = p2.pronamespace
+        WHERE n2.nspname = 'rpc_private'
+          AND p2.proname = p.proname
+          AND pg_get_function_identity_arguments(p2.oid) = pg_get_function_identity_arguments(p.oid)
+      )
     ORDER BY p.proname, pg_get_function_identity_arguments(p.oid)
   LOOP
     SELECT string_agg('$' || i::text, ', ' ORDER BY i)

@@ -7,7 +7,7 @@ import { engineeringRequestKey } from '@/lib/ai/tools/engineering-request-key.mj
 import { RETIRED_OPENHANDS_TOOL, type CreateTaskInput, type TaskPlanStep } from './types';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
 import { canAgentUseTool, getAITool, type AIAgentId, type AIToolDefinition } from '@/lib/ai/tools/registry';
-import { parisCapabilityRole, type ParisCapabilityRole } from '@/lib/ai/paris-identity';
+import { PARIS_SURFACE_SLUGS, parisCapabilityRole, type ParisCapabilityRole } from '@/lib/ai/paris-identity';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { isUnregisteredInvoiceExecution } from '@/lib/ai/command-intent';
 import { reconcileStudioRunFromTask } from '@/lib/devstudio/studio-run-reconciler';
@@ -83,6 +83,17 @@ function compatibleStudioCapability(preferred: ParisCapabilityRole | undefined, 
 
 function registeredCapability(slug?: string | null) {
   return parisCapabilityRole(slug) ?? operatorCapabilities.get(slug ?? '');
+}
+
+/**
+ * The registry slug a task assignment resolves to inside this
+ * (privileged engineering) runner. Only PARIS is surface-split: the
+ * public guide row ('paris') is not the engineering identity, so a
+ * PARIS assignment here resolves to the engineering orchestration
+ * row. Every other slug resolves to itself.
+ */
+export function parisEngineeringSurfaceSlug(slug?: string | null): string | null | undefined {
+  return slug === PARIS_SURFACE_SLUGS.publicGuide ? PARIS_SURFACE_SLUGS.engineering : slug;
 }
 
 function runtimeAgentForDevAgent(slug?: string | null, role?: string | null): AIAgentId {
@@ -213,11 +224,28 @@ export async function createAiTask(
     ? compatibleStudioCapability(preferred, tool) : undefined;
   const agentSlug = boundRole?.toLowerCase() ?? input.agentSlug;
   if (agentSlug) {
-    const { data, error } = await db
+    // PARIS persona split (Jan 2, 2027 — migration 20270102030000):
+    // this runner is the privileged engineering execution system, so
+    // a PARIS assignment here is the engineering_orchestration
+    // surface and resolves to its own registry row ('paris-engineering'),
+    // whose id is what the task is stamped with. The public guide
+    // surface never creates ai_tasks and keeps resolving 'paris' in
+    // its own runtime. While the engineering row is still in flight
+    // (migration not yet applied), fall back to the 'paris' row so
+    // task creation never breaks on registry timing.
+    const surfaceSlug = parisEngineeringSurfaceSlug(agentSlug);
+    let { data, error } = await db
       .from('ai_agents')
       .select('id, slug, name, role')
-      .eq('slug', agentSlug)
+      .eq('slug', surfaceSlug)
       .maybeSingle();
+    if ((error || !data) && surfaceSlug !== agentSlug) {
+      ({ data, error } = await db
+        .from('ai_agents')
+        .select('id, slug, name, role')
+        .eq('slug', agentSlug)
+        .maybeSingle());
+    }
     if (registeredCapability(agentSlug) && (error || !data)) {
       throw new Error(`Assigned PARIS role could not be loaded: ${agentSlug}`);
     }

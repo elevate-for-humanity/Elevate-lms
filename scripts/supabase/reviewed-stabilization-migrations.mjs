@@ -1286,6 +1286,17 @@ const websiteSaveUnpublishSnapshotMigrations = Object.freeze([
 const unifiedTeamRegistryMigrations = Object.freeze([
   Object.freeze({version:'20270101150000',name:'unified_team_registry_reconciliation',sha256:'2750ef04124a56e1fa6ac6bff05af20a99ceb5b5303be54a0b6a643054f28db7'}),
 ]);
+// Registered Jan 2, 2027 (PARIS persona split, code level — the open
+// item migration 20270101150000 named): creates the second PARIS
+// registry identity, slug 'paris-engineering' (role
+// 'engineering_orchestration'), so the privileged engineering surface
+// resolves to its own ai_agents row in lib/devstudio/os/task-runner.ts
+// while 'paris' keeps the public_guide surface. Its version sits
+// between the registry reconciliation and the permission-map
+// migration, so the flat list keeps version order.
+const parisPersonaSplitMigrations = Object.freeze([
+  Object.freeze({version:'20270102030000',name:'paris_engineering_persona',sha256:'b53487c7ceade92daf5b9fe26e24a4d6bf4a2831964c1818cd8bb57627651557'}),
+]);
 // Registered Jan 1, 2027 (unified-team permission-map / ELLIS lane /
 // dead-table rewire drive): populates the least-privilege,
 // lane-scoped ai_agents.permissions maps the runtime reads
@@ -1432,6 +1443,7 @@ export const reviewedMigrations = Object.freeze([
   ...parisInprocessValidationEvidenceMigrations,
   ...websiteSaveUnpublishSnapshotMigrations,
   ...unifiedTeamRegistryMigrations,
+  ...parisPersonaSplitMigrations,
   ...agentPermissionMapMigrations,
 ]);
 export const hvacWrittenQuery = `select (

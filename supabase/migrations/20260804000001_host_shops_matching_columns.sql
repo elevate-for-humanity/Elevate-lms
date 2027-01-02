@@ -40,7 +40,7 @@ ADD COLUMN IF NOT EXISTS email TEXT;
 ALTER TABLE public.host_shops 
 ADD COLUMN IF NOT EXISTS services TEXT[] DEFAULT ARRAY[]::TEXT[];
 
-ALTER TABLE public.public 
+ALTER TABLE public.host_shops 
 ADD COLUMN IF NOT EXISTS specializations TEXT[] DEFAULT ARRAY[]::TEXT[];
 
 ALTER TABLE public.host_shops 
@@ -66,11 +66,23 @@ ADD COLUMN IF NOT EXISTS close_time TEXT DEFAULT '17:00';
 ALTER TABLE public.host_shops 
 ADD COLUMN IF NOT EXISTS name TEXT;
 
--- Update name from business_name if name is null
-UPDATE public.host_shops SET name = business_name WHERE name IS NULL;
-
-ALTER TABLE public.host_shops 
-ALTER COLUMN name SET DEFAULT business_name;
+-- Update name from business_name if name is null. Guarded (Jan 2,
+-- 2027 replay repair): host_shops carries no business_name column in
+-- production and none is guaranteed at this replay position, so the
+-- backfill runs only where the column actually exists. The original
+-- file's next statement, ALTER COLUMN name SET DEFAULT business_name,
+-- is removed: a column reference is not a valid DEFAULT expression in
+-- PostgreSQL, so it could not execute in any state; production's
+-- host_shops.name accordingly has no default.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'host_shops' AND column_name = 'business_name'
+  ) THEN
+    UPDATE public.host_shops SET name = business_name WHERE name IS NULL;
+  END IF;
+END $$;
 
 ALTER TABLE public.host_shops 
 ALTER COLUMN name SET NOT NULL;

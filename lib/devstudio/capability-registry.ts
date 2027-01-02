@@ -62,7 +62,7 @@ export const DEV_STUDIO_CAPABILITIES: DevStudioCapability[] = [
     capability: 'Code fix / autofix via OpenHands (removed)',
     engine: 'Removed 2026-11-25 — the owned internal engine (code-fix-own-engine) is the only repair engine',
     status: 'removed',
-    evidence: '29 tasks, 22 failed, 0 completed; key untested since 2026-09-15. Removed by owner order: no route, planner path, or PARIS staging path can dispatch to OpenHands, and no environment variable can re-enable it. Historical OpenHands checkpoints are restaged on the owned engine.',
+    evidence: '29 tasks, 22 failed, 0 completed; key untested since 2026-09-15. Removed by owner order: no route, planner path, or PARIS staging path can dispatch to OpenHands, and no environment variable can re-enable it. Historical OpenHands checkpoints are restaged on the owned engine. Retirement reaffirmed as final by Elizabeth Greene on Jan 1, 2027: OpenHands is a duplicate spec, the execution role runs on the owned engine only, and no external execution dependency may be reintroduced.',
     fallback: 'code-fix-own-engine',
   },
   {

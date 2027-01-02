@@ -164,7 +164,7 @@
 /* The phoenix stage (TenantPhoenixHero, cc6939e57's black panel): on the
    black hero the panel becomes the mark's own field — gold ring, ember
    halo — so the bird floats in the hero exactly as authored. */
-.invicta-theme [data-phoenix-hero="webgl-3d"] > div {
+.invicta-theme [data-phoenix-hero="static-mark"] > div {
   background: radial-gradient(circle at 50% 40%, rgb(212 160 23 / .14), transparent 72%), #000;
   box-shadow:
     0 0 0 1px rgb(212 160 23 / .38),

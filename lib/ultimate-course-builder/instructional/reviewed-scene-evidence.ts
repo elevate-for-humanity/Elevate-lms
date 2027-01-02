@@ -101,7 +101,7 @@ export function compatibleVisualTask(requirement: string, action: string) {
   if (subjects.length && !subjects.some((word) => available.has(word))) return null;
   const requirementCoverage = matchedTerms.length / required.length;
   if (matchedTerms.length < Math.min(2, required.length) || requirementCoverage < 0.6) return null;
-  return { matchMethod: 'task-compatible' as const, matchedTerms, requirementCoverage };
+  return { matchMethod: 'task-compatible' as const, matchedTerms, requirementCoverage, scope: 'Visible actions at sampled times only.' };
 }
 
 /** Persisted frame observations establish contextual coverage, not a complete procedure. */

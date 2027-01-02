@@ -447,22 +447,47 @@ DROP POLICY IF EXISTS "instructor_own_profile" ON instructor_profiles;
 DROP POLICY IF EXISTS "instructor_public_read" ON instructor_profiles;
 DROP POLICY IF EXISTS "instructor_admin_all" ON instructor_profiles;
 
--- Instructors can manage their own profile
-CREATE POLICY "instructor_own_profile"
-  ON instructor_profiles FOR ALL
-  TO authenticated
-  USING (user_id = auth.uid())
-  WITH CHECK (user_id = auth.uid());
+-- Replay guard (2027-01-02): production's instructor_profiles is the
+-- AI-instructor catalog table and has neither user_id nor active (both
+-- policies below reference them), so the CREATE POLICY statements failed
+-- validation with 42703. Both creations now run only when both columns
+-- are present; where they are, the original statements execute
+-- unchanged.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'instructor_profiles'
+      AND column_name = 'user_id'
+  ) AND EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'instructor_profiles'
+      AND column_name = 'active'
+  ) THEN
+    -- Instructors can manage their own profile
+    EXECUTE $pol$
+      CREATE POLICY "instructor_own_profile"
+        ON instructor_profiles FOR ALL
+        TO authenticated
+        USING (user_id = auth.uid())
+        WITH CHECK (user_id = auth.uid())
+    $pol$;
 
--- Public can view active instructor profiles
-CREATE POLICY "instructor_public_read"
-  ON instructor_profiles FOR SELECT
-  TO authenticated
-  USING (
-    active = true
-    OR user_id = auth.uid()
-    OR public.is_admin()
-  );
+    -- Public can view active instructor profiles
+    EXECUTE $pol$
+      CREATE POLICY "instructor_public_read"
+        ON instructor_profiles FOR SELECT
+        TO authenticated
+        USING (
+          active = true
+          OR user_id = auth.uid()
+          OR public.is_admin()
+        )
+    $pol$;
+  END IF;
+END $$;
 
 -- Admins can manage all instructor profiles
 CREATE POLICY "instructor_admin_all"

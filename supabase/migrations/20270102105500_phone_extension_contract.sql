@@ -21,7 +21,7 @@ BEGIN
   IF NOT FOUND OR w.phone_system_id IS NULL THEN
     RAISE EXCEPTION 'The communications workspace has no phone system.';
   END IF;
-  IF p_extension IS NULL OR p_extension !~ '^(0|[1-9][0-9]{2})$' OR p_extension ~ '[[:space:]]' THEN
+  IF p_extension IS NULL OR p_extension !~ '^(0|[0-9]{2,6})$' OR p_extension ~ '[[:space:]]' THEN
     RAISE EXCEPTION 'Invalid phone extension';
   END IF;
   SELECT * INTO p FROM public.profiles WHERE id = p_profile_id

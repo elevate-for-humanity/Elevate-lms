@@ -26,9 +26,16 @@
 alter table public.pwa_alert_preferences
   add column if not exists daily_progress_digest boolean not null default true;
 
-create or replace function public.emit_recorded_student_alerts() returns void language plpgsql security definer set search_path='' as $$
+CREATE OR REPLACE FUNCTION public.emit_recorded_student_alerts()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 begin
  -- Authentication timestamps are recorded by Supabase; merely closing a tab is not a logout.
+ -- 24-hour lookback (was 15 minutes): a sparse worker run must not lose a
+ -- real sign-in permanently. Idempotency keys make re-emission a no-op.
  insert into public.notifications(user_id,type,title,message,action_url,idempotency_key,metadata)
  select pref.user_id,'announcement','Student sign-in recorded',
  coalesce(student.full_name,'A student')||' signed in to their courses at '||to_char(u.last_sign_in_at at time zone 'America/New_York','FMHH12:MI AM')||' ET.',
@@ -37,14 +44,14 @@ begin
  jsonb_build_object('alert_kind','sign_in','student_id',student.id,'student_name',student.full_name)
  from public.pwa_alert_preferences pref join public.profiles owner on owner.id=pref.user_id and owner.role in ('admin','super_admin')
  cross join auth.users u join public.profiles student on student.id=u.id and student.role in ('student','learner','apprentice')
- where coalesce(u.email,'') not like '%@qa.invalid' and pref.enabled and pref.student_sign_in and u.last_sign_in_at>now()-interval '15 minutes'
+ where coalesce(u.email,'') not like '%@qa.invalid' and pref.enabled and pref.student_sign_in and u.last_sign_in_at>now()-interval '24 hours'
  on conflict(idempotency_key) do nothing;
  insert into public.notifications(user_id,type,title,message,action_url,idempotency_key,metadata)
  select pref.user_id,'announcement','Student sign-out recorded','An explicit student sign-out action was recorded. This does not infer that every device session ended.','/students',
  'pwa-signout:'||a.id||':'||pref.user_id,jsonb_build_object('alert_kind','sign_out')
  from public.pwa_alert_preferences pref join public.profiles owner on owner.id=pref.user_id and owner.role in ('admin','super_admin')
  cross join public.user_activity a join public.profiles student on student.id=a.user_id and student.role in ('student','learner','apprentice')
- where coalesce(student.email,'') not like '%@qa.invalid' and pref.enabled and pref.student_sign_out and a.activity_type='sign_out' and a.created_at>now()-interval '15 minutes'
+ where coalesce(student.email,'') not like '%@qa.invalid' and pref.enabled and pref.student_sign_out and a.activity_type='sign_out' and a.created_at>now()-interval '24 hours'
  on conflict(idempotency_key) do nothing;
  insert into public.notifications(user_id,type,title,message,action_url,idempotency_key,metadata)
  select pref.user_id,'reminder','Student activity check needed','A learner meets your saved inactivity threshold. Review the secure at-risk learner dashboard.','/at-risk',
@@ -52,9 +59,14 @@ begin
  from public.pwa_alert_preferences pref join public.profiles owner on owner.id=pref.user_id and owner.role in ('admin','super_admin')
  cross join public.at_risk_learners risk where coalesce(risk.email,'') not like '%@qa.invalid' and pref.enabled and pref.student_inactive and risk.days_inactive>=pref.inactive_days
  on conflict(idempotency_key) do nothing;
-end $$;
+end $function$;
 
-create or replace function public.build_daily_student_progress_digest() returns text language plpgsql security definer set search_path='' as $$
+create or replace function public.build_daily_student_progress_digest()
+ returns text
+ language plpgsql
+ security definer
+ set search_path to ''
+as $function$
 declare
   roster_lines text := '';
   stuck_lines text := '';
@@ -65,7 +77,13 @@ declare
   last_act timestamptz;
   idle_days integer;
   line text;
+  week_start timestamptz;
 begin
+  -- Current week = Sunday 00:00 America/New_York (the platform's
+  -- Sunday-to-Saturday session-ledger week).
+  week_start := (((now() at time zone 'America/New_York')::date
+                   - extract(dow from (now() at time zone 'America/New_York'))::integer)::timestamp
+                 at time zone 'America/New_York');
   for r in
     select pe.user_id,
            coalesce(p.full_name, pe.full_name, 'Student') as student_name,
@@ -76,14 +94,14 @@ begin
     from public.program_enrollments pe
     join public.profiles p on p.id = pe.user_id
     left join auth.users u on u.id = pe.user_id
-    where pe.status = 'active' and coalesce(p.email,'') not like '%@qa.invalid'
+    where pe.status = 'active' and coalesce(p.email, '') not like '%@qa.invalid'
     order by lower(coalesce(p.full_name, pe.full_name, ''))
   loop
     total_students := total_students + 1;
     select string_agg(bit, '; ' order by bit) into course_bits
     from (
-      select c.title||': '||done.done_lessons||'/'||total.total_lessons||' lessons ('||
-             case when total.total_lessons > 0 then round(100.0*done.done_lessons/total.total_lessons)::text else '0' end||'%)' as bit
+      select c.title || ': ' || done.done_lessons || '/' || total.total_lessons || ' lessons (' ||
+             case when total.total_lessons > 0 then round(100.0 * done.done_lessons / total.total_lessons)::text else '0' end || '%)' as bit
       from public.course_enrollments ce
       join public.courses c on c.id = ce.course_id
       cross join lateral (
@@ -108,25 +126,30 @@ begin
     else
       idle_days := extract(day from now() - last_act)::integer;
     end if;
-    line := '• '||r.student_name||' — '||coalesce(r.program_slug,'program')||' — '||
-            coalesce(course_bits, 'no course started yet')||' — last active '||
+    line := '• ' || r.student_name || ' — ' || coalesce(r.program_slug, 'program') || ' — ' ||
+            coalesce(course_bits, 'no course started yet') || ' — last active ' ||
             case when last_act is null then 'never'
-                 else to_char(last_act at time zone 'America/New_York','Mon FMDD, FMHH12:MI AM')||' ET' end;
-    roster_lines := roster_lines||line||E'\n';
-    if idle_days >= 3 then
+                 else to_char(last_act at time zone 'America/New_York', 'Mon FMDD, FMHH12:MI AM') || ' ET' end;
+    roster_lines := roster_lines || line || E'\n';
+    if last_act is null or last_act < week_start then
       stuck_students := stuck_students + 1;
-      stuck_lines := stuck_lines||line||' ('||idle_days||' days)'||E'\n';
+      stuck_lines := stuck_lines || line || ' (' || idle_days || ' days)' || E'\n';
     end if;
   end loop;
-  return 'Daily student progress — '||to_char(now() at time zone 'America/New_York','FMDay, FMMonth FMDD, YYYY')||E'\n'||
-         total_students||' active students · '||stuck_students||' need attention (no activity in 3+ days)'||E'\n\n'||
+  return 'Daily student progress — ' || to_char(now() at time zone 'America/New_York', 'FMDay, FMMonth FMDD, YYYY') || E'\n' ||
+         total_students || ' active students · ' || stuck_students || ' need attention (no log-in or work this week)' || E'\n\n' ||
          case when stuck_students > 0
-              then 'NEEDS ATTENTION (no activity in 3+ days)'||E'\n'||stuck_lines||E'\n'
-              else '' end||
-         'ALL ACTIVE STUDENTS'||E'\n'||roster_lines;
-end $$;
+              then 'NEEDS ATTENTION (no log-in or work this week)' || E'\n' || stuck_lines || E'\n'
+              else '' end ||
+         'ALL ACTIVE STUDENTS' || E'\n' || roster_lines;
+end $function$;
 
-create or replace function public.emit_daily_student_progress_digest() returns void language plpgsql security definer set search_path='' as $$
+CREATE OR REPLACE FUNCTION public.emit_daily_student_progress_digest()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare
   digest text := public.build_daily_student_progress_digest();
 begin
@@ -138,12 +161,32 @@ begin
   join public.profiles owner on owner.id = pref.user_id and owner.role in ('admin','super_admin')
   where pref.enabled and pref.daily_progress_digest
   on conflict(idempotency_key) do nothing;
-end $$;
+end $function$;
 
-create or replace function public.claim_pwa_alert_deliveries(batch_size integer default 2)
-returns table(notification_id uuid,user_id uuid,kind text) language plpgsql security definer set search_path='' as $$
+CREATE OR REPLACE FUNCTION public.claim_pwa_alert_deliveries(batch_size integer DEFAULT 2)
+ RETURNS TABLE(notification_id uuid, user_id uuid, kind text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 begin
- update public.pwa_alert_deliveries set status='review_required',finished_at=now() where status='processing' and claimed_at<now()-interval '10 minutes';
+ update public.pwa_alert_deliveries
+ set status='review_required',finished_at=now(),
+     resolution='Claimed but not finished within 10 minutes — held for review.'
+ where status='processing' and claimed_at<now()-interval '10 minutes';
+ -- Stranded rows leave the queue with a reason, never silently:
+ -- (a) the notification was read in-app, so a push is superseded;
+ -- (b) the notification aged beyond the 24-hour delivery window.
+ update public.pwa_alert_deliveries d
+ set status='expired',finished_at=now(),
+     resolution='Notification was read in-app before push delivery — push superseded.'
+ from public.notifications n
+ where n.id=d.notification_id and d.status='queued' and n.read;
+ update public.pwa_alert_deliveries d
+ set status='expired',finished_at=now(),
+     resolution='Superseded: notification aged beyond the 24-hour delivery window before a claim reached it.'
+ from public.notifications n
+ where n.id=d.notification_id and d.status='queued' and n.created_at<=now()-interval '1 day';
  insert into public.pwa_alert_deliveries(notification_id)
  select n.id from public.notifications n join public.pwa_alert_preferences p on p.user_id=n.user_id
  join public.profiles profile on profile.id=n.user_id
@@ -157,11 +200,11 @@ begin
  join public.profiles profile on profile.id=n.user_id
  where d.status='queued' and p.enabled and not n.read and n.created_at>now()-interval '1 day'
  and ((p.email_alerts and n.idempotency_key like 'email:%') or (profile.role in ('admin','super_admin') and p.student_sign_in and n.metadata->>'alert_kind'='sign_in') or (profile.role in ('admin','super_admin') and p.student_sign_out and n.metadata->>'alert_kind'='sign_out') or (profile.role in ('admin','super_admin') and p.student_inactive and n.metadata->>'alert_kind'='inactive') or (profile.role in ('admin','super_admin') and p.daily_progress_digest and n.metadata->>'alert_kind'='daily_progress'))
- order by n.created_at for update of d skip locked limit least(greatest(batch_size,1),4)
+ order by n.created_at desc for update of d skip locked limit least(greatest(batch_size,1),25)
  ), claimed as (update public.pwa_alert_deliveries d set status='processing',claimed_at=now() from candidates c where d.notification_id=c.notification_id returning d.notification_id)
  select n.id,n.user_id,case when n.idempotency_key like 'email:%' then 'email' else n.metadata->>'alert_kind' end
  from claimed c join public.notifications n on n.id=c.notification_id;
-end $$;
+end $function$;
 
 revoke all on function public.emit_recorded_student_alerts(),public.claim_pwa_alert_deliveries(integer),public.build_daily_student_progress_digest(),public.emit_daily_student_progress_digest() from public,anon,authenticated;
 grant execute on function public.emit_recorded_student_alerts(),public.claim_pwa_alert_deliveries(integer),public.build_daily_student_progress_digest(),public.emit_daily_student_progress_digest() to service_role;

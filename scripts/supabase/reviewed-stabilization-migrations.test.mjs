@@ -598,7 +598,11 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  // same first batch too, so the total is unchanged again — but once it is in
  // history it sits above the three Invicta versions, so their three phase
  // pushes (dry-run + apply each) reconcile via --include-all: 70 -> 76.
- assert.equal(pushes.filter(args=>args.includes('--include-all')).length,80);
+ // The Jan 2, 2027 workbook-edit canonical successor (20270103170000)
+ // appends to the existing afterMergeFence batch as the new highest
+ // version, so the total is unchanged (88) — but its batch's dry-run and
+ // apply now reconcile older gaps via --include-all: 80 -> 82.
+ assert.equal(pushes.filter(args=>args.includes('--include-all')).length,82);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));

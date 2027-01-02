@@ -1420,6 +1420,20 @@ const communicationEmailSyncProfilesKeyMigrations = Object.freeze([
 // the renamed body). Highest version in the reviewed set; the flat
 // list appends it last.
 const approvalProviderErrorOwnEngineMigrations = Object.freeze([parisOwnEngineMigration]);
+// Registered Jan 2, 2027 (release-unblock repair): production's live body
+// of public.can_edit_digital_workbook (md5 47807f6e...) matches none of
+// the three reviewed generations in parisWorkbookEditDigest. It is a
+// direct-apply artifact delegating to rpc_private.workbook_program_access
+// that drops the course_enrollments enrollment proof 20261230134500
+// deliberately added (the Dec 30, 2026 J-01 repair), so the final
+// verification's HVAC instructor readback failed and the schema leg held
+// the release. This successor re-creates the function from the exact
+// reviewed 20261230134500 text (the pin the digest already selects), so
+// no digest change is needed. Highest version in the reviewed set; the
+// flat list appends it last.
+const workbookEditAccessCanonicalMigrations = Object.freeze([
+  Object.freeze({version:'20270103170000',name:'restore_canonical_workbook_edit_access',sha256:'bf56f8be8f9d5c9b87d39314bee1ad98acb62311a0674927196c2f7e2b57fb0e'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -1560,6 +1574,7 @@ export const reviewedMigrations = Object.freeze([
   ...councilReservationBodyRestoreMigrations,
   ...communicationEmailSyncProfilesKeyMigrations,
   ...approvalProviderErrorOwnEngineMigrations,
+  ...workbookEditAccessCanonicalMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

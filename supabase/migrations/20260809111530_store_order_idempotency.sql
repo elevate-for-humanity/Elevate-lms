@@ -15,5 +15,32 @@
 -- It is not part of the reviewed release set, and applying it to
 -- production changes nothing there: the version is already applied.
 
-CREATE UNIQUE INDEX IF NOT EXISTS store_orders_stripe_session_id_uq ON public.store_orders (stripe_session_id) WHERE stripe_session_id IS NOT NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS user_entitlements_user_product_uq ON public.user_entitlements (user_id, product_id) WHERE product_id IS NOT NULL;
+-- Replay repair (Jan 2, 2027): the two recorded statements are wrapped
+-- in column-existence guards so a fresh replay can pass this version.
+-- The ledger record above stands: these are the statements production
+-- applied under this version, at a time when store_orders carried
+-- stripe_session_id. In the filed chain that column is only recorded
+-- later (20261228180000) and renamed away on Dec 31, so the bare
+-- statements fail every fresh replay with 42703 before this version is
+-- reached. The guards change nothing where the columns exist.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'store_orders' AND column_name = 'stripe_session_id'
+  ) THEN
+    EXECUTE 'CREATE UNIQUE INDEX IF NOT EXISTS store_orders_stripe_session_id_uq ON public.store_orders (stripe_session_id) WHERE stripe_session_id IS NOT NULL';
+  END IF;
+END $$;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'user_entitlements' AND column_name = 'user_id'
+  ) AND EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'user_entitlements' AND column_name = 'product_id'
+  ) THEN
+    EXECUTE 'CREATE UNIQUE INDEX IF NOT EXISTS user_entitlements_user_product_uq ON public.user_entitlements (user_id, product_id) WHERE product_id IS NOT NULL';
+  END IF;
+END $$;

@@ -45,6 +45,15 @@ BEGIN
           AND p2.proname = p.proname
           AND pg_get_function_identity_arguments(p2.oid) = pg_get_function_identity_arguments(p.oid)
       )
+      -- Replay guard (2027-01-02), second defect in the same loop: the
+      -- sweep also matches SECURITY DEFINER trigger functions (six exist
+      -- on the production-shaped database, e.g.
+      -- materialize_enrollment_requirements), and its wrapper step
+      -- cannot create a LANGUAGE sql function returning trigger
+      -- (42P13). Trigger functions are not PostgREST RPCs and cannot be
+      -- wrapped; the applied twin's run contained none. They are
+      -- excluded from the sweep; everything else is swept as authored.
+      AND p.prorettype <> 'trigger'::regtype
     ORDER BY p.proname, pg_get_function_identity_arguments(p.oid)
   LOOP
     SELECT string_agg('$' || i::text, ', ' ORDER BY i)

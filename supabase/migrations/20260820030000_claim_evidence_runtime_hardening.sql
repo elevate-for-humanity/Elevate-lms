@@ -1,5 +1,11 @@
 -- Production claim-evidence hardening.
 -- This migration mirrors the production database change applied on 2026-08-20.
+--
+-- Replay guard (2027-01-02): all three policies created below already
+-- exist on the production-shaped database (verified in pg_policies;
+-- the applied twin 20260820023753 created them), so each unguarded
+-- CREATE POLICY failed with 42710. Each creation is now preceded by
+-- DROP POLICY IF EXISTS; the definitions are unchanged.
 
 create table if not exists public.student_risk_events (
   id uuid primary key default gen_random_uuid(),
@@ -18,11 +24,13 @@ alter table public.student_risk_events enable row level security;
 create index if not exists idx_student_risk_events_user_time
   on public.student_risk_events(user_id, evaluated_at desc);
 
+drop policy if exists "student_risk_events_self_read" on public.student_risk_events;
 create policy "student_risk_events_self_read"
   on public.student_risk_events
   for select to authenticated
   using ((select auth.uid()) = user_id or (select public.is_staff()));
 
+drop policy if exists "student_risk_events_staff_write" on public.student_risk_events;
 create policy "student_risk_events_staff_write"
   on public.student_risk_events
   for all to authenticated
@@ -81,6 +89,7 @@ alter table public.credential_integrity_records enable row level security;
 create unique index if not exists idx_credential_integrity_number
   on public.credential_integrity_records(certificate_number);
 
+drop policy if exists "credential_integrity_public_read" on public.credential_integrity_records;
 create policy "credential_integrity_public_read"
   on public.credential_integrity_records
   for select to anon, authenticated

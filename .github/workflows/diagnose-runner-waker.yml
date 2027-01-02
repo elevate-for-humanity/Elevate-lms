@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 10
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - name: Test current runner diagnostic
         run: python3 -m unittest discover -s scripts/gcp -p 'test_diagnose_runner_registration.py' -v
@@ -113,7 +113,7 @@ jobs:
       actions: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - name: Verify exact-job wake safety contract
         run: python3 -m unittest discover -s scripts/gcp -p 'test_wake_existing_paris_monitor.py' -v
@@ -139,7 +139,7 @@ jobs:
       actions: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false}
       - name: Verify exact-job wake safety contract
         run: python3 -m unittest discover -s scripts/gcp -p 'test_wake_existing_paris_prepare.py' -v

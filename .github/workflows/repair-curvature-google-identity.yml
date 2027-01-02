@@ -26,7 +26,7 @@ jobs:
       group: google-project-iam-repair
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: elevate-for-humanity/curvature-body-sculpting
           ref: d57324e5b6ad49aa41a22e877db75c36f945e86b

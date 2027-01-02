@@ -27,7 +27,7 @@ jobs:
       matrix:
         component: [admin, lms, marketing, store]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: google-github-actions/auth@v3
         id: auth
         with:

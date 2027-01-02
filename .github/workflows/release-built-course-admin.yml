@@ -16,7 +16,7 @@ jobs:
       QA_BROWSER_REVISION: elevate-studio-browser-00045-wer
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {persist-credentials: false, fetch-depth: 0}
       - uses: actions/setup-node@v6
         with: {node-version: '22'}

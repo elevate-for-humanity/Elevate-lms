@@ -28,7 +28,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
@@ -53,7 +53,7 @@ jobs:
     outputs:
       ready: ${{ steps.release.outputs.ready }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - name: Resolve current main or hand off superseded release
         id: release
@@ -70,7 +70,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 66
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
@@ -159,7 +159,7 @@ jobs:
       EXPECTED_LMS_SHA: ${{ inputs.requested_sha }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: pnpm/action-setup@v6
         with: { version: 10.28.2 }

@@ -81,7 +81,7 @@ jobs:
             echo "::error::The branch advanced before isolated QA started"
             exit 1
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2

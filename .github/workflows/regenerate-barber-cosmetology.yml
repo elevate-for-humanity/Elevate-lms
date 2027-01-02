@@ -35,7 +35,7 @@ jobs:
       group: cosmetology-course-regeneration
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
           clean: true

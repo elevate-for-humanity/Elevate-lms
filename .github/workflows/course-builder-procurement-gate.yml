@@ -47,7 +47,7 @@ jobs:
     name: Procurement architecture
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Verify canonical Course Builder architecture
         run: node scripts/audit-course-builder-procurement.mjs
       - name: Verify Studio architecture
@@ -59,7 +59,7 @@ jobs:
     needs: architecture
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2

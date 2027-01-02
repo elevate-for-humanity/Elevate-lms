@@ -116,7 +116,7 @@ jobs:
           # computed when the broad shard run actually starts (see the
           # broad run step further down in this job).
           echo "QA_JOB_START_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Verify runner network reachability before installs
         run: node scripts/verify-runner-network.mjs
       - uses: pnpm/action-setup@v6
@@ -498,7 +498,7 @@ jobs:
       NEXT_PUBLIC_ISOLATED_QA_ORIGINS: '1'
       NEXT_PUBLIC_ELEVATE_PLAYWRIGHT_DEV: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
@@ -607,7 +607,7 @@ jobs:
       PLAYWRIGHT_APPS: marketing
       PLAYWRIGHT_BASE_URL: https://www.elevateforhumanity.org
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2
@@ -655,7 +655,7 @@ jobs:
         shell: bash
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
           version: 10.28.2

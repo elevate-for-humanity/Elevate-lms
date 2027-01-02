@@ -31,7 +31,7 @@ jobs:
       REGION: us-central1
       RUNTIME: curvature-runtime@elegant-racer-299721.iam.gserviceaccount.com
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: elevate-for-humanity/curvature-body-sculpting
           ref: 452509ab67f6072f8e2270ddb8b27c04162f2977

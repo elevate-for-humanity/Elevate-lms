@@ -27,7 +27,7 @@ jobs:
     steps:
       # Privileged workflow_run: execute trusted main only. Never download PR
       # artifacts, restore PR caches, or check out the PR's executable code.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false

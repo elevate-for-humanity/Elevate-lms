@@ -48,7 +48,7 @@ jobs:
     timeout-minutes: 5
     steps:
       # workflow_run is privileged: use trusted main only, never PR artifacts.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: main, persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
@@ -71,7 +71,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
@@ -222,7 +222,7 @@ jobs:
       course_required: ${{ steps.course_plan.outputs.required }}
       course_approved_sha: ${{ steps.course_plan.outputs.approved_sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ inputs.requested_sha }}', fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
@@ -389,7 +389,7 @@ jobs:
       lms: ${{ steps.pin.outputs.lms }}
       marketing: ${{ steps.pin.outputs.marketing }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: 22 }
@@ -429,7 +429,7 @@ jobs:
       actions: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }
@@ -511,7 +511,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: '${{ inputs.requested_sha }}', persist-credentials: false }
       - uses: actions/setup-node@v6
         with: { node-version: '22' }

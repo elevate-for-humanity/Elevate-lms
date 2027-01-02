@@ -32,7 +32,7 @@ jobs:
       group: google-course-runtime-operations
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: node --check scripts/gcp/regenerate-approved-course-videos.mjs
       - uses: google-github-actions/auth@v3
         with:

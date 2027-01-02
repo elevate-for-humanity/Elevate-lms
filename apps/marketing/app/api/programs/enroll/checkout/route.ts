@@ -45,6 +45,29 @@ import {
   type PayerIdentity,
 } from '@/lib/billing/payer-identity';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import {
+  notifyAdminOfCheckoutStarted,
+  type CheckoutStartedNotice,
+} from '@/lib/billing/notify-checkout-started';
+
+/**
+ * Checkout-entry admin notification (Elizabeth/admin), wired into the
+ * existing notification machinery by lib/billing/notify-checkout-started.ts
+ * (notification_outbox 'admin_alert' + admissions email, deduped per
+ * enrollment). Notification must never fail or delay a checkout: the helper
+ * is non-throwing, and this wrapper catches anything left.
+ */
+async function safeNotifyCheckoutStarted(admin: unknown, notice: CheckoutStartedNotice) {
+  try {
+    await notifyAdminOfCheckoutStarted(admin, notice);
+  } catch (error) {
+    logger.error(
+      'Checkout-started admin notification failed',
+      error instanceof Error ? error : new Error(String(error)),
+      { enrollmentId: notice.enrollmentId },
+    );
+  }
+}
 
 type FundingSource = 'self_pay' | 'workone' | 'wioa' | 'grant' | 'employer';
 
@@ -409,6 +432,19 @@ export async function POST(request: NextRequest) {
       throw new Error(pending.error?.message || 'Enrollment could not be prepared.');
 
     if (agencyFundingRequested) {
+      // Checkout genuinely started: the pending enrollment row above exists
+      // and the funding-authorization request is recorded against it.
+      await safeNotifyCheckoutStarted(admin, {
+        enrollmentId: pending.data.id,
+        studentName: customerName,
+        studentEmail: customerEmail,
+        programTitle: program.title,
+        programSlug: program.slug,
+        fundingSource: funding_source,
+        amountCents: 0,
+        totalTuitionCents: fullAmountCents,
+        checkoutKind: 'funding_authorization',
+      });
       return NextResponse.json({
         success: true,
         authorization_pending: true,
@@ -418,6 +454,18 @@ export async function POST(request: NextRequest) {
       });
     }
     if (amountCents === 0) {
+      // Checkout genuinely started: the enrollment row above was created active.
+      await safeNotifyCheckoutStarted(admin, {
+        enrollmentId: pending.data.id,
+        studentName: customerName,
+        studentEmail: customerEmail,
+        programTitle: program.title,
+        programSlug: program.slug,
+        fundingSource: funding_source,
+        amountCents: 0,
+        totalTuitionCents: fullAmountCents,
+        checkoutKind: 'free_enrollment',
+      });
       return NextResponse.json({
         success: true,
         url: `${lmsUrl}/lms/dashboard?enrollment=created`,
@@ -544,6 +592,27 @@ export async function POST(request: NextRequest) {
       studentId: user.id,
       fundingSource: funding_source,
       amountCents,
+    });
+
+    // Checkout genuinely started: the checkout_pending enrollment exists,
+    // the amount was computed, and the payment invoice/order was created
+    // and tracked above. Notify Elizabeth/admin of the checkout entry;
+    // failures here are caught inside safeNotifyCheckoutStarted and can
+    // never fail or delay this checkout response.
+    await safeNotifyCheckoutStarted(admin, {
+      enrollmentId: pending.data.id,
+      studentName: customerName,
+      studentEmail: customerEmail,
+      programTitle: program.title,
+      programSlug: program.slug,
+      fundingSource: funding_source,
+      amountCents,
+      totalTuitionCents: fullAmountCents,
+      paymentPlan: payment_plan,
+      paymentMethod,
+      billingInvoiceId: trackedInvoice.data.id,
+      providerInvoiceId: invoice.providerInvoiceId,
+      checkoutKind: 'paid_checkout',
     });
 
     const checkoutUrl =

@@ -13,6 +13,7 @@ export interface EmailTemplate {
 }
 
 export type TemplateKey =
+  | 'admin_alert'
   | 'enrollment_welcome'
   | 'theory_schedule_start'
   | 'theory_schedule_stop'
@@ -73,6 +74,28 @@ function button(text: string, url: string): string {
 
 export function getTemplate(key: TemplateKey, data: Record<string, any>): EmailTemplate {
   switch (key) {
+    case 'admin_alert': {
+      // Admin/staff alert. template_data shape is the one production
+      // admin_alert outbox rows already carry (application-snags-reconcile,
+      // check-stuck-approvals, checkout-started): alert_type, message,
+      // details, action_url, action_label. Until this case existed these
+      // rows rendered as the generic default below.
+      const title = data.alert_type || 'Admin alert';
+      const detailsHtml = data.details
+        ? `<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:16px;margin:16px 0;"><p style="margin:0;white-space:pre-line;">${data.details}</p></div>`
+        : '';
+      const detailsText = data.details ? `\n${data.details}\n` : '';
+      return {
+        subject: data.subject || `${title} — ${PLATFORM_DEFAULTS.orgName}`,
+        html: baseTemplate(`
+          <h2 style="color: ${BRAND_COLOR};">${title}</h2>
+          <p>${data.message || 'An item needs staff attention.'}</p>
+          ${detailsHtml}
+          ${data.action_url ? button(data.action_label || 'Review →', data.action_url) : ''}
+        `),
+        text: `${title}\n\n${data.message || 'An item needs staff attention.'}\n${detailsText}${data.action_url ? `\n${data.action_label || 'Review'}: ${data.action_url}` : ''}`,
+      };
+    }
     case 'holder_weekly_digest': {
       // Body is rendered by lib/program-holder/weekly-digest.ts (pure,
       // HTML-escaped there) and carried in template_data so the outbox

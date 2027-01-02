@@ -12,6 +12,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 export type TemplateKey =
+  | 'admin_alert'
   | 'inquiry_received'
   | 'apprentice_submission_received'
   | 'hostshop_submission_received'

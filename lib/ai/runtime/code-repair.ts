@@ -1327,7 +1327,7 @@ export async function prepareParisRepair(id:string,runId:number){
      updated_at:new Date().toISOString()}).eq('id',id).eq('workflow_run_id',runId).eq('status','patching')
      .eq('attempt_count',claimed.attempt_count).eq('ledger_revision',claimed.ledger_revision).select('id,ledger_revision').maybeSingle();
     if(archived.error)throw archived.error;
-    if(!archived.data)throw Error('PARIS_REPAIR_CHECKPOINT_OWNERSHIP_LOST');
+    if(!archived.data)throw Error('PARIS_REPAIR_CHECKPOINT_OWNERSHIP_LOST',{cause:error});
     claimed.ledger_revision=archived.data.ledger_revision;
     generationHistory=history;
     candidate=null;

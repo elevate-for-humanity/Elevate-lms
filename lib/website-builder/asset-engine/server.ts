@@ -10,6 +10,8 @@ import {
 import { deriveSceneQueries } from '@/lib/studio/media-acquisition/matcher';
 import type { MediaCandidate } from '@/lib/studio/media-acquisition/types';
 import type { LicensedCandidate, OwnAsset, PicturePipelineDeps } from './picture-pipeline';
+import { generateImageBytes } from '@/lib/ai/image-generator';
+import { consumeWebsiteBuilderCredits } from '@/lib/apps/website-builder-trial';
 
 /**
  * Production wiring for the picture pipeline — the server side of the
@@ -191,6 +193,25 @@ export async function createAssetEngineDeps(input: {
     return upload(`${input.userId}/${input.websiteId}/engine/pexels-${candidate.providerItemId}.${ext}`, downloaded.bytes, downloaded.mimeType);
   };
 
+  const storeCreated = async (brief: string, nameHint: string): Promise<{ url: string }> => {
+    if (!input.websiteId) throw new Error('ASSET_ENGINE_NO_TARGET_SITE');
+    // The shared creation core (lib/ai/image-generator.ts
+    // generateImageBytes): the platform creates the picture for
+    // this brief, bytes captured at creation. Metering is the
+    // builder's own existing price — WEBSITE_BUILDER_CREDIT_COSTS
+    // .image_generation (40 builder credits), charged through the
+    // generic debit that existed unwired until now; a customer
+    // who cannot cover it falls through to the brand-artwork
+    // tier (the debit is taken only after the picture exists,
+    // and the picture is stored only when the debit lands).
+    const created = await generateImageBytes(brief, { size: '1792x1024' });
+    const credit = await consumeWebsiteBuilderCredits(admin, input.userId, 'image_generation');
+    if (!credit.allowed) throw new Error('ASSET_ENGINE_IMAGE_GENERATION_NOT_COVERED');
+    const ext = IMAGE_EXTENSIONS[created.contentType] || 'png';
+    const path = `${input.userId}/${input.websiteId}/engine/created-${slugify(nameHint)}-${hashText(brief)}.${ext}`;
+    return upload(path, created.bytes, created.contentType);
+  };
+
   const storeGenerated = async (svg: string, nameHint: string): Promise<{ url: string }> => {
     if (!input.websiteId) throw new Error('ASSET_ENGINE_NO_TARGET_SITE');
     const path = `${input.userId}/${input.websiteId}/engine/graphic-${slugify(nameHint)}-${hashText(svg)}.svg`;
@@ -202,6 +223,7 @@ export async function createAssetEngineDeps(input: {
     searchLicensed,
     storeLicensed,
     storeGenerated,
+    storeCreated,
     allowPlatformPeople: input.allowPlatformPeople === true,
   };
 }

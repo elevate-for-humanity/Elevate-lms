@@ -26,6 +26,10 @@ import LessonFocusShell from '@/components/lms/LessonFocusShell';
 import LearningWorkspace from '@/components/lms/LearningWorkspace';
 import LessonPicker from '@/components/lms/LessonPicker';
 import type { Checkpoint } from '@/components/lms/InteractiveVideoPlayer';
+import {
+  clampCheckpointsToDuration,
+  lessonDurationSeconds,
+} from '@/lib/lms/video-completion';
 import LessonVideoCompletion from '@/components/lms/LessonVideoCompletion';
 import { resolveCoursePreview } from '@/lib/admin/course-preview';
 import { courseResolvesFor, userHasCourseAccess } from '@/lib/lms/course-access';
@@ -413,9 +417,15 @@ export default async function LessonPage({
   const authoredVideoCheckpoints = Array.isArray(interactiveVideo?.checkpoints)
     ? (interactiveVideo.checkpoints as Checkpoint[])
     : [];
-  const videoCheckpoints = authoredVideoCheckpoints.length
-    ? authoredVideoCheckpoints
-    : checkpointsFromTimeline(instructionalTimeline, experience);
+  // Authored timelines can place a checkpoint past the end of the rendered
+  // film, where the player can never present it; clamp every checkpoint
+  // into the film's real duration so the set stays completable.
+  const videoCheckpoints = clampCheckpointsToDuration(
+    authoredVideoCheckpoints.length
+      ? authoredVideoCheckpoints
+      : checkpointsFromTimeline(instructionalTimeline, experience),
+    lessonDurationSeconds(lesson.content_json),
+  );
   const videoTranscript =
     Array.isArray(interactiveVideo?.transcript) && interactiveVideo.transcript.length
       ? interactiveVideo.transcript

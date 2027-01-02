@@ -31,7 +31,8 @@ describe('PARIS-owned inference default across Admin and learner surfaces', () =
   it('keeps private model deployment separate from selecting the provider', () => {
     const source = read('scripts/gcp/deploy-owned-llm.mjs');
     expect(source).toContain("'--min-instances','0'");
-    expect(source).toContain("'--max-instances','1'");
+    expect(source).toContain("'--max-instances','3'");
+    expect(source).toContain("'--gpu','1'");
     const config = read('services/llm-gpu-worker/Dockerfile.google');
     expect(config).toContain('vllm');
   });

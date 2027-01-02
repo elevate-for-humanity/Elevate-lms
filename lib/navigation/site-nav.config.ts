@@ -524,6 +524,7 @@ export const footerNavigation = {
       { label: 'Platform Overview', href: '/platform/overview' },
       { label: 'Architecture', href: '/platform/architecture' },
       { label: 'Platform Apps', href: '/platform/apps' },
+      { label: 'Invicta — AI Coding Studio', href: '/apps/invicta' },
       { label: 'Run a Program with Us', href: '/for-providers' },
       { label: 'Workforce Analytics', href: '/platform/workforce-analytics' },
       { label: 'Workforce Boards', href: '/platform/workforce-boards' },

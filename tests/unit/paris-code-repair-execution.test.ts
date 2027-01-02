@@ -35,7 +35,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
   },
   then:(resolve:any)=>{if(values)h.updates.push(values);return Promise.resolve(resolve({data:h.row,error:null}));}};return q;
 }})}));
-import {publishParisRepair,prepareParisRepair} from '@/lib/ai/runtime/code-repair';
+import {publishParisRepair,prepareParisRepair,settleParisDriveError} from '@/lib/ai/runtime/code-repair';
 beforeEach(()=>{
  h.row={id:'repair',status:'validating',workflow_run_id:7,ledger_revision:3,worker_lease_until:new Date(Date.now()+3600_000).toISOString(),candidate:{base_sha:'a'.repeat(40),branch:{name:'studio/task',sha:'b'.repeat(40)}}};h.updates=[];h.validation='success';h.branchSha='b'.repeat(40);h.infrastructure=false;h.onOwnedWrite=null;
  h.ownerRole='admin';h.ownerError=null;h.runCreatedAt=new Date().toISOString();vi.unstubAllEnvs();
@@ -211,4 +211,35 @@ it('does not persist a publication receipt when a concurrent repair supersedes i
  expect(h.updates).toHaveLength(0);
  expect(h.row.status).toBe('blocked');
  expect(vi.mocked(fetch).mock.calls.some(([,init])=>init?.method==='PATCH')).toBe(false);
+});
+// Drive-error settlement (Dec 30, 2026): an errored drive releases
+// the concurrency slot in the same tick. These drive-error codes are
+// the two observed holding the slot in production — the candidate
+// drift code and the immutable-owner code.
+it.each(['REPAIR_CANDIDATE_CHANGED_AFTER_VALIDATION','PARIS_IMMUTABLE_OWNER'])(
+ 'settles a drive that errored %s to blocked with a driveError receipt',async errorCode=>{
+ h.row={id:'repair',status:'validating',workflow_run_id:IN_PROCESS_RUN,ledger_revision:3,
+  release_sha:null,verification:{validation:{status:'passed'}},candidate:null,attempt_history:[]};
+ await expect(settleParisDriveError({repairId:'repair',runId:IN_PROCESS_RUN,errorCode})).resolves.toBe('blocked');
+ expect(h.row.status).toBe('blocked');
+ expect(h.row.error_code).toBe(errorCode);
+ expect(h.row.verification.driveError).toMatchObject({code:errorCode,runId:IN_PROCESS_RUN});
+ // The settle payload never carries the guard's immutable fields.
+ const settleWrite=h.updates.find((value:any)=>value.status==='blocked');
+ expect(settleWrite).toBeTruthy();
+ expect(settleWrite).not.toHaveProperty('worker_lease_until');
+ expect(settleWrite).not.toHaveProperty('actor_id');
+});
+it('does not settle a row rebound to a different run',async()=>{
+ h.row={id:'repair',status:'validating',workflow_run_id:9000000000099,ledger_revision:3,
+  release_sha:null,verification:{},candidate:null,attempt_history:[]};
+ await expect(settleParisDriveError({repairId:'repair',runId:IN_PROCESS_RUN,errorCode:'PARIS_IMMUTABLE_OWNER'})).resolves.toBe('noop');
+ expect(h.updates).toHaveLength(0);
+ expect(h.row.status).toBe('validating');
+});
+it('does not settle a row that already carries a release',async()=>{
+ h.row={id:'repair',status:'validating',workflow_run_id:IN_PROCESS_RUN,ledger_revision:3,
+  release_sha:'c'.repeat(40),verification:{},candidate:null,attempt_history:[]};
+ await expect(settleParisDriveError({repairId:'repair',runId:IN_PROCESS_RUN,errorCode:'PARIS_IMMUTABLE_OWNER'})).resolves.toBe('noop');
+ expect(h.updates).toHaveLength(0);
 });

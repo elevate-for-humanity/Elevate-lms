@@ -165,10 +165,15 @@ export function InvictaAuthForm({ next, initialMode = 'signup' }: InvictaAuthFor
     setResetPending(true);
     try {
       const supabase = createBrowserClient();
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent('/auth/set-password?redirect=/apps/invicta/studio')}`;
+      // Carry the visitor's actual destination (the `next` prop, already
+      // validated by the signup page) through the reset, so a job that
+      // arrived with them — e.g. a demo task carried in trial_job — is
+      // still loaded when they land, exactly as after a normal sign-in.
+      const setPasswordPath = `/auth/set-password?redirect=${encodeURIComponent(next)}`;
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(setPasswordPath)}`;
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
       if (resetError) throw resetError;
-      setNotice('Password reset email sent. Follow the link in it to set a new password, then come back here and sign in.');
+      setNotice('Password reset email sent. Follow the link in it to set a new password — you will land right back where you were headed in Invicta.');
     } catch {
       setError('We could not send the reset email. Please try again.');
     } finally {

@@ -18,7 +18,7 @@ function fixture({tamper=false,sourceTask=null}={}) {
   if(args[0]==='projects')return JSON.stringify({bindings:[{role:'roles/owner',members:['user:owner@example.test']}]});
   if(args[0]==='auth')return 'fixture-access-token';
   if(args[0]==='secrets')return JSON.stringify({version:1,component:'admin',runtimeEnvironment:{ELEVATE_LLM_SECRET:'secret-'.repeat(8)},volumes:[],runtimeFiles:{}});
-  if(args.includes('elevate-admin-migration'))return JSON.stringify({spec:{template:{spec:{serviceAccountName:'elevate-admin-runtime@elegant-racer-299721.iam.gserviceaccount.com'}}}});
+  if(args.includes('elevate-admin'))return JSON.stringify({spec:{template:{spec:{serviceAccountName:'elevate-admin-runtime@elegant-racer-299721.iam.gserviceaccount.com'}}}});
   if(args.includes('get-iam-policy'))return JSON.stringify({bindings:[]});
   if(args[2]==='update'){staged=true;return '';}
   if(args[2]==='update-traffic'){serving=args.some(a=>a==='--to-revisions='+next+'=100')?next:old;return '';}

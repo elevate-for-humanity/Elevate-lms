@@ -26,9 +26,9 @@ export const metadata: Metadata = {
     url: 'https://www.elevateforhumanity.org/apprenticeships',
     siteName: PLATFORM_DEFAULTS.orgName,
     images: [{
-      url: '/og-default.webp',
-      width: 1200,
-      height: 630,
+      url: '/images/Elevate_for_Humanity_logo_81bf0fab.jpg',
+      width: 720,
+      height: 1080,
       alt: 'Indiana registered apprenticeship programs at Elevate for Humanity',
     }],
     type: 'website',

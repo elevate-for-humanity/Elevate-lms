@@ -28,7 +28,17 @@ describe('canonical Studio run reconciliation', () => {
         { status: 'blocked', required: true },
         { status: 'pending', required: true },
       ]),
-    ).toEqual({ status: 'blocked', failure: null });
+    ).toEqual({ status: 'blocked', failure: { message: 'A required Studio step is blocked' } });
+  });
+
+  it('carries the blocked step reason onto the run', () => {
+    const reason = { message: 'Human approval required' };
+    expect(
+      deriveStudioRunState([
+        { status: 'verified', required: true },
+        { status: 'blocked', required: true, error: reason },
+      ]),
+    ).toEqual({ status: 'blocked', failure: reason });
   });
 
   it('blocks completion when a required step is skipped', () => {

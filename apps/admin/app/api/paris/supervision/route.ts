@@ -35,7 +35,13 @@ export async function GET(req: NextRequest) {
     error:'PARIS could not read its durable supervision records.'}, {status:503});
   const selectedJobs = (jobs.data ?? []).map(job => job.id);
   const countRepairs = (status: string) => {
-    const query = db.from('paris_code_repairs').select('id', { head: true, count: 'exact' }).eq('status', status);
+    let query = db.from('paris_code_repairs').select('id', { head: true, count: 'exact' }).eq('status', status);
+    // Counting rule (owner ruling, Dec 28, 2026; migration
+    // 20261229020000): a repair linked as a duplicate of a surviving
+    // original does not count toward verified totals -- the survivor
+    // counts once. The duplicate's status is never re-labelled; the
+    // link is the closure.
+    if (status === 'verified') query = query.is('duplicate_of_repair_id', null);
     return buildId ? query.in('source_job_id', selectedJobs) : query;
   };
   const repairQuery=db.from('paris_code_repairs').select('id,status,source_job_id,workflow_run_id,release_sha,error_code,verification,worker_lease_until,created_at,updated_at').order('created_at',{ascending:false}).limit(20);
@@ -72,7 +78,7 @@ export async function GET(req: NextRequest) {
     const expected = Math.min(pageSize, recordedVerified - offset);
     const pageQuery = db.from('paris_code_repairs')
       .select('id,status,source_job_id,release_sha,verification')
-      .eq('status','verified').order('id',{ascending:true})
+      .eq('status','verified').is('duplicate_of_repair_id', null).order('id',{ascending:true})
       .range(offset,offset+expected-1);
     const page = await (buildId ? pageQuery.in('source_job_id', selectedJobs) : pageQuery);
     if (page.error || !Array.isArray(page.data) || page.data.length !== expected) return unavailable();

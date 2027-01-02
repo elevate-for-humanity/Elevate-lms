@@ -22,7 +22,7 @@ function setup({ active = false, deny = false } = {}) {
 describe('Admin one-click Course Builder worker execution', () => {
   it('executes only the configured deployed job using its Cloud Run service identity', async () => {
     const { request, calls } = setup();
-    const result = await startDeployedCourseWorker({ request, env: { K_SERVICE: 'elevate-admin-migration' } });
+    const result = await startDeployedCourseWorker({ request, env: { K_SERVICE: 'elevate-admin' } });
     expect(result.dispatched).toBe(true);
     expect(result.executionVerified).toBe(false);
     expect(calls.filter(x => x.method === 'POST')).toEqual([{ url: 'https://run.googleapis.com/v2/' + jobName + ':run', method: 'POST' }]);
@@ -30,14 +30,14 @@ describe('Admin one-click Course Builder worker execution', () => {
 
   it('does not launch a duplicate execution when a prior execution is active', async () => {
     const { request, calls } = setup({ active: true });
-    const result = await startDeployedCourseWorker({ request, env: { K_SERVICE: 'elevate-admin-migration' } });
+    const result = await startDeployedCourseWorker({ request, env: { K_SERVICE: 'elevate-admin' } });
     expect(result.alreadyExecuting).toBe(true);
     expect(calls.every(x => x.method === 'GET')).toBe(true);
   });
 
   it('surfaces Cloud Run IAM denial without inventing execution success', async () => {
     const { request } = setup({ deny: true });
-    await expect(startDeployedCourseWorker({ request, env: { K_SERVICE: 'elevate-admin-migration' } })).rejects.toThrow('GOOGLE_COURSE_EXECUTION_REFUSED_HTTP_403');
+    await expect(startDeployedCourseWorker({ request, env: { K_SERVICE: 'elevate-admin' } })).rejects.toThrow('GOOGLE_COURSE_EXECUTION_REFUSED_HTTP_403');
   });
 
   it('never calls Cloud Run without production workload identity', async () => {

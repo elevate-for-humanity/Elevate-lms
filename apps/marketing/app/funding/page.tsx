@@ -61,6 +61,25 @@ export default function FundingPage() {
         </div>
       </section>
 
+      <section className="border-b border-slate-200 px-6 py-10">
+        <div className="mx-auto max-w-5xl">
+          <div className="rounded-xl border border-slate-200 p-6">
+            <h2 className="text-lg font-bold text-slate-900">Indiana FSSA programs</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Some participants reach training through Indiana Family and Social Services
+              Administration programs such as TANF, SNAP Employment &amp; Training, and Vocational
+              Rehabilitation. Review the FSSA pathways and how they connect to Elevate programs.
+            </p>
+            <Link
+              href="/fssa"
+              className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-blue-700 hover:underline"
+            >
+              Explore FSSA resources <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       <section className="px-6 py-14">
         <div className="mx-auto max-w-5xl">
           <h2 className="text-2xl font-extrabold text-slate-900">

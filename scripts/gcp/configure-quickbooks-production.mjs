@@ -63,7 +63,7 @@ export function configureGoogle({env=process.env,run=google}={}){
     if(JSON.stringify(loadGoogleConfig(component,run))!==JSON.stringify(next))throw Error('GOOGLE_CONFIG_READBACK_FAILED');
    }
    const flags=join(folder,component+'-env.json');writeFileSync(flags,JSON.stringify({'--update-env-vars':updates,'--remove-env-vars':retired.join(',')}),{mode:0o600});
-   const service='elevate-'+component+'-migration';
+   const service='elevate-'+component;
    run(['run','services','update',service,'--project',PROJECT,'--region','us-central1','--flags-file',flags,'--quiet','--format=value(status.latestReadyRevisionName)']);
    const current=JSON.parse(run(['run','services','describe',service,'--project',PROJECT,'--region','us-central1','--format=json']));
    const traffic=(current.status?.traffic||[]).filter(row=>row.percent>0);

@@ -748,8 +748,14 @@ export type PublishCorrection = {
  * error — a publish is never blocked over a picture. (The branding and
  * portrait-treatment rules are cured separately, inside
  * curePublishPictures, and keep their named block when no honest
- * automatic fix exists; design, structural, and dimension rules are
- * not picture rules and are untouched.)
+ * automatic fix exists; design and structural rules are not picture
+ * rules and are untouched.) The dimension rules ARE picture rules for
+ * this purpose (hard-gate audit, Dec 29, 2026): a picture's size,
+ * orientation, and readability-by-probe are properties of the picture,
+ * so an unverifiable size, a mismatched orientation, or a too-small
+ * frame fill is noted for follow-up like every other picture finding —
+ * validatePublishDimensions still reports them in full; the verdict
+ * no longer blocks a publish over them.
  */
 const PICTURE_RULE_CODES: ReadonlySet<string> = new Set([
   'cross_tenant_asset', 'partner_image_not_owned', 'cross_tenant_partner_image',
@@ -757,6 +763,7 @@ const PICTURE_RULE_CODES: ReadonlySet<string> = new Set([
   'stock_in_team_section', 'stock_on_about_page', 'stock_presented_as_own_people',
   'premium_missing_hero_image', 'premium_missing_image', 'premium_unresolved_image',
   'premium_pages_without_images', 'gallery_without_images', 'duplicate_image_on_page',
+  'image_size_unverified', 'image_orientation_mismatch', 'image_too_small_for_frame',
 ]);
 
 type ImageSlot = Omit<SiteImageRef, 'url'> & { get: () => string; set: (url: string) => void };

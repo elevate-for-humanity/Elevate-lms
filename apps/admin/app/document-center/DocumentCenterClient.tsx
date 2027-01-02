@@ -8,6 +8,7 @@ import {
   Loader2, AlertCircle, Download, Trash2, Search, FolderOpen,
 } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { DocumentIntelligencePanel } from './DocumentIntelligencePanel';
 
 interface DocumentRecord {
   id: string;
@@ -181,6 +182,8 @@ export function DocumentCenterClient({
           Upload Document
         </button>
       </div>
+
+      <DocumentIntelligencePanel />
 
       {/* Drop zone */}
       <div

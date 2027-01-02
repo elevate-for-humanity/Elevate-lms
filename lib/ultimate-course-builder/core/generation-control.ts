@@ -61,9 +61,27 @@ export async function isCourseBuilderGenerationPaused(db: SupabaseClient): Promi
   return (await getCourseBuilderGenerationControl(db)).paused;
 }
 
+export async function setCourseBuilderGenerationControl(
+  db: SupabaseClient,
+  control: CourseBuilderGenerationControl,
+): Promise<CourseBuilderGenerationControl> {
+  const value: unknown = control.allowedCourseIds.length
+    ? { paused: control.paused, allowedCourseIds: control.allowedCourseIds }
+    : control.paused;
+  const { error } = await db
+    .from('system_settings')
+    .upsert(
+      { key: COURSE_BUILDER_PAUSE_KEY, value, updated_at: new Date().toISOString() },
+      { onConflict: 'key' },
+    );
+  if (error) throw new Error(`Unable to update Course Builder generation control: ${error.message}`);
+  return getCourseBuilderGenerationControl(db);
+}
+
 export async function assertCourseBuilderGenerationEnabled(
   db: SupabaseClient,
   courseId?: string | null,
+  options?: { requireCourseExists?: boolean },
 ): Promise<void> {
   const control = await getCourseBuilderGenerationControl(db);
   const normalizedCourseId = typeof courseId === 'string' ? courseId.trim() : '';
@@ -82,7 +100,16 @@ export async function assertCourseBuilderGenerationEnabled(
     .eq('id', normalizedCourseId)
     .maybeSingle();
   if (error) throw new Error(`Unable to read course generation control: ${error.message}`);
-  if (!data || data.generation_paused === true) {
+  // A course with no row yet is not paused: the per-course column defaults to
+  // false, and flows that assert before the row is inserted (start-course with
+  // a new id) must not fail closed on a missing row. Flows that operate on a
+  // course that must already exist (an explicit Resume of a saved build) pass
+  // requireCourseExists so a missing row fails closed under the same hold:
+  // generation for an unverifiable course cannot be confirmed enabled.
+  if (!data && options?.requireCourseExists) {
+    throw new Error('COURSE_GENERATION_PAUSED');
+  }
+  if (data?.generation_paused === true) {
     throw new Error('COURSE_GENERATION_PAUSED');
   }
 }

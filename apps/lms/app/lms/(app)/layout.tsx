@@ -60,6 +60,14 @@ export default async function LearnerWorkspaceLayout({ children }: { children: R
           ? await hasCareerServicesEnrollment(db, user.id)
           : await hasApprovedPaidLearnerEnrollment(db, user.id));
       if (!admitted) redirect('/lms/access-pending');
+      // Billing access hold (lib/billing/access-hold.ts): a past-due
+      // self-pay learner is sent to /billing-required until the past-due
+      // invoice is paid; the hold lifts automatically when payment is
+      // recorded. Billing itself lives outside this workspace group and
+      // stays reachable so the student can pay.
+      const { getBillingHold } = await import('@/lib/billing/access-hold');
+      const hold = await getBillingHold(db, user.id);
+      if (hold.held) redirect('/billing-required?reason=past_due');
     }
     const isDashboard = pathname === '/lms' || pathname === '/lms/dashboard';
     const hasReadOnlyModule =

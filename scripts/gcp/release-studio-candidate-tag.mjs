@@ -22,15 +22,15 @@ export async function releaseStudioCandidateTag({revision,tag='studio-verify',ru
   const hasOtherAlias=s=>s.status?.traffic?.some(t=>t.revisionName===revision&&t.tag&&t.tag!==tag);
   if(hasOtherAlias(before))throw Error('STUDIO_CANDIDATE_STILL_REFERENCED');
   const assertNoAdminReference=()=>{
-    const admin=JSON.parse(run(['run','services','describe','elevate-admin-migration','--project='+PROJECT,'--region=us-central1','--format=json']));
+    const admin=JSON.parse(run(['run','services','describe','elevate-admin','--project='+PROJECT,'--region=us-central1','--format=json']));
     const config=readConfig();
     const names=['STUDIO_BROWSER_URL','STUDIO_BROWSER_PUBLIC_URL'];
     const rows=(admin.status?.traffic||[]).filter(t=>Number(t.percent)>0);
-    if(!rows.length||rows.reduce((sum,t)=>sum+Number(t.percent),0)!==100||rows.some(t=>!/^elevate-admin-migration-[a-z0-9-]+$/.test(t.revisionName||'')))throw Error('STUDIO_ADMIN_BINDING_UNVERIFIED');
+    if(!rows.length||rows.reduce((sum,t)=>sum+Number(t.percent),0)!==100||rows.some(t=>!/^elevate-admin-[a-z0-9-]+$/.test(t.revisionName||'')))throw Error('STUDIO_ADMIN_BINDING_UNVERIFIED');
     const containers=[...(admin.spec?.template?.spec?.containers||[])];
     for(const row of rows){
       const r=JSON.parse(run(['run','revisions','describe',row.revisionName,'--project='+PROJECT,'--region=us-central1','--format=json']));
-      if(r.metadata?.name!==row.revisionName||r.metadata?.labels?.['serving.knative.dev/service']!=='elevate-admin-migration'||!r.spec?.containers?.length)throw Error('STUDIO_ADMIN_BINDING_UNVERIFIED');
+      if(r.metadata?.name!==row.revisionName||r.metadata?.labels?.['serving.knative.dev/service']!=='elevate-admin'||!r.spec?.containers?.length)throw Error('STUDIO_ADMIN_BINDING_UNVERIFIED');
       containers.push(...r.spec.containers);
     }
     const bindings=containers.flatMap(c=>c.env||[]).filter(e=>names.includes(e.name));

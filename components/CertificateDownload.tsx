@@ -351,17 +351,19 @@ export default function CertificateDownload({
   return (
     <div className="bg-white rounded-xl shadow-sm border overflow-hidden">
       {/* Header */}
-      <div className="p-6 border-b bg-gradient-to-r from-brand-blue-50 to-indigo-50">
-        <div className="flex items-center justify-between">
-          <div>
+      <div className="p-4 sm:p-6 border-b bg-gradient-to-r from-brand-blue-50 to-indigo-50">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <h2 className="text-xl font-bold text-slate-900">{certificate.credential_type}</h2>
-            <p className="text-sm text-slate-700">Certificate #{certificate.certificate_number}</p>
+            <p className="text-sm text-slate-700 break-all">
+              Certificate #{certificate.certificate_number}
+            </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               onClick={downloadSVG}
               disabled={downloading}
-              className="flex items-center gap-2 px-4 py-2 bg-brand-blue-600 text-white rounded-lg hover:bg-brand-blue-700 disabled:opacity-50 text-sm font-medium"
+              className="flex items-center gap-2 px-4 py-2 bg-brand-blue-600 text-white rounded-lg hover:bg-brand-blue-700 disabled:opacity-50 text-sm font-medium shrink-0 whitespace-nowrap"
             >
               {downloading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -373,21 +375,21 @@ export default function CertificateDownload({
             <button
               onClick={downloadPNG}
               disabled={downloading}
-              className="flex items-center gap-2 px-4 py-2 bg-brand-green-600 text-white rounded-lg hover:bg-brand-green-700 disabled:opacity-50 text-sm font-medium"
+              className="flex items-center gap-2 px-4 py-2 bg-brand-green-600 text-white rounded-lg hover:bg-brand-green-700 disabled:opacity-50 text-sm font-medium shrink-0 whitespace-nowrap"
             >
               <Download className="w-4 h-4" />
               PNG
             </button>
             <button
               onClick={printCertificate}
-              className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-900 rounded-lg hover:bg-slate-200 text-sm font-medium"
+              className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-900 rounded-lg hover:bg-slate-200 text-sm font-medium shrink-0 whitespace-nowrap"
             >
               <Printer className="w-4 h-4" />
               Print
             </button>
             <button
               onClick={shareCertificate}
-              className="flex items-center gap-2 px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 text-sm font-medium"
+              className="flex items-center gap-2 px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 text-sm font-medium shrink-0 whitespace-nowrap"
             >
               <Share2 className="w-4 h-4" />
               Share
@@ -397,8 +399,8 @@ export default function CertificateDownload({
       </div>
 
       {/* Certificate Preview */}
-      <div className="p-8">
-        <div className="border-4 border-brand-blue-600 rounded-2xl p-8 md:p-12 text-center bg-white relative overflow-hidden">
+      <div className="p-4 sm:p-8">
+        <div className="border-4 border-brand-blue-600 rounded-2xl p-4 sm:p-8 md:p-12 text-center bg-white relative overflow-hidden">
           {/* Watermark */}
           <div className="absolute inset-0 opacity-5 pointer-events-none">
             <div className="absolute inset-0 flex items-center justify-center">
@@ -439,7 +441,7 @@ export default function CertificateDownload({
               })}
             </p>
 
-            <div className="flex justify-between items-end mt-12 pt-8 border-t border-slate-200">
+            <div className="flex justify-between items-end gap-4 mt-12 pt-8 border-t border-slate-200">
               <div className="text-center">
                 <div className="w-32 border-t border-slate-400 mb-2"></div>
                 <p className="text-sm font-medium text-slate-900">{certificate.issuer_name}</p>
@@ -456,18 +458,18 @@ export default function CertificateDownload({
       </div>
 
       {/* Verification Footer */}
-      <div className="px-6 py-4 bg-slate-50 border-t">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-slate-700">
+      <div className="px-4 sm:px-6 py-4 bg-slate-50 border-t">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2 text-sm text-slate-700 min-w-0">
             <span className="text-slate-500 flex-shrink-0">•</span>
             <span>
               Verification Code:{' '}
-              <code className="bg-slate-200 px-2 py-0.5 rounded">
+              <code className="bg-slate-200 px-2 py-0.5 rounded break-all">
                 {certificate.verification_code}
               </code>
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={copyVerificationLink}
               className="flex items-center gap-1 text-sm text-brand-blue-600 hover:text-brand-blue-800"

@@ -26,6 +26,7 @@ import {
   CheckCircle,
   CalendarDays,
   Briefcase,
+  MailPlus,
 } from 'lucide-react';
 
 interface NavItem {
@@ -148,6 +149,13 @@ const NAV: NavItem[] = [
     icon: Megaphone,
     roles: PH,
     section: 'Reports',
+  },
+  {
+    href: '/program-holder/invites',
+    label: 'Team Invites',
+    icon: MailPlus,
+    roles: PH,
+    section: 'Settings',
   },
   {
     href: '/program-holder/notifications',

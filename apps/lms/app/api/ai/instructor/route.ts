@@ -60,6 +60,7 @@ Keep responses concise (2-4 paragraphs max), practical, and encouraging. Focus o
     try {
       const reply = await answerLearner({
         teachingContext: systemPrompt,
+        actorId: auth.userId,
         messages: [...learnerConversation(history), { role: 'user', content: latest }],
         maxTokens: 500, signal: req.signal,
       });

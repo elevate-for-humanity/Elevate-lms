@@ -170,7 +170,7 @@ export function InvictaLibrary({ onOpenJob }: { onOpenJob?: (runId: string) => v
                     rel="noreferrer"
                     className="text-sm font-semibold text-neutral-900 underline decoration-amber-500 decoration-2 underline-offset-4"
                   >
-                    {item.kind === 'preview' ? 'Open' : 'Download'}
+                    {item.kind === 'preview' || item.artifactType === 'built_file' ? 'Open' : 'Download'}
                   </a>
                 )}
               </span>

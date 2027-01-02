@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
-import { requireAuth } from '@/lib/api/requireAuth';
+import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { createClient } from '@/lib/supabase/server';
 import { requireFeatureForAuth } from '@/lib/platform/require-feature-for-auth';
@@ -15,8 +15,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-async function getIndividualWebsiteImportAccess(userId: string) {
-  const supabase = await createClient();
+async function getIndividualWebsiteImportAccess(userId: string, supabase: Awaited<ReturnType<typeof createClient>>) {
   const access = await getWebsiteBuilderAccess(userId, supabase);
   if (!access.allowed) return { allowed: false, access, supabase };
   // URL import is part of the actual 14-day evaluation path. Paid accounts
@@ -92,16 +91,25 @@ async function _POST(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'api');
   if (rateLimited) return rateLimited;
 
-  const auth = await requireAuth(request);
-  if (auth.error) return auth.error;
-  if (!auth.userId || auth.userId === 'service-role') {
-    return NextResponse.json({ error: 'User authentication required' }, { status: 401 });
+  // Use the same SSR session resolver as the import page, site editor and draft API.
+  // The legacy cookie parser cannot resolve Supabase's base64/chunked sessions.
+  const supabase = await createClient();
+  const verifiedSession = await getVerifiedUser(supabase);
+  if (verifiedSession.status === 'verification_unavailable') {
+    return NextResponse.json(
+      { error: 'AUTH_PROVIDER_UNAVAILABLE', message: 'Authentication verification is temporarily unavailable. Retry shortly.' },
+      { status: 503, headers: { 'Retry-After': '30' } },
+    );
+  }
+  const user = verifiedSession.user;
+  if (verifiedSession.status !== 'authenticated' || !user?.id || user.id === 'service-role') {
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
 
-  const individual = await getIndividualWebsiteImportAccess(auth.userId);
+  const individual = await getIndividualWebsiteImportAccess(user.id, supabase);
   if (!individual.allowed) {
     const organizationAccess = await requireFeatureForAuth(request, FEATURES.WEBSITE_IMPORT);
-    if (organizationAccess instanceof NextResponse) {
+    if (organizationAccess instanceof NextResponse || organizationAccess.userId !== user.id) {
       return NextResponse.json(
         {
           error: 'Website import requires an active Website Builder trial, Professional/Enterprise plan, or Website Import entitlement.',
@@ -128,7 +136,7 @@ async function _POST(request: NextRequest) {
     // Meter the expensive crawl/AI mapping for individual trials. Paid/admin and
     // organization-entitled imports remain unmetered here.
     if (individual.allowed && individual.access.status === 'trial') {
-      const credits = await consumeWebsiteBuilderCredits(individual.supabase, auth.userId, 'initial_site_generation');
+      const credits = await consumeWebsiteBuilderCredits(individual.supabase, user.id, 'initial_site_generation');
       if (!credits.allowed) {
         return NextResponse.json(
           { error: credits.error || 'Trial credits are insufficient for website import', balance: credits.balance, upgradeUrl: credits.upgradeUrl },

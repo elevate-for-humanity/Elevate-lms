@@ -16,6 +16,7 @@ import { glob } from 'glob';
 import { topLevelObjectKeys } from './lib/supabase-mutation-payload';
 import { reviewedMigrations } from './supabase/reviewed-stabilization-migrations.mjs';
 import { preflightStudioView, studioReviewView } from './supabase/studio-team-review-schema.mjs';
+import { preflightExecutionControls, executionControlsTable } from './supabase/execution-controls-schema.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -117,6 +118,12 @@ if (!usingGeneratedFallback &&
   if (incoming) {
     schema.set(studioReviewView, incoming);
     schemaSource += ' plus the reviewed Studio view projection (pending live release verification)';
+  }
+  const incomingControls = preflightExecutionControls(schema, reviewedMigrations, (filename: string) =>
+    fs.readFileSync(path.join(root, 'supabase', 'migrations', filename)));
+  if (incomingControls) {
+    schema.set(executionControlsTable, incomingControls);
+    schemaSource += ' plus the reviewed execution-controls projection (pending live release verification)';
   }
 }
 

@@ -143,7 +143,7 @@ export function asset(path: string): string {
 export const assets = {
   logo: `${SITE_URL}/images/logo.png`,
   logoJpg: `${SITE_URL}/images/logo.jpg`,
-  ogImage: `${SITE_URL}/images/og-default.jpg`,
+  ogImage: `${SITE_URL}/images/Elevate_for_Humanity_logo_81bf0fab.jpg`,
 };
 
 /**

@@ -319,6 +319,17 @@ function eligibleForDrain(task: LizzyTaskRow, agent: AiLaneAgent = 'LIZZY'): boo
     Number.isSafeInteger(ceiling) && attempts < ceiling;
 }
 
+/**
+ * The one drain-eligibility definition, exported for the watchdogs
+ * (Jan 1, 2027): the LIZZY feed-health evaluator counts claimable
+ * backlog through this same predicate, so the watchdog can never
+ * again charge a lane with work its drain is forbidden to claim
+ * (the false LIZZY_BACKLOG_STALE that pinned her at 'error' while
+ * she was completing work). Any future eligibility change lands
+ * here once and both sides move together.
+ */
+export const isDrainEligibleTask = eligibleForDrain;
+
 /** Crew check-in cadence (owner ruling, Dec 27, 2026): a claimed crew
  * piece must check in while it executes, not just at claim and finish —
  * otherwise a context that dies mid-review is indistinguishable from a

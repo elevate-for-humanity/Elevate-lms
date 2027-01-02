@@ -190,6 +190,25 @@ export default async function DocsPage() {
         </div>
       </section>
 
+      {/* Guides */}
+      <section className="pb-16">
+        <div className="container mx-auto px-4">
+          <div className="max-w-7xl mx-auto">
+            <h2 className="text-2xl md:text-3xl font-bold mb-8">Guides</h2>
+            <div className="grid md:grid-cols-2 gap-8">
+              <Link href="/docs/quickstart" className="block bg-white rounded-lg shadow-sm border p-6 hover:shadow-md transition-shadow">
+                <h3 className="text-lg font-semibold mb-3">Quickstart</h3>
+                <p className="text-black">Get started with Elevate: create your account, apply, and begin training.</p>
+              </Link>
+              <Link href="/docs/program-holder-guide" className="block bg-white rounded-lg shadow-sm border p-6 hover:shadow-md transition-shadow">
+                <h3 className="text-lg font-semibold mb-3">Program Holder Guide</h3>
+                <p className="text-black">How program holders deliver training, track learners, and work with Elevate.</p>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* CTA Section */}
       <section className="py-16 bg-brand-blue-700 text-white">
         <div className="container mx-auto px-4">

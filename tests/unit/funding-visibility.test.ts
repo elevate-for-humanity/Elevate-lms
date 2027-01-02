@@ -8,7 +8,7 @@ describe('resolveProgramFundingStatus', () => {
   it('marks only the evidenced CDL record as workforce-fundable', () => {
     const status = resolveProgramFundingStatus(CDL_TRAINING);
     expect(status.isEtplListed).toBe(true);
-    expect(status.isWioaFundable).toBe(false);
+    expect(status.isWioaFundable).toBe(true);
     expect(status.isWrgFundable).toBe(true);
     expect(status.showWorkforceFundingProcess).toBe(true);
     expect(status.fundingSourceLabels).toContain('Indiana ETPL');

@@ -60,7 +60,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const url=productionBrowserEnvironment(browser).STUDIO_BROWSER_URL;
   const bindings=async()=>{
    const verified=inspectServingAdminBrowserBinding({url});if(!verified.verified)return false;
-   const admin=JSON.parse(google(['run','services','describe','elevate-admin-migration','--project='+PROJECT,'--region=us-central1','--format=json']));
+   const admin=JSON.parse(google(['run','services','describe','elevate-admin','--project='+PROJECT,'--region=us-central1','--format=json']));
    for(const traffic of admin.status?.traffic||[])if(traffic.percent>0){
     const revision=JSON.parse(google(['run','revisions','describe',traffic.revisionName,'--project='+PROJECT,'--region=us-central1','--format=json']));
     if(!revision.spec?.containers?.every(c=>c.env?.some(e=>e.name==='ELEVATE_RUNTIME_CONFIG_PROVIDER'&&e.value==='google-secret-manager')))return false;

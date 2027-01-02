@@ -17,24 +17,25 @@ async function _GET(request: NextRequest) {
 
   const start = request.nextUrl.searchParams.get('start');
   const end = request.nextUrl.searchParams.get('end');
-  const cohortId = request.nextUrl.searchParams.get('cohort_id');
   if (!start || !end || !/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) {
     return NextResponse.json({ error: 'Valid start and end dates are required' }, { status: 400 });
   }
 
+  // Canonical attendance store: public.attendance_records — the store the
+  // Take and Record surfaces write. The previous source, attendance_hours,
+  // is a separate 0-row store, so every export was an empty CSV.
   const db = await requireAdminClient();
-  let query = db
-    .from('attendance_hours')
-    .select('id,enrollment_id,cohort_id,date,hours_logged,type,verified,verified_at,notes')
+  const query = db
+    .from('attendance_records')
+    .select('id,enrollment_id,user_id,date,hours,status,verified,session_type,notes')
     .gte('date', start)
     .lte('date', end)
     .order('date', { ascending: true })
     .limit(10000);
-  if (cohortId) query = query.eq('cohort_id', cohortId);
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: 'Attendance export failed' }, { status: 500 });
 
-  const columns = ['id', 'enrollment_id', 'cohort_id', 'date', 'hours_logged', 'type', 'verified', 'verified_at', 'notes'];
+  const columns = ['id', 'enrollment_id', 'user_id', 'date', 'hours', 'status', 'verified', 'session_type', 'notes'];
   const body = [columns.join(','), ...(data || []).map((row: any) => columns.map((key) => csv(row[key])).join(','))].join('\n');
   return new NextResponse(body, {
     headers: {

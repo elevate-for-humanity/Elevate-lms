@@ -5,7 +5,7 @@ vi.mock('@/lib/audit/withApiAudit', () => ({
   withApiAudit: (_path: string, handler: unknown) => handler,
 }));
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: async () => null }));
-vi.mock('@/lib/barber/suspension', () => ({ checkBarberSuspension: async () => null }));
+vi.mock('@/lib/barber/suspension', () => ({ checkBarberSuspension: async () => null, checkBillingHold: async () => null }));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'learner' } } }) },

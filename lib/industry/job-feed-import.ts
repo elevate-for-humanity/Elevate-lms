@@ -15,8 +15,23 @@ export async function fetchCareerOneStopJobs(keyword: string, location: string, 
   await hydrateProcessEnv();
   const secrets = await getSecrets(['CAREERONESTOP_USER_ID','CAREERONESTOP_API_KEY','CAREERONESTOP_TOKEN']);
   const userId = (secrets.CAREERONESTOP_USER_ID || process.env.CAREERONESTOP_USER_ID)?.trim();
-  const token = (secrets.CAREERONESTOP_API_KEY || secrets.CAREERONESTOP_TOKEN || process.env.CAREERONESTOP_API_KEY || process.env.CAREERONESTOP_TOKEN)?.trim();
-  if (!userId || !token) throw new Error('CareerOneStop credentials are not configured');
+  // The v2 jobsearch endpoint authenticates with the account TOKEN — the
+  // credential the platform's own secret test verified "ok" against
+  // CareerOneStop (Dec 24) — while the raw API_KEY is the v1 credential.
+  // The old code preferred the API_KEY and failed hard on its 401, so the
+  // source produced zero rows on every daily run while the error sat in the
+  // cron result of an otherwise "successful" import. Try each stored
+  // credential in order and fall through on an auth rejection (401/403);
+  // any other failure still throws immediately.
+  const candidates = [
+    secrets.CAREERONESTOP_TOKEN,
+    process.env.CAREERONESTOP_TOKEN,
+    secrets.CAREERONESTOP_API_KEY,
+    process.env.CAREERONESTOP_API_KEY,
+  ]
+    .map((value) => value?.trim())
+    .filter((value, index, all): value is string => Boolean(value) && all.indexOf(value) === index);
+  if (!userId || candidates.length === 0) throw new Error('CareerOneStop credentials are not configured');
 
   const path = [
     'https://api.careeronestop.org/v2/jobsearch',
@@ -31,15 +46,26 @@ export async function fetchCareerOneStopJobs(keyword: string, location: string, 
     '30',
   ].join('/');
 
-  const response = await fetch(path, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-    },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!response.ok) throw new Error(`CareerOneStop returned HTTP ${response.status}`);
+  let response: Response | null = null;
+  let lastAuthStatus = 0;
+  for (const token of candidates) {
+    response = await fetch(path, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (response.ok) break;
+    if (response.status === 401 || response.status === 403) {
+      lastAuthStatus = response.status;
+      response = null;
+      continue;
+    }
+    throw new Error(`CareerOneStop returned HTTP ${response.status}`);
+  }
+  if (!response) throw new Error(`CareerOneStop returned HTTP ${lastAuthStatus}`);
 
   const payload = (await response.json()) as {
     Jobs?: Array<Record<string, unknown>>;

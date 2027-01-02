@@ -162,6 +162,11 @@ export async function buildProgramsListingMetadata(): Promise<Metadata> {
   const { programCount } = await getPublicProgramsPageData();
   const description = `${programCount} career training programs grouped by pathway in healthcare, skilled trades, technology, beauty, human services, and business. Verified workforce-funded programs are identified separately from self-pay courses.`;
   const canonical = `${PLATFORM_DEFAULTS.siteUrl.replace(/\/$/, '')}/programs`;
+  // This page's metadata replaces the root layout's openGraph wholesale
+  // (Next.js does not merge openGraph objects), so the canonical share
+  // image must be named here too — without it /programs served no
+  // og:image at all (named gap, completion pass Dec 28, 2026).
+  const shareImage = `${PLATFORM_DEFAULTS.siteUrl.replace(/\/$/, '')}/images/Elevate_for_Humanity_logo_81bf0fab.jpg`;
   return {
     title: { absolute: 'Career Training Programs | Elevate for Humanity' },
     description,
@@ -173,11 +178,13 @@ export async function buildProgramsListingMetadata(): Promise<Metadata> {
       siteName: PLATFORM_DEFAULTS.orgName,
       type: 'website',
       locale: 'en_US',
+      images: [{ url: shareImage, alt: 'Elevate for Humanity career training' }],
     },
     twitter: {
       card: 'summary_large_image',
       title: 'Career Training Programs | Elevate for Humanity',
       description,
+      images: [shareImage],
     },
   };
 }

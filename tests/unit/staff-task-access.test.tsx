@@ -41,10 +41,10 @@ beforeEach(() => {
 });
 
 describe('server-only admissions tasks', () => {
-  it('reads only the signed-in staff member application tasks', async () => {
+  it('reads only the signed-in staff member own tasks', async () => {
     await StaffTasksPage();
     expect(state.queries).toEqual([{ table: 'tasks', filters: [
-      ['eq', 'assigned_to', 'staff-1'], ['eq', 'related_type', 'application'],
+      ['eq', 'assigned_to', 'staff-1'],
     ] }]);
   });
 

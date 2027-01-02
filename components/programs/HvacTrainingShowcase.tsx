@@ -54,16 +54,19 @@ const scenes = [
   },
 ];
 
+// The banner and gallery share a precompressed local WebP. Serve the same
+// file in both places so the gallery reuses the banner's cached response.
 export function HvacLabHero() {
   return (
     <figure className="w-full border-b-4 border-orange-500 bg-white text-slate-950" data-hvac-photo-hero>
-      <div className={HERO_IMAGE_FRAME}>
+      <div className={`${HERO_IMAGE_FRAME} bg-slate-100`}>
         <Image
           src="/images/hvac-hero.webp"
           alt="HVAC technician inspecting an air-conditioning unit"
           fill
           priority
           sizes="100vw"
+          unoptimized
           className="object-cover object-[center_40%]"
         />
       </div>
@@ -165,7 +168,7 @@ export default function HvacTrainingShowcase({ compact = false }: { compact?: bo
             >
               {compact ? <div data-home-card-image className="relative aspect-[4/3] overflow-hidden bg-slate-100">
                 <Image src={`${imageRoot}/${scene.image}.webp`} alt={scene.alt} fill loading="lazy" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 410px" className="object-cover object-[center_35%]" />
-              </div> : <Image src={scene.image} alt={scene.alt} width={scene.image.includes('pexels') ? 915 : 1880} height={scene.image.includes('pexels') ? 650 : 1253} loading="lazy" sizes="(max-width: 640px) 100vw, 50vw" className="block h-auto w-full" />}
+              </div> : <Image src={scene.image} alt={scene.alt} width={scene.image.includes('pexels') ? 640 : 1600} height={scene.image.includes('pexels') ? 455 : 1066} loading="lazy" sizes="(max-width: 640px) 100vw, 50vw" unoptimized className="block h-auto w-full" />}
               <figcaption className="p-5">
                 <h3 className="text-xl font-bold text-slate-950">{scene.title}</h3>
                 <p className="mt-2 leading-7 text-slate-600">{scene.description}</p>

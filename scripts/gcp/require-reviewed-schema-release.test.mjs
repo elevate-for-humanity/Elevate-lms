@@ -138,6 +138,19 @@ test('claim-enabled source cannot borrow a historical or same-SHA duplicate sche
   /CONTROLLER_AMBIGUOUS/);
 });
 
+test('claim owner dispatched at the tip while pinning an admitted build behind it is the exact controller',async()=>{
+ // The Director dispatches the controller at the main tip and pins the
+ // admitted build by input (Dec 27 admission rule); the claim tag — its
+ // object IS the pinned commit, its message the owning run — binds the
+ // run to the pin. A head_sha equal to the dispatch tip is the designed
+ // shape, not an identity mismatch.
+ const tipRun={...run,head_sha:'b'.repeat(40)};
+ const f=fixture({claimOwner:123,claimedRun:tipRun});
+ assert.equal((await requireReviewedSchemaRelease({sha,token,request:f.request})).controllerRunId,123);
+ for(const patch of [{event:'pull_request'},{head_branch:'feature'},{path:'.github/workflows/other.yml'},{head_repository:{full_name:'attacker/fork'}}])
+  await assert.rejects(requireReviewedSchemaRelease({sha,token,request:fixture({claimOwner:123,claimedRun:{...tipRun,...patch}}).request}),/CONTROLLER_IDENTITY_MISMATCH/);
+});
+
 test('a rerun with more than 100 jobs reads the original parent’s newer schema attempt on page two',async()=>{
  const f=fixture();
  const old=[{...schema,id:400,run_attempt:1},...Array.from({length:99},(_,i)=>({id:500+i,name:'unrelated '+i}))];

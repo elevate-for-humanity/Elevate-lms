@@ -58,6 +58,7 @@ on:
           - generate-billing-invoices
           - webhook-health-check
           - trial-lifecycle
+          - invicta-weekly-replenish
           - autopilot-tick
           - career-course-emails
           - job-feed-import
@@ -200,6 +201,11 @@ jobs:
 
   queue-processors:
     name: Queue processors (every 5 min)
+    # Stall fix (Dec 29, 2026): this job previously had no timeout, so
+    # a hung step could hold it for the GitHub default of 360 minutes,
+    # silently stretching the PARIS tick/detector cadence it carries
+    # from 5 minutes to hours. Bound it at 60 minutes.
+    timeout-minutes: 60
     runs-on: ubuntu-latest
     if: >
       github.event_name == 'schedule' && github.event.schedule == '*/5 * * * *'
@@ -470,6 +476,7 @@ jobs:
          || github.event.inputs.job == 'payout-deadline-alert'
          || github.event.inputs.job == 'webhook-health-check'
          || github.event.inputs.job == 'trial-lifecycle'
+         || github.event.inputs.job == 'invicta-weekly-replenish'
          || github.event.inputs.job == 'autopilot-tick'
          || github.event.inputs.job == 'career-course-emails'
          || github.event.inputs.job == 'job-feed-import'
@@ -626,6 +633,12 @@ jobs:
           curl -sf -X GET "$SITE_URL/api/cron/revalidate-public" \
             -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
             || echo "::warning::revalidate-public failed"
+
+      - name: Invicta weekly credit replenish
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/invicta-weekly-replenish" \
+            -H "Authorization: Bearer $CRON_SECRET" --max-time 300 \
+            || echo "::warning::invicta-weekly-replenish failed"
 
       - name: Trial lifecycle
         run: |

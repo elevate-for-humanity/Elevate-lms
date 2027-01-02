@@ -34,12 +34,14 @@ export async function generateGoogleNaturalVoice(text: string, speaker = 'warm')
     if (!key) throw new GoogleSpeechNotConfiguredError();
     headers['x-goog-api-key'] = key;
   }
+  const voiceName = WEBSITE_SPEAKERS.find(item => item.id === speaker)?.providerVoice || 'en-US-Neural2-F';
+  const started = Date.now();
   const response = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', {
     method: 'POST',
     headers,
     body: JSON.stringify({
       input: { text },
-      voice: { languageCode: 'en-US', name: WEBSITE_SPEAKERS.find(item => item.id === speaker)?.providerVoice || 'en-US-Neural2-F' },
+      voice: { languageCode: 'en-US', name: voiceName },
       audioConfig: { audioEncoding: 'MP3', speakingRate: 1 },
     }),
     signal: AbortSignal.timeout(12000),
@@ -61,5 +63,35 @@ export async function generateGoogleNaturalVoice(text: string, speaker = 'warm')
     throw new Error('Google Cloud speech returned no audio');
   const audio = Uint8Array.from(Buffer.from(body.audioContent, 'base64'));
   if (!audio.length) throw new Error('Google Cloud speech returned empty audio');
+  // Owner-side provider-cost row (Dec 29, 2026 — quota blindspot
+  // build): Google bills speech synthesis per character; the media
+  // rate card prices Neural2 voices at the published per-character
+  // rate. This function runs only on a cache miss (callers serve
+  // repeats from storage), so each row is one real billed synthesis.
+  // Best-effort: metering never fails a voice.
+  try {
+    const [{ recordMediaUsage, paidArtifactFingerprint }, { requireAdminClient }] =
+      await Promise.all([
+        import('./paid-inference-gateway'),
+        import('@/lib/supabase/admin'),
+      ]);
+    const db = await requireAdminClient();
+    await recordMediaUsage(db, {
+      scopeKey: 'voice-synthesis',
+      artifactFingerprint: paidArtifactFingerprint({
+        operation: 'voice.google-tts',
+        provider: 'google',
+        model: voiceName,
+        completedAt: new Date().toISOString(),
+      }),
+      provider: 'google',
+      model: voiceName,
+      operation: 'voice.google-tts',
+      units: text.length,
+      latencyMs: Date.now() - started,
+    });
+  } catch {
+    // Metering is bookkeeping only.
+  }
   return audio.buffer;
 }

@@ -29,7 +29,7 @@ export default async function LearningAnalyticsPage() {
       .eq('completed', true)
       .order('completed_at', { ascending: false })
       .limit(20),
-    db.from('program_completion_certificates').select('id', { count: 'exact', head: true }),
+    db.from('certificates').select('id', { count: 'exact', head: true }),
   ]);
   assertAdminDataAvailable(queryResults, 'Analytics data');
   const [

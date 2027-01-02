@@ -168,7 +168,7 @@ function CheckoutContent() {
     <div className="min-h-screen bg-white">
       <div className="max-w-lg mx-auto px-4 py-12">
         <Link
-          href={`/programs/${program}-certification/enroll`}
+          href={`/checkout/${program}`}
           className="inline-flex items-center gap-2 text-slate-700 hover:text-slate-900 mb-8"
         >
           <ArrowLeft className="w-4 h-4" />

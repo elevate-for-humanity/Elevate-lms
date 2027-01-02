@@ -3,12 +3,12 @@ const project = 'elegant-racer-299721';
 function read(args) {
  return JSON.parse(execFileSync('gcloud', [...args, '--project='+project, '--format=json'], {encoding:'utf8',timeout:45000,stdio:['ignore','pipe','pipe']}));
 }
-const admin=read(['run','services','describe','elevate-admin-migration','--region=us-central1']);
+const admin=read(['run','services','describe','elevate-admin','--region=us-central1']);
 const variables=admin.spec?.template?.spec?.containers?.[0]?.env
   || admin.spec?.template?.spec?.template?.spec?.containers?.[0]?.env
   || [];
 const serviceUrl=admin.status?.url || admin.uri || null;
-console.log(JSON.stringify({adminService:'elevate-admin-migration',serviceUrlPresent:Boolean(serviceUrl)}));
+console.log(JSON.stringify({adminService:'elevate-admin',serviceUrlPresent:Boolean(serviceUrl)}));
 const keys=['STUDIO_BROWSER_URL','STUDIO_BROWSER_PUBLIC_URL','STUDIO_BROWSER_SECRET'];
 for(const key of keys) {
  const v=variables.find(x=>x.name===key);

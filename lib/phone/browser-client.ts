@@ -188,7 +188,13 @@ export async function createPhoneClient(
     sendDTMFUsingSessionDescriptionHandler: true,
     registrationRetryInterval: 5,
     registererOptions: { expires: 120 },
-    optionsPingInterval: 45,
+    // The PBX reaps a WebSocket that carries no SIP traffic for ~30s
+    // (measured live Dec 30, 2026: silent sockets closed at ~32.7s,
+    // sockets with OPTIONS traffic held indefinitely). A 45s ping
+    // interval let the socket be reaped between pings — the phone's
+    // recurring "WebSocket closed (code: 1006)" / Phone offline state.
+    // 20s keeps traffic inside the reap window with margin.
+    optionsPingInterval: 20,
     userAgentOptions: {
       authorizationUsername: credential.sipUsername,
       authorizationPassword: credential.sipPassword,

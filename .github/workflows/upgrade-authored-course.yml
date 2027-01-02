@@ -32,7 +32,7 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      ADMIN_URL: 'https://elevate-admin-migration-aabnh2y32a-uc.a.run.app'
+      ADMIN_URL: 'https://elevate-admin-aabnh2y32a-uc.a.run.app'
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
       COURSE_SLUG: >-
         ${{ inputs.course_slug ||

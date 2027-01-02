@@ -183,3 +183,106 @@ export async function cloneEditedCourseRevision({db,sourceCourse,sourceLessons,s
 
  return {courseId,lessonId:newLessonId??null};
 }
+
+/**
+ * Stage a canonical course package whose rows already carry their
+ * canonical identities (pinned course/module/lesson ids, published
+ * state) into the database behind the injected client.
+ *
+ * This is the Course Builder clone service's fixture-staging authority.
+ * The Course Factory authority gate requires complete course packages to
+ * persist through the Course Factory publisher or this clone service.
+ * Neither the publisher (slug-addressed, generates its own ids, resets
+ * the package to draft) nor cloneCanonicalCourse (copies an existing
+ * course into a new draft under a new id) can stage a pinned-identity
+ * published mirror — which is exactly what QA/restage seeders must
+ * create when they mirror a production canonical course into another
+ * project: same course id (the id application code resolves the course
+ * by), same lesson ids (workbook sections link by lesson id), already
+ * published. Those seeders therefore persist the package HERE, through
+ * the injected client, instead of writing the canonical tables
+ * themselves.
+ *
+ * Idempotent, on the seeders' read-first contract: every row is looked
+ * up by its pinned id (the module by its course), created when missing,
+ * and repaired only where the fixture's own fields drifted (course
+ * program/status/active; lesson published state). Lesson rows are
+ * remapped onto the found module's id when a module already exists
+ * under a different id, exactly as the seeders have always done.
+ * Returns the course and module rows plus created/found/repaired
+ * report entries in the seeders' label format.
+ */
+export async function stageCanonicalCoursePackage(db: any, fixture: any) {
+  const report: { created: string[]; found: string[]; repaired: string[] } = {
+    created: [],
+    found: [],
+    repaired: [],
+  };
+  const must = async (promise: any, label: string) => {
+    const { data, error } = await promise;
+    if (error) throw new Error(`${label}: ${error.message}`);
+    return data;
+  };
+
+  // --- Course (pinned canonical id) ---
+  let course = await must(
+    db.from('courses').select('id,program_id,status,is_active').eq('id', fixture.course.id).maybeSingle(),
+    'look up staged course',
+  );
+  if (!course) {
+    course = await must(
+      db.from('courses').insert(fixture.course).select('id,program_id,status,is_active').single(),
+      'stage course',
+    );
+    report.created.push(`courses:${fixture.course.id}`);
+  } else {
+    report.found.push(`courses:${fixture.course.id}`);
+    const patch: Record<string, any> = {};
+    if (course.program_id !== fixture.course.program_id) patch.program_id = fixture.course.program_id;
+    if (course.status !== fixture.course.status) patch.status = fixture.course.status;
+    if (course.is_active !== fixture.course.is_active) patch.is_active = fixture.course.is_active;
+    if (Object.keys(patch).length > 0) {
+      await must(db.from('courses').update(patch).eq('id', course.id), 'repair staged course');
+      report.repaired.push(`courses:${Object.keys(patch).join(',')}`);
+    }
+  }
+
+  // --- Module (the course's first module, in fixture order) ---
+  let moduleRow = await must(
+    db.from('course_modules').select('id').eq('course_id', fixture.course.id).order('order_index').limit(1).maybeSingle(),
+    'look up staged course module',
+  );
+  if (!moduleRow) {
+    moduleRow = await must(
+      db.from('course_modules').insert(fixture.module).select('id').single(),
+      'stage course module',
+    );
+    report.created.push(`course_modules:${fixture.module.slug}`);
+  } else {
+    report.found.push('course_modules:existing');
+  }
+
+  // --- Lessons (pinned canonical ids, in fixture order) ---
+  for (const entry of fixture.lessons) {
+    const row = { ...entry.row, module_id: moduleRow.id };
+    const existing = await must(
+      db.from('course_lessons').select('id,is_published,status').eq('id', row.id).maybeSingle(),
+      `look up staged lesson ${entry.label}`,
+    );
+    if (!existing) {
+      await must(db.from('course_lessons').insert(row), `stage lesson ${entry.label}`);
+      report.created.push(`course_lessons:${entry.label}`);
+    } else {
+      report.found.push(`course_lessons:${entry.label}`);
+      if (existing.is_published !== true || existing.status !== 'published') {
+        await must(
+          db.from('course_lessons').update({ is_published: true, status: 'published' }).eq('id', row.id),
+          `publish staged lesson ${entry.label}`,
+        );
+        report.repaired.push(`course_lessons:${entry.label}:published`);
+      }
+    }
+  }
+
+  return { course, module: moduleRow, report };
+}

@@ -51,7 +51,12 @@ vi.mock('@/lib/ai/providers/cloudflare', () => ({
   cloudflareCredentialsConfigured: mocks.cfCredentials,
 }));
 vi.mock('@/lib/ai/providers/owned-model-config.mjs', () => ({
-  resolveOwnedModelConnection: () => ({ tier: 'cpu' }),
+  // The real resolver always reports `configured` alongside `tier`;
+  // the adapter's owned-stack availability reads it (Dec 28, 2026).
+  // Argument-aware since the subscription gate landed: the adapter
+  // requests the gate's tier and the mock resolves exactly that tier.
+  resolveOwnedModelConnection: (_env: unknown, options?: { tier?: string }) =>
+    options?.tier === 'gpu' ? { tier: 'gpu', configured: true } : { tier: 'cpu', configured: true },
 }));
 vi.mock('@/lib/ai/paid-inference-gateway', () => ({
   executePaidInference: mocks.paid,
@@ -62,7 +67,7 @@ vi.mock('@/lib/ai/paid-inference-gateway', () => ({
 }));
 
 import { createCustomerModelAdapter } from '@/lib/invicta/customer-model-adapter';
-import { INVICTA_GENERAL_BUDGETS } from '@/lib/invicta/model-catalog';
+import { INVICTA_CANDIDATE_BUDGETS, INVICTA_GENERAL_BUDGETS } from '@/lib/invicta/model-catalog';
 
 const BILLING_REQUEST = '00000000-0000-0000-0000-0000000000ab';
 
@@ -230,5 +235,81 @@ describe('Invicta exact-model provider errors', () => {
     expect(ledgerMessages).toEqual(['Invicta selected provider rejected the request']);
     expect(mocks.paid).toHaveBeenCalledTimes(1);
     expect(mocks.reserve).not.toHaveBeenCalled();
+  });
+});
+
+describe('Invicta subscription compute gate in the adapter (owner rule, Dec 28, 2026)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.available.mockReturnValue(true);
+  });
+
+  it('serves a paid-gate job on the GPU tier and meters the served tier to the ledger', async () => {
+    mocks.chat.mockResolvedValue({
+      content: '{"files":[]}',
+      model: 'elevate-admin-runtime',
+      inferenceTier: 'gpu',
+      usage: { promptTokens: 100, completionTokens: 40, totalTokens: 140 },
+    });
+    const adapter = createCustomerModelAdapter(db, job,
+      { provider: 'elevate', model: 'elevate-admin-runtime', intensity: 'standard' },
+      INVICTA_CANDIDATE_BUDGETS, { tier: 'gpu' });
+    expect(adapter).not.toBeNull();
+    expect(adapter!.tier).toBe('gpu');
+    const result = await adapter!.invoke(input);
+    expect(result.provider).toBe('elevate');
+    expect(mocks.chat).toHaveBeenCalledWith(expect.objectContaining({ inferenceTier: 'gpu' }));
+    expect(mocks.recordUsage).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      actorId: 'fictional-owner', inferenceTier: 'gpu',
+    }));
+  });
+
+  it('makes deep available only under a paid (GPU) gate', async () => {
+    mocks.chat.mockResolvedValue({
+      content: '{"files":[]}',
+      model: 'elevate-admin-runtime',
+      inferenceTier: 'gpu',
+      usage: { promptTokens: 100, completionTokens: 40, totalTokens: 140 },
+    });
+    const deepJob = { ...job, intensity: 'deep' as const };
+    const paid = createCustomerModelAdapter(db, deepJob,
+      { provider: 'elevate', model: 'elevate-admin-runtime', intensity: 'deep' },
+      INVICTA_CANDIDATE_BUDGETS, { tier: 'gpu' });
+    expect(paid).not.toBeNull();
+    expect(await paid!.available()).toBe(true);
+    const result = await paid!.invoke({ ...input, intensity: 'deep' });
+    expect(result.provider).toBe('elevate');
+
+    const standard = createCustomerModelAdapter(db, deepJob,
+      { provider: 'elevate', model: 'elevate-admin-runtime', intensity: 'deep' },
+      INVICTA_CANDIDATE_BUDGETS, { tier: 'cpu' });
+    expect(standard).not.toBeNull();
+    expect(await standard!.available()).toBe(false);
+  });
+
+  it('serves a standard-gate job on the CPU tier only and meters cpu', async () => {
+    mocks.chat.mockResolvedValue({
+      content: '{"files":[]}',
+      model: 'elevate-admin-runtime',
+      inferenceTier: 'cpu',
+      usage: { promptTokens: 100, completionTokens: 40, totalTokens: 140 },
+    });
+    const adapter = createCustomerModelAdapter(db, job,
+      { provider: 'elevate', model: 'elevate-admin-runtime', intensity: 'standard' },
+      INVICTA_CANDIDATE_BUDGETS, { tier: 'cpu' });
+    expect(adapter).not.toBeNull();
+    expect(adapter!.tier).toBe('cpu');
+    await adapter!.invoke(input);
+    expect(mocks.chat).toHaveBeenCalledWith(expect.objectContaining({ inferenceTier: 'cpu' }));
+    expect(mocks.recordUsage).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      inferenceTier: 'cpu',
+    }));
+  });
+
+  it('defaults to the CPU tier when no gate is passed — the GPU never wakes by omission', async () => {
+    const adapter = createCustomerModelAdapter(db, job,
+      { provider: 'elevate', model: 'elevate-admin-runtime', intensity: 'standard' });
+    expect(adapter).not.toBeNull();
+    expect(adapter!.tier).toBe('cpu');
   });
 });

@@ -5,6 +5,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
+import { normalizeFundingSource } from '@/lib/enrollment/funding-source';
 
 export const CANONICAL_PROGRAM_CHECKOUT = '/api/programs/enroll/checkout';
 export const CANONICAL_GUEST_CHECKOUT = '/api/enroll/checkout';
@@ -32,7 +33,7 @@ export async function forwardEnrollmentCheckout(
     target === 'program'
       ? {
           program_id: body.program_id ?? body.programId,
-          funding_source: body.funding_source ?? body.fundingSource ?? 'self_pay',
+          funding_source: normalizeFundingSource(body.funding_source ?? body.fundingSource) ?? 'self_pay',
         }
       : body;
 

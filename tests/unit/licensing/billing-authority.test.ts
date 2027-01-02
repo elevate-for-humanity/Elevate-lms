@@ -82,7 +82,7 @@ describe('billing-authority', () => {
         tier: 'trial',
         expires_at: future.toISOString(),
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(true);
@@ -96,7 +96,7 @@ describe('billing-authority', () => {
         tier: 'trial',
         expires_at: past.toISOString(),
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(false);
@@ -110,7 +110,7 @@ describe('billing-authority', () => {
         tier: 'trial',
         expires_at: null,
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(false);
@@ -123,7 +123,7 @@ describe('billing-authority', () => {
         tier: 'trial',
         expires_at: now.toISOString(),
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(false);
@@ -138,7 +138,7 @@ describe('billing-authority', () => {
         tier: 'lifetime',
         expires_at: null,
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(true);
@@ -151,7 +151,7 @@ describe('billing-authority', () => {
         tier: 'lifetime',
         expires_at: future.toISOString(),
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(true);
@@ -166,7 +166,7 @@ describe('billing-authority', () => {
         tier: 'managed_monthly',
         expires_at: null,
         current_period_end: future.toISOString(),
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
         billing_provider: 'quickbooks',
         provider_subscription_id: 'qb_123',
       };
@@ -176,13 +176,13 @@ describe('billing-authority', () => {
       expect(result.authority).toBe('quickbooks');
     });
 
-    it('denies subscription with missing stripe_subscription_id', () => {
+    it('denies subscription with missing provider_subscription_id', () => {
       const license: License = {
         status: 'active',
         tier: 'managed_monthly',
         expires_at: null,
         current_period_end: future.toISOString(),
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(false);
@@ -195,7 +195,7 @@ describe('billing-authority', () => {
         tier: 'managed_monthly',
         expires_at: null,
         current_period_end: null,
-        stripe_subscription_id: 'sub_123',
+        provider_subscription_id: 'sub_123',
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(false);
@@ -208,7 +208,7 @@ describe('billing-authority', () => {
         tier: 'managed_monthly',
         expires_at: null,
         current_period_end: past.toISOString(),
-        stripe_subscription_id: 'sub_123',
+        provider_subscription_id: 'sub_123',
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(false);
@@ -221,7 +221,7 @@ describe('billing-authority', () => {
         tier: 'managed_monthly',
         expires_at: null,
         current_period_end: now.toISOString(),
-        stripe_subscription_id: 'sub_123',
+        provider_subscription_id: 'sub_123',
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(false);
@@ -236,7 +236,7 @@ describe('billing-authority', () => {
         tier: 'typo_tier',
         expires_at: future.toISOString(),
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(false);
@@ -249,7 +249,7 @@ describe('billing-authority', () => {
         tier: 'random_tier',
         expires_at: null,
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(false);
@@ -262,7 +262,7 @@ describe('billing-authority', () => {
         tier: '',
         expires_at: future.toISOString(),
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(false);
@@ -277,7 +277,7 @@ describe('billing-authority', () => {
         tier: 'trial',
         expires_at: future.toISOString(),
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
         canceled_at: past.toISOString(),
       };
       const result = isLicenseActiveNow(license, now);
@@ -291,7 +291,7 @@ describe('billing-authority', () => {
         tier: 'managed_monthly',
         expires_at: null,
         current_period_end: future.toISOString(),
-        stripe_subscription_id: 'sub_123',
+        provider_subscription_id: 'sub_123',
         suspended_at: past.toISOString(),
       };
       const result = isLicenseActiveNow(license, now);
@@ -307,7 +307,7 @@ describe('billing-authority', () => {
         tier: 'trial',
         expires_at: future.toISOString(),
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(false);
@@ -334,7 +334,7 @@ describe('billing-authority', () => {
         tier: 'lifetime', // perpetual allowed
         expires_at: 'not-a-date',
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(true);
@@ -347,7 +347,7 @@ describe('billing-authority', () => {
         tier: 'trial',
         expires_at: 'invalid',
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(false);
@@ -360,7 +360,7 @@ describe('billing-authority', () => {
         tier: 'managed_monthly',
         expires_at: null,
         current_period_end: 'invalid',
-        stripe_subscription_id: 'sub_123',
+        provider_subscription_id: 'sub_123',
       };
       const result = isLicenseActiveNow(license, now);
       expect(result.ok).toBe(false);
@@ -392,7 +392,7 @@ describe('billing-authority', () => {
         tier: 'trial',
         expires_at: future.toISOString(),
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = getLicenseAccessMode(license, 'admin', now);
       expect(result.mode).toBe('full');
@@ -406,7 +406,7 @@ describe('billing-authority', () => {
         tier: 'trial',
         expires_at: past.toISOString(),
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = getLicenseAccessMode(license, 'admin', now);
       expect(result.mode).toBe('admin_readonly_hold');
@@ -421,7 +421,7 @@ describe('billing-authority', () => {
         tier: 'trial',
         expires_at: past.toISOString(),
         current_period_end: null,
-        stripe_subscription_id: null,
+        provider_subscription_id: null,
       };
       const result = getLicenseAccessMode(license, 'student', now);
       expect(result.mode).toBe('blocked');
@@ -437,7 +437,7 @@ describe('billing-authority', () => {
         tier: 'managed_monthly',
         expires_at: null,
         current_period_end: future.toISOString(),
-        stripe_subscription_id: 'sub_123',
+        provider_subscription_id: 'sub_123',
         canceled_at: past.toISOString(),
       };
       const result = getLicenseAccessMode(license, 'admin', now);

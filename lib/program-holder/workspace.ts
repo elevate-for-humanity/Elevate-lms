@@ -606,8 +606,22 @@ async function buildProgramHolderWorkspace(
           .eq('user_id', profile.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
-    // Student funding and reimbursement records are administrator-only.
-    Promise.resolve({ data: [] }),
+    // The holder's own payout schedules (half up front / half on completion
+    // installments from the signed agreement). These are the holder's own
+    // records — the same rows /api/program-holder/invoice-options reads —
+    // so the Payouts section traces to payout_schedules, never an empty
+    // placeholder. Student funding and reimbursement records remain
+    // administrator-only and are not loaded here.
+    want('payout')
+      ? db
+          .from('payout_schedules')
+          .select(
+            'id,enrollment_id,program_id,total_payout_cents,increment_1_cents,increment_2_cents,increment_1_status,increment_2_status,created_at',
+          )
+          .eq('program_holder_id', holderId)
+          .order('created_at', { ascending: false })
+          .limit(200)
+      : Promise.resolve({ data: [] }),
     want('settings')
       ? db
           .from('notification_preferences')

@@ -21,6 +21,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { safeError, safeInternalError } from '@/lib/api/safe-error';
 import { hydrateProcessEnv } from '@/lib/secrets';
+import { paidArtifactFingerprint, recordProviderUsage } from '@/lib/ai/paid-inference-gateway';
 import {
   type ResponseStyleMode,
   type OrgContext,
@@ -41,6 +42,7 @@ async function generateNarrative(
   fieldKey: string,
   org: OrgContext,
   mode: ResponseStyleMode,
+  meter?: { db: Awaited<ReturnType<typeof requireAdminClient>>; actorId: string | null },
 ): Promise<string | null> {
   try {
     await hydrateProcessEnv();
@@ -53,6 +55,7 @@ async function generateNarrative(
       ? promptFn(org)
       : `Write a professional response for the field: "${fieldKey}". Use only facts from the organization context. Do not invent information.`;
 
+    const inferenceStartedAt = Date.now();
     const res = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
@@ -68,7 +71,23 @@ async function generateNarrative(
     });
 
     if (!res.ok) return null;
-    const data = await res.json() as { choices?: Array<{ message?: { content?: string } }> };
+    const data = await res.json() as { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } };
+    // Bookkeeping (Dec 29, 2026 — LLM inventory): direct provider call,
+    // previously invisible to provider_usage_ledger. Record its real
+    // usage, attributed to the acting admin. Best-effort only.
+    if (meter) {
+      await recordProviderUsage(meter.db, {
+        scopeKey: 'platform',
+        actorId: meter.actorId,
+        artifactFingerprint: paidArtifactFingerprint({ route: 'admin-contract-prefill', fieldKey }),
+        provider: 'openai',
+        model: 'gpt-4o-mini',
+        operation: 'admin-contract-prefill',
+        inputUnits: data.usage?.prompt_tokens ?? 0,
+        outputUnits: data.usage?.completion_tokens ?? 0,
+        latencyMs: Date.now() - inferenceStartedAt,
+      }).catch(() => undefined);
+    }
     return data.choices?.[0]?.message?.content?.trim() ?? null;
   } catch {
     return null;
@@ -243,7 +262,10 @@ export async function POST(request: NextRequest) {
 
     // Narrative fields — AI draft
     if (isNarrativeField(key)) {
-      const draft = await generateNarrative(key, org, mode);
+      const draft = await generateNarrative(key, org, mode, {
+        db,
+        actorId: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(auth.id ?? '') ? auth.id : null,
+      });
       if (draft) {
         matched_values[key] = draft;
         field_metadata[key] = { source: 'ai_drafted_narrative', confidence: 0.7, ai_drafted: true, label: field.label };

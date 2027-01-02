@@ -12,8 +12,8 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: `Add Student | ${PLATFORM_DEFAULTS.orgName}`,
-  description: 'Enroll a new student in your course.',
+  title: `Refer a Student | ${PLATFORM_DEFAULTS.orgName}`,
+  description: 'Refer a prospective student to admissions for follow-up and enrollment.',
 };
 
 export default async function InstructorAddStudentPage() {
@@ -47,11 +47,16 @@ export default async function InstructorAddStudentPage() {
           items={[
             { label: 'Instructor', href: '/instructor' },
             { label: 'Students', href: '/instructor/students' },
-            { label: 'Add Student' },
+            { label: 'Refer a Student' },
           ]}
         />
       </div>
-      <h1 className="text-3xl font-bold mb-6">Add Student</h1>
+      <h1 className="text-3xl font-bold mb-6">Refer a Student</h1>
+      <p className="mb-6 max-w-2xl text-slate-600">
+        This sends the prospective student to admissions for follow-up. They appear under
+        Students once their enrollment is complete — submitting this form does not enroll
+        them directly.
+      </p>
       <div className="bg-white rounded-lg shadow-sm border p-6 max-w-2xl">
         <form action={enrollStudentAction} className="space-y-4">
           <div>
@@ -111,7 +116,7 @@ export default async function InstructorAddStudentPage() {
               type="submit"
               className="bg-brand-blue-600 text-white px-6 py-2 rounded-lg hover:bg-brand-blue-700 font-medium transition-colors"
             >
-              Add Student
+              Submit Referral
             </button>
             <Link
               href="/instructor/students"

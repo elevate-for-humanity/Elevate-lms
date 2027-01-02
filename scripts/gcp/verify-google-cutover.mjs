@@ -39,7 +39,7 @@ export async function main() {
   if (expectedCommit && !/^[a-f0-9]{40}$/.test(expectedCommit)) throw new Error('Invalid expected commit');
   const report = { component, checkedAt: new Date().toISOString(), checks: [] };
   const add = check => { report.checks.push(check); console.log(JSON.stringify({ component, ...check })); };
-  const serviceName = `elevate-${component}-migration`;
+  const serviceName = `elevate-${component}`;
   let service, revision;
   try {
     service = read(['run', 'services', 'describe', serviceName, '--region=us-central1']);

@@ -41,8 +41,8 @@ export async function processLicenseProvision(job: ProvisioningJob): Promise<voi
       .update({
         status: 'active',
         plan,
-        stripe_customer_id: providerCustomerId,
-        stripe_subscription_id: providerSubscriptionId,
+        provider_customer_id: providerCustomerId,
+        provider_subscription_id: providerSubscriptionId,
         updated_at: new Date().toISOString(),
       })
       .eq('id', existing.id);
@@ -59,8 +59,8 @@ export async function processLicenseProvision(job: ProvisioningJob): Promise<voi
       tenant_id: tenantId,
       plan,
       status: 'active',
-      stripe_customer_id: providerCustomerId,
-      stripe_subscription_id: providerSubscriptionId,
+      provider_customer_id: providerCustomerId,
+      provider_subscription_id: providerSubscriptionId,
       features: getDefaultFeatures(plan),
     });
 

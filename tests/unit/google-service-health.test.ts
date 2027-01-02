@@ -10,7 +10,7 @@ const healthy = {
   dependencies: { supabase: { ok: true } },
 };
 const service = {
-  id: 'elevate-admin-migration',
+  id: 'elevate-admin',
   key: 'admin' as const,
   label: 'Admin',
   url: 'https://admin.elevateforhumanity.org',

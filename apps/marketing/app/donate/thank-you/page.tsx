@@ -21,7 +21,7 @@ export default function DonationThankYouPage() {
           This confirmation does not assign your gift to a specific participant, credential, job outcome, or public-funding program unless a separate written designation was accepted by the Foundation.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link href="/rise-forward-foundation" className="rounded-xl bg-slate-950 px-6 py-3 font-bold text-white hover:bg-slate-800">
+          <Link href="https://rise-forward-foundation.elevateforhumanity.org" className="rounded-xl bg-slate-950 px-6 py-3 font-bold text-white hover:bg-slate-800">
             Foundation Information
           </Link>
           <Link href="/" className="rounded-xl border border-slate-300 px-6 py-3 font-bold text-slate-900 hover:bg-slate-50">

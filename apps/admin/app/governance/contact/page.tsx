@@ -155,7 +155,7 @@ export default async function GovernanceContactPage() {
             If you need to report a security incident or vulnerability:
           </p>
           <a
-            href="/contact"
+            href="https://www.elevateforhumanity.org/contact"
             className="inline-flex items-center gap-2 px-4 py-2 bg-brand-red-600 text-white rounded-lg font-medium hover:bg-brand-red-700 transition-colors"
           >
             <Shield className="w-4 h-4" />
@@ -189,7 +189,7 @@ export default async function GovernanceContactPage() {
               Compliance Framework
             </Link>
             <Link
-              href="/contact"
+              href="https://www.elevateforhumanity.org/contact"
               className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors"
             >
               General Contact

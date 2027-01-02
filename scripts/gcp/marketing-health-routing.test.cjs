@@ -115,10 +115,25 @@ for (const host of ['169.254.1.1:3000', '10.0.0.2:3000', 'customer.example', 'ac
     });
   }
 }
-for (const path of ['/api/ping-extra', '/api/health/private', '/products']) {
+for (const path of ['/products']) {
   test(`${path} retains customer tenant routing`, async () => {
     const response = await middleware(new NextRequest('https://customer.example' + path, { headers: { host: 'customer.example' } }));
     assert.equal(new URL(response.headers.get('x-middleware-rewrite')).pathname, '/tenant-site' + path);
+  });
+}
+for (const path of ['/api/ping-extra', '/api/health/private']) {
+  test(`${path} keeps platform API routing on a customer tenant host`, async () => {
+    const response = await middleware(new NextRequest('https://customer.example' + path, { headers: { host: 'customer.example' } }));
+    // Platform API routes are host-independent (Jan 1, 2027 demo-door
+    // fix, 34f7492271): an /api/ path on a tenant host reaches the
+    // platform API namespace instead of the /tenant-site/ page rewrite
+    // that silently swallowed real API calls. These near-miss paths are
+    // NOT health endpoints either — the bypass above is exact-match
+    // only — so they must not carry the bypass's no-store treatment.
+    assert.equal(response.headers.get('x-middleware-next'), '1');
+    assert.equal(response.headers.get('x-middleware-rewrite'), null);
+    assert.equal(response.headers.get('location'), null);
+    assert.equal(response.headers.get('Cache-Control'), null);
   });
 }
 
@@ -130,24 +145,24 @@ async function withRuntime(service, work) {
   if(oldFlag===undefined)delete process.env.STORE_ONLY_RUNTIME;else process.env.STORE_ONLY_RUNTIME=oldFlag;
  }
 }
-test('Store version stays on the Store service',async()=>withRuntime('elevate-store-migration',async()=>{
- const host='elevate-store-migration-example.run.app';
+test('Store version stays on the Store service',async()=>withRuntime('elevate-store',async()=>{
+ const host='elevate-store-example.run.app';
  const response=await middleware(new NextRequest('https://'+host+'/api/version',{headers:{host}}));
  assert.equal(response.headers.get('x-middleware-next'),'1');
  assert.equal(response.headers.get('location'),null);
 }));
-test('Store root goes to the storefront',async()=>withRuntime('elevate-store-migration',async()=>{
- const host='elevate-store-migration-example.run.app';
+test('Store root goes to the storefront',async()=>withRuntime('elevate-store',async()=>{
+ const host='elevate-store-example.run.app';
  const response=await middleware(new NextRequest('https://'+host+'/',{headers:{host}}));
  assert.equal(new URL(response.headers.get('location')).pathname,'/store');
 }));
-test('Marketing root stays Marketing despite a stale Store flag',async()=>withRuntime('elevate-marketing-migration',async()=>{
+test('Marketing root stays Marketing despite a stale Store flag',async()=>withRuntime('elevate-marketing',async()=>{
  const host='www.elevateforhumanity.org';
  const response=await middleware(new NextRequest('https://'+host+'/',{headers:{host}}));
  assert.equal(response.headers.get('x-middleware-next'),'1');assert.equal(response.headers.get('location'),null);
 }));
 
-test('Store app subscription checkout reaches its authenticated handler', async () => withRuntime('elevate-store-migration', async () => {
+test('Store app subscription checkout reaches its authenticated handler', async () => withRuntime('elevate-store', async () => {
  const host='store.elevateforhumanity.org';
  for (const path of ['/api/apps/upgrade', '/api/apps/course-builder/checkout']) {
   const response=await middleware(new NextRequest('https://'+host+path,{method:'POST',headers:{host}}));
@@ -156,7 +171,7 @@ test('Store app subscription checkout reaches its authenticated handler', async 
  }
 }));
 
-test('Store does not admit unrelated app APIs through its checkout exception', async () => withRuntime('elevate-store-migration', async () => {
+test('Store does not admit unrelated app APIs through its checkout exception', async () => withRuntime('elevate-store', async () => {
  const host='store.elevateforhumanity.org';
  for (const path of ['/api/apps/admin','/api/apps/upgrade/private','/api/apps/course-builder/checkout/private']) {
   const response=await middleware(new NextRequest('https://'+host+path,{headers:{host}}));

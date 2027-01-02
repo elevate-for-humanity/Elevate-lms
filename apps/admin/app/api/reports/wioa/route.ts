@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
 
     // Credentials earned in period
     const { data: credentials, error: credErr } = await supabase
-      .from('program_completion_certificates')
+      .from('certificates')
       .select('id, user_id, issued_at, program_id')
       .gte('issued_at', from)
       .lte('issued_at', to);

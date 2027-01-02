@@ -7,7 +7,7 @@ const keys = ['NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'ELEVATE_
 
 /** Read only the actual serving revision's relevant bindings. Never print values. */
 export function servingEnvironment(component, run = google) {
-  const service = JSON.parse(run(['run', 'services', 'describe', `elevate-${component}-migration`, '--project', PROJECT, '--region', 'us-central1', '--format=json']));
+  const service = JSON.parse(run(['run', 'services', 'describe', `elevate-${component}`, '--project', PROJECT, '--region', 'us-central1', '--format=json']));
   const traffic = (service.status.traffic || []).filter(row => row.percent > 0);
   if (traffic.length !== 1 || traffic[0].percent !== 100) throw new Error('Serving revision is ambiguous');
   const revision = traffic[0].revisionName;

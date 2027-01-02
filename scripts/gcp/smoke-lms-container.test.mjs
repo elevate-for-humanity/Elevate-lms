@@ -55,6 +55,6 @@ test('LMS profile is scoped, capacity-checked and smoke-tested before any Google
  assert.ok(profile.includes('test "$COMPONENT" = lms'));assert.ok(profile.includes('CANDIDATE_CPU=2 CANDIDATE_MEMORY=4Gi'));
  assert.ok(profile.includes(`--update-env-vars=NODE_OPTIONS=${LMS_SMOKE_NODE_OPTIONS}`));
  assert.ok(profile.includes('smoke-lms-container.mjs'));assert.ok(profile.includes('SMOKE_IMAGE="$IMAGE@$DIGEST"'));
- assert.ok(deploy.indexOf('preflight-web-rollout.mjs')<deploy.indexOf('gcloud run services update "$SERVICE"'));
+ assert.ok(deploy.indexOf('preflight-web-rollout.mjs')<deploy.indexOf('update-candidate-image.mjs'));
  assert.ok(gate.includes("if: matrix.service == 'lms'"));assert.ok(gate.includes('node scripts/gcp/smoke-lms-container.mjs'));
 });

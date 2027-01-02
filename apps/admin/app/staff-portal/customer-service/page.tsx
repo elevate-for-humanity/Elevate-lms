@@ -26,13 +26,24 @@ export default async function CustomerServicePage({ searchParams }: { searchPara
     .select('*')
     .order('category');
 
-  const { data: tickets } = await supabase
+  // customer_service_tickets has no foreign keys, so the old PostgREST
+  // embed (student:student_id(...)) failed on every load and the queue
+  // always rendered empty. Hydrate student profiles separately, the same
+  // pattern the rest of the staff portal uses for profile lookups.
+  const { data: ticketRows } = await supabase
     .from('customer_service_tickets')
-    .select(`*, student:student_id(id, first_name, last_name, email)`)
+    .select('*')
     .in('status', ['open', 'in_progress'])
     .or(`staff_id.eq.${user.id},staff_id.is.null`)
     .order('priority', { ascending: false })
     .order('created_at', { ascending: true });
+
+  const studentIds = [...new Set((ticketRows ?? []).map((t: any) => t.student_id).filter(Boolean))];
+  const { data: studentProfiles } = studentIds.length
+    ? await supabase.from('profiles').select('id, first_name, last_name, email').in('id', studentIds)
+    : { data: [] };
+  const studentMap = Object.fromEntries((studentProfiles ?? []).map((p: any) => [p.id, p]));
+  const tickets = (ticketRows ?? []).map((t: any) => ({ ...t, student: studentMap[t.student_id] ?? null }));
 
   const selectedTicket = ticketId ? tickets?.find((t: any) => t.id === ticketId) : null;
   const openCount = tickets?.filter((t) => t.status === 'open').length || 0;
@@ -72,7 +83,7 @@ export default async function CustomerServicePage({ searchParams }: { searchPara
         {ticketId && (
           <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm">
             {selectedTicket ? (
-              <><p className="font-semibold">{selectedTicket.issue}</p>
+              <><p className="font-semibold">{selectedTicket.subject}</p>
               <p className="mt-1">Status: {selectedTicket.status} · Priority: {selectedTicket.priority} · Student: {selectedTicket.student?.first_name} {selectedTicket.student?.last_name} ({selectedTicket.student?.email})</p>
               {selectedTicket.description && <p className="mt-2 whitespace-pre-wrap">{selectedTicket.description}</p>}</>
             ) : <p>That ticket is not in your open queue (it may be closed or assigned to someone else).</p>}
@@ -113,7 +124,7 @@ export default async function CustomerServicePage({ searchParams }: { searchPara
                   >
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex-1">
-                        <h3 className="font-semibold text-black">{ticket.issue}</h3>
+                        <h3 className="font-semibold text-black">{ticket.subject}</h3>
                         <p className="text-sm text-black mt-1">
                           Student: {ticket.student?.first_name} {ticket.student?.last_name}
                         </p>

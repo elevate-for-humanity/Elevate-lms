@@ -209,8 +209,8 @@ export interface RawExamFundingAuthorizationRow {
   funding_notes: string | null;
   funding_approved_by: string | null;
   funding_approved_at: string | null;
-  stripe_checkout_session_id: string | null;
-  stripe_payment_intent_id: string | null;
+  provider_checkout_session_id: string | null;
+  provider_payment_intent_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -478,8 +478,8 @@ export function mapExamFundingAuthorizationRow(
     fundingNotes: row.funding_notes ?? null,
     fundingApprovedBy: row.funding_approved_by ?? null,
     fundingApprovedAt: row.funding_approved_at ?? null,
-    providerSessionId: row.stripe_checkout_session_id ?? null,
-    providerPaymentId: row.stripe_payment_intent_id ?? null,
+    providerSessionId: row.provider_checkout_session_id ?? null,
+    providerPaymentId: row.provider_payment_intent_id ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

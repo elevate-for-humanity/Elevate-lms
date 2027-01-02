@@ -40,10 +40,36 @@ function probeHttpStatus(value) {
   return Number.isInteger(value) && value >= 100 && value <= 599 ? value : null;
 }
 
+function servingTrafficJson(state) {
+  return JSON.stringify(servingTraffic(state));
+}
+
 function assertTrafficUnchanged(before, after) {
-  if (JSON.stringify(servingTraffic(before)) !== JSON.stringify(servingTraffic(after))) {
-    throw Error('Serving traffic changed concurrently; activation stopped');
+  if (servingTrafficJson(before) !== servingTrafficJson(after)) {
+    throw Error(`Serving traffic changed concurrently; activation stopped (before=${servingTrafficJson(before)}, after=${servingTrafficJson(after)})`);
   }
+}
+
+/**
+ * The guard above judges an instantaneous pair of reads. Cloud Run status
+ * traffic is eventually consistent, and a read taken immediately after
+ * this script's own tag mutation can disagree with the read before it
+ * without any other actor moving traffic (controller 52763809523: the
+ * verified LMS candidate elevate-lms-00006-rpx was stopped by the guard
+ * with no concurrent traffic writer in the window, and the old message
+ * recorded nothing about what differed). Verify the STABLE state
+ * instead: re-read until the serving map matches the snapshot or the
+ * difference persists across every re-read. A genuine concurrent change
+ * persists and still stops activation, with both maps in the message.
+ */
+async function assertTrafficSettled(before, describe, { attempts = 5, pause = (ms = 2000) => new Promise((resolve) => setTimeout(resolve, ms)) } = {}) {
+  let current = describe();
+  for (let attempt = 1; attempt < attempts && servingTrafficJson(current) !== servingTrafficJson(before); attempt++) {
+    await pause();
+    current = describe();
+  }
+  assertTrafficUnchanged(before, current);
+  return current;
 }
 
 /**
@@ -51,9 +77,9 @@ function assertTrafficUnchanged(before, after) {
  * another revision. The alias is temporary; the revision remains available.
  */
 export async function cleanupUnusedCandidateTags({
-  service, read = gcloud,
+  service, read = gcloud, pause = (ms = 2000) => new Promise((resolve) => setTimeout(resolve, ms)),
 }) {
-  if (!/^elevate-(?:admin|lms|marketing|store)-migration$/.test(service || '')) {
+  if (!/^elevate-(?:admin|marketing|lms|store)$/.test(service || '')) {
     throw Error('Exact managed Cloud Run service required');
   }
   const describe = () => read(['run', 'services', 'describe', service, '--region=' + region]);
@@ -68,8 +94,7 @@ export async function cleanupUnusedCandidateTags({
   const staleTags = unusedCandidateTags(before);
   if (!staleTags.length) return { service, removedCandidateTags: [] };
   update('--remove-tags=' + staleTags.join(','));
-  const after = describe();
-  assertTrafficUnchanged(before, after);
+  const after = await assertTrafficSettled(before, describe, { pause });
   if (trafficRows(after).some(item => staleTags.includes(item.tag))) {
     throw Error('Stale candidate tags remain after cleanup');
   }
@@ -132,10 +157,10 @@ export async function activateTestedRevision({
   report = entry => console.error(JSON.stringify(entry)),
 }) {
   const services = {
-    'elevate-marketing-migration': 'marketing',
-    'elevate-store-migration': 'store',
-    'elevate-admin-migration': 'admin',
-    'elevate-lms-migration': 'lms',
+    'elevate-marketing': 'marketing',
+    'elevate-store': 'store',
+    'elevate-admin': 'admin',
+    'elevate-lms': 'lms',
   };
   if (!Object.hasOwn(services, service) || !new RegExp('^' + service + '-[a-z0-9-]+$').test(revision || '') || !/^[a-f0-9]{40}$/.test(commit || '')) {
     throw Error('Exact service, revision and immutable commit required');
@@ -153,19 +178,18 @@ export async function activateTestedRevision({
   // Keep images for rollback, custom tags, serving/requested traffic, and a newer
   // release's latest revision. Ambiguous spec/status mappings are never removed.
   const obsoleteTags = unusedCandidateTags(before, tag, [revision, before.status?.latestCreatedRevisionName]);
-  const releaseFailedTag = () => {
+  const releaseFailedTag = async () => {
     const current = describe();
     const mappings = trafficRows(current).filter(item => item.tag === tag);
     if (mappings.length && mappings.every(item => item.revisionName === revision) && unusedCandidateTags(current).includes(tag)) {
       update('--remove-tags=' + tag);
-      assertTrafficUnchanged(current, describe());
+      await assertTrafficSettled(current, describe, { pause });
     }
   };
   try {
     // A pinned latest-ready revision is not proof that this exact candidate works.
     update(...(obsoleteTags.length ? ['--remove-tags=' + obsoleteTags.join(',')] : []), '--update-tags=' + tag + '=' + revision);
-    const tagged = describe();
-    assertTrafficUnchanged(before, tagged);
+    const tagged = await assertTrafficSettled(before, describe, { pause });
     const candidate = tagged.status?.traffic?.find(item => item.tag === tag && item.revisionName === revision);
     if (!candidate?.url || new URL(candidate.url).protocol !== 'https:' || !new URL(candidate.url).hostname.endsWith('.run.app')) {
       throw Error('Google candidate URL unavailable; public traffic unchanged');
@@ -219,14 +243,13 @@ export async function activateTestedRevision({
       report({ event: 'candidate_health_failed', service, revision, commit, lastProbe });
       throw Error('Exact candidate failed runtime health; public traffic unchanged');
     }
-    if(service==='elevate-admin-migration' && process.env.PARIS_GITHUB_APP_SOURCE==='dashboard'){
+    if(service==='elevate-admin' && process.env.PARIS_GITHUB_APP_SOURCE==='dashboard'){
       await verifyAdminDashboardAppCandidate(candidate.url,{request:fetcher});
     }
-    if(service==='elevate-admin-migration' && process.env.PARIS_GITHUB_APP_SOURCE==='workflow'){
+    if(service==='elevate-admin' && process.env.PARIS_GITHUB_APP_SOURCE==='workflow'){
       await verifyAdminWorkflowCandidate(candidate.url,{request:fetcher});
     }
-    const current = describe();
-    assertTrafficUnchanged(before, current);
+    const current = await assertTrafficSettled(before, describe, { pause });
     if (current.status?.latestCreatedRevisionName !== before.status?.latestCreatedRevisionName) {
       throw Error('Newer revision created concurrently; activation stopped');
     }
@@ -240,14 +263,14 @@ export async function activateTestedRevision({
     const retiredTags = unusedCandidateTags(after, tag, [after.status?.latestCreatedRevisionName]);
     if (retiredTags.length) {
       update('--remove-tags=' + retiredTags.join(','));
-      assertTrafficUnchanged(after, describe());
+      await assertTrafficSettled(after, describe, { pause });
     }
     return { service, revision, commit, candidateUrl: candidate.url, candidateHealthy: true, traffic: 100,
       retiredCandidateTags: [...new Set([...obsoleteTags, ...retiredTags])] };
   } catch (error) {
     // Cloud Run can apply the tag even when the command subsequently reports a
     // startup/quota failure. Read it back and release only our non-serving tag.
-    try { releaseFailedTag(); } catch (cleanupError) {
+    try { await releaseFailedTag(); } catch (cleanupError) {
       throw new AggregateError([error, cleanupError], error.message + '; candidate tag cleanup also needs retry');
     }
     throw error;
@@ -256,23 +279,43 @@ export async function activateTestedRevision({
 
 export function assertProductionActivationAuthority(env){
   const controller='elevate-for-humanity/Elevate-lms/.github/workflows/release-approved-google-web.yml@refs/heads/main';
-  const sha=env.IMAGE_SHA||env.GITHUB_SHA;
+  // Judge the PINNED commit, not the dispatch tip. Admission (owner ruling,
+  // Dec 27, 2026) pins the newest fully green commit, which may sit behind
+  // the main tip at dispatch; schema-admission claims that pin and every
+  // controller child carries it as IMAGE_SHA / RELEASE_PINNED_SHA, while
+  // GITHUB_SHA in these nested jobs is the dispatch tip. The former
+  // GITHUB_SHA === sha equality therefore refused every pinned-behind-tip
+  // release at activation (controller 52587152990: pin 6accdc6577,
+  // dispatch tip 31fd9334e) -- the same identity error already corrected in
+  // require-reviewed-schema-release.mjs (controller 52452177903) and in
+  // prune-web-release-requests.mjs nativeWebGuard (8cb02c94). The authority
+  // boundary is unchanged: only the approved controller's workflow_dispatch
+  // run on main may activate, and the schema-receipt wait in the CLI entry
+  // below binds the returned pin to this run's own release claim.
+  const sha=env.IMAGE_SHA||env.RELEASE_PINNED_SHA||env.GITHUB_SHA;
   if(env.GITHUB_WORKFLOW_REF!==controller||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_EVENT_NAME!=='workflow_dispatch'||
-     !/^[a-f0-9]{40}$/.test(sha||'')||env.GITHUB_SHA!==sha)throw Error('ACTIVATION_APPROVED_CONTROLLER_REQUIRED');
+     !/^[a-f0-9]{40}$/.test(sha||''))throw Error('ACTIVATION_APPROVED_CONTROLLER_REQUIRED');
   return sha;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   // Every normal web workflow, including independent push/manual releases,
   // requires the controller's successful schema receipt before traffic changes.
   const approvalSha=assertProductionActivationAuthority(process.env);
-  const schema = await waitForReviewedSchemaRelease({ sha: approvalSha, token: process.env.GH_TOKEN });
+  // Bind the pin's schema receipt to THIS controller run: the claim the
+  // receipt verifies names its owning run, and a receipt owned by another
+  // run must not activate traffic from this one. GITHUB_RUN_ID in a nested
+  // controller child job is the controller's own run id -- the same
+  // identity nativeWebGuard enforces for the pinned claim.
+  const controllerRunId=Number(process.env.GITHUB_RUN_ID);
+  const schema = await waitForReviewedSchemaRelease({ sha: approvalSha, token: process.env.GH_TOKEN,
+    ...(Number.isSafeInteger(controllerRunId) && controllerRunId > 0 ? { expectedControllerId: controllerRunId } : {}) });
   // Fail closed immediately: waiting here would block Marketing's shared lock.
-  if (schema.schemaRequired !== false && (process.env.CANDIDATE_SERVICE || 'elevate-marketing-migration') !== 'elevate-marketing-migration') {
-    await requireMarketingReader({sha: process.env.IMAGE_SHA || process.env.GITHUB_SHA});
+  if (schema.schemaRequired !== false && (process.env.CANDIDATE_SERVICE || 'elevate-marketing') !== 'elevate-marketing') {
+    await requireMarketingReader({sha: approvalSha});
   }
   console.log(JSON.stringify(await activateTestedRevision({
-    service: process.env.CANDIDATE_SERVICE || 'elevate-marketing-migration',
+    service: process.env.CANDIDATE_SERVICE || 'elevate-marketing',
     revision: process.env.CANDIDATE_REVISION,
-    commit: process.env.IMAGE_SHA || process.env.GITHUB_SHA,
+    commit: approvalSha,
   })));
 }

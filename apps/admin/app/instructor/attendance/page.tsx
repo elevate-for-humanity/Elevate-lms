@@ -40,7 +40,7 @@ export default async function InstructorAttendancePage() {
             <ClipboardList className="w-7 h-7 text-brand-blue-600" />
             <h1 className="text-2xl font-extrabold text-slate-900">Attendance</h1>
           </div>
-          <Link href="/lms/attendance" className="inline-flex items-center gap-2 text-sm font-semibold text-brand-blue-600 hover:underline">
+          <Link href="https://lms.elevateforhumanity.org/lms/attendance" className="inline-flex items-center gap-2 text-sm font-semibold text-brand-blue-600 hover:underline">
             LMS Attendance <ExternalLink className="w-4 h-4" />
           </Link>
         </div>

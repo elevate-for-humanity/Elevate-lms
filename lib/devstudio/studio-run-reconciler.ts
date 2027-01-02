@@ -28,8 +28,18 @@ export function deriveStudioRunState(steps: StudioStepState[]): {
       failure: failed.error ?? { message: 'A required Studio step failed' },
     };
   }
-  if (required.some((step) => step.status === 'blocked')) {
-    return { status: 'blocked', failure: null };
+  const blockedStep = required.find((step) => step.status === 'blocked');
+  if (blockedStep) {
+    // A blocked run must carry its reason (fix program A-23, Dec 30 2026):
+    // this branch used to return failure: null, which is how 234 blocked
+    // runs and 2,096 blocked steps accumulated in production with no
+    // recorded reason anywhere on the run. Mirror the failed branch:
+    // the step's own error wins; a named default stands in when the step
+    // recorded none.
+    return {
+      status: 'blocked',
+      failure: blockedStep.error ?? { message: 'A required Studio step is blocked' },
+    };
   }
   if (required.some((step) => step.status === 'skipped')) {
     return {

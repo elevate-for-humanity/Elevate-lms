@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import PublicPathwayLinks from '@/components/marketing/PublicPathwayLinks';
+import VisitorCommercial from '@/components/marketing/VisitorCommercial';
 import { RouteTransition } from '@/components/site/RouteTransition';
 import { TENANT_HOST_CLASS, isTenantSiteHost } from '@/lib/tenant/tenant-host';
 import '@/styles/marketing-mobile-density.css';
@@ -63,6 +64,9 @@ export function MarketingChromeBoundary({
   const operational = matchesPrefix(pathname, OPERATIONAL_PREFIXES);
   const standaloneBrand = matchesPrefix(pathname, STANDALONE_BRAND_PREFIXES)
     || /^\/apps\/website-builder\/edit\/[^/]+\/preview(?:\/|$)/.test(pathname);
+  // Owner order (Jan 1, 2027): the "Watch a quick guide" banner comes off
+  // the homepage. The visitor guide stays on the other public pages.
+  const isHomepage = pathname === '/';
 
   if (operational || standaloneBrand || tenantHost) {
     return (
@@ -75,6 +79,7 @@ export function MarketingChromeBoundary({
   return (
     <>
       <div className="platform-chrome" style={{ display: 'contents' }}>{header}</div>
+      {!storeOnly && !isHomepage && <VisitorCommercial key={pathname} path={pathname} />}
       <div id="main-content" tabIndex={-1} className="site-main focus:outline-none">
         <RouteTransition>
           {children}

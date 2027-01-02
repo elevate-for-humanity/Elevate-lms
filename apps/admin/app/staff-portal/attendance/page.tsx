@@ -16,17 +16,21 @@ export default async function StaffPortalAttendancePage() {
   await requireStaffPortalAccess();
   const supabase = await createClient();
 
-  // Fetch attendance records from database
+  // Fetch attendance records from the canonical attendance store,
+  // public.attendance_records — the store the Take and Record surfaces
+  // write. The previous source, attendance_hours, is a separate 0-row
+  // store no staff attendance surface writes, so this list was always
+  // empty even after attendance was taken.
   const { data: attendanceRecords } = await supabase
-    .from('attendance_hours')
+    .from('attendance_records')
     .select(
       `
       id,
       enrollment_id,
-      cohort_id,
+      user_id,
       date,
-      hours_logged,
-      type,
+      hours,
+      status,
       verified
     `,
     )
@@ -70,6 +74,12 @@ export default async function StaffPortalAttendancePage() {
             className="border border-slate-300 px-4 py-2 rounded-lg hover:bg-white"
           >
             Export Report
+          </Link>
+          <Link
+            href="/staff-portal/attendance/record"
+            className="border border-slate-300 px-4 py-2 rounded-lg hover:bg-white"
+          >
+            Record Attendance
           </Link>
         </div>
 
@@ -116,7 +126,7 @@ export default async function StaffPortalAttendancePage() {
                       <td className="py-3 text-slate-700">
                         {new Date(record.date).toLocaleDateString()}
                       </td>
-                      <td className="py-3 text-center">{record.hours_logged || 0}</td>
+                      <td className="py-3 text-center">{record.hours || 0}</td>
                       <td className="py-3 text-center">
                         <span
                           className={`px-2 py-1 rounded text-sm ${
@@ -125,7 +135,7 @@ export default async function StaffPortalAttendancePage() {
                               : 'bg-yellow-100 text-yellow-800'
                           }`}
                         >
-                          {record.verified ? 'Verified' : 'Pending'} · {record.type}
+                          {record.verified ? 'Verified' : 'Pending'} · {record.status}
                         </span>
                       </td>
                     </tr>

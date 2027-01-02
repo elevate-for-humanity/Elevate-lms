@@ -39,6 +39,7 @@ async function ownedResponse(
   maxTokens: number,
   signal: AbortSignal,
   correlationId: string,
+  actorId?: string | null,
 ) {
   signal.throwIfAborted();
   // Abort also bounds time spent waiting for helper-level retries and observations after transport shutdown.
@@ -52,6 +53,7 @@ async function ownedResponse(
       aiChat({
         messages,
         providerPolicy: 'owned-only',
+        actorId: actorId ?? null,
         signal,
         correlationId,
         maxTokens,
@@ -70,6 +72,11 @@ async function ownedResponse(
 
 export async function runOwnedTeamReview(input: {
   brief: string;
+  /** The person who triggered this review, when a person did — the
+   * crew calls below are that person's triggered work, so their
+   * ledger rows carry the person, not the crew's system actor
+   * (Dec 29, 2026 — quota blindspot build; attribution only). */
+  actorId?: string | null;
   signal?: AbortSignal;
   correlationId?: string;
   previous?: OwnedTeamReview;
@@ -132,6 +139,7 @@ export async function runOwnedTeamReview(input: {
         256,
         stageSignal,
         `${run}:team:${role}`,
+        input.actorId,
       );
       contributions.push({
         role,
@@ -181,7 +189,7 @@ export async function runOwnedTeamReview(input: {
     const perDraft = Math.floor(((available - answerTokens) * 3) / contributions.length);
     if (perDraft < 128) throw new Error('Insufficient context for synthesis');
     messages[messages.length - 1]!.content = reviewText(perDraft);
-    const result = await ownedResponse(messages, answerTokens, signal, `${run}:team:synthesis`);
+    const result = await ownedResponse(messages, answerTokens, signal, `${run}:team:synthesis`, input.actorId);
     return {
       content: `${result.content}\n\n${participation}`,
       roles,

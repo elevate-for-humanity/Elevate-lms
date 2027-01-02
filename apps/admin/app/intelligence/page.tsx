@@ -6,6 +6,7 @@ import {
   Brain, TrendingDown, TrendingUp, AlertTriangle,
   Users, Target, ArrowRight, Info,
 } from 'lucide-react';
+import IntelligenceToolsPanel from './IntelligenceToolsPanel';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Institutional Intelligence | Admin' };
@@ -104,6 +105,8 @@ export default async function IntelligencePage() {
             At-Risk Students <ArrowRight className="w-3 h-3" />
           </Link>
         </div>
+
+        <IntelligenceToolsPanel />
 
         {/* Cohort summary */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

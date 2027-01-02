@@ -10,6 +10,16 @@ import {
 } from '@/lib/course-builder/licensed-media';
 import { upsertEnvatoWorkspaceManifest, type EnvatoWorkspaceManifestItem } from '@/lib/course-builder/envato-workspace';
 import { resumeMediaDependency } from '@/lib/ultimate-course-builder/worker/resume-media-dependency';
+import {
+  StudioBrowserClient,
+  verifyEnvatoHeldSession,
+} from '@/lib/studio/media-acquisition/envato-session-client';
+import {
+  acquireBuilderMedia,
+  BuilderAcquireError,
+  defaultBuilderSurfaceDeps,
+  searchBuilderMedia,
+} from '@/lib/studio/media-acquisition/builder-surface';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -49,22 +59,42 @@ function errorResponse(error: unknown) {
 }
 
 const _GET = withAuth(
-  async (request: NextRequest) => {
+  async (request: NextRequest, user) => {
     const limited = await applyRateLimit(request, 'api');
     if (limited) return limited;
     try {
       const action = request.nextUrl.searchParams.get('action') || 'status';
       const courseId = request.nextUrl.searchParams.get('courseId')?.trim() || '';
       if (action === 'status') {
+        // The status is the held session's actual verified state, probed
+        // server-side — not a standing instruction to go sign in. The
+        // browser URL remains only as the re-seed remedy for the one
+        // case automation cannot perform: a fully expired login.
+        const verdict = await verifyEnvatoHeldSession(new StudioBrowserClient(), user.id);
         return NextResponse.json({
-          connected: false,
+          connected: verdict.state === 'authenticated',
           provider: 'Envato subscription',
           accessModel: 'subscription-licensed-library',
           marketEnabled: false,
-          subscriptionVerified: false,
-          connectionStatus: 'browser_session_verification_required',
+          subscriptionVerified: verdict.state === 'authenticated',
+          connectionStatus: verdict.state,
+          envatoSession: verdict,
+          channels: {
+            envatoSession: verdict.state,
+            pexelsApi: 'server-side fallback, engaged automatically when the Envato session cannot serve',
+          },
           browserUrl: SUBSCRIPTION_BROWSER_URL,
+          reseedBrowserUrl: SUBSCRIPTION_BROWSER_URL,
         });
+      }
+      if (action === 'search') {
+        const query = request.nextUrl.searchParams.get('q')?.trim() || '';
+        if (!query) return NextResponse.json({ error: 'q is required' }, { status: 400 });
+        const result = await searchBuilderMedia(defaultBuilderSurfaceDeps(), {
+          query,
+          ownerId: user.id,
+        });
+        return NextResponse.json({ connected: true, search: result });
       }
       if (action === 'purchases' || action === 'download') return marketDisabledResponse();
       if (action === 'recommendations') {
@@ -119,6 +149,11 @@ const _POST = withAuth(
         workspaceName?: string;
         envatoWorkspaceUrl?: string;
         items?: EnvatoWorkspaceManifestItem[];
+        sceneId?: string;
+        visualRequirement?: string;
+        stage?: string;
+        providerItemId?: string;
+        channel?: 'envato' | 'pexels';
       };
       const db = await requireAdminClient();
       if (input.action === 'workspace-manifest') {
@@ -167,6 +202,44 @@ const _POST = withAuth(
           .single();
         if (error) throw error;
         return NextResponse.json({ ok: true, match: data });
+      }
+      if (input.action === 'acquire') {
+        // Server-side acquisition for builders: the held Envato session
+        // first, the Pexels API as the automatic (and reported) fallback,
+        // the fail-closed entitlement writer last. No browser session is
+        // ever required of the builder.
+        if (!input.courseId || !input.visualRequirement?.trim()) {
+          return NextResponse.json(
+            { error: 'courseId and visualRequirement are required' },
+            { status: 400 },
+          );
+        }
+        await courseOrg(db, input.courseId);
+        try {
+          const acquisition = await acquireBuilderMedia(db, defaultBuilderSurfaceDeps(), {
+            courseId: input.courseId,
+            userId: user.id,
+            sceneId: input.sceneId?.trim() || 'builder-acquire',
+            visualRequirement: input.visualRequirement.trim(),
+            stage: input.stage,
+            providerItemId: input.providerItemId,
+            preferredChannel: input.channel,
+            runId: input.runId,
+          });
+          const recommendations = await recommendLicensedMediaForCourse({
+            db,
+            courseId: input.courseId,
+          });
+          return NextResponse.json({ ok: true, acquisition, recommendations });
+        } catch (error) {
+          if (error instanceof BuilderAcquireError) {
+            return NextResponse.json(
+              { connected: false, error: error.code, attempts: error.attempts },
+              { status: 422 },
+            );
+          }
+          throw error;
+        }
       }
       if (input.action === 'attach') {
         if (!input.matchId || !input.courseId || !input.lessonId) {

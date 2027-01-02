@@ -74,9 +74,9 @@ export default async function IntegrationsPage() {
     .eq('status', 'completed');
 
   const { data: rawRecentProgress } = await supabase
-    .from('student_progress')
-    .select('id, course_id, lesson_id, progress_percentage, completed, updated_at')
-    .eq('student_id', user.id)
+    .from('lesson_progress')
+    .select('id, course_id, lesson_id, progress_percent, completed, updated_at')
+    .eq('user_id', user.id)
     .order('updated_at', { ascending: false })
     .limit(5);
   const progCourseIds = [
@@ -88,6 +88,7 @@ export default async function IntegrationsPage() {
   const progCourseMap = Object.fromEntries((progCourses || []).map((c: any) => [c.id, c]));
   const recentProgress = (rawRecentProgress || []).map((p: any) => ({
     ...p,
+    progress_percentage: p.progress_percent,
     courses: progCourseMap[p.course_id] ?? null,
   }));
 

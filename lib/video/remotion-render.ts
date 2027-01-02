@@ -29,6 +29,7 @@ import { mkdir, readFile, writeFile, unlink, rm, stat } from 'fs/promises';
 import { generateEdgeTTS, buildLessonScript, EDGE_TTS_VOICES, type EdgeTTSVoice } from './edge-tts';
 import { getPexelsImage, getPexelsVideoClip } from './pexels';
 import { logger } from '@/lib/logger';
+import { ensurePaidInferenceContext } from '@/lib/ai/paid-inference-context';
 import { getElevateMediaStorageClient, getElevateMediaStorageConfig, isElevateMediaStorageConfigured } from '@/lib/storage/elevate-media-storage';
 import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 // Type-only import — never bundled, only used for type checking
@@ -585,6 +586,12 @@ export async function renderStoryboardVideo(
   const instructor = getInstructor(input.instructorId);
   try {
     await mkdir(paths.outputDir, { recursive: true });
+    // Runtime config is canonical in platform_secrets: hydrate so
+    // ENABLE_DID_LESSON_INSTRUCTOR and DID_API_KEY reach the D-ID
+    // instructor gate below regardless of which worker process runs
+    // this render. Owner ruling Dec 30, 2026: the D-ID instructor is live.
+    const { hydrateProcessEnv } = await import('@/lib/secrets');
+    await hydrateProcessEnv();
     const scenes: SceneData[] = [];
     // GPU instructional scenes flow through
     // the compositor, captions/transcript generation, compression, and the
@@ -681,12 +688,14 @@ export async function renderStoryboardVideo(
       ) {
         try {
           const { createTalk, pollTalkResult } = await import('@/lib/d-id/generate-talk');
-          const talk = await createTalk({
-            photoUrl: CANONICAL_TALKING_INSTRUCTOR_IMAGE,
-            audioUrl: audioSrc,
-            expression: 'subtle',
+          const completed = await ensurePaidInferenceContext('avatar-video', async () => {
+            const talk = await createTalk({
+              photoUrl: CANONICAL_TALKING_INSTRUCTOR_IMAGE,
+              audioUrl: audioSrc,
+              expression: 'subtle',
+            });
+            return pollTalkResult(talk.id);
           });
-          const completed = await pollTalkResult(talk.id);
           if (completed.result_url) {
             clipUrl = completed.result_url;
             lipSyncedInstructor = true;

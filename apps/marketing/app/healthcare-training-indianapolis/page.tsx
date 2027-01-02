@@ -17,14 +17,14 @@ export const metadata: Metadata = {
       'CNA, HHA, Medical Assistant, Phlebotomy, and Patient Care Tech training in Indianapolis. Review each program for current requirements and funding options.',
     url: CANONICAL,
     siteName: 'Elevate for Humanity',
-    images: [{ url: '/og-default.webp', width: 1200, height: 630, alt: 'Healthcare Training Indianapolis' }],
+    images: [{ url: '/images/Elevate_for_Humanity_logo_81bf0fab.jpg', width: 720, height: 1080, alt: 'Healthcare Training Indianapolis' }],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Healthcare Training Indianapolis | Elevate for Humanity',
     description: 'CNA, HHA, Medical Assistant, and Patient Care Technician training in Indianapolis.',
-    images: ['/og-default.webp'],
+    images: ['/images/Elevate_for_Humanity_logo_81bf0fab.jpg'],
   },
 };
 

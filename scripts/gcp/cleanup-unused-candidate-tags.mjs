@@ -1,7 +1,7 @@
 import { google } from './runtime-config.mjs';
 import { cleanupUnusedCandidateTags } from './activate-tested-public-revision.mjs';
 
-const service = process.env.CANDIDATE_SERVICE || 'elevate-admin-migration';
+const service = process.env.CANDIDATE_SERVICE || 'elevate-admin';
 const result = await cleanupUnusedCandidateTags({
   service,
   read: args => {

@@ -68,14 +68,17 @@ async function tryRefresh(
     let tokenData: Record<string, unknown> | null = null;
 
     if (platform === 'youtube' || platform === 'google_business') {
-      const clientId =
-        platform === 'google_business'
-          ? process.env.GOOGLE_BUSINESS_CLIENT_ID || process.env.GOOGLE_CLIENT_ID
-          : process.env.GOOGLE_CLIENT_ID;
-      const clientSecret =
-        platform === 'google_business'
-          ? process.env.GOOGLE_BUSINESS_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET
-          : process.env.GOOGLE_CLIENT_SECRET;
+      let clientId: string | undefined;
+      let clientSecret: string | undefined;
+      if (platform === 'google_business') {
+        const { getGoogleBusinessOAuthConfig } = await import('./google-business-oauth-config');
+        const config = await getGoogleBusinessOAuthConfig();
+        clientId = config.clientId.value || undefined;
+        clientSecret = config.clientSecret.value || undefined;
+      } else {
+        clientId = process.env.GOOGLE_CLIENT_ID;
+        clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+      }
       if (!clientId || !clientSecret) return null;
       const res = await fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',

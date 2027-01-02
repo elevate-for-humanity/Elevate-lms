@@ -102,6 +102,7 @@ ${JSON.stringify(features, null, 2)}
   try {
     const completion = await aiChat({
       model: 'gpt-4.1',
+      actorId: user.id,
       messages: [{ role: 'system', content: PARIS_SYSTEM_IDENTITY }, { role: 'user', content: prompt }],
       temperature: 0.3,
     });

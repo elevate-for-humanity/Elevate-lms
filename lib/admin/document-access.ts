@@ -26,19 +26,26 @@ export async function getAdminDocumentUrl(params: {
 
   const db = await requireAdminClient();
   if (!db) return null;
-  await setAuditContext(db, {
-    actorUserId: adminId,
-    systemActor: 'admin_document_access',
-  });
 
   if (!documentId) return null;
 
-  // DB is the sole source of truth for document metadata
-  const { data: doc } = await db
-    .from('documents')
-    .select('file_path, storage_path, file_url, metadata, user_id, document_type')
-    .eq('id', documentId)
-    .maybeSingle();
+  // The audit-context RPC and the document lookup are independent reads;
+  // running them sequentially put two cross-region round trips on the
+  // critical path of every "View document securely" click (Dec 30 walk
+  // finding: signed-URL generation felt very slow). Run them together.
+  const [, docResult] = await Promise.all([
+    setAuditContext(db, {
+      actorUserId: adminId,
+      systemActor: 'admin_document_access',
+    }),
+    // DB is the sole source of truth for document metadata
+    db
+      .from('documents')
+      .select('file_path, storage_path, file_url, metadata, user_id, document_type')
+      .eq('id', documentId)
+      .maybeSingle(),
+  ]);
+  const { data: doc } = docResult;
 
   if (!doc) return null;
   const locator = resolveDocumentStorageLocator(doc);

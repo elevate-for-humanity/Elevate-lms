@@ -17,6 +17,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const result = await aiChat({
+      actorId: auth.id,
       messages: [{ role: 'user', content: 'Reply with exactly: "Elevate AI is working."' }],
       maxTokens: 20,
       temperature: 0,

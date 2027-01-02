@@ -215,8 +215,8 @@ export async function createOrUpdateEnrollment(
       enrollment_state: enrollmentState,
       enrollment_confirmed_at: now,
       next_required_action: nextRequiredAction,
-      stripe_checkout_session_id: providerSessionId ?? null,
-      stripe_payment_intent_id: providerPaymentId ?? null,
+      provider_checkout_session_id: providerSessionId ?? null,
+      provider_payment_intent_id: providerPaymentId ?? null,
       ...(paymentReference ? { payment_reference: paymentReference } : {}),
       amount_paid_cents: amountPaidCents,
       updated_at: now,
@@ -448,10 +448,10 @@ export async function checkEnrollmentIntegrity(supabase: SupabaseClient): Promis
         `SELECT COUNT(*) AS cnt FROM (SELECT user_id, program_id, COUNT(*) AS c FROM program_enrollments GROUP BY user_id, program_id HAVING COUNT(*) > 1) d`,
       ),
       run(
-        `SELECT COUNT(*) AS cnt FROM (SELECT stripe_checkout_session_id, COUNT(*) AS c FROM program_enrollments WHERE stripe_checkout_session_id IS NOT NULL GROUP BY stripe_checkout_session_id HAVING COUNT(*) > 1) d`,
+        `SELECT COUNT(*) AS cnt FROM (SELECT provider_checkout_session_id, COUNT(*) AS c FROM program_enrollments WHERE provider_checkout_session_id IS NOT NULL GROUP BY provider_checkout_session_id HAVING COUNT(*) > 1) d`,
       ),
       run(
-        `SELECT COUNT(*) AS cnt FROM (SELECT stripe_payment_intent_id, COUNT(*) AS c FROM program_enrollments WHERE stripe_payment_intent_id IS NOT NULL GROUP BY stripe_payment_intent_id HAVING COUNT(*) > 1) d`,
+        `SELECT COUNT(*) AS cnt FROM (SELECT provider_payment_intent_id, COUNT(*) AS c FROM program_enrollments WHERE provider_payment_intent_id IS NOT NULL GROUP BY provider_payment_intent_id HAVING COUNT(*) > 1) d`,
       ),
     ]);
 

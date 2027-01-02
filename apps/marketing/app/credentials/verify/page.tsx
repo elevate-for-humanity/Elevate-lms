@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
 
@@ -62,6 +63,19 @@ export default async function CredentialVerifyLookupPage({
               double-check the ID on the credential and try again.
             </p>
           </form>
+        </section>
+        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+          <h2 className="text-xl font-bold text-slate-950">EPA Certified Technician Directory</h2>
+          <p className="mt-2 text-slate-600">
+            Looking for an EPA Section 608 certified technician? Browse the directory of certified
+            technicians.
+          </p>
+          <Link
+            href="/credentials/epa"
+            className="mt-4 inline-flex rounded-lg bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800"
+          >
+            Browse the EPA Technician Directory
+          </Link>
         </section>
       </div>
     </main>

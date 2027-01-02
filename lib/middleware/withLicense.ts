@@ -23,8 +23,7 @@ interface LicenseRecord {
   max_deployments: number;
   expires_at: string | null;
   current_period_end: string | null;
-  stripe_subscription_id: string | null;
-  stripe_customer_id: string | null;
+  provider_customer_id: string | null;
   billing_provider: 'quickbooks' | 'paypal' | null;
   provider_subscription_id: string | null;
   canceled_at: string | null;
@@ -54,7 +53,7 @@ export async function withLicense(
     const { data: license, error } = await adminSupabase
       .from('licenses')
       .select(
-        'id, tier, features, max_users, max_deployments, expires_at, current_period_end, stripe_subscription_id, stripe_customer_id, billing_provider, provider_subscription_id, canceled_at, suspended_at, status',
+        'id, tier, features, max_users, max_deployments, expires_at, current_period_end, provider_subscription_id, provider_customer_id, billing_provider, canceled_at, suspended_at, status',
       )
       .eq('tenant_id', tenant.tenantId)
       .maybeSingle();
@@ -73,8 +72,7 @@ export async function withLicense(
       status: typedLicense.status,
       expires_at: typedLicense.expires_at,
       current_period_end: typedLicense.current_period_end,
-      stripe_subscription_id: typedLicense.stripe_subscription_id,
-      stripe_customer_id: typedLicense.stripe_customer_id,
+      provider_customer_id: typedLicense.provider_customer_id,
       billing_provider: typedLicense.billing_provider,
       provider_subscription_id: typedLicense.provider_subscription_id,
       canceled_at: typedLicense.canceled_at,

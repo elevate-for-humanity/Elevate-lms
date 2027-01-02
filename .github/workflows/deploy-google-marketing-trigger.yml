@@ -194,12 +194,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gcloud run services describe elevate-marketing-migration --project=elegant-racer-299721 --region=us-central1 --format='yaml(spec.template.spec.serviceAccountName,status.latestReadyRevisionName)'
+          gcloud run services describe elevate-marketing --project=elegant-racer-299721 --region=us-central1 --format='yaml(spec.template.spec.serviceAccountName,status.latestReadyRevisionName)'
           gcloud services list --enabled --project=elegant-racer-299721 --filter='config.name=texttospeech.googleapis.com' --format='value(config.name)'
           curl -sS --max-time 45 -D /tmp/voice-headers -o /tmp/voice-body -w 'Voice status: %{http_code}; bytes: %{size_download}\n' -H 'Content-Type: application/json' -d '{"text":"Welcome to Elevate for Humanity.","style":"assistant","rate":1}' https://www.elevateforhumanity.org/api/voice/natural
           if grep -qi 'application/json' /tmp/voice-headers; then
             cat /tmp/voice-body
-            gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-marketing-migration" AND textPayload:"[natural-voice]"' --project=elegant-racer-299721 --freshness=1h --limit=8 --format='value(timestamp,textPayload)'
+            gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-marketing" AND textPayload:"[natural-voice]"' --project=elegant-racer-299721 --freshness=1h --limit=8 --format='value(timestamp,textPayload)'
           fi
 
       - name: Verify automatic container memory policy
@@ -339,24 +339,40 @@ jobs:
           # the guard in both states; this env var opens product use only.
           PLAY_ACTIONS_ARGS=(--update-env-vars=INVICTA_PLAY_ACTIONS=true)
           SUFFIX="r${RELEASE_PINNED_SHA:0:8}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          echo "revision=elevate-marketing-migration-$SUFFIX" >> "$GITHUB_OUTPUT"
-          CANDIDATE_SERVICE=elevate-marketing-migration node scripts/gcp/cleanup-unused-candidate-tags.mjs
-          CANDIDATE_SERVICE=elevate-marketing-migration CANDIDATE_CPU=1 CANDIDATE_MEMORY=4Gi node scripts/gcp/preflight-web-rollout.mjs
-          gcloud run services update elevate-marketing-migration \
-            --project=elegant-racer-299721 \
-            --region=us-central1 \
-            --cpu=1 --memory=4Gi --max=1 --max-instances=1 --no-cpu-boost \
+          echo "revision=elevate-marketing-$SUFFIX" >> "$GITHUB_OUTPUT"
+          CANDIDATE_SERVICE=elevate-marketing node scripts/gcp/cleanup-unused-candidate-tags.mjs
+          CANDIDATE_SERVICE=elevate-marketing CANDIDATE_CPU=1 CANDIDATE_MEMORY=4Gi node scripts/gcp/preflight-web-rollout.mjs
+          # Instance headroom (Dec 28, 2026 — the preview timeout fix):
+          # this service also serves the Studio and the product preview
+          # route. At max-instances 1, one instance carried the whole
+          # public site plus Studio traffic, and during deploy trains
+          # the preview route timed out repeatedly (3 x 180s from the
+          # proof harness, Dec 28 night) while a job's staged delivery
+          # was already verified in the bucket. Three instances give
+          # parallel demand independent takers; min-instances stays 0,
+          # so there is no idle billing — extra instances bill only
+          # while they serve and scale back to zero when demand ends.
+          # Candidate creation goes through the commit-stamping script: one
+          # control-plane template update carrying the image digest, the
+          # commit/component labels, and these exact flags as template
+          # mutations over the current template. The flag set is unchanged
+          # from the gcloud invocation it replaces; the script fails closed
+          # on any flag it cannot translate, and never moves traffic.
+          STAMP_FLAGS=(--cpu=1 --memory=4Gi --max=3 --max-instances=3 --no-cpu-boost \
             --timeout=1800 \
             "${TAX_ARGS[@]}" \
             "${PLAY_ACTIONS_ARGS[@]}" \
-            --image="$IMAGE@$DIGEST" \
-            --revision-suffix="$SUFFIX" \
-            --remove-env-vars=GIT_SHA,GITHUB_SHA,NEXT_PUBLIC_GIT_SHA,NEXT_PUBLIC_COMMIT_SHA,NEXT_PUBLIC_BUILD_ID,NF_GIT_SHA,BUILD_TIMESTAMP \
-            --no-traffic --async --quiet
+            --remove-env-vars=GIT_SHA,GITHUB_SHA,NEXT_PUBLIC_GIT_SHA,NEXT_PUBLIC_COMMIT_SHA,NEXT_PUBLIC_BUILD_ID,NF_GIT_SHA,BUILD_TIMESTAMP)
+          CANDIDATE_SERVICE=elevate-marketing \
+          CANDIDATE_IMAGE="$IMAGE@$DIGEST" \
+          CANDIDATE_COMMIT="$RELEASE_PINNED_SHA" \
+          CANDIDATE_REVISION_SUFFIX="$SUFFIX" \
+          CANDIDATE_GCLOUD_FLAGS="$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "${STAMP_FLAGS[@]}")" \
+            node scripts/gcp/update-candidate-image.mjs
           # Runtime labels inherited from an earlier release must not override
           # the immutable image identity. Explicitly serve the ready revision;
           # image updates alone preserve a previously pinned traffic target.
-          REVISION="elevate-marketing-migration-$SUFFIX"
+          REVISION="elevate-marketing-$SUFFIX"
           CANDIDATE_REVISION="$REVISION" node scripts/gcp/wait-ready-public-revision.mjs
           ACTIVATION_LOG="$(mktemp)"
           trap 'rm -f "$ACTIVATION_LOG"' EXIT
@@ -389,7 +405,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          URL="https://elevate-marketing-migration-aabnh2y32a-uc.a.run.app"
+          URL="https://elevate-marketing-aabnh2y32a-uc.a.run.app"
           for i in $(seq 1 24); do
             code="$(curl -sS --max-time 15 -o /tmp/health.json -w '%{http_code}' "$URL/api/health" || true)"
             if [ "$code" = "200" ] && grep -q '"healthy":true' /tmp/health.json; then
@@ -537,7 +553,7 @@ jobs:
             echo "## Google Marketing — VERIFIED LIVE"
             echo "Commit: \`$RELEASE_PINNED_SHA\`"
             echo "Production: https://www.elevateforhumanity.org"
-            echo "Cloud Run service: elevate-marketing-migration (us-central1)"
+            echo "Cloud Run service: elevate-marketing (us-central1)"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish failed release notice

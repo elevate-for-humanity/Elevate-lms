@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {diagnoseParisRuntime,summarizeParisLogs,summarizeRevisionStartupLogs} from './diagnose-paris-runtime.mjs';
 
 test('runtime diagnostics preserve the exact known failure without exposing unrelated fields',()=>{
- const [result]=summarizeParisLogs([{timestamp:'2026-10-29T19:37:56Z',resource:{labels:{service_name:'elevate-admin-migration',revision_name:'revision'}},jsonPayload:{message:'[devstudio/chat] owned stream failed',error:{message:'Elevate LLM worker streaming request failed: HTTP 400',stack:'private-stack'},context:{token:'private-token',prompt:'private-prompt'}},httpRequest:{status:400,latency:'11.687s',requestUrl:'https://private.example/?token=secret'}}]);
+ const [result]=summarizeParisLogs([{timestamp:'2026-10-29T19:37:56Z',resource:{labels:{service_name:'elevate-admin',revision_name:'revision'}},jsonPayload:{message:'[devstudio/chat] owned stream failed',error:{message:'Elevate LLM worker streaming request failed: HTTP 400',stack:'private-stack'},context:{token:'private-token',prompt:'private-prompt'}},httpRequest:{status:400,latency:'11.687s',requestUrl:'https://private.example/?token=secret'}}]);
  assert.equal(result.failure,'Elevate LLM worker streaming request failed: HTTP 400');
  assert.equal(result.httpStatus,400);assert.equal(result.latency,'11.687s');
  assert.ok(!JSON.stringify(result).includes('private'));

@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import Link from 'next/link';
 import {
   Clock,
@@ -39,10 +40,13 @@ interface EnrollmentWithRelations {
   id: string;
   status?: string;
   program_id?: string;
-  progress?: number;
+  progress_percentage?: number;
   created_at?: string;
   programs?: {
+    id?: string;
     name?: string;
+    title?: string;
+    slug?: string;
   };
 }
 
@@ -52,7 +56,7 @@ const statusConfig: Record<
     label: string;
     color: string;
     bgColor: string;
-    icon: React.ComponentType<{ className?: string }>;
+    icon: ComponentType<{ className?: string }>;
   }
 > = {
   applied: {
@@ -93,23 +97,25 @@ const statusConfig: Record<
   },
 };
 
+const LMS_ORIGIN = process.env.NEXT_PUBLIC_APP_URL || 'https://app.elevateforhumanity.org';
+
 function determineNextAction(enrollment: any): { action: string; url: string } {
   const progress = enrollment.progress_percent || 0;
   const status = enrollment.status;
 
   if (status === 'applied') {
-    return { action: 'Complete onboarding', url: '/onboarding' };
+    return { action: 'Complete onboarding', url: `${LMS_ORIGIN}/lms/onboarding` };
   }
   if (progress === 0) {
-    return { action: 'Start your first course', url: '/hub/classroom' };
+    return { action: 'Start your first course', url: `${LMS_ORIGIN}/lms/courses` };
   }
   if (progress < 100) {
-    return { action: 'Continue learning', url: '/hub/classroom' };
+    return { action: 'Continue learning', url: `${LMS_ORIGIN}/lms/courses` };
   }
   if (status === 'completed') {
-    return { action: 'View your certificate', url: '/certificates' };
+    return { action: 'View your certificate', url: `${LMS_ORIGIN}/lms/certificates` };
   }
-  return { action: 'Explore career services', url: '/career-services' };
+  return { action: 'Explore career services', url: `${LMS_ORIGIN}/lms/career` };
 }
 
 export default function EnrollmentState({ userId }: { userId?: string }) {
@@ -134,34 +140,35 @@ export default function EnrollmentState({ userId }: { userId?: string }) {
         return;
       }
 
-      // Fetch enrollments with program details
+      // Fetch enrollments with program details. Progress lives in
+      // progress_percentage (the `progress` column is free text), and the
+      // program display name falls back to title when name is unset.
       const { data: enrollmentData } = await supabase
         .from('program_enrollments')
         .select(
           `
           id,
           status,
-          progress,
+          progress_percentage,
           created_at,
-          programs(id, name, slug)
+          programs(id, name, title, slug)
         `,
         )
         .eq('user_id', targetUserId)
         .order('created_at', { ascending: false });
 
-      // Fetch program enrollments for additional status
-      const { data: programEnrollments } = await supabase
-        .from('program_enrollments')
-        .select('id, status, program_id, enrolled_at')
-        .eq('user_id', targetUserId);
-
       if (enrollmentData) {
-        const processed: EnrollmentData[] = enrollmentData.map((e: EnrollmentWithRelations) => {
+        // The untyped client infers the embedded many-to-one programs
+        // relation as an array; PostgREST returns a single object for it.
+        // Cast at the boundary to the local row type (the same pattern
+        // ProgressCompliance uses for its enrollment relation).
+        const rows = enrollmentData as unknown as EnrollmentWithRelations[];
+        const processed: EnrollmentData[] = rows.map((e) => {
           const program = e.programs;
-          const progress = e.progress || 0;
+          const progress = Number(e.progress_percentage ?? 0);
 
           // Determine status based on progress and enrollment status
-          let status: EnrollmentStatus = e.status || 'enrolled';
+          let status: EnrollmentStatus = (e.status as EnrollmentStatus) || 'enrolled';
           if (progress === 100) status = 'completed';
           else if (progress > 0) status = 'in_progress';
 
@@ -170,10 +177,10 @@ export default function EnrollmentState({ userId }: { userId?: string }) {
           return {
             id: e.id,
             status,
-            program_name: program?.name || 'Program',
+            program_name: program?.name || program?.title || 'Program',
             program_id: program?.id || '',
             progress_percent: progress,
-            enrolled_at: e.created_at,
+            enrolled_at: e.created_at || '',
             next_action: nextAction.action,
             next_action_url: nextAction.url,
           };
@@ -206,7 +213,7 @@ export default function EnrollmentState({ userId }: { userId?: string }) {
         <h3 className="font-bold text-slate-900 mb-2">No Active Enrollments</h3>
         <p className="text-slate-600 mb-4">Start your journey by enrolling in a program</p>
         <Link
-          href="/programs"
+          href={`${PLATFORM_DEFAULTS.siteUrl}/programs`}
           className="inline-flex items-center gap-2 px-4 py-2 bg-brand-green-600 text-white rounded-lg font-medium hover:bg-brand-green-700"
         >
           Browse Programs

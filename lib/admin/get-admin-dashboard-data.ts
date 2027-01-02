@@ -158,7 +158,7 @@ async function loadDashboardLegacySessions(db: Awaited<ReturnType<typeof require
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
     const signal = AbortSignal.timeout(DASHBOARD_SOURCE_TIMEOUT_MS);
-    const { data, error } = await db.from('stripe_sessions_staging')
+    const { data, error } = await db.from('provider_sessions_staging')
       .select('session_id,email,amount,program_slug,kind,payment_status,created_at')
       .in('payment_status', ['paid', 'completed'])
       .order('created_at', { ascending: false })
@@ -413,9 +413,10 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
       'student count',
     ),
     timeboxDashboardQuery(
-      // Canonical completion table — the same one /certificates reads. The
-      // legacy `certificates` table understated/mismatched the section page.
-      db.from('program_completion_certificates').select('id', { count: 'exact', head: true }),
+      // Canonical certificate store — the table the issuer writes and the
+      // LMS My Certificates page reads. (The parallel
+      // program_completion_certificates store never received a row.)
+      db.from('certificates').select('id', { count: 'exact', head: true }),
       'certificate count',
     ),
     timeboxDashboardQuery(

@@ -189,7 +189,7 @@ async function main() {
       '--format=value(image_summary.digest)',
     ]);
     if (!/^sha256:[a-f0-9]{64}$/.test(digest)) throw new Error('Image digest unavailable');
-    const name = `elevate-${component}-migration`;
+    const name = `elevate-${component}`;
     const existing = gcloud([
       'run',
       'services',

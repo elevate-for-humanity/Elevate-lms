@@ -55,6 +55,7 @@ export default function EmployerJourneyPage() {
         belowHeroSubheadline="Elevate supports hiring, work-based learning, training coordination, and registered apprenticeship activity through documented program and employer workflows."
         ctas={[
           { label: 'Apply as an Employer Partner', href: '/apply/employer' },
+          { label: 'Start Employer Onboarding', href: '/employer-onboarding', variant: 'secondary' },
           { label: 'Apply as a Program Partner', href: '/partners/apply', variant: 'secondary' },
           { label: 'Post a Job', href: '/employers/post-job', variant: 'secondary' },
         ]}
@@ -121,6 +122,11 @@ export default function EmployerJourneyPage() {
           <p className="mt-5">
             <Link href="/employers/directory" className="inline-flex items-center gap-2 font-bold text-brand-blue-700 hover:underline">
               Browse the Employer Directory <ArrowRight className="w-4 h-4" />
+            </Link>
+          </p>
+          <p className="mt-3">
+            <Link href="/ojt-and-funding" className="inline-flex items-center gap-2 font-bold text-brand-blue-700 hover:underline">
+              Explore OJT &amp; Employer Funding <ArrowRight className="w-4 h-4" />
             </Link>
           </p>
         </div>

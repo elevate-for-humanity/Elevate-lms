@@ -209,6 +209,11 @@ export async function runElevateCouncil(options: {
   messages: ChatMessage[];
   systemPrompt: string;
   collaboration?: ElevateCouncilCollaboration;
+  /** The person who triggered this council run, when a person did —
+   * recorded as the synthesis call's ledger actor (attribution only).
+   * In collaborative mode the collaboration's own actorId governs when
+   * no explicit actor is passed. */
+  actorId?: string | null;
   signal?: AbortSignal;
   maxTokens?: number;
   temperature?: number;
@@ -247,6 +252,7 @@ export async function runElevateCouncil(options: {
     const result = await aiChat({
       messages,
       providerPolicy: 'owned-only',
+      actorId: options.actorId ?? shared?.actorId ?? null,
       ...(shared ? { correlationId: shared.requestId } : {}),
       signal,
       temperature: options.temperature ?? 0.2,

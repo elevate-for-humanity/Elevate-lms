@@ -1,0 +1,1 @@
+ALTER TABLE public.digital_workbook_responses VALIDATE CONSTRAINT digital_workbook_responses_answers_check;

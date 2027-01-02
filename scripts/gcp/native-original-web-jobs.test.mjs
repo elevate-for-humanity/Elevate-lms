@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {inspectNativeWebJobs,assertNativeWebBuild,nativeAcceptanceJobs,nativeProductionProofJobs} from './verified-service-release.mjs';
 const id=55, sha='a'.repeat(40), workflow='deploy-admin.yml';
@@ -43,4 +44,36 @@ test('a launched acceptance or green browser sibling is not completed acceptance
 
 test('passing portal and payment checks cannot substitute for independent production cutover proof',()=>{
  assert.equal(proof(jobs.filter(job=>!job.name.includes('independent-cutover'))).state,'pending');
+});
+
+
+test('the LMS release calls the cross-shop job recognized by the deployment verifier', () => {
+  const source = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
+  const workflow = file => source('.github/workflows/' + file);
+  const job = (yaml, key) => {
+    const block = yaml.split('\n  ' + key + ':\n')[1]?.split(/\n  \S/)[0];
+    assert.ok(block, 'Missing workflow job: ' + key);
+    return block;
+  };
+  const lms = job(workflow('release-approved-google-web.yml'), 'lms');
+  assert.match(lms, /^    uses: \.\/\.github\/workflows\/deploy-google-lms-trigger\.yml$/m);
+  const isolation = job(workflow('deploy-google-lms-trigger.yml'), 'isolation-acceptance');
+  assert.match(isolation, /^    uses: \.\/\.github\/workflows\/host-shop-cross-shop-acceptance\.yml$/m);
+  const suite = workflow('host-shop-cross-shop-acceptance.yml');
+  assert.match(suite, /^  workflow_call:$/m);
+  const execution = job(suite, 'authenticated-cross-shop');
+  const name = execution.match(/^    name: (.+)$/m)?.[1];
+  assert.ok(name && nativeAcceptanceJobs.lms.includes('isolation-acceptance / ' + name));
+  for (const path of [
+    'scripts/gcp/production-acceptance.mjs',
+    'scripts/qa/host-shop-cross-shop-acceptance.mjs',
+    'tests/e2e/host-shop-cross-shop-production.spec.ts',
+    'playwright.config.ts',
+  ]) {
+    assert.ok(execution.includes(path), 'Missing workflow reference: ' + path);
+    assert.ok(source(path).trim(), 'Empty workflow dependency: ' + path);
+  }
+  const harness = source('scripts/qa/host-shop-cross-shop-acceptance.mjs');
+  const fixture = 'scripts/qa/provision-apprenticeship-e2e.mjs';
+  assert.ok(harness.includes(fixture) && source(fixture).trim());
 });

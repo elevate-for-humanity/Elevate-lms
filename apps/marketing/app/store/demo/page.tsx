@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import StoreDemoPreview from '@/components/store/StoreDemoPreview';
-import { ArrowRight, Play, Shield, Briefcase, GraduationCap, BarChart3 } from 'lucide-react';
+import { ArrowRight, Play, Shield, Briefcase, GraduationCap, BarChart3, Globe, Users, BookOpen } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import DemoTabs from '../demos/DemoTabs';
 
@@ -39,6 +39,27 @@ const demoLinks = [
     href: '/store/demo/institutional',
     icon: BarChart3,
     description: 'Explore the sample reporting and compliance perspective.',
+  },
+];
+
+const capabilityLinks = [
+  {
+    title: 'Website Builder',
+    href: '/store/demo/capability/website_builder',
+    icon: Globe,
+    description: 'See how a site is planned, built, and published from one prompt.',
+  },
+  {
+    title: 'CRM',
+    href: '/store/demo/capability/crm',
+    icon: Users,
+    description: 'See leads, customer records, booking, and follow-up in one workflow.',
+  },
+  {
+    title: 'Course Builder',
+    href: '/store/demo/capability/course_builder',
+    icon: BookOpen,
+    description: 'See course creation, delivery, learner progress, and certificates.',
   },
 ];
 
@@ -125,6 +146,34 @@ export default function StoreDemosPage() {
                         : href.split('/').at(-1)!
                   }
                 />
+                <h3 className="mt-4 text-lg font-black text-slate-950">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
+                <span className="mt-auto inline-flex min-h-11 items-center pt-3 gap-1 text-sm font-bold text-brand-red-700">
+                  Open demo <ArrowRight className="h-4 w-4" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="px-4 py-14">
+        <div className="mx-auto max-w-6xl">
+          <h2 className="text-center text-3xl font-black text-slate-950">Capability demos</h2>
+          <p className="mx-auto mt-2 max-w-2xl text-center text-slate-600">
+            Try the individual tools the platform is built from — the same demos the site
+            assistant offers visitors.
+          </p>
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            {capabilityLinks.map(({ title, href, description, icon: Icon }) => (
+              <Link
+                key={title}
+                href={href}
+                className="group flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-lg"
+              >
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-900">
+                  <Icon className="h-5 w-5" />
+                </span>
                 <h3 className="mt-4 text-lg font-black text-slate-950">{title}</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
                 <span className="mt-auto inline-flex min-h-11 items-center pt-3 gap-1 text-sm font-bold text-brand-red-700">

@@ -37,6 +37,7 @@ export default async function BillingRequiredPage({
   const params = (await searchParams) ?? {};
   const reason = Array.isArray(params.reason) ? params.reason[0] : params.reason;
   const paymentFailed = reason === 'payment_failed';
+  const pastDue = reason === 'past_due';
 
   return (
     <div className="min-h-screen bg-white flex items-center justify-center p-4">
@@ -52,13 +53,16 @@ export default async function BillingRequiredPage({
 
           {/* Message */}
           <p className="text-slate-600 mb-2">
-            {paymentFailed
-              ? 'Your most recent payment did not go through, and your Elevate for Humanity login access is paused until the past-due balance is paid.'
-              : 'Your Elevate for Humanity login access is paused because a tuition payment is past due.'}
+            {pastDue
+              ? 'Your weekly tuition payment was not received, so your dashboard and your clock-in are locked until it is paid.'
+              : paymentFailed
+                ? 'Your most recent payment did not go through, and your Elevate for Humanity login access is paused until the past-due balance is paid.'
+                : 'Your Elevate for Humanity login access is paused because a tuition payment is past due.'}
           </p>
           <p className="text-sm text-slate-500 mb-6">
-            This applies to every student — no one is exempt. Once your payment is made, your
-            access is restored.
+            {pastDue
+              ? 'To get back in: pay your past-due invoice and set up automatic payments. Once your payment is made, your access is restored automatically — no one has to turn it back on for you.'
+              : 'This applies to every student — no one is exempt. Once your payment is made, your access is restored.'}
           </p>
 
           {/* Reassurance */}

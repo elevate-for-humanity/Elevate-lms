@@ -83,7 +83,7 @@ describe('executed admin dashboard data loader',()=>{
  it('does not infer invoice value from larger overlapping payment snapshots',async()=>{
   state.invoiceSnapshot={all_time_cents:'10000',this_month_cents:'10000',paid_count:1,all_time_available:true,month_available:true};
   state.rows.program_enrollments=[{id:'enrollment',status:'active',amount_paid_cents:9900000}];
-  state.rows.stripe_sessions_staging=[{session_id:'old',amount:50000,payment_status:'paid',email:'learner@example.org',created_at:new Date().toISOString()}];
+  state.rows.provider_sessions_staging=[{session_id:'old',amount:50000,payment_status:'paid',email:'learner@example.org',created_at:new Date().toISOString()}];
   const data=await getAdminDashboardData();
   expect(data.revenueAllTimeCents).toBe(10000);
   expect(data.counts.revenueThisMonthCents).toBe(10000);
@@ -136,7 +136,7 @@ describe('executed admin dashboard data loader',()=>{
   expect(data.noOutcomeEnrollments.map(row=>row.id)).toEqual(['missing']);
  });
  it('marks failed certificate and document counts unavailable',async()=>{
-  state.fail.add('program_completion_certificates');state.fail.add('documents');
+  state.fail.add('certificates');state.fail.add('documents');
   const data=await getAdminDashboardData();
   expect(data.degradedSections).toContain('dashboard_data');
   expect(data.kpis.find(k=>k.label==='Certificates Issued')?.unavailable).toBe(true);

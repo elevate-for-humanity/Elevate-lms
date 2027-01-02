@@ -5,7 +5,7 @@
  *   profiles → program_enrollments → programs
  *   → enrollment_funding_records (most recent approved)
  *   → placement_records (most recent verified)
- *   → program_completion_certificates
+ *   → certificates
  *
  * Query params:
  *   start_date  ISO date — filter by applied_at >=

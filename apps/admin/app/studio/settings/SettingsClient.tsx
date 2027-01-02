@@ -122,6 +122,34 @@ export default function SettingsClient() {
       });
     }
 
+    // GitHub App branch-policy check for Elevate-lms main (never exposes
+    // credential material — the route returns policy facts only).
+    try {
+      const res = await fetch('/api/admin/dev-studio/github-policy', { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
+      const data = await res.json().catch(() => ({}));
+      const policy = (data as { policy?: { requiredChecks?: unknown[]; pullRequestRequired?: boolean; requiredApprovals?: number | null; enforceAdmins?: boolean } }).policy;
+      if ((data as { ok?: boolean }).ok && policy) {
+        const checkCount = policy.requiredChecks?.length ?? 0;
+        results.push({
+          name: 'GitHub branch policy',
+          status: 'healthy',
+          detail: `Elevate-lms main: ${checkCount} required check(s)${policy.pullRequestRequired ? `, PR review required (${policy.requiredApprovals ?? 0} approval(s))` : ', no PR review requirement'}${policy.enforceAdmins ? ', enforced for admins' : ''}.`,
+        });
+      } else {
+        results.push({
+          name: 'GitHub branch policy',
+          status: 'degraded',
+          detail: `Policy check unavailable (${(data as { reason?: string }).reason ?? `HTTP ${res.status}`}).`,
+        });
+      }
+    } catch (policyError) {
+      results.push({
+        name: 'GitHub branch policy',
+        status: 'offline',
+        detail: policyError instanceof Error ? policyError.message : 'Unable to reach branch-policy API',
+      });
+    }
+
     setChecks(results);
     setLoading(false);
   }

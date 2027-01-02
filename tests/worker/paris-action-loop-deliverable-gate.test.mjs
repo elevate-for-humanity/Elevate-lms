@@ -73,3 +73,30 @@ test('deliverable constraint names the committed correction and closes inspectio
   assert.match(constraint, /Inspection is CLOSED/);
   assert.ok(!/read only one/.test(constraint), 'no contradictory read offer');
 });
+
+// Record-integrity bound (Dec 29, 2026): a no-progress settle over a
+// checkpoint that already holds both deliverables misrecords the
+// session. plannerSettleRefusal refuses it once (offer-answer); the
+// settle proceeds only after the offer was spent, and never applies
+// to an incomplete checkpoint.
+import {plannerSettleRefusal, MAX_CONSECUTIVE_NO_PROGRESS_TURNS} from '../../lib/devstudio/paris-action-loop.mjs';
+
+test('settle refusal: complete checkpoint at the cutoff is offered its answer, not settled', () => {
+  const d = plannerSettleRefusal({noProgressTurns: MAX_CONSECUTIVE_NO_PROGRESS_TURNS, deliverablesComplete: true, answerOffered: false});
+  assert.equal(d.decision, 'offer-answer');
+});
+
+test('settle refusal: spent offer at the cutoff settles under the ordinary gate', () => {
+  const d = plannerSettleRefusal({noProgressTurns: MAX_CONSECUTIVE_NO_PROGRESS_TURNS, deliverablesComplete: true, answerOffered: true});
+  assert.equal(d.decision, 'settle');
+});
+
+test('settle refusal: incomplete checkpoint at the cutoff settles immediately', () => {
+  const d = plannerSettleRefusal({noProgressTurns: MAX_CONSECUTIVE_NO_PROGRESS_TURNS, deliverablesComplete: false, answerOffered: false});
+  assert.equal(d.decision, 'settle');
+});
+
+test('settle refusal: below the cutoff the session continues regardless', () => {
+  assert.equal(plannerSettleRefusal({noProgressTurns: 3, deliverablesComplete: true, answerOffered: false}).decision, 'continue');
+  assert.equal(plannerSettleRefusal({noProgressTurns: 0}).decision, 'continue');
+});

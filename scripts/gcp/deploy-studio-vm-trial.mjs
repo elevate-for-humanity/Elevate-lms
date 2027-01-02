@@ -81,7 +81,7 @@ export async function runTrial(){
     if(process.env.GITHUB_REF!=='refs/heads/main')throw Error('Production trial requires main');
     const sha=process.env.GITHUB_SHA;if(!/^[a-f0-9]{40}$/.test(sha||''))throw Error('Commit SHA required');
     const config=loadGoogleConfig('studio-browser');
-    const admin=json(['run','services','describe','elevate-admin-migration','--region=us-central1']);
+    const admin=json(['run','services','describe','elevate-admin','--region=us-central1']);
     const variable=admin.spec.template.spec.containers[0].env.find(x=>x.name==='STUDIO_BROWSER_SECRET');
     let secret=variable?.value;
     if(!secret&&variable?.valueFrom?.secretKeyRef){const ref=variable.valueFrom.secretKeyRef;secret=gc(['secrets','versions','access',ref.key||'latest','--secret='+ref.name]);}

@@ -5,6 +5,7 @@ import { getInvictaWorkspace } from './provisioning';
 import { getConnectionCredentialForUser } from '@/lib/connections/service';
 import { inspectCustomerWorkspace } from './customer-workspace-inspection';
 import { createCustomerModelAdapter } from './customer-model-adapter';
+import { getInvictaComputeGate } from './compute-tier';
 import { prepareCustomerCandidate, publishCustomerCandidate,
   type CandidateJob,type CandidateCheckpoint,type CandidateResult,type JobStore,type InferenceReceipt,
 } from './customer-coding-candidate';
@@ -74,7 +75,7 @@ export async function runCustomerCodingCandidate(db:SupabaseClient<any>,runId:st
       }
       return inspectCustomerWorkspace(scope,{credential:(userId,provider)=>getConnectionCredentialForUser({userId,provider}),fetch});
     },
-    adapter:async(profile:Parameters<typeof createCustomerModelAdapter>[2])=>createCustomerModelAdapter(db,job,profile),
+    adapter:async(profile:Parameters<typeof createCustomerModelAdapter>[2])=>createCustomerModelAdapter(db,job,profile,undefined,await getInvictaComputeGate(db,job.ownerId)),
   };
   try{
     await prepareCustomerCandidate(dependencies,runId,ownerId);

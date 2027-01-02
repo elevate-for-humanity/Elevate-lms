@@ -1,0 +1,189 @@
+-- Invicta platform split-invoke receipt phases (Dec 29, 2026).
+--
+-- The platform executor's planning turn is split (owner order,
+-- Dec 28, 2026, 10:23-10:24 PM ET: no one call carries a whole
+-- page, and the invoke budget covers the full cold path): one
+-- manifest invoke plus one invoke per file, each inside the
+-- per-intensity completion cap, with the turn's usages summed
+-- into the single checkpoint receipt. That receipt carries the
+-- invoke count as `phases`; this recreation of
+-- transition_invicta_platform_job_v1 (whole, from
+-- 20261228220000) scales the record_plan completion-token cap
+-- by coalesce(phases,1) and validates `phases` (integer 1..14)
+-- when present. A checkpoint without `phases` validates exactly
+-- as before; every other rule is unchanged.
+
+CREATE OR REPLACE FUNCTION public.transition_invicta_platform_job_v1(p_run_id uuid, p_owner_id uuid, p_action text, p_payload jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+ j public.invicta_platform_jobs%rowtype;
+ r public.studio_runs%rowtype;
+ v_plan jsonb;
+ v_provider text;
+ v_model text;
+ v_max integer;
+ v_phases integer;
+ v_balance integer;
+ v_refund uuid;
+ v_version integer;
+ v_terminal text := null;
+ v_reason text := null;
+ v_step_id uuid;
+begin
+ select * into j from public.invicta_platform_jobs where run_id=p_run_id and owner_id=p_owner_id for update;
+ if not found then return null; end if;
+ if not exists(select 1 from public.user_app_credit_ledger c where c.id=j.credit_receipt_id and c.user_id=j.owner_id
+    and c.app_slug='invicta' and c.credits_delta=-j.credit_cost and c.metadata->>'invicta_run_id'=j.run_id::text) then return null; end if;
+ v_provider:=case j.model_id when 'elevate' then 'elevate' when 'gemini-flash' then 'gemini' when 'cloudflare-llama-3-3-70b' then 'cloudflare' when 'cloudflare-llama-3-1-8b' then 'cloudflare' else 'openai' end;
+ v_model:=case j.model_id when 'elevate' then 'elevate-admin-runtime' when 'gemini-flash' then 'gemini-3.8-flash' when 'cloudflare-llama-3-3-70b' then '@cf/meta/llama-3.3-70b-instruct-fp8-fast' when 'cloudflare-llama-3-1-8b' then '@cf/meta/llama-3.1-8b-instruct-fp8-fast' else 'gpt-4.1-mini' end;
+ v_max:=case j.intensity when 'light' then 2048 when 'standard' then 6144 else 12288 end;
+ v_phases:=case when (p_payload->'inference'->>'phases') ~ '^[0-9]+$' then (p_payload->'inference'->>'phases')::integer else 1 end;
+
+ if p_action='begin_inference' then
+   if j.state<>'reserved' then return null; end if;
+   update public.invicta_platform_jobs set state='planning',dispatch_id=gen_random_uuid(),updated_at=statement_timestamp()
+     where run_id=j.run_id returning dispatch_id into j.dispatch_id;
+   return jsonb_build_object('dispatch_id',j.dispatch_id);
+ elsif p_action='record_plan' then
+   if jsonb_typeof(p_payload) is distinct from 'object' or exists(select 1 from jsonb_object_keys(p_payload) k where k not in ('runId','ownerId','workspace','files','inference','creditReceiptId'))
+     or j.state<>'planning' or j.model_receipt is not null
+     or p_payload->>'runId' is distinct from j.run_id::text or p_payload->>'ownerId' is distinct from j.owner_id::text
+     or p_payload->>'workspace' is distinct from 'invicta_platform'
+     or p_payload->>'creditReceiptId' is distinct from j.credit_receipt_id::text
+     or p_payload->'inference'->>'dispatchId' is distinct from j.dispatch_id::text
+     or p_payload->'inference'->>'provider' is distinct from v_provider or p_payload->'inference'->>'model' is distinct from v_model
+     or coalesce((p_payload->'inference'->>'promptTokens')::integer,0)<1 or coalesce((p_payload->'inference'->>'completionTokens')::integer,0) not between 1 and v_max*v_phases
+     or (p_payload->'inference' ? 'phases' and ((p_payload->'inference'->>'phases') !~ '^[0-9]+$' or v_phases not between 1 and 14))
+     or coalesce((p_payload->'inference'->>'totalTokens')::integer,0)<(p_payload->'inference'->>'promptTokens')::integer+(p_payload->'inference'->>'completionTokens')::integer
+     or jsonb_typeof(p_payload->'files') is distinct from 'array' or jsonb_array_length(p_payload->'files') not between 1 and 12
+     or (select count(distinct f->>'path') from jsonb_array_elements(p_payload->'files') f) <> jsonb_array_length(p_payload->'files')
+     or exists(select 1 from jsonb_array_elements(p_payload->'files') f where
+       jsonb_typeof(f) is distinct from 'object'
+       or exists(select 1 from jsonb_object_keys(f) k where k not in ('path','action','contentDigest','bytes'))
+       or coalesce(f->>'path','') !~ '^[A-Za-z0-9][A-Za-z0-9_./-]*\.(ts|tsx|js|jsx|css|scss|html|md|json|txt|jpg|jpeg|png|webp|gif)$'
+       or length(f->>'path')>240 or f->>'path' ~ '(^|/)\.' or f->>'path' ~ '//'
+       or f->>'path' ~* '(^|/)(node_modules|vendor|\.github)(/|$)'
+       or f->>'path' ~* '(^|/)(env|auth|config|credential|secrets?|token|middleware)([./_-]|$)'
+       or f->>'action' is distinct from 'create'
+       or coalesce(f->>'contentDigest','') !~ '^[a-f0-9]{64}$'
+       or not (case when f->>'path' ~* '\.(jpg|jpeg|png|webp|gif)$' then coalesce((f->>'bytes')::integer,0) between 1 and 3000000 else coalesce((f->>'bytes')::integer,0) between 1 and 60000 end))
+     or p_payload ? 'source' or p_payload ? 'content' then return null; end if;
+   if v_provider<>'elevate' and not exists(select 1 from public.paid_inference_requests p where p.id::text=p_payload->'inference'->>'billingRequestId'
+      and p.actor_id=j.owner_id and p.run_id=j.run_id and p.scope_key='invicta:'||j.owner_id::text
+      and p.provider=v_provider and p.model=v_model and p.status='completed') then return null; end if;
+   update public.invicta_platform_jobs set model_receipt=p_payload->'inference',checkpoint=p_payload,state='planned',updated_at=statement_timestamp() where run_id=j.run_id;
+   return jsonb_build_object('ok',true);
+ elsif p_action='staged' then
+   if j.state='staged' then return case when p_payload=j.result then jsonb_build_object('ok',true) else null end; end if;
+   if jsonb_typeof(p_payload) is distinct from 'object' or exists(select 1 from jsonb_object_keys(p_payload) k where k not in ('runId','workspace','files','previewFile','provider','model','creditReceiptId','status','testsVerified','deploymentVerified'))
+     or j.state<>'planned' or j.checkpoint is null
+     or p_payload->>'runId' is distinct from j.run_id::text or p_payload->>'workspace' is distinct from 'invicta_platform'
+     or p_payload->>'creditReceiptId' is distinct from j.credit_receipt_id::text
+     or p_payload->>'provider' is distinct from v_provider or p_payload->>'model' is distinct from v_model
+     or p_payload->>'status' is distinct from 'platform_staged'
+     or p_payload->>'testsVerified' is distinct from 'false' or p_payload->>'deploymentVerified' is distinct from 'false'
+     or coalesce(p_payload->>'previewFile','') not in (select f->>'path' from jsonb_array_elements(j.checkpoint->'files') f)
+     or jsonb_typeof(p_payload->'files') is distinct from 'array'
+     or jsonb_array_length(p_payload->'files') <> jsonb_array_length(j.checkpoint->'files')
+     or exists(select 1 from jsonb_array_elements(p_payload->'files') pf where
+       jsonb_typeof(pf) is distinct from 'object'
+       or exists(select 1 from jsonb_object_keys(pf) k where k not in ('path','contentDigest'))
+       or not exists(select 1 from jsonb_array_elements(j.checkpoint->'files') cf
+         where cf->>'path'=pf->>'path' and cf->>'contentDigest'=pf->>'contentDigest')) then return null; end if;
+   v_terminal:='staged';
+ elsif p_action='refund' then
+   if j.state='refunded' then return jsonb_build_object('ok',true,'refund_receipt_id',j.refund_receipt_id); end if;
+   if not ((j.state='reserved' and p_payload->>'dispatchId' is null)
+     or (j.state='planning' and p_payload->>'dispatchId' is not distinct from j.dispatch_id::text)) then return null; end if;
+   if j.credit_cost>0 then
+     update public.user_app_credit_wallets set balance=balance+j.credit_cost,lifetime_used=lifetime_used-j.credit_cost,updated_at=statement_timestamp()
+       where user_id=j.owner_id and app_slug='invicta' and lifetime_used>=j.credit_cost returning balance into v_balance;
+     if not found then raise check_violation using message='INVICTA_CREDIT_REFUND_UNVERIFIED'; end if;
+   else
+     select balance into v_balance from public.user_app_credit_wallets where user_id=j.owner_id and app_slug='invicta';
+   end if;
+   insert into public.user_app_credit_ledger(user_id,app_slug,operation,credits_delta,balance_after,source,metadata)
+     values(j.owner_id,'invicta','studio_job_refund',j.credit_cost,coalesce(v_balance,0),'refund',
+       jsonb_build_object('invicta_run_id',j.run_id,'original_receipt',j.credit_receipt_id,'lane','platform_job')) returning id into v_refund;
+   v_terminal:='refunded';
+ elsif p_action='fail' then
+   if j.state='failed' then return case when p_payload->>'reason' is not distinct from j.result->>'reason' then jsonb_build_object('ok',true) else null end; end if;
+   if j.state not in ('planning','planned')
+     or jsonb_typeof(p_payload) is distinct from 'object' or exists(select 1 from jsonb_object_keys(p_payload) k where k not in ('reason'))
+     or coalesce(p_payload->>'reason','') !~ '^INVICTA_[A-Z0-9_]{1,70}$' then return null; end if;
+   v_reason:=p_payload->>'reason';
+   -- Fault-based refund (owner ruling, Dec 28, 2026): when the
+   -- recorded reason classifies as an Invicta-side failure
+   -- (public.invicta_failure_fault), the charge is returned in this
+   -- same settle and recorded on the job; the job still ends
+   -- truthfully failed. Customer-side and unclassifiable reasons
+   -- keep the charge, exactly as before.
+   if public.invicta_failure_fault(v_reason)='invicta' then
+     if j.credit_cost>0 then
+       update public.user_app_credit_wallets set balance=balance+j.credit_cost,lifetime_used=lifetime_used-j.credit_cost,updated_at=statement_timestamp()
+         where user_id=j.owner_id and app_slug='invicta' and lifetime_used>=j.credit_cost returning balance into v_balance;
+       if not found then raise check_violation using message='INVICTA_CREDIT_REFUND_UNVERIFIED'; end if;
+     else
+       select balance into v_balance from public.user_app_credit_wallets where user_id=j.owner_id and app_slug='invicta';
+     end if;
+     insert into public.user_app_credit_ledger(user_id,app_slug,operation,credits_delta,balance_after,source,metadata)
+       values(j.owner_id,'invicta','studio_job_refund',j.credit_cost,coalesce(v_balance,0),'refund',
+         jsonb_build_object('invicta_run_id',j.run_id,'original_receipt',j.credit_receipt_id,'lane','platform_job','fault','invicta','fault_refund',true)) returning id into v_refund;
+   end if;
+   v_terminal:='failed';
+ else return null;
+ end if;
+ select * into r from public.studio_runs where id=j.run_id and user_id=j.owner_id for update;
+ if not found or r.context->>'invicta_execution_kind' is distinct from 'platform_job' then raise check_violation using message='INVICTA_RUN_SCOPE_MISMATCH'; end if;
+ if not exists(select 1 from public.studio_run_steps where run_id=r.id and input->>'plan_step_id' in ('plan','build','verify')) then raise check_violation using message='INVICTA_STEP_MISSING'; end if;
+ select coalesce(content,value)::jsonb into v_plan from public.ai_memory where scope='plan' and key=r.idempotency_key
+   and user_id=j.owner_id and tenant_id is null and agent_id is null;
+ if v_plan is null then raise check_violation using message='INVICTA_CHECKPOINT_MISSING'; end if;
+ v_plan:=jsonb_set(jsonb_set(jsonb_set(jsonb_set(v_plan,'{status}',to_jsonb(case when v_terminal='staged' then 'done' else 'failed' end)),
+   '{steps,0,status}',to_jsonb(case when v_terminal='staged' then 'done' else 'failed' end)),
+   '{steps,1,status}',to_jsonb(case when v_terminal='staged' then 'done' else 'failed' end)),
+   '{steps,2,status}',to_jsonb(case when v_terminal='staged' then 'done' else 'failed' end));
+ if v_terminal='staged' then
+   update public.studio_run_steps set status='verified',completed_at=statement_timestamp(),updated_at=statement_timestamp(),
+     output=case input->>'plan_step_id' when 'plan' then j.checkpoint
+       when 'build' then jsonb_build_object('workspace','invicta_platform','files',j.checkpoint->'files')
+       else p_payload end,
+     evidence=jsonb_build_array(p_payload)
+     where run_id=r.id and input->>'plan_step_id' in ('plan','build','verify');
+   update public.studio_runs set result=p_payload,
+     preview_url='/api/apps/invicta/jobs/'||r.id::text||'/preview'
+     where id=r.id;
+ elsif v_terminal='refunded' then
+   update public.studio_run_steps set status='failed',completed_at=statement_timestamp(),updated_at=statement_timestamp(),
+     output=jsonb_build_object('refunded',true,'credit_receipt_id',v_refund),
+     error=jsonb_build_object('message','Platform job was not built; credits returned')
+     where run_id=r.id and input->>'plan_step_id' in ('plan','build','verify');
+ else
+   update public.studio_run_steps set status='failed',completed_at=statement_timestamp(),updated_at=statement_timestamp(),
+     output=jsonb_build_object('failed',true,'reason',v_reason,'refunded',v_refund is not null,'refund_receipt_id',v_refund),
+     error=jsonb_build_object('message',v_reason)
+     where run_id=r.id and input->>'plan_step_id' in ('plan','build','verify');
+ end if;
+ v_version:=public.project_studio_plan_checkpoint_v1(r.id,r.user_id,null,r.checkpoint_version,v_plan,true);
+ if v_version is null then raise check_violation using message='INVICTA_CHECKPOINT_UNVERIFIED'; end if;
+ update public.invicta_platform_jobs set state=v_terminal,
+   result=case when v_terminal='staged' then p_payload
+     when v_terminal='failed' then jsonb_build_object('failed',true,'reason',v_reason,'refunded',v_refund is not null,'refund_receipt_id',v_refund) else j.result end,
+   refund_receipt_id=coalesce(v_refund,j.refund_receipt_id),updated_at=statement_timestamp() where run_id=j.run_id;
+ select id into v_step_id from public.studio_run_steps where run_id=r.id
+   and input->>'plan_step_id'=case when v_terminal='staged' then 'verify' else 'plan' end;
+ insert into public.studio_run_events(run_id,step_id,event_type,level,message,payload)
+   values(r.id,v_step_id,case when v_terminal='staged' then 'step.verified' else 'step.failed' end,
+     case when v_terminal='staged' then 'info' else 'warning' end,
+     case when v_terminal='staged' then 'Platform job built in the Invicta-provided workspace; every file verified by readback; tests and deployment not verified'
+       when v_terminal='refunded' then 'Platform job not built; credits returned'
+       else 'Platform job failed: '||v_reason||(case when v_refund is not null then '; credits returned - the failure was on Invicta' else '' end) end,
+     case when v_terminal='staged' then p_payload
+       when v_terminal='refunded' then jsonb_build_object('refund_receipt_id',v_refund)
+       else jsonb_build_object('reason',v_reason,'refunded',v_refund is not null,'refund_receipt_id',v_refund) end);
+ return jsonb_build_object('ok',true,'refund_receipt_id',v_refund);
+end;
+$function$

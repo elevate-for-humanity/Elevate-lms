@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { ArrowRight, CheckCircle, Building2, Users, FileText, BarChart3 } from 'lucide-react';
 
@@ -43,6 +44,9 @@ export default function ForPartnersPage() {
           </div>
         </div>
       </section>
+      <div className="relative aspect-[21/9] w-full overflow-hidden">
+        <Image src="/images/heroes/for-partners-2026.webp" alt="Illustrative scene of partner organizations collaborating around a table in a bright meeting space" fill priority sizes="100vw" className="object-cover" />
+      </div>
       <section className="py-16 px-6 bg-white">
         <div className="max-w-5xl mx-auto">
           <p className="text-purple-600 text-xs font-bold uppercase tracking-widest text-center mb-2">Partner Types</p>

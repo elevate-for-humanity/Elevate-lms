@@ -61,7 +61,11 @@ export function requiredRegionalAllocation(services, task, revisions, executions
       .filter(t => t.percent > 0 || t.tag)
       .map(t => t.revisionName || (t.latestRevision ? service.status?.latestReadyRevisionName : null))
       .filter(Boolean));
-    if (!names.size) throw new Error('Service effective revision is unavailable');
+    // A service with no effective revision (nothing serving, nothing
+    // tagged) holds no allocation in the region; it cannot consume the
+    // capacity this preflight budgets, so it contributes zero instead
+    // of failing every unrelated deploy while it is being created.
+    if (!names.size) continue;
     for (const name of names) {
       const revision = revisions.find(r => r.metadata?.name === name);
       if (!revision) throw new Error('Service effective revision is unavailable');

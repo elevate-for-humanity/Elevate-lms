@@ -1,0 +1,166 @@
+name: Prove warm-on-arrival
+# Warm-on-arrival proof (owner ruling, Dec 29, 2026, 5:50 p.m. ET —
+# "Warm-on-arrival only — $0 added"): the Invicta customer CPU pool
+# keeps min 0, and a customer arrival starts its warm in the
+# background (lib/invicta/customer-pool-warmup.ts). Two modes:
+# - self: starting from a cold customer pool, run the arrival
+#   warm-up's own sequence against the pool (through the run-services
+#   proxy, the channel the pool exercises use) and show a
+#   customer-shaped call finding a warm seat, with the house pool
+#   probed untouched before and after.
+# - observe: the product proof. The job asserts the customer pool is
+#   at zero instances, then watches the pool's instance count
+#   OUT-OF-BAND via Cloud Monitoring (a proxied request would start
+#   the pool itself and contaminate the observation) while the
+#   parent fetches the real studio page — the arrival trigger under
+#   test. When an instance appears, the job verifies warm-class
+#   serving through the proxy. The parent dispatches this mode and
+#   performs the page fetch ~90 seconds later, while the job is in
+#   its watch window.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'self = warm the cold pool with the arrival sequence; observe = wait for a real studio arrival to warm it, then verify'
+        required: true
+        default: 'self'
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: google-warm-on-arrival-proof
+  cancel-in-progress: false
+jobs:
+  self:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'self'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - name: Verify warm-on-arrival contracts
+        run: node --test scripts/gcp/exercise-warm-on-arrival.test.mjs scripts/gcp/exercise-owned-cpu-pools.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: cloud-run-proxy
+      - name: Proxy the house and customer pools
+        run: |
+          set -euo pipefail
+          gcloud run services proxy elevate-owned-cpu-llm --project=elegant-racer-299721 --region=us-east1 --port=18080 >/tmp/proxy-house.log 2>&1 &
+          gcloud run services proxy elevate-owned-cpu-llm-customer --project=elegant-racer-299721 --region=us-east1 --port=18081 >/tmp/proxy-customer.log 2>&1 &
+          # The house is warm and answers at once; the customer proxy
+          # itself must merely be listening (its first real request
+          # goes through the proof script, which measures the cold).
+          for attempt in $(seq 1 30); do
+            if curl --silent "http://127.0.0.1:18080/health" >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          echo "proxies up"
+      - name: Run the warm-on-arrival proof (self)
+        run: |
+          set -euo pipefail
+          export LLM_WORKER_SECRET="$(gcloud secrets versions access latest --secret=elevate-owned-llm-token --project=elegant-racer-299721)"
+          echo "::add-mask::$LLM_WORKER_SECRET"
+          POOL_HOUSE_URL=http://127.0.0.1:18080 POOL_CUSTOMER_URL=http://127.0.0.1:18081 WARM_PROOF_MODE=self \
+            node scripts/gcp/exercise-warm-on-arrival.mjs | tee /tmp/warm-proof.json
+          echo 'Warm-on-arrival proof (self):' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/warm-proof.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  observe:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'observe'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with: {node-version: '22'}
+      - name: Verify warm-on-arrival contracts
+        run: node --test scripts/gcp/exercise-warm-on-arrival.test.mjs scripts/gcp/exercise-owned-cpu-pools.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: cloud-run-proxy
+      - name: Assert the customer pool is cold, then watch for the arrival to warm it
+        run: |
+          set -euo pipefail
+          TOKEN="$(gcloud auth print-access-token)"
+          count_instances() {
+            local end start filter response
+            end="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            start="$(date -u -d '-3 minutes' +%Y-%m-%dT%H:%M:%SZ)"
+            filter='metric.type="run.googleapis.com/container/instance_count" AND resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-owned-cpu-llm-customer"'
+            response="$(curl --silent -G "https://monitoring.googleapis.com/v3/projects/elegant-racer-299721/timeSeries" \
+              -H "Authorization: Bearer $TOKEN" \
+              --data-urlencode "filter=$filter" \
+              --data-urlencode "interval.startTime=$start" \
+              --data-urlencode "interval.endTime=$end" \
+              --data-urlencode "aggregation.alignmentPeriod=60s" \
+              --data-urlencode "aggregation.perSeriesAligner=ALIGN_MAX")"
+            echo "$response" | python3 -c "
+          import json,sys
+          try:
+              d=json.load(sys.stdin)
+          except Exception:
+              print(0); raise SystemExit
+          best=0
+          for series in d.get('timeSeries',[]):
+              for point in series.get('points',[]):
+                  v=point.get('value',{})
+                  val=v.get('int64Value', v.get('doubleValue', 0))
+                  best=max(best, int(float(val)))
+          print(best)
+          "
+          }
+          initial="$(count_instances)"
+          echo "customer instance count at start: $initial"
+          if [ "$initial" != "0" ]; then
+            echo "::error::Customer pool is not cold (instance count $initial); the arrival observation would be contaminated. Re-dispatch after the pool idles to zero."
+            exit 1
+          fi
+          echo "pool confirmed cold — watching for the studio arrival to start an instance (parent fetches the studio page now)"
+          seen=""
+          for attempt in $(seq 1 36); do
+            sleep 20
+            now_count="$(count_instances)"
+            echo "watch attempt $attempt: customer instance count $now_count"
+            if [ "$now_count" != "0" ]; then seen="yes"; break; fi
+          done
+          if [ "$seen" != "yes" ]; then
+            echo "::error::No customer instance appeared inside the watch window — the arrival trigger did not warm the pool."
+            exit 1
+          fi
+          echo "an instance appeared after the arrival — verifying warm serving"
+      - name: Proxy the house and customer pools
+        run: |
+          set -euo pipefail
+          gcloud run services proxy elevate-owned-cpu-llm --project=elegant-racer-299721 --region=us-east1 --port=18080 >/tmp/proxy-house.log 2>&1 &
+          gcloud run services proxy elevate-owned-cpu-llm-customer --project=elegant-racer-299721 --region=us-east1 --port=18081 >/tmp/proxy-customer.log 2>&1 &
+          sleep 5
+          echo "proxies up"
+      - name: Run the warm-on-arrival proof (verify)
+        run: |
+          set -euo pipefail
+          export LLM_WORKER_SECRET="$(gcloud secrets versions access latest --secret=elevate-owned-llm-token --project=elegant-racer-299721)"
+          echo "::add-mask::$LLM_WORKER_SECRET"
+          POOL_HOUSE_URL=http://127.0.0.1:18080 POOL_CUSTOMER_URL=http://127.0.0.1:18081 WARM_PROOF_MODE=verify \
+            node scripts/gcp/exercise-warm-on-arrival.mjs | tee /tmp/warm-proof.json
+          echo 'Warm-on-arrival proof (observe/verify):' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/warm-proof.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

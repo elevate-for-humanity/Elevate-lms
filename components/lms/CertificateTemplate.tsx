@@ -21,8 +21,13 @@ export function CertificateTemplate({
   return (
     <div
       id={`certificate-${certificateNumber}`}
-      className="relative mx-auto aspect-[22/17] w-full max-w-[1056px] bg-white p-[clamp(1rem,4.5vw,3rem)]"
+      className="relative mx-auto w-full max-w-[1056px] bg-white p-[clamp(1rem,4.5vw,3rem)] md:aspect-[22/17]"
     >
+      {/* The aspect ratio is desktop-only: at phone widths the fixed
+          22/17 box is shorter than the certificate content (wrapped
+          name/course lines, larger-text preferences), so the content
+          spilled over the card footer and buried the Generate /
+          Download actions. Below md the box grows with its content. */}
       {/* Border */}
       <div className="absolute inset-[clamp(0.6rem,3vw,2rem)] rounded-lg border-[clamp(3px,0.75vw,8px)] border-brand-blue-600">
         <div className="absolute inset-[clamp(2px,0.5vw,0.5rem)] rounded-lg border-2 border-brand-blue-400" />

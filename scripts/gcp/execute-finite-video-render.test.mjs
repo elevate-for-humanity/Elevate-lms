@@ -21,7 +21,7 @@ function fixture({ active = [], outcome = 'True', altered = false } = {}) {
     if (['run services list', 'run revisions list', 'run jobs list'].includes(args.slice(0, 3).join(' '))) return '[]';
     if (command === 'run jobs describe elevate-video-render') return JSON.stringify(job);
     if (command === 'run jobs executions list') return JSON.stringify(active);
-    if (command === 'run services describe elevate-admin-migration') return JSON.stringify({
+    if (command === 'run services describe elevate-admin') return JSON.stringify({
       spec: { template: { spec: { containers: [{ image: 'unready-candidate' }] } } },
       status: { latestReadyRevisionName: 'other', traffic: [{ percent: 100, revisionName: 'serving' }] },
     });

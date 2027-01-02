@@ -14,14 +14,26 @@ import {
 } from '@/lib/studio/media-acquisition/entitlement-writer';
 import {
   classifyEnvatoSnapshot,
+  EnvatoSessionError,
   StudioBrowserClient,
+  touchEnvatoHeldSession,
   verifyEnvatoHeldSession,
 } from '@/lib/studio/media-acquisition/envato-session-client';
 import {
   claimMediaAcquisitionRuns,
+  drainStudioMediaAcquisition,
+  envatoSessionExceptionName,
+  maintainEnvatoHeldSession,
   processMediaAcquisitionRun,
+  recordEnvatoSessionHealth,
   type MediaAcquisitionDeps,
 } from '@/lib/studio/media-acquisition/worker';
+import {
+  acquireBuilderMedia,
+  BuilderAcquireError,
+  searchBuilderMedia,
+  type BuilderSurfaceDeps,
+} from '@/lib/studio/media-acquisition/builder-surface';
 import {
   hasCourseLicense,
   observedLicenseEvidence,
@@ -625,6 +637,7 @@ function baseDeps(db: FakeDb, overrides: Partial<MediaAcquisitionDeps> = {}): Me
     browserClient: new StudioBrowserClient({ baseUrl: 'https://browser.test', secret: 's' }),
     envato: { acquireScene: async () => { throw new Error('not used'); } },
     verifyEnvato: async () => ({ state: 'not_authenticated', evidence: {} }),
+    touchEnvato: async () => ({ state: 'not_authenticated', evidence: {}, touched: false, pagesVisited: [] }),
     writeEntitlement: writeStoredLicensedEntitlement,
     reconcile: async (dbArg: any, task: any) => {
       const stepStatus = task.status === 'completed' ? 'verified' : task.status === 'blocked' ? 'blocked' : null;
@@ -684,6 +697,337 @@ describe('worker fallback honesty', () => {
     const steps = db.rows('studio_run_steps');
     expect(steps).toHaveLength(2);
     expect(steps.every((step) => step.status === 'blocked')).toBe(true);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Envato keep-alive touch                                             */
+/* ------------------------------------------------------------------ */
+
+function sessionFetch(options: {
+  restored?: boolean;
+  authenticated?: boolean;
+  calls: Array<{ method: string; url: string; body?: any }>;
+}) {
+  let snapshots = 0;
+  return vi.fn(async (url: string, init?: any) => {
+    const method = init?.method ?? 'GET';
+    options.calls.push({ method, url: String(url), body: init?.body ? JSON.parse(init.body) : undefined });
+    if (method === 'POST' && String(url).endsWith('/sessions')) {
+      return { ok: true, status: 201, json: async () => ({ id: 's1', token: 't', restored: options.restored !== false, url: 'https://app.envato.com/workspaces' }) } as any;
+    }
+    if (String(url).endsWith('/snapshot')) {
+      snapshots += 1;
+      if (options.authenticated === false) {
+        return { ok: true, status: 200, json: async () => ({ url: 'https://account.envato.com/sign_in', controls: [{ ref: 'a', name: 'Sign in' }] }) } as any;
+      }
+      const url = snapshots <= 1 ? 'https://app.envato.com/workspaces' : 'https://app.envato.com/downloads';
+      return { ok: true, status: 200, json: async () => ({ url, controls: [{ ref: 'b', name: 'Account', href: 'https://app.envato.com/account' }] }) } as any;
+    }
+    return { ok: true, status: 200, json: async () => ({}) } as any;
+  });
+}
+
+describe('envato keep-alive touch', () => {
+  it('walks the authenticated pages and reports touched when the session is alive', async () => {
+    const calls: Array<{ method: string; url: string; body?: any }> = [];
+    const client = new StudioBrowserClient({
+      baseUrl: 'https://browser.test', secret: 's',
+      fetchImpl: sessionFetch({ calls }) as any,
+    });
+    const touch = await touchEnvatoHeldSession(client, OWNER_ID);
+    expect(touch.state).toBe('authenticated');
+    expect(touch.touched).toBe(true);
+    expect(touch.pagesVisited.length).toBeGreaterThanOrEqual(2);
+    const navigations = calls.filter(
+      (call) => call.url.endsWith('/actions') && call.body?.actions?.some((a: any) => a.type === 'navigate' && a.url === 'https://app.envato.com/downloads'),
+    );
+    expect(navigations).toHaveLength(1);
+    // The session is closed afterwards — close is what persists the
+    // refreshed cookies into the provider-session store.
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(true);
+  });
+
+  it('does not pretend to renew a session that already lands on sign-in', async () => {
+    const calls: Array<{ method: string; url: string; body?: any }> = [];
+    const client = new StudioBrowserClient({
+      baseUrl: 'https://browser.test', secret: 's',
+      fetchImpl: sessionFetch({ authenticated: false, calls }) as any,
+    });
+    const touch = await touchEnvatoHeldSession(client, OWNER_ID);
+    expect(touch.state).toBe('not_authenticated');
+    expect(touch.touched).toBe(false);
+    expect(calls.some((call) => call.url.endsWith('/actions'))).toBe(false);
+  });
+
+  it('reports no_session when the store has nothing to restore', async () => {
+    const calls: Array<{ method: string; url: string; body?: any }> = [];
+    const client = new StudioBrowserClient({
+      baseUrl: 'https://browser.test', secret: 's',
+      fetchImpl: sessionFetch({ restored: false, calls }) as any,
+    });
+    const touch = await touchEnvatoHeldSession(client, OWNER_ID);
+    expect(touch.state).toBe('no_session');
+    expect(touch.touched).toBe(false);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Health ledger + scheduled maintenance                               */
+/* ------------------------------------------------------------------ */
+
+describe('envato session health ledger', () => {
+  it('names the exception for each unhealthy state and none for a healthy one', () => {
+    expect(envatoSessionExceptionName('authenticated')).toBeNull();
+    expect(envatoSessionExceptionName('not_authenticated')).toBe('ENVATO_SESSION_NOT_AUTHENTICATED');
+    expect(envatoSessionExceptionName('no_session')).toBe('ENVATO_SESSION_NOT_AUTHENTICATED');
+    expect(envatoSessionExceptionName('not_configured')).toBe('ENVATO_BROWSER_SERVICE_NOT_CONFIGURED');
+    expect(envatoSessionExceptionName('service_error')).toBe('ENVATO_SERVICE_ERROR');
+  });
+
+  it('writes pass for healthy and fail with the named exception for dead', async () => {
+    const db = new FakeDb();
+    await recordEnvatoSessionHealth(db as any, {
+      ownerId: OWNER_ID,
+      verdict: { state: 'authenticated', evidence: { restored: true } },
+      source: 'keep-alive',
+      touched: true,
+    });
+    await recordEnvatoSessionHealth(db as any, {
+      ownerId: OWNER_ID,
+      verdict: { state: 'not_authenticated', evidence: { restored: true } },
+      source: 'run-verify',
+    });
+    const rows = db.rows('platform_health_checks');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ check_type: 'envato_session', status: 'pass', error_message: null });
+    expect(rows[0].details).toMatchObject({ ownerId: OWNER_ID, source: 'keep-alive', state: 'authenticated', touched: true });
+    expect(rows[1]).toMatchObject({ check_type: 'envato_session', status: 'fail' });
+    expect(String(rows[1].error_message)).toContain('ENVATO_SESSION_NOT_AUTHENTICATED');
+  });
+
+  it('skips the touch while a healthy verdict is fresh, touches once it is stale', async () => {
+    const db = new FakeDb();
+    const now = new Date('2026-12-24T12:00:00.000Z');
+    db.seed('platform_health_checks', [{
+      id: 'h1', check_type: 'envato_session', status: 'pass',
+      details: { ownerId: OWNER_ID, state: 'authenticated' },
+      checked_at: '2026-12-24T09:00:00.000Z',
+    }]);
+    let touches = 0;
+    const deps = baseDeps(db, {
+      touchEnvato: async () => {
+        touches += 1;
+        return { state: 'authenticated', evidence: { restored: true }, touched: true, pagesVisited: [] };
+      },
+    });
+    const fresh = await maintainEnvatoHeldSession(db as any, deps, OWNER_ID, { now });
+    expect(fresh.action).toBe('skipped_fresh');
+    expect(touches).toBe(0);
+    const stale = await maintainEnvatoHeldSession(db as any, deps, OWNER_ID, {
+      now: new Date('2026-12-24T19:00:00.000Z'),
+    });
+    expect(stale.action).toBe('touched');
+    expect(stale.touched).toBe(true);
+    expect(touches).toBe(1);
+    expect(db.rows('platform_health_checks').some((row) => row.details?.source === 'keep-alive')).toBe(true);
+  });
+
+  it('does not hammer a dead session: a recent dead verdict defers the re-probe', async () => {
+    const db = new FakeDb();
+    db.seed('platform_health_checks', [{
+      id: 'h1', check_type: 'envato_session', status: 'fail',
+      details: { ownerId: OWNER_ID, state: 'not_authenticated' },
+      checked_at: '2026-12-24T11:30:00.000Z',
+    }]);
+    let touches = 0;
+    const deps = baseDeps(db, {
+      touchEnvato: async () => {
+        touches += 1;
+        return { state: 'not_authenticated', evidence: {}, touched: false, pagesVisited: [] };
+      },
+    });
+    const result = await maintainEnvatoHeldSession(db as any, deps, OWNER_ID, {
+      now: new Date('2026-12-24T12:00:00.000Z'),
+    });
+    expect(result.action).toBe('skipped_fresh');
+    expect(touches).toBe(0);
+  });
+});
+
+describe('drain session maintenance', () => {
+  it('maintains the planning runs owner session before claiming', async () => {
+    const db = new FakeDb();
+    seedMediaRun(db);
+    let touches = 0;
+    const deps = baseDeps(db, {
+      touchEnvato: async () => {
+        touches += 1;
+        return { state: 'authenticated', evidence: { restored: true }, touched: true, pagesVisited: ['https://app.envato.com/workspaces'] };
+      },
+    });
+    const drained = await drainStudioMediaAcquisition(db as any, { deps });
+    expect(touches).toBe(1);
+    expect(drained.sessionMaintenance).toHaveLength(1);
+    expect(drained.sessionMaintenance[0]).toMatchObject({ ownerId: OWNER_ID, action: 'touched', state: 'authenticated' });
+    expect(drained.claimed).toBe(1);
+    const ledger = db.rows('platform_health_checks');
+    expect(ledger.some((row) => row.details?.source === 'keep-alive' && row.status === 'pass')).toBe(true);
+    // The run's own verify verdict also lands in the ledger.
+    expect(ledger.some((row) => row.details?.source === 'run-verify')).toBe(true);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Builder surface                                                     */
+/* ------------------------------------------------------------------ */
+
+function builderDeps(db: FakeDb, overrides: Partial<BuilderSurfaceDeps> = {}): BuilderSurfaceDeps {
+  return {
+    pexels: {
+      configured: async () => true,
+      searchVideos: async () => [],
+      searchPhotos: async () => [],
+      download: async () => ({ bytes: new Uint8Array([1]), mimeType: 'video/mp4' }),
+      licenseRecordFor: (candidate: MediaCandidate) => buildPexelsLicenseRecord({
+        itemId: candidate.providerItemId, itemUrl: candidate.itemUrl,
+        creatorName: candidate.creatorName, creatorUrl: candidate.creatorUrl,
+      }),
+    },
+    envato: { acquireScene: async () => { throw new EnvatoSessionError('ENVATO_NAV_NO_MATCH'); } },
+    verifyEnvato: async () => ({ state: 'not_authenticated', evidence: {} }),
+    writeEntitlement: writeStoredLicensedEntitlement,
+    now: () => new Date(),
+    ...overrides,
+  } as BuilderSurfaceDeps;
+}
+
+function envatoAcquired(): AcquiredAsset {
+  const itemId = '44556677';
+  const itemUrl = `https://elements.envato.com/knife-skills-footage-${itemId}`;
+  return {
+    candidate: {
+      provider: 'envato',
+      providerItemId: itemId,
+      title: 'chef dicing onions knife skills footage',
+      itemUrl,
+      downloadUrl: '',
+      mimeType: 'video/mp4',
+      kind: 'video',
+    },
+    bytes: new Uint8Array([9, 9, 9]),
+    mimeType: 'video/mp4',
+    license: {
+      provider: 'envato',
+      itemId,
+      itemUrl,
+      licenseObservedAt: new Date().toISOString(),
+      licenseVerificationStatus: 'verified_item_detail_banner',
+      licenseBanner: 'Licensed under the Envato Elements license',
+      workspaceTarget: 'https://app.envato.com/workspaces',
+      source: 'server-envato-session',
+    },
+  };
+}
+
+describe('builder surface', () => {
+  it('search returns Pexels candidates and the verified Envato session state', async () => {
+    const db = new FakeDb();
+    const candidate = pexelsVideoCandidate();
+    const deps = builderDeps(db, {
+      pexels: {
+        configured: async () => true,
+        searchVideos: async () => [candidate],
+        searchPhotos: async () => [],
+        download: async () => ({ bytes: new Uint8Array([1]), mimeType: 'video/mp4' }),
+        licenseRecordFor: (c: MediaCandidate) => buildPexelsLicenseRecord({
+          itemId: c.providerItemId, itemUrl: c.itemUrl, creatorName: c.creatorName, creatorUrl: c.creatorUrl,
+        }),
+      },
+    });
+    const result = await searchBuilderMedia(deps, { query: 'chef dicing onions', ownerId: OWNER_ID });
+    expect(result.candidates).toHaveLength(1);
+    expect(result.candidates[0].providerItemId).toBe(candidate.providerItemId);
+    expect(result.channels.envatoSession.state).toBe('not_authenticated');
+    expect(result.channels.pexelsApi.resultCount).toBe(1);
+  });
+
+  it('acquires through the Pexels fallback when the Envato session is dead — and says so', async () => {
+    const db = new FakeDb();
+    seedMediaRun(db);
+    const candidate = pexelsVideoCandidate();
+    const deps = builderDeps(db, {
+      pexels: {
+        configured: async () => true,
+        searchVideos: async () => [candidate],
+        searchPhotos: async () => [],
+        download: async () => ({ bytes: new Uint8Array([5, 6]), mimeType: 'video/mp4' }),
+        licenseRecordFor: (c: MediaCandidate) => buildPexelsLicenseRecord({
+          itemId: c.providerItemId, itemUrl: c.itemUrl, creatorName: c.creatorName, creatorUrl: c.creatorUrl,
+        }),
+      },
+    });
+    const result = await acquireBuilderMedia(db as any, deps, {
+      courseId: COURSE_ID,
+      userId: OWNER_ID,
+      sceneId: 'scene:demo-knife-skills',
+      visualRequirement: 'chef dicing onions on a cutting board in a commercial kitchen',
+      runId: 'run-1',
+    });
+    expect(result.channel).toBe('pexels-api');
+    expect(result.fallbackUsed).toBe(true);
+    expect(result.attempts[0]).toMatchObject({ channel: 'envato-session', outcome: 'ENVATO_SESSION_NOT_AUTHENTICATED' });
+    expect(result.attempts[1]).toMatchObject({ channel: 'pexels-api', outcome: 'acquired' });
+    expect(db.rows('licensed_media_entitlements')).toHaveLength(1);
+    expect(db.rows('licensed_media_entitlements')[0].provider).toBe('pexels');
+    // The fallback is on the run's record, not just in the response.
+    expect(result.runRecorded).toBe(true);
+    const events = db.rows('studio_run_events').filter((row) => row.event_type === 'media_acquisition.builder_acquire');
+    expect(events).toHaveLength(1);
+    expect(events[0].payload).toMatchObject({ channel: 'pexels-api', fallbackUsed: true });
+    // And the dead session is in the health ledger with its exception.
+    const ledger = db.rows('platform_health_checks');
+    expect(ledger.some((row) => row.details?.source === 'builder-surface' && row.status === 'fail')).toBe(true);
+  });
+
+  it('acquires through the Envato session when it is alive — no fallback', async () => {
+    const db = new FakeDb();
+    const deps = builderDeps(db, {
+      verifyEnvato: async () => ({ state: 'authenticated', evidence: { restored: true } }),
+      envato: { acquireScene: async () => envatoAcquired() },
+    });
+    const result = await acquireBuilderMedia(db as any, deps, {
+      courseId: COURSE_ID,
+      userId: OWNER_ID,
+      sceneId: 'scene:demo-knife-skills',
+      visualRequirement: 'chef dicing onions on a cutting board in a commercial kitchen',
+    });
+    expect(result.channel).toBe('envato-session');
+    expect(result.fallbackUsed).toBe(false);
+    const [entitlement] = db.rows('licensed_media_entitlements');
+    expect(entitlement.provider).toBe('envato');
+    expect(hasCourseLicense(entitlement as any, COURSE_ID)).toBe(true);
+  });
+
+  it('fails with the attempts named when no channel can serve the scene', async () => {
+    const db = new FakeDb();
+    const deps = builderDeps(db);
+    await expect(
+      acquireBuilderMedia(db as any, deps, {
+        courseId: COURSE_ID,
+        userId: OWNER_ID,
+        sceneId: 'scene:expo-ticket-graphic',
+        visualRequirement: 'animated expo ticket price graphic with calculator overlay split screen',
+      }),
+    ).rejects.toMatchObject({ name: 'BuilderAcquireError' });
+    const error = await acquireBuilderMedia(db as any, deps, {
+      courseId: COURSE_ID,
+      userId: OWNER_ID,
+      sceneId: 'scene:expo-ticket-graphic',
+      visualRequirement: 'animated expo ticket price graphic with calculator overlay split screen',
+    }).catch((caught) => caught) as BuilderAcquireError;
+    expect(error.attempts.map((attempt) => attempt.channel)).toEqual(['envato-session', 'pexels-api']);
+    expect(db.rows('licensed_media_entitlements')).toHaveLength(0);
   });
 });
 

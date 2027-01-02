@@ -149,6 +149,13 @@ export async function writeStoredLicensedEntitlement(
     metadata.licenseVerificationStatus = acquired.license.licenseVerificationStatus;
     metadata.licenseBanner = acquired.license.licenseBanner;
     metadata.license_evidence_url = evidence.licenseEvidenceUrl;
+    // The acceptance predicate's observed-evidence path resolves the
+    // shared Envato Elements terms URL alongside the item-level
+    // observation (item id + banner + timestamp above). Without the
+    // terms reference stamped, a server-written Envato entitlement
+    // could never satisfy hasCourseLicense — the same field the
+    // workspace flow's rows carry.
+    metadata.licenseTermsUrl = 'https://elements.envato.com/license-terms';
     metadata.workspaceTarget = acquired.license.workspaceTarget ?? null;
   } else {
     metadata.licenseRecord = acquired.license;

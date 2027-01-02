@@ -320,7 +320,7 @@ For a training program, the educational argument matters as much as the price. L
 
 Rolling it out is straightforward. An instructor holds the Business plan, the cohort draws from the pooled balance, and students begin with small, real jobs — a page for a local business, a repair on a practice project, a storefront for a class venture — each one reviewed in class through the same ledger and commit history the crew worked from. Students leave with something no sandbox can give them: a public record of real work, in real tools, that an employer can open and read.
 
-You can start the same way our own team did: with a small, real job. The free trial runs 14 days and includes 25 credits, with no card required to look around.
+You can start the same way our own team did: with a small, real job. The free trial runs 14 days and includes 20 build credits and 5 Browser work credits, with no card required to look around.
 
 [See Invicta's plans and start the free trial](/apps/invicta).`,
   },

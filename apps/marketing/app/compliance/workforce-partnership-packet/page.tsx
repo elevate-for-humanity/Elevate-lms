@@ -10,6 +10,7 @@ import {
   getPublicFundingLabels,
 } from '@/lib/programs/funding-registry';
 import { RAPIDS_SPONSOR_LABEL } from '@/lib/workforce-ids';
+import { PrintButton } from './PrintButton';
 
 export const metadata: Metadata = {
   title: 'Workforce Partnership Packet | Elevate for Humanity',
@@ -64,6 +65,7 @@ export default function WorkforcePartnershipPacketPage() {
             outcome statement.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
+            <PrintButton className="bg-white text-slate-900 hover:bg-slate-100" />
             <Link
               href="/workone-partner-packet"
               className="rounded-lg bg-brand-red-600 px-6 py-3 font-bold text-white hover:bg-brand-red-700"

@@ -139,10 +139,12 @@ describe('POST /api/applications — funded full application after a self-pay in
     expect(response.status).toBe(200);
     expect(insertedPayloads[0]).toMatchObject({ funding_type: 'agency_funding', status: 'pending_admin_review' });
   });
-  it('rejects a WIOA prefill for WRG-only CDL', async () => {
+  it('accepts a WIOA prefill for CDL (WIOA-verified per the regulatory record)', async () => {
     const response = await submit({ program: 'cdl-training', programSlug: 'cdl-training', applicationIntent: 'enrollment', fundingType: 'wioa' });
-    expect(response.status).toBe(400);
-    expect(insertedPayloads).toHaveLength(0);
+    expect(response.status).toBe(200);
+    const written = [...insertedPayloads, ...updatedPayloads];
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatchObject({ funding_type: 'wioa' });
   });
 
   it('routes a WorkOne-funded upgrade to pending_workone when WorkOne steps are outstanding', async () => {

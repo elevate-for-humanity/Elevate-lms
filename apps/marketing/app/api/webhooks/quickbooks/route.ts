@@ -39,14 +39,59 @@ export async function POST(request: NextRequest) {
   let needsRetry = false;
   const attemptedInvoices = new Set<string>();
 
+  // Billing access hold auto-release (lib/billing/access-hold.ts): when a
+  // QuickBooks payment lands, a held student whose past-due balance is
+  // gone gets their dashboard and clock-in back automatically — no admin
+  // action. Best-effort only: a release failure never fails the webhook,
+  // and the payment-monitoring sweep retries it.
+  async function maybeReleaseHold(userId: string | null, quickBooksCustomerId: string | null) {
+    if (!userId || !quickBooksCustomerId) return;
+    try {
+      const { releaseBillingHoldIfSettled } = await import('@/lib/billing/access-hold');
+      const result = await quickBooksRequest<any>(
+        db,
+        config,
+        `query?query=${encodeURIComponent(
+          `select * from Invoice where CustomerRef = '${quickBooksCustomerId}' and Balance > '0'`,
+        )}`,
+      );
+      const today = new Date().toISOString().slice(0, 10);
+      const openPastDueCents = ((result?.QueryResponse?.Invoice ?? []) as any[])
+        .filter((inv) => typeof inv?.DueDate === 'string' && inv.DueDate < today)
+        .reduce((sum, inv) => sum + Math.round(Number(inv?.Balance ?? 0) * 100), 0);
+      const released = await releaseBillingHoldIfSettled(db, userId, {
+        quickBooksOpenPastDueCents: openPastDueCents,
+      });
+      if (released) logger.info('[quickbooks-webhook] billing access hold released', { userId });
+    } catch (cause) {
+      logger.warn('[quickbooks-webhook] billing hold release check failed', { userId, cause });
+    }
+  }
+
   async function synchronizeInvoice(invoiceId: string) {
     if (attemptedInvoices.has(invoiceId)) return;
     attemptedInvoices.add(invoiceId);
     try {
-      const tracked = await db.from('billing_invoices').select('total_cents,paid_at,updated_at,provider_payload,fulfillment_payload')
+      const tracked = await db.from('billing_invoices').select('total_cents,paid_at,updated_at,provider_payload,fulfillment_payload,customer_external_key')
         .eq('provider', 'quickbooks').eq('provider_invoice_id', invoiceId).maybeSingle();
       if (tracked.error) throw new Error(tracked.error.message);
-      if (!tracked.data) return;
+      if (!tracked.data) {
+        // Untracked invoice (issued outside the platform ledger): a paid
+        // event can still belong to a held student — resolve the customer
+        // through tracked history and run the same release check.
+        const result = await quickBooksRequest<any>(
+          db,
+          config,
+          `invoice/${encodeURIComponent(invoiceId)}?include=invoiceLink`,
+        );
+        const invoice = result.Invoice;
+        if (invoice?.Id === invoiceId && normalizeQuickBooksInvoiceStatus(invoice) === 'paid' && invoice.CustomerRef?.value) {
+          const { findUserIdForQuickBooksCustomer } = await import('@/lib/billing/access-hold');
+          const userId = await findUserIdForQuickBooksCustomer(db, String(invoice.CustomerRef.value));
+          await maybeReleaseHold(userId, String(invoice.CustomerRef.value));
+        }
+        return;
+      }
       const result = await quickBooksRequest<any>(
         db,
         config,
@@ -90,6 +135,11 @@ export async function POST(request: NextRequest) {
         .maybeSingle();
       if (update.error) throw new Error(update.error.message);
       if (!update.data) throw new Error('Invoice changed during webhook synchronization.');
+      if (status === 'paid') {
+        const key = tracked.data.customer_external_key as string | null;
+        const userId = key && key.startsWith('user:') ? key.slice('user:'.length) : null;
+        await maybeReleaseHold(userId, String(invoice.CustomerRef.value));
+      }
       if (status === 'paid' && update.data?.fulfillment_type) {
         const queued = await db.from('billing_fulfillment_jobs').upsert(
           {

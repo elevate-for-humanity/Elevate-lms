@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     description: 'Approved graduate stories from Elevate for Humanity workforce programs.',
     url: 'https://www.elevateforhumanity.org/success-stories',
     siteName: 'Elevate for Humanity',
-    images: [{ url: '/og-default.webp', width: 1200, height: 630, alt: 'Elevate success stories' }],
+    images: [{ url: '/images/Elevate_for_Humanity_logo_81bf0fab.jpg', width: 720, height: 1080, alt: 'Elevate success stories' }],
     type: 'website',
   },
 };
@@ -36,7 +36,7 @@ export default async function SuccessStoriesPage() {
     const [enrolledRes, completedRes, certsRes] = await Promise.all([
       supabase.from('program_enrollments').select('id', { count: 'exact', head: true }),
       supabase.from('program_enrollments').select('id', { count: 'exact', head: true }).eq('status', 'completed'),
-      supabase.from('program_completion_certificates').select('id', { count: 'exact', head: true }),
+      supabase.from('certificates').select('id', { count: 'exact', head: true }),
     ]);
     totalEnrolled = enrolledRes.count ?? 0;
     totalCompleted = completedRes.count ?? 0;

@@ -7,8 +7,8 @@
  * offered WIOA/WorkOne or Workforce Ready Grant options. Site doctrine
  * (lib/programs/funding-visibility.ts) generalizes this: public workforce
  * funding may be offered only for programs in the strict verified registry
- * (lib/programs/funding-registry.ts), per-program and per-source (CDL is
- * WRG-verified but NOT WIOA-verified).
+ * (lib/programs/funding-registry.ts), per-program and per-source (CDL and
+ * HVAC are each ETPL-, WIOA- and WRG-verified in the regulatory record).
  *
  * Before this module, every application surface hard-coded its own full
  * list — the standard form, the PARIS interview, the per-program

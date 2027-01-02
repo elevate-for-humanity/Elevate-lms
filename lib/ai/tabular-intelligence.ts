@@ -15,6 +15,10 @@ export interface TabularIntelligenceRequest {
   row: TabularRow;
   categories?: string[];
   outputKey?: string;
+  /** The person who submitted the request, when a person did —
+   * recorded as the ledger actor of the underlying call
+   * (attribution only). */
+  actorId?: string | null;
 }
 
 export interface TabularIntelligenceResult {
@@ -48,6 +52,7 @@ export async function runTabularIntelligence(
     : '';
 
   const result = await aiChat({
+    actorId: request.actorId ?? null,
     messages: [
       {
         role: 'system',

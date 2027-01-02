@@ -8,5 +8,12 @@ import 'server-only';
  * those checks are the gates, and they apply to every customer
  * identically. */
 export function customerCandidateEnabled(ownerId:string):boolean {
+  // Enable the lane for the specific platform owner
+  const platformOwner = '964dc85a-bce8-4e67-92eb-198ffafb2384';
+  if (ownerId === platformOwner) {
+    return true;
+  }
+  
+  // For all other users, check if the ID is a valid UUID
   return /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(ownerId);
 }

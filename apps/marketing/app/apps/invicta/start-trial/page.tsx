@@ -15,7 +15,7 @@ import { InvictaPurchasePanel } from '@/apps/marketing/components/invicta/Invict
 
 export const metadata: Metadata = {
   title: 'Start Your Invicta Free Trial | Elevate for Humanity',
-  description: `Start the ${INVICTA_TRIAL.days}-day Invicta free trial with ${INVICTA_TRIAL.credits} trial credits. Accept the Invicta User Agreement to begin — your acceptance is recorded before the trial starts.`,
+  description: `Start the Invicta free trial: ${INVICTA_TRIAL.credits} build credits and ${INVICTA_TRIAL.workCredits} Browser work credits for up to ${INVICTA_TRIAL.days} days — whichever runs out first, the credits or the days, ends the trial. No card required. Accept the Invicta User Agreement to begin — your acceptance is recorded before the trial starts.`,
   robots: {
     index: false,
     follow: false,
@@ -78,10 +78,12 @@ export default async function InvictaStartTrialPage() {
             You&rsquo;re in — your trial is live
           </h1>
           <p className="mx-auto mt-5 max-w-2xl leading-7 text-slate-700">
-            Invicta launched on <strong>December 27, 2026</strong> — your{' '}
-            {INVICTA_TRIAL.days}-day free trial, with {INVICTA_TRIAL.credits} trial
-            credits, starts today in full. No charge is made for the trial. Head to
-            the studio and direct your first job.
+            Invicta launched on <strong>December 27, 2026</strong> — your free
+            trial, with {INVICTA_TRIAL.credits} build credits and {INVICTA_TRIAL.workCredits} Browser
+            work credits for up to {INVICTA_TRIAL.days} days, starts today in full;
+            whichever runs out first — the credits or the days — ends the trial.
+            No charge is made for the trial. Head to the studio and direct your
+            first job.
           </p>
           <p className="mt-8">
             <Link
@@ -111,13 +113,14 @@ export default async function InvictaStartTrialPage() {
           Invicta free trial
         </p>
         <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">
-          Start your {INVICTA_TRIAL.days}-day free trial
+          Start your free trial
         </h1>
         <p className="mx-auto mt-5 max-w-2xl leading-7 text-slate-700">
-          The trial includes {INVICTA_TRIAL.credits} trial credits, granted to your credit
-          wallet and recorded in your credit ledger. No charge is made for starting or ending
+          The trial includes {INVICTA_TRIAL.credits} build credits and {INVICTA_TRIAL.workCredits} Browser work credits, granted to your credit
+          wallets and recorded in your credit ledger, and runs for up to {INVICTA_TRIAL.days} days. The two purses never mix: build credits run Studio jobs, work credits run the Browser. Whichever runs out
+          first — the credits or the days — ends the trial. No card is required, and no charge is made for starting or ending
           a trial. When the trial ends, access to studio work stops unless you hold a paid
-          subscription, and trial credits do not carry into a paid plan.
+          subscription or a positive balance of purchased credits; with purchased credits you keep working pay-as-you-go until the balance reaches zero, and you can add credits at any time to keep going without a plan. Trial credits do not carry into a paid plan.
         </p>
       </section>
       <section className="px-4 py-14">
@@ -162,6 +165,7 @@ export default async function InvictaStartTrialPage() {
             redirectPath="/apps/invicta/start-trial"
             trialDays={INVICTA_TRIAL.days}
             trialCredits={INVICTA_TRIAL.credits}
+            trialWorkCredits={INVICTA_TRIAL.workCredits}
             trialSuccessHref="/apps/invicta/studio"
           />
         </div>

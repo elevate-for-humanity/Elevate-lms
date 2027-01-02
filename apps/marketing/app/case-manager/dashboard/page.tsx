@@ -11,6 +11,7 @@ import {
   Briefcase,
   ChevronRight,
   AlertCircle,
+  BarChart3,
   Clock,
   TrendingUp,
 } from 'lucide-react';
@@ -302,6 +303,18 @@ export default async function CaseManagerDashboardPage() {
               href: '/case-manager/participants',
               icon: Users,
               desc: 'Full participant list',
+            },
+            {
+              label: 'Analytics',
+              href: '/case-manager/analytics',
+              icon: BarChart3,
+              desc: 'Caseload and outcome analytics',
+            },
+            {
+              label: 'Hours',
+              href: '/case-manager/hours',
+              icon: Clock,
+              desc: 'Participant hours tracking',
             },
           ].map((link) => (
             <Link

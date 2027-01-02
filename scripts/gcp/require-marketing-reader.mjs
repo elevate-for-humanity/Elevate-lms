@@ -1,5 +1,5 @@
 import { google, PROJECT } from './runtime-config.mjs';
-const service = 'elevate-marketing-migration';
+const service = 'elevate-marketing';
 const region = 'us-central1';
 const publicRoot = 'https://www.elevateforhumanity.org';
 export async function requireMarketingReader({sha, read = args => JSON.parse(google([...args, '--project='+PROJECT, '--format=json'])), request=fetch}={}) {

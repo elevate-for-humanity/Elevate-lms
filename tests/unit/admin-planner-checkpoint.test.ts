@@ -33,6 +33,7 @@ beforeEach(() => {
     // the Invicta job gate reads the same fact from the profiles row and
     // bypasses metering for admins, so the planner flow is unmetered here.
     if (table === 'profiles') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role: 'admin' }, error: null }) }) }) };
+    if (table === 'execution_controls') return { select: () => ({ in: async () => ({ data: [], error: null }) }) };
     if (table === 'studio_runs') return { update: (value: unknown) => { mocks.runUpdate(value); return { eq: async () => ({ error: null }) }; } };
     if (table === 'ai_tasks') {
       const lookup = {

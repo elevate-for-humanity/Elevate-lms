@@ -1,6 +1,7 @@
 'use client';
 
 import nextDynamic from 'next/dynamic';
+import { MediaAssetsHealthStrip } from './MediaAssetsHealthStrip';
 
 const MediaStudioPanel = nextDynamic(() => import('@/components/studio/MediaStudioPanel'), {
   ssr: false,
@@ -12,5 +13,10 @@ const MediaStudioPanel = nextDynamic(() => import('@/components/studio/MediaStud
 });
 
 export default function StudioMediaPage() {
-  return <MediaStudioPanel />;
+  return (
+    <>
+      <MediaAssetsHealthStrip />
+      <MediaStudioPanel />
+    </>
+  );
 }

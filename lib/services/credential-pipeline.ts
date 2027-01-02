@@ -410,10 +410,10 @@ export async function markPaymentSucceeded(
     .from('exam_funding_authorizations')
     .update({
       funding_status: 'paid',
-      stripe_payment_intent_id: providerPaymentId,
+      provider_payment_intent_id: providerPaymentId,
       updated_at: new Date().toISOString(),
     })
-    .eq('stripe_checkout_session_id', providerSessionId);
+    .eq('provider_checkout_session_id', providerSessionId);
 
   if (error) return { ok: false, error: 'Failed to update funding authorization' };
   return { ok: true };

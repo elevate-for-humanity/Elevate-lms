@@ -18,10 +18,10 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v3
       - name: Serving revision and Supabase env binding names (no values)
         run: |
-          gcloud run services describe elevate-admin-migration --project=elegant-racer-299721 --region=us-central1 \
+          gcloud run services describe elevate-admin --project=elegant-racer-299721 --region=us-central1 \
             --format='value(status.latestReadyRevisionName,traffic.revisionName,traffic.percent)' || true
           echo "--- env entries mentioning SUPABASE (names + secret refs only) ---"
-          gcloud run services describe elevate-admin-migration --project=elegant-racer-299721 --region=us-central1 \
+          gcloud run services describe elevate-admin --project=elegant-racer-299721 --region=us-central1 \
             --format=json | python3 -c "
           import json,sys
           d=json.load(sys.stdin)
@@ -35,7 +35,7 @@ jobs:
           "
       - name: Recent Admin error logs
         run: |
-          FILTER='resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-admin-migration" AND severity>=ERROR'
+          FILTER='resource.type="cloud_run_revision" AND resource.labels.service_name="elevate-admin" AND severity>=ERROR'
           gcloud logging read "$FILTER" --project=elegant-racer-299721 --freshness=3d --limit=30 \
             --format='value(timestamp,resource.labels.revision_name,textPayload,jsonPayload.message,jsonPayload.error)' | cut -c1-600 | tee /tmp/admin-errors.log
           echo "=== matching entries: $(grep -c . /tmp/admin-errors.log || true)"
@@ -43,7 +43,7 @@ jobs:
         run: |
           for term in ROLE_LOOKUP_UNAVAILABLE SUPABASE_SERVICE_ROLE_KEY AUTHORIZED_ADMIN_DATA PGRST "Invalid API key" JWT AUTH_VERIFICATION_UNAVAILABLE; do
             echo "--- term: $term ---"
-            FILTER="resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"elevate-admin-migration\" AND (textPayload:\"$term\" OR jsonPayload.message:\"$term\")"
+            FILTER="resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"elevate-admin\" AND (textPayload:\"$term\" OR jsonPayload.message:\"$term\")"
             gcloud logging read "$FILTER" --project=elegant-racer-299721 --freshness=3d --limit=5 \
               --format='value(timestamp,textPayload,jsonPayload.message)' | cut -c1-400
           done

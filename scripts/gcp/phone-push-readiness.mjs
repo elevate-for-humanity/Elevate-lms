@@ -5,9 +5,9 @@ function validPair(publicKey,privateKey){try{const e=createECDH('prime256v1');e.
 try{
  const config=loadGoogleConfig('admin'),env=config.runtimeEnvironment;
  const flags=['--project',PROJECT,'--region','us-central1','--format=json'];
- const service=JSON.parse(google(['run','services','describe','elevate-admin-migration',...flags]));
+ const service=JSON.parse(google(['run','services','describe','elevate-admin',...flags]));
  const active=(service.status?.traffic||[]).filter(t=>t.percent===100);
- if(active.length!==1||!/^elevate-admin-migration-[a-z0-9-]+$/.test(active[0].revisionName||''))throw Error('PHONE_PUSH_TRAFFIC_UNVERIFIED');
+ if(active.length!==1||!/^elevate-admin-[a-z0-9-]+$/.test(active[0].revisionName||''))throw Error('PHONE_PUSH_TRAFFIC_UNVERIFIED');
  const revision=active[0].revisionName;
  const state=JSON.parse(google(['run','revisions','describe',revision,...flags]));
  const rows=new Map((state.spec?.containers?.[0]?.env||[]).map(row=>[row.name,row]));

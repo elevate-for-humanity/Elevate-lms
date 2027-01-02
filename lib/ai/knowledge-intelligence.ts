@@ -16,6 +16,9 @@ export interface KnowledgeRequest {
   question: string;
   sources: KnowledgeSource[];
   maxSources?: number;
+  /** The person who asked, when a person asked — recorded as the
+   * ledger actor of the underlying call (attribution only). */
+  actorId?: string | null;
 }
 
 export interface KnowledgeCitation {
@@ -56,6 +59,7 @@ export async function askKnowledge(
   const allowedIds = new Set(sources.map((source) => source.id));
 
   const result = await aiChat({
+    actorId: request.actorId ?? null,
     messages: [
       {
         role: 'system',

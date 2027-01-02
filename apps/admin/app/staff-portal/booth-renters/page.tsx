@@ -99,7 +99,7 @@ export default async function BoothRentersPage() {
             </p>
           </div>
           <Link
-            href="/booth-rental/apply"
+            href="https://www.elevateforhumanity.org/booth-rental/apply"
             className="flex items-center gap-2 bg-brand-blue-700 hover:bg-brand-blue-800 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition-colors"
           >
             <Plus className="w-4 h-4" /> Add Renter
@@ -143,7 +143,7 @@ export default async function BoothRentersPage() {
               <DollarSign className="w-8 h-8 mx-auto mb-3 opacity-30" />
               <p className="font-medium">No booth renters yet</p>
               <p className="text-sm mt-1">
-                <Link href="/booth-rental/apply" className="text-brand-blue-600 hover:underline">
+                <Link href="https://www.elevateforhumanity.org/booth-rental/apply" className="text-brand-blue-600 hover:underline">
                   Add the first renter →
                 </Link>
               </p>
@@ -241,7 +241,7 @@ export default async function BoothRentersPage() {
           {Object.values(BOOTH_RENTAL_TIERS).map((tier) => (
             <Link
               key={tier.discipline}
-              href={`/booth-rental/apply?discipline=${tier.discipline}`}
+              href={`https://www.elevateforhumanity.org/booth-rental/apply?discipline=${tier.discipline}`}
               className="flex items-center gap-2 p-3 bg-white border border-slate-200 rounded-xl hover:border-brand-blue-400 hover:shadow-sm transition-all text-sm text-slate-700"
             >
               {DISCIPLINE_ICONS[tier.discipline]}

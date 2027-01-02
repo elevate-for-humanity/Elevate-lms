@@ -32,6 +32,9 @@ test('approval transaction rolls back on audit failure and does not replay', asy
       insert into ai_approvals(task_id,status) values ('${id(4)}','pending');
     `);
     await db.exec(await readFile(new URL('../../supabase/migrations/20261204112000_atomic_studio_task_approval.sql',import.meta.url),'utf8'));
+    // The own-engine provider-confirmation error name arrives through
+    // successor 20270103160000, never by editing the applied Dec 4 file.
+    await db.exec(await readFile(new URL('../../supabase/migrations/20270103160000_rename_approval_provider_error_own_engine.sql',import.meta.url),'utf8'));
     const approve = async (task) => (await db.query('select public.approve_studio_task_atomic_v1($1,$2) as mode',[id(task),id(99)])).rows[0].mode;
     await assert.rejects(approve(1), /fixture_failure/);
     const rollback = (await db.query('select a.status as task,b.status as receipt,c.status as step from ai_tasks a join ai_approvals b on a.id=b.task_id join ai_task_steps c on a.id=c.task_id where a.id=$1',[id(1)])).rows[0];

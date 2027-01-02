@@ -12,7 +12,7 @@ import { hostShopOrientationMigration, hostShopOrientationSchemaQuery, requireHo
 import { capstoneRecoveryMigration, capstoneRecoverySchemaQuery } from './icbp-capstone-recovery-schema.mjs';
 import { icbpEmptyMediaMigration, icbpEmptyMediaSchemaQuery } from './icbp-empty-media-schema.mjs';
 import { studioReviewMigrations, studioReviewPolicy, studioReviewSchemaQuery, requireStudioReviewSchema } from './studio-team-review-schema.mjs';
-import { parisMigrations, parisReviewedMigrations, parisCheckpointMigration, parisMergeFenceMigration, parisMergeFenceSchemaQuery, parisSchemaQuery, parisCheckpointSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
+import { parisMigrations, parisReviewedMigrations, parisCheckpointMigration, parisMergeFenceMigration, parisOwnEngineMigration, parisMergeFenceSchemaQuery, parisSchemaQuery, parisCheckpointSchemaQuery, parisOwnEngineSchemaQuery, requireParisSchema, parisPolicyQuery, requireParisPolicyBaseline } from './paris-schema-gate.mjs';
 
 import { invictaExecutionMigrations, invictaExecutionPrerequisitesQuery, invictaExecutionReadbackQueries, invictaExecutionReadbackKeys, invictaInspectionPredecessorQuery, invictaCandidateReceiptUpgrade, invictaCandidateReceiptPredecessorQuery } from './invicta-execution-schema.mjs';
 
@@ -1407,6 +1407,19 @@ const councilReservationBodyRestoreMigrations = Object.freeze([
 const communicationEmailSyncProfilesKeyMigrations = Object.freeze([
   Object.freeze({version:'20270103150000',name:'fix_communication_email_sync_profiles_user_id',sha256:'d1af2a975d1a619540971b0f9108b19350ee091a57033fca13ce80fac26a3f47'}),
 ]);
+// Registered Jan 2, 2027 (release-unblock repair): the own-engine error
+// rename for approve_studio_task_atomic_v1 was first carried by editing
+// the applied migration 20261204112000 in place (004e92272) and
+// refreshing its fingerprint in the PARIS gate (df568553c). A clean
+// replay then installed body 0bc42ffb... while production still runs
+// the pinned body e134f43d..., so the gate's baseline readback failed
+// and the release director held every surface. The Dec 4 file is
+// restored byte-identical (fingerprint back to 3047a8e5... in the
+// gate) and the rename travels as successor 20270103160000, enrolled
+// here as the final PARIS phase (the gate's own-engine profile pins
+// the renamed body). Highest version in the reviewed set; the flat
+// list appends it last.
+const approvalProviderErrorOwnEngineMigrations = Object.freeze([parisOwnEngineMigration]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -1546,6 +1559,7 @@ export const reviewedMigrations = Object.freeze([
   ...studioReviewResidualIndexDropMigrations,
   ...councilReservationBodyRestoreMigrations,
   ...communicationEmailSyncProfilesKeyMigrations,
+  ...approvalProviderErrorOwnEngineMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -2227,6 +2241,15 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const missingBaseline = pending.filter(item=>originals.has(item.version));
   const checkpoint = pending.filter(item=>item.version===checkpointVersion);
   const mergeFence = pending.filter(item=>item.version===mergeFenceVersion);
+  const ownEngine = pending.filter(item=>item.version===parisOwnEngineMigration.version);
+  const ownEngineInstalled = () => history.some(row=>row.version===parisOwnEngineMigration.version);
+  // The settled PARIS profile for every phase that runs after the
+  // merge-fence phase: once the own-engine successor is recorded, the
+  // merge-fence profile no longer describes production (the approval
+  // body pin moved), so later phases and the final readback assert the
+  // own-engine profile instead. Evaluated from the history observed at
+  // admission start; the successor itself applies in the final phase.
+  const parisSettledSchemaQuery = ownEngineInstalled()?parisOwnEngineSchemaQuery:parisMergeFenceSchemaQuery;
   const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,...storeCheckout20261213Migrations,programOutboxMigration,externalTrainingMigration,tradeTuitionMigration,restrictedSourceAdminGrantMigration].map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
@@ -2290,7 +2313,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     : i===1 && !candidateUpgradeInstalled()
       ? verifyFoldMigration(invictaCandidateReceiptPredecessorQuery,'invicta_candidate_predecessor_ready','REVIEWED_MIGRATION_INVICTA_READBACK_FAILED')
       : verifyFoldMigration(invictaExecutionReadbackQueries[i],invictaExecutionReadbackKeys[i],'REVIEWED_MIGRATION_INVICTA_READBACK_FAILED');
-  const afterMergeFence = pending.filter(item=>item.version!==invictaInspectionUpgradeVersion&&item.version!==invictaCandidateReceiptUpgrade.version&&!invictaExecutionMigrations.some(m=>m.version===item.version)&&!foldMigrations.some(m=>m.version===item.version)&&item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version!==executionMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>item.version!==invictaInspectionUpgradeVersion&&item.version!==invictaCandidateReceiptUpgrade.version&&!invictaExecutionMigrations.some(m=>m.version===item.version)&&!foldMigrations.some(m=>m.version===item.version)&&item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version!==executionMigration.version&&item.version!==parisOwnEngineMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -2328,7 +2351,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     const [current] = await query(parisPolicyQuery);
     requireParisPolicyBaseline(expectedPolicies,current?.paris_policy_state??null);
   };
-  const installedProfile=checkpoint.length?parisSchemaQuery:mergeFence.length?parisCheckpointSchemaQuery:parisMergeFenceSchemaQuery;
+  const installedProfile=checkpoint.length?parisSchemaQuery:mergeFence.length?parisCheckpointSchemaQuery:parisSettledSchemaQuery;
   markReviewedStage('installed_schema');
   if (!missingBaseline.length) await assertInstalledPhase(installedProfile);
   const verifyMergeFenceQuiescence=async()=>{
@@ -2597,55 +2620,59 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [mergeFence,{before:parisCheckpointSchemaQuery,after:parisMergeFenceSchemaQuery,quiescence:verifyMergeFenceQuiescence}],
       [afterMergeFence.filter(item => item.version !== recoveryDispositionMigration.version &&
         item.version !== terminalClaimMigration.version && item.version !== qaSubmissionGuardMigration.version),
-        {before:parisMergeFenceSchemaQuery}],
-      [storePending,{before:parisMergeFenceSchemaQuery}],
-      [projectionPending,{before:parisMergeFenceSchemaQuery}],
-      [holderMouPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
-      [documentPolicyPending,{before:parisMergeFenceSchemaQuery}],
-      [councilPending,{before:parisMergeFenceSchemaQuery}],
-      [studioPending,{before:parisMergeFenceSchemaQuery,afterWrite:
+        {before:parisSettledSchemaQuery}],
+      [storePending,{before:parisSettledSchemaQuery}],
+      [projectionPending,{before:parisSettledSchemaQuery}],
+      [holderMouPending,{before:parisSettledSchemaQuery,quiescence:()=>verifyServingHolderWriters(env,request)}],
+      [documentPolicyPending,{before:parisSettledSchemaQuery}],
+      [councilPending,{before:parisSettledSchemaQuery}],
+      [studioPending,{before:parisSettledSchemaQuery,afterWrite:
         studioPending.some(item=>item.version===studioReviewMigrations[0].version) ? acceptInstalledStudioPolicy : verifyStudioReview}],
-      [recoveryPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyRecoveryPrerequisites,verifyApplied:verifyRecoveryDisposition}],
-      [enrollmentRequirementsPending,{before:parisMergeFenceSchemaQuery}],
+      [recoveryPending,{before:parisSettledSchemaQuery,quiescence:verifyRecoveryPrerequisites,verifyApplied:verifyRecoveryDisposition}],
+      [enrollmentRequirementsPending,{before:parisSettledSchemaQuery}],
       [orientationReconcilePending,{quiescence:verifyOrientationPrerequisites,verifyApplied:verifyOrientationScope}],
-      [applicationSnagsPending,{before:parisMergeFenceSchemaQuery}],
-      [barberWorkbookPending,{before:parisMergeFenceSchemaQuery}],
-      [hvacPathSeedPending,{before:parisMergeFenceSchemaQuery}],
-      [interofficeAlertsPending,{before:parisMergeFenceSchemaQuery}],
-      [enrollmentRequirementsConvergencePending,{before:parisMergeFenceSchemaQuery}],
-      [videoClaimInspectionPending,{before:parisMergeFenceSchemaQuery}],
-      [orientationPending,{before:parisMergeFenceSchemaQuery}],
-      [workbookSelfCheckPending,{before:parisMergeFenceSchemaQuery}],
-      [workbookSelfCheckValidationPending,{before:parisMergeFenceSchemaQuery}],
-      [hvacInstructorReadPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyHvacPublication}],
-      [hvacWrittenPending,{before:parisMergeFenceSchemaQuery,quiescence:verifyHvacPublication}],
-      [adminStudentProgressPending,{before:parisMergeFenceSchemaQuery}],
-      [capstoneRecoveryPending,{before:parisMergeFenceSchemaQuery}],
-      [icbpEmptyMediaPending,{before:parisMergeFenceSchemaQuery}],
-      [terminalClaimPending,{before:parisMergeFenceSchemaQuery,quiescence:()=>verifyTerminalClaim(true),verifyApplied:verifyTerminalClaim}],
-      [holderCourseReadPending,{before:parisMergeFenceSchemaQuery}],
-      [cnaCdlWiringPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyCnaCdlWiring}],
-      [qaGuardPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyQaSubmissionGuard}],
-      [executionPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyExecutionGuard}],
-      [foldPending.filter(item=>item.version===marketingShellMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyMarketingShell}],
-      [foldPending.filter(item=>item.version===shellLmsRealDataMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyShellLmsRealData}],
-      [foldPending.filter(item=>item.version===adminStoreShellMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyAdminStoreShell}],
-      [foldPending.filter(item=>item.version===phoneMailStudioShellMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyPhoneMailStudioShell}],
-      [foldPending.filter(item=>item.version===aiLanesDrainMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyAiLanesDrain}],
-      [foldPending.filter(item=>item.version===subscriptionsCleaningMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifySubscriptionsCleaning}],
-      [foldPending.filter(item=>item.version===taxWorkspaceMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyTaxWorkspace}],
-      ...invictaPending.map((batch,i)=>[batch,{before:parisMergeFenceSchemaQuery,
+      [applicationSnagsPending,{before:parisSettledSchemaQuery}],
+      [barberWorkbookPending,{before:parisSettledSchemaQuery}],
+      [hvacPathSeedPending,{before:parisSettledSchemaQuery}],
+      [interofficeAlertsPending,{before:parisSettledSchemaQuery}],
+      [enrollmentRequirementsConvergencePending,{before:parisSettledSchemaQuery}],
+      [videoClaimInspectionPending,{before:parisSettledSchemaQuery}],
+      [orientationPending,{before:parisSettledSchemaQuery}],
+      [workbookSelfCheckPending,{before:parisSettledSchemaQuery}],
+      [workbookSelfCheckValidationPending,{before:parisSettledSchemaQuery}],
+      [hvacInstructorReadPending,{before:parisSettledSchemaQuery,quiescence:verifyHvacPublication}],
+      [hvacWrittenPending,{before:parisSettledSchemaQuery,quiescence:verifyHvacPublication}],
+      [adminStudentProgressPending,{before:parisSettledSchemaQuery}],
+      [capstoneRecoveryPending,{before:parisSettledSchemaQuery}],
+      [icbpEmptyMediaPending,{before:parisSettledSchemaQuery}],
+      [terminalClaimPending,{before:parisSettledSchemaQuery,quiescence:()=>verifyTerminalClaim(true),verifyApplied:verifyTerminalClaim}],
+      [holderCourseReadPending,{before:parisSettledSchemaQuery}],
+      [cnaCdlWiringPending,{before:parisSettledSchemaQuery,verifyApplied:verifyCnaCdlWiring}],
+      [qaGuardPending,{before:parisSettledSchemaQuery,verifyApplied:verifyQaSubmissionGuard}],
+      [executionPending,{before:parisSettledSchemaQuery,verifyApplied:verifyExecutionGuard}],
+      [foldPending.filter(item=>item.version===marketingShellMigration.version),{before:parisSettledSchemaQuery,verifyApplied:verifyMarketingShell}],
+      [foldPending.filter(item=>item.version===shellLmsRealDataMigration.version),{before:parisSettledSchemaQuery,verifyApplied:verifyShellLmsRealData}],
+      [foldPending.filter(item=>item.version===adminStoreShellMigration.version),{before:parisSettledSchemaQuery,verifyApplied:verifyAdminStoreShell}],
+      [foldPending.filter(item=>item.version===phoneMailStudioShellMigration.version),{before:parisSettledSchemaQuery,verifyApplied:verifyPhoneMailStudioShell}],
+      [foldPending.filter(item=>item.version===aiLanesDrainMigration.version),{before:parisSettledSchemaQuery,verifyApplied:verifyAiLanesDrain}],
+      [foldPending.filter(item=>item.version===subscriptionsCleaningMigration.version),{before:parisSettledSchemaQuery,verifyApplied:verifySubscriptionsCleaning}],
+      [foldPending.filter(item=>item.version===taxWorkspaceMigration.version),{before:parisSettledSchemaQuery,verifyApplied:verifyTaxWorkspace}],
+      ...invictaPending.map((batch,i)=>[batch,{before:parisSettledSchemaQuery,
         quiescence:async()=>{await verifyInvictaPrerequisites();for(let j=0;j<i;j++) await verifyInvicta(j);},
         verifyApplied:()=>verifyInvicta(i)}]),
       // A fresh database must install the three base Invicta contracts first.
       // On an existing database prove the original inspection body immediately
       // before the write and the exact upgraded body/heartbeat after receipt.
-      [invictaInspectionUpgradePending,{before:parisMergeFenceSchemaQuery,
+      [invictaInspectionUpgradePending,{before:parisSettledSchemaQuery,
         quiescence:async()=>{await verifyInvictaPrerequisites();await verifyInvicta(0);},
         verifyApplied:()=>verifyInvicta(0)}],
-      [invictaCandidateUpgradePending,{before:parisMergeFenceSchemaQuery,
+      [invictaCandidateUpgradePending,{before:parisSettledSchemaQuery,
         quiescence:async()=>{await verifyInvictaPrerequisites();await verifyInvicta(1);},
         verifyApplied:()=>verifyInvicta(1)}],
+      // The own-engine successor runs last: every earlier phase asserts
+      // the pre-successor profile, and only this phase may move the
+      // approval body pin to the own-engine profile it then verifies.
+      [ownEngine,{before:parisSettledSchemaQuery,after:parisOwnEngineSchemaQuery}],
     ];
     markReviewedStage('migration_phases');
     for (const [batch,checks] of phases) {
@@ -2722,7 +2749,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       }
       if (['rpc_contracts','receipt_access','catalog_columns','tier_identity','program_outbox','external_training'].some(
         key => storeState[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');
-      await assertInstalledPhase(parisMergeFenceSchemaQuery);
+      await assertInstalledPhase(ownEngineInstalled()?parisOwnEngineSchemaQuery:parisMergeFenceSchemaQuery);
       await verifyStudioReview();
       await verifyPolicies();
       await verifyCI();

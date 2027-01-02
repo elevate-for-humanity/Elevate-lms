@@ -1,6 +1,6 @@
 // Explicit allowlist. Changes to SQL, signatures or permissions require independent review.
 export const parisMigrations = Object.freeze([
-  { version: '20261204112000', name: 'atomic_studio_task_approval', sha256: 'f1e79bad6575c6ecfb6e1dc27bc9fcb45d5199b0dfc51a04cc190203121c40ab' },
+  { version: '20261204112000', name: 'atomic_studio_task_approval', sha256: '3047a8e52e5f497a13851eb4d658fb40a4c5b56a96c1f1c02911aba42514ce30' },
   { version: '20261204112500', name: 'bind_original_studio_task_before_dispatch', sha256: 'cb76018fb1561df623c6712098a981322f8412c8da7dd0428edcd23a424c6722' },
   { version: '20261204113000', name: 'fence_expired_original_studio_dispatch', sha256: 'ce1fdc75c4c14b5e1a01080cf20719e70d4c2428cfc377620c1cbc4e669fd7eb' },
   { version: '20261204113500', name: 'fence_studio_attempt_step_writes', sha256: 'a637614bb77a65ab58409fa038490bf53034a065e7d959a20979add512b3a5f2' },
@@ -18,6 +18,16 @@ export const parisMergeFenceMigration = Object.freeze({
   sha256: 'd62f93f3ca935faecaf5e93483e24fcf0a8ee63098ca039f030d9d6f365056e7',
 });
 export const parisReviewedMigrations = Object.freeze([...parisMigrations, parisCheckpointMigration, parisMergeFenceMigration]);
+// Jan 2, 2027 successor phase: migration 20270103160000 re-creates
+// approve_studio_task_atomic_v1 with the own-engine provider-confirmation
+// error name (the rename commit 004e92272 first tried to carry by editing
+// the applied Dec 4 file in place; the file is restored and the rename
+// travels as this successor instead). Enrolled in the reviewed set by
+// reviewed-stabilization-migrations.mjs as the final PARIS phase.
+export const parisOwnEngineMigration = Object.freeze({
+  version: '20270103160000', name: 'rename_approval_provider_error_own_engine',
+  sha256: '7b0134aa0b44f6447a8e947cd8b0207e46ec0258df82e450abfcadf57bd32630',
+});
 
 const expectedFunctions = Object.freeze({
   'public.approve_studio_task_atomic_v1(uuid,uuid)': 'e134f43d20702d98c835e6c28d32fd6fb03de0a23c39dd207c4324e3c9aa9c67',
@@ -50,6 +60,13 @@ const mergeFenceFunctionBodies = Object.freeze({
   'public.record_exact_paris_merge_receipt_v2(uuid,bigint,bigint,text,bigint,integer,text,jsonb)': '356468ab30879b6722db6806bf799d8000cc4ae81e3980cebc6f6b7ba529a73c',
   'public.record_exact_paris_merge_receipt_v1(uuid,bigint,text,bigint,jsonb)': '5493dbe21bb4d893c505759bec612ac1d017e1d0a4a6bf83f4e8a2f9330f4cfb',
 });
+// The own-engine successor (20270103160000) replaces exactly one body:
+// the approval function raises OWN_ENGINE_PROVIDER_CONFIRMATION_REQUIRED.
+// Its ACL profile is unchanged from baseline, so it is not added to the
+// exact-ACL maps; only the body pin moves, in this phase only.
+const ownEngineFunctionBodies = Object.freeze({
+  'public.approve_studio_task_atomic_v1(uuid,uuid)': '0bc42ffbb7864c870bd8281e452f9ca72a85d39e230b5860c64916a0ee6be8e0',
+});
 const mergeFenceNames="'claim_exact_paris_merge_owner_v2','record_exact_paris_merge_receipt_v2'";
 const checkpointFunctionNames = [...new Set(Object.keys(checkpointFunctionBodies)
   .filter(signature => signature.includes('_v2('))
@@ -58,9 +75,11 @@ const v2Names = checkpointFunctionNames.map(name => `'${name}'`).join(', ');
 
 // These SQL builders choose one immutable phase, never accept either profile.
 function buildParisSchemaQuery(phase) {
- const mergeFence = phase === 'merge-fence';
- const checkpoint = phase === 'checkpoint' || mergeFence;
- const bodies = mergeFence ? {...expectedFunctions,...checkpointFunctionBodies,...mergeFenceFunctionBodies}
+ const ownEngine = phase === 'own-engine';
+ const mergeFence = ownEngine || phase === 'merge-fence';
+ const checkpoint = ownEngine || phase === 'checkpoint' || mergeFence;
+ const bodies = ownEngine ? {...expectedFunctions,...checkpointFunctionBodies,...mergeFenceFunctionBodies,...ownEngineFunctionBodies}
+  : mergeFence ? {...expectedFunctions,...checkpointFunctionBodies,...mergeFenceFunctionBodies}
   : checkpoint ? {...expectedFunctions, ...checkpointFunctionBodies} : expectedFunctions;
  const signatures = Object.entries(bodies).map(([signature, hash]) =>
    `('${signature}','${hash}',${signature !== revisionTriggerFunction},${Object.hasOwn(checkpointFunctionBodies,signature)||Object.hasOwn(mergeFenceFunctionBodies,signature)})`).join(',\n');
@@ -107,6 +126,7 @@ function buildParisSchemaQuery(phase) {
 export const parisSchemaQuery = buildParisSchemaQuery('baseline');
 export const parisCheckpointSchemaQuery = buildParisSchemaQuery('checkpoint');
 export const parisMergeFenceSchemaQuery = buildParisSchemaQuery('merge-fence');
+export const parisOwnEngineSchemaQuery = buildParisSchemaQuery('own-engine');
 
 export function requireParisSchema(state) {
   if (state?.functions !== true || state?.columns !== true || state?.ledger_trigger !== true) {

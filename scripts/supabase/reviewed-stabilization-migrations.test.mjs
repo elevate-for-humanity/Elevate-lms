@@ -302,10 +302,9 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,43);
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,44);
  assert.deepEqual(s.applyBatches.slice(-40),[
-  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261226001729','20261226021000','20261226073000','20261226151000','20261226170000','20261226190000','20261226193000','20261227230000','20261228030000','20261228040000','20261228043000','20261228050000','20261228060000','20261228070000','20261228120000','20261228140000','20261228143500','20261228144500','20261228150000','20261228160000','20261228160500','20261228170000','20261228180000','20261228190000','20261228200000','20261228210000','20261228220000','20261229010000','20261229020000','20261229030000','20261229040000','20261229140000','20261229150000','20261229160000','20261229170000','20261229190000','20261229191000','20261229192000','20261229193000','20261229194000','20261229195000','20261229200000','20261229210000','20261229220000','20261230010000','20261230020000','20261230030000','20261230134500','20261231021500','20261231022500','20261231023000','20261231030000','20261231040000','20261231043000','20261231044500','20261231050000','20261231053000','20261231120000','20261231130000','20270101150000','20270102030000','20270103090000','20270103120000','20270103123000','20270103133000','20270103140000','20270103150000'],
-  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
+    ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
   ['20261207070359'],
   ['20261207100023'],
   ['20261207112200'],
@@ -342,6 +341,7 @@ test('official fetch retains history including legacy long versions and applies 
   ...invictaExecutionMigrations.map(item=>[item.version]),
   ['20261225233000'],
   [invictaCandidateReceiptUpgrade.version],
+  ['20270103160000'],
  ]);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
@@ -582,8 +582,11 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,86);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,88);
  // The dedicated candidate receipt successor adds one dry-run and one apply.
+ // The Jan 2, 2027 own-engine successor phase (20270103160000) adds one
+ // more dry-run and one more apply at the end: 86 -> 88. It carries the
+ // highest version, so neither push needs --include-all (80 unchanged).
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
  // 56 -> 70 include-all pushes after the Dec 24, 2026 registration of the
  // Dec 20 batch (20261220130000/130400/150000): the new highest versions make

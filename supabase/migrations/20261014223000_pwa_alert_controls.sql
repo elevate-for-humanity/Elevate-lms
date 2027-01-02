@@ -7,6 +7,11 @@ create table if not exists public.pwa_alert_preferences (
  volume numeric not null default 0.5 check(volume between 0 and 1),updated_at timestamptz not null default now()
 );
 alter table public.pwa_alert_preferences enable row level security;
+-- Replay guard (2027-01-02): this policy already exists on the
+-- production-shaped database (the applied twin 20261014223138 created
+-- it), so the unguarded CREATE POLICY failed with 42710. It is now
+-- preceded by DROP POLICY IF EXISTS; the definition is unchanged.
+drop policy if exists pwa_alert_preferences_own on public.pwa_alert_preferences;
 create policy pwa_alert_preferences_own on public.pwa_alert_preferences for all to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
 grant select,insert,update,delete on public.pwa_alert_preferences to authenticated;
 revoke all on public.pwa_alert_preferences from anon;

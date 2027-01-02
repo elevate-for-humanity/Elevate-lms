@@ -982,16 +982,18 @@ async function healTickGuardedWrite(db:any,snapshot:any,build:(fresh:any)=>any|n
  * lanes' verdicts fold separately into verification.crewSignatures,
  * and ZORA's signature closes the journey in compliance_events).
  * This fold runs every tick over the rows the execution guard admits
- * monitor writes for (queued and blocked), bounded per tick; rows in
- * worker-held states are folded when they next rest in an admitted
- * state, and every repair claimed after this law carries its claim
- * event, so the fold reaches it while it waits. A row whose claim
- * event names no coordinator is left null — ownership is folded from
- * evidence, never invented. */
+ * monitor writes for (queued, blocked, and the same-status deploying/
+ * verifying/verified legs), bounded per tick; rows in worker-held
+ * states (dispatched, patching, validating) are covered at the claim
+ * itself — claim_paris_core_dispatch stamps owner_agent in its
+ * dispatch write (migration 20270102023000) and prepare binds the run
+ * immediately after — and are folded here whenever they next rest in
+ * an admitted state. A row whose claim event names no coordinator is
+ * left null — ownership is folded from evidence, never invented. */
 async function foldParisRepairOwnerAgents(db:any){
  const {data:rows,error}=await db.from('paris_code_repairs')
   .select('id,status,ledger_revision,attempt_count,workflow_run_id,verification,owner_agent')
-  .is('owner_agent',null).in('status',['queued','blocked'])
+  .is('owner_agent',null).in('status',['queued','blocked','deploying','verifying','verified'])
   .order('created_at',{ascending:true}).limit(25);
  if(error)throw error;
  if(!rows?.length)return 0;

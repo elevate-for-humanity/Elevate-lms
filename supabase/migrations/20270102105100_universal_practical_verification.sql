@@ -41,34 +41,48 @@ alter table public.course_practical_submissions enable row level security;
 alter table public.course_practical_reviews enable row level security;
 alter table public.learning_action_events enable row level security;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'course_practical_submissions' AND policyname = 'learners read own practical submissions') THEN
 create policy "learners read own practical submissions"
 on public.course_practical_submissions for select to authenticated
 using (learner_id = (select auth.uid()));
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'course_practical_submissions' AND policyname = 'learners create own practical submissions') THEN
 create policy "learners create own practical submissions"
 on public.course_practical_submissions for insert to authenticated
 with check (learner_id = (select auth.uid()) and status = 'submitted');
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'course_practical_submissions' AND policyname = 'learners resubmit own practical submissions') THEN
 create policy "learners resubmit own practical submissions"
 on public.course_practical_submissions for update to authenticated
 using (learner_id = (select auth.uid()) and status in ('submitted', 'revision_required'))
 with check (learner_id = (select auth.uid()) and status = 'submitted');
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'course_practical_submissions' AND policyname = 'authorized reviewers read practical submissions') THEN
 create policy "authorized reviewers read practical submissions"
 on public.course_practical_submissions for select to authenticated
 using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role in ('admin','super_admin','org_admin','instructor','staff')));
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'course_practical_reviews' AND policyname = 'authorized reviewers create reviews') THEN
 create policy "authorized reviewers create reviews"
 on public.course_practical_reviews for insert to authenticated
 with check (reviewer_id = (select auth.uid()) and exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role in ('admin','super_admin','org_admin','instructor','staff')));
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'course_practical_reviews' AND policyname = 'participants read practical reviews') THEN
 create policy "participants read practical reviews"
 on public.course_practical_reviews for select to authenticated
 using (reviewer_id = (select auth.uid()) or exists (select 1 from public.course_practical_submissions s where s.id = submission_id and s.learner_id = (select auth.uid())));
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'learning_action_events' AND policyname = 'learners read own learning actions') THEN
 create policy "learners read own learning actions"
 on public.learning_action_events for select to authenticated
 using (learner_id = (select auth.uid()));
+END IF; END $dedup_guard$;
 
 create index if not exists course_practical_review_queue_idx
   on public.course_practical_submissions (status, submitted_at);

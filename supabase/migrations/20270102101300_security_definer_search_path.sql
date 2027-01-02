@@ -106,8 +106,7 @@ ALTER FUNCTION public.snapshot_course_version(uuid, uuid, text)
 ALTER FUNCTION public.sync_progress_to_hour_entries()
   SET search_path = public;
 
-ALTER FUNCTION public.upsert_stripe_session(text, text, text, integer, text, timestamptz, text, text, text, text, text, jsonb)
-  SET search_path = public;
+
 
 ALTER FUNCTION public.wioa_summary_metrics(date, date, uuid, text)
   SET search_path = public;
@@ -160,7 +159,7 @@ REVOKE EXECUTE ON FUNCTION public.is_program_completion_eligible(uuid, uuid) FRO
 REVOKE EXECUTE ON FUNCTION public.wioa_summary_metrics(date, date, uuid, text) FROM PUBLIC;
 
 -- Payment
-REVOKE EXECUTE ON FUNCTION public.upsert_stripe_session(text, text, text, integer, text, timestamptz, text, text, text, text, text, jsonb) FROM PUBLIC;
+
 
 -- Course/content
 REVOKE EXECUTE ON FUNCTION public.can_publish_course(uuid) FROM PUBLIC;
@@ -183,7 +182,7 @@ GRANT EXECUTE ON FUNCTION public.approve_barber_practical(uuid, uuid) TO authent
 GRANT EXECUTE ON FUNCTION public.check_application_access_readiness(uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.evaluate_exam_readiness(uuid, uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.is_program_completion_eligible(uuid, uuid) TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.upsert_stripe_session(text, text, text, integer, text, timestamptz, text, text, text, text, text, jsonb) TO authenticated, service_role;
+
 GRANT EXECUTE ON FUNCTION public.can_publish_course(uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.increment_slot_booked_count(uuid) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.decrement_slot_booked_count(uuid) TO authenticated, service_role;

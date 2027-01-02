@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS sop_templates (
   status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'active', 'archived')),
   version INTEGER DEFAULT 1,
   created_by UUID REFERENCES auth.users(id),
-  updated_by UUID REFERENCES auth/users(id),
+  updated_by UUID REFERENCES auth.users(id),
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -210,20 +210,44 @@ ALTER TABLE partner_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE store_products ENABLE ROW LEVEL SECURITY;
 
 -- Admin-only policies for all tables
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sop_templates' AND policyname = 'Admin full access sop_templates') THEN
 CREATE POLICY "Admin full access sop_templates" ON sop_templates FOR ALL USING (auth.role() = 'service_role');
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sop_assignments' AND policyname = 'Admin full access sop_assignments') THEN
 CREATE POLICY "Admin full access sop_assignments" ON sop_assignments FOR ALL USING (auth.role() = 'service_role');
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'employees' AND policyname = 'Admin full access employees') THEN
 CREATE POLICY "Admin full access employees" ON employees FOR ALL USING (auth.role() = 'service_role');
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'employee_tasks' AND policyname = 'Admin full access employee_tasks') THEN
 CREATE POLICY "Admin full access employee_tasks" ON employee_tasks FOR ALL USING (auth.role() = 'service_role');
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'testing_sessions' AND policyname = 'Admin full access testing_sessions') THEN
 CREATE POLICY "Admin full access testing_sessions" ON testing_sessions FOR ALL USING (auth.role() = 'service_role');
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'apprentice_records' AND policyname = 'Admin full access apprentice_records') THEN
 CREATE POLICY "Admin full access apprentice_records" ON apprentice_records FOR ALL USING (auth.role() = 'service_role');
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'apprentice_skills' AND policyname = 'Admin full access apprentice_skills') THEN
 CREATE POLICY "Admin full access apprentice_skills" ON apprentice_skills FOR ALL USING (auth.role() = 'service_role');
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'student_binder_documents' AND policyname = 'Admin full access student_binder_documents') THEN
 CREATE POLICY "Admin full access student_binder_documents" ON student_binder_documents FOR ALL USING (auth.role() = 'service_role');
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'communication_messages' AND policyname = 'Admin full access communication_messages') THEN
 CREATE POLICY "Admin full access communication_messages" ON communication_messages FOR ALL USING (auth.role() = 'service_role');
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'partner_accounts' AND policyname = 'Admin full access partner_accounts') THEN
 CREATE POLICY "Admin full access partner_accounts" ON partner_accounts FOR ALL USING (auth.role() = 'service_role');
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'store_products' AND policyname = 'Admin full access store_products') THEN
 CREATE POLICY "Admin full access store_products" ON store_products FOR ALL USING (auth.role() = 'service_role');
+END IF; END $dedup_guard$;
 
 -- Public read for store products
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'store_products' AND policyname = 'Public read store_products') THEN
 CREATE POLICY "Public read store_products" ON store_products FOR SELECT USING (status = 'active');
+END IF; END $dedup_guard$;
 
 -- ============================================================
 -- UPDATED_AT TRIGGER
@@ -236,10 +260,24 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_sop_templates_updated_at' AND tgrelid = 'public.sop_templates'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_sop_templates_updated_at BEFORE UPDATE ON sop_templates FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_employees_updated_at' AND tgrelid = 'public.employees'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_employees_updated_at BEFORE UPDATE ON employees FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_employee_tasks_updated_at' AND tgrelid = 'public.employee_tasks'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_employee_tasks_updated_at BEFORE UPDATE ON employee_tasks FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_testing_sessions_updated_at' AND tgrelid = 'public.testing_sessions'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_testing_sessions_updated_at BEFORE UPDATE ON testing_sessions FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_apprentice_records_updated_at' AND tgrelid = 'public.apprentice_records'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_apprentice_records_updated_at BEFORE UPDATE ON apprentice_records FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_partner_accounts_updated_at' AND tgrelid = 'public.partner_accounts'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_partner_accounts_updated_at BEFORE UPDATE ON partner_accounts FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_store_products_updated_at' AND tgrelid = 'public.store_products'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_store_products_updated_at BEFORE UPDATE ON store_products FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+END IF; END $dedup_guard$;

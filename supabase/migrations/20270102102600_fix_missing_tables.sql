@@ -46,5 +46,5 @@ GRANT SELECT ON public.volunteer_opportunities TO authenticated;
 
 -- Record this migration
 INSERT INTO public.efh_migrations (filename, executed_at)
-VALUES ('20260625000001_fix_missing_tables.sql', NOW())
+VALUES ('20270102102600_fix_missing_tables.sql', NOW())
 ON CONFLICT (filename) DO NOTHING;

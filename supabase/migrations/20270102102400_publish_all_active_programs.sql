@@ -1,0 +1,7 @@
+-- Renumbered under the 2027-01-02 migration dedup (audit category b).
+-- Both one-time data writes in the original 20260623000001_publish_all_active_programs.sql
+-- were REMOVED at the root per the line-by-line audit: production's program catalog uses
+-- status='active', not 'published'; the blanket UPDATE would flip ~37 live programs, and
+-- 'bookkeeping' is deliberately unpublished in production while the upsert would publish it.
+-- 19 non-archived programs are currently unpublished by design. The writes are superseded
+-- one-time July state, not durable intent. This file is intentionally a no-op.

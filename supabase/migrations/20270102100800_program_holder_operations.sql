@@ -22,6 +22,7 @@ CREATE INDEX IF NOT EXISTS idx_ph_students_holder  ON public.program_holder_stud
 CREATE INDEX IF NOT EXISTS idx_ph_students_user    ON public.program_holder_students(user_id);
 
 ALTER TABLE public.program_holder_students ENABLE ROW LEVEL SECURITY;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'program_holder_students' AND policyname = 'program_holder_students_select') THEN
 CREATE POLICY "program_holder_students_select" ON public.program_holder_students
   FOR SELECT USING (
     auth.uid() = user_id
@@ -34,6 +35,8 @@ CREATE POLICY "program_holder_students_select" ON public.program_holder_students
       WHERE p.id = auth.uid() AND p.role IN ('admin','super_admin','staff')
     )
   );
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'program_holder_students' AND policyname = 'program_holder_students_insert') THEN
 CREATE POLICY "program_holder_students_insert" ON public.program_holder_students
   FOR INSERT WITH CHECK (
     EXISTS (
@@ -45,6 +48,8 @@ CREATE POLICY "program_holder_students_insert" ON public.program_holder_students
       WHERE p.id = auth.uid() AND p.role IN ('admin','super_admin','staff')
     )
   );
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'program_holder_students' AND policyname = 'program_holder_students_update') THEN
 CREATE POLICY "program_holder_students_update" ON public.program_holder_students
   FOR UPDATE USING (
     EXISTS (
@@ -56,6 +61,7 @@ CREATE POLICY "program_holder_students_update" ON public.program_holder_students
       WHERE p.id = auth.uid() AND p.role IN ('admin','super_admin','staff')
     )
   );
+END IF; END $dedup_guard$;
 
 -- ─── attendance_records ──────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.attendance_records (
@@ -81,6 +87,7 @@ CREATE INDEX IF NOT EXISTS idx_attendance_user    ON public.attendance_records(u
 CREATE INDEX IF NOT EXISTS idx_attendance_date    ON public.attendance_records(session_date);
 
 ALTER TABLE public.attendance_records ENABLE ROW LEVEL SECURITY;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'attendance_records' AND policyname = 'attendance_select') THEN
 CREATE POLICY "attendance_select" ON public.attendance_records
   FOR SELECT USING (
     auth.uid() = user_id
@@ -93,6 +100,8 @@ CREATE POLICY "attendance_select" ON public.attendance_records
       WHERE p.id = auth.uid() AND p.role IN ('admin','super_admin','staff')
     )
   );
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'attendance_records' AND policyname = 'attendance_insert') THEN
 CREATE POLICY "attendance_insert" ON public.attendance_records
   FOR INSERT WITH CHECK (
     EXISTS (
@@ -104,6 +113,8 @@ CREATE POLICY "attendance_insert" ON public.attendance_records
       WHERE p.id = auth.uid() AND p.role IN ('admin','super_admin','staff')
     )
   );
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'attendance_records' AND policyname = 'attendance_update') THEN
 CREATE POLICY "attendance_update" ON public.attendance_records
   FOR UPDATE USING (
     EXISTS (
@@ -115,6 +126,7 @@ CREATE POLICY "attendance_update" ON public.attendance_records
       WHERE p.id = auth.uid() AND p.role IN ('admin','super_admin','staff')
     )
   );
+END IF; END $dedup_guard$;
 
 -- ─── student_milestones ──────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.student_milestones (
@@ -143,6 +155,7 @@ CREATE INDEX IF NOT EXISTS idx_milestones_holder ON public.student_milestones(pr
 CREATE INDEX IF NOT EXISTS idx_milestones_user   ON public.student_milestones(user_id);
 
 ALTER TABLE public.student_milestones ENABLE ROW LEVEL SECURITY;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'student_milestones' AND policyname = 'milestones_select') THEN
 CREATE POLICY "milestones_select" ON public.student_milestones
   FOR SELECT USING (
     auth.uid() = user_id
@@ -155,6 +168,8 @@ CREATE POLICY "milestones_select" ON public.student_milestones
       WHERE p.id = auth.uid() AND p.role IN ('admin','super_admin','staff')
     )
   );
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'student_milestones' AND policyname = 'milestones_insert') THEN
 CREATE POLICY "milestones_insert" ON public.student_milestones
   FOR INSERT WITH CHECK (
     EXISTS (
@@ -166,6 +181,8 @@ CREATE POLICY "milestones_insert" ON public.student_milestones
       WHERE p.id = auth.uid() AND p.role IN ('admin','super_admin','staff')
     )
   );
+END IF; END $dedup_guard$;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'student_milestones' AND policyname = 'milestones_update') THEN
 CREATE POLICY "milestones_update" ON public.student_milestones
   FOR UPDATE USING (
     EXISTS (
@@ -177,6 +194,7 @@ CREATE POLICY "milestones_update" ON public.student_milestones
       WHERE p.id = auth.uid() AND p.role IN ('admin','super_admin','staff')
     )
   );
+END IF; END $dedup_guard$;
 
 -- ─── payout_schedules ────────────────────────────────────────────────────────
 -- Tracks the 2-increment payment schedule per student per program holder.
@@ -211,6 +229,7 @@ CREATE INDEX IF NOT EXISTS idx_payout_schedules_holder ON public.payout_schedule
 CREATE INDEX IF NOT EXISTS idx_payout_schedules_user   ON public.payout_schedules(user_id);
 
 ALTER TABLE public.payout_schedules ENABLE ROW LEVEL SECURITY;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'payout_schedules' AND policyname = 'payout_schedules_select') THEN
 CREATE POLICY "payout_schedules_select" ON public.payout_schedules
   FOR SELECT USING (
     EXISTS (
@@ -222,3 +241,4 @@ CREATE POLICY "payout_schedules_select" ON public.payout_schedules
       WHERE p.id = auth.uid() AND p.role IN ('admin','super_admin','staff')
     )
   );
+END IF; END $dedup_guard$;

@@ -15,7 +15,8 @@ BEGIN;
 -- ============================================
 
 -- Application workflow status
-CREATE TYPE IF NOT EXISTS application_workflow_status AS ENUM (
+DO $dedup_guard$ BEGIN
+CREATE TYPE application_workflow_status AS ENUM (
   'DRAFT',
   'ELIGIBILITY_REVIEW',
   'DOCUMENTS_REQUIRED',
@@ -31,16 +32,22 @@ CREATE TYPE IF NOT EXISTS application_workflow_status AS ENUM (
   'REJECTED',
   'WITHDRAWN'
 );
+EXCEPTION WHEN duplicate_object THEN null;
+END $dedup_guard$;
 
 -- Application type
-CREATE TYPE IF NOT EXISTS application_workflow_type AS ENUM (
+DO $dedup_guard$ BEGIN
+CREATE TYPE application_workflow_type AS ENUM (
   'STUDENT',
   'APPRENTICE',
   'TESTING_CANDIDATE'
 );
+EXCEPTION WHEN duplicate_object THEN null;
+END $dedup_guard$;
 
 -- Funding types
-CREATE TYPE IF NOT EXISTS funding_type AS ENUM (
+DO $dedup_guard$ BEGIN
+CREATE TYPE funding_type AS ENUM (
   'WIOA',
   'WORKFORCE_READY_GRANT',
   'VOCATIONAL_REHABILITATION',
@@ -52,9 +59,12 @@ CREATE TYPE IF NOT EXISTS funding_type AS ENUM (
   'PAYMENT_PLAN',
   'OTHER'
 );
+EXCEPTION WHEN duplicate_object THEN null;
+END $dedup_guard$;
 
 -- Funding case status
-CREATE TYPE IF NOT EXISTS funding_case_status AS ENUM (
+DO $dedup_guard$ BEGIN
+CREATE TYPE funding_case_status AS ENUM (
   'NOT_STARTED',
   'SCREENING',
   'DOCUMENTS_REQUIRED',
@@ -64,9 +74,12 @@ CREATE TYPE IF NOT EXISTS funding_case_status AS ENUM (
   'DENIED',
   'EXPIRED'
 );
+EXCEPTION WHEN duplicate_object THEN null;
+END $dedup_guard$;
 
 -- Document status
-CREATE TYPE IF NOT EXISTS application_document_status AS ENUM (
+DO $dedup_guard$ BEGIN
+CREATE TYPE application_document_status AS ENUM (
   'REQUIRED',
   'REQUESTED',
   'UPLOADED',
@@ -76,9 +89,12 @@ CREATE TYPE IF NOT EXISTS application_document_status AS ENUM (
   'EXPIRED',
   'WAIVED'
 );
+EXCEPTION WHEN duplicate_object THEN null;
+END $dedup_guard$;
 
 -- Admissions decision
-CREATE TYPE IF NOT EXISTS admissions_decision AS ENUM (
+DO $dedup_guard$ BEGIN
+CREATE TYPE admissions_decision AS ENUM (
   'PENDING',
   'CONDITIONAL_ACCEPTANCE',
   'ACCEPTED',
@@ -86,9 +102,12 @@ CREATE TYPE IF NOT EXISTS admissions_decision AS ENUM (
   'REFERRED',
   'REJECTED'
 );
+EXCEPTION WHEN duplicate_object THEN null;
+END $dedup_guard$;
 
 -- Workflow actor type
-CREATE TYPE IF NOT EXISTS workflow_actor_type AS ENUM (
+DO $dedup_guard$ BEGIN
+CREATE TYPE workflow_actor_type AS ENUM (
   'APPLICANT',
   'PARIS',
   'ZORA',
@@ -99,23 +118,31 @@ CREATE TYPE IF NOT EXISTS workflow_actor_type AS ENUM (
   'PROGRAM_HOLDER',
   'SYSTEM'
 );
+EXCEPTION WHEN duplicate_object THEN null;
+END $dedup_guard$;
 
 -- Task status
-CREATE TYPE IF NOT EXISTS workflow_task_status AS ENUM (
+DO $dedup_guard$ BEGIN
+CREATE TYPE workflow_task_status AS ENUM (
   'OPEN',
   'IN_PROGRESS',
   'BLOCKED',
   'COMPLETED',
   'CANCELLED'
 );
+EXCEPTION WHEN duplicate_object THEN null;
+END $dedup_guard$;
 
 -- Task priority
-CREATE TYPE IF NOT EXISTS workflow_task_priority AS ENUM (
+DO $dedup_guard$ BEGIN
+CREATE TYPE workflow_task_priority AS ENUM (
   'LOW',
   'NORMAL',
   'HIGH',
   'URGENT'
 );
+EXCEPTION WHEN duplicate_object THEN null;
+END $dedup_guard$;
 
 -- ============================================
 -- PARIS_APPLICATIONS
@@ -185,12 +212,12 @@ CREATE TABLE IF NOT EXISTS public.paris_applications (
 );
 
 -- Indexes
-CREATE INDEX idx_paris_applications_applicant ON public.paris_applications (applicant_id);
-CREATE INDEX idx_paris_applications_program ON public.paris_applications (program_id);
-CREATE INDEX idx_paris_applications_status ON public.paris_applications (workflow_status);
-CREATE INDEX idx_paris_applications_recruiter ON public.paris_applications (assigned_recruiter_id);
-CREATE INDEX idx_paris_applications_created ON public.paris_applications (created_at DESC);
-CREATE INDEX idx_paris_applications_number ON public.paris_applications (application_number);
+CREATE INDEX IF NOT EXISTS idx_paris_applications_applicant ON public.paris_applications (applicant_id);
+CREATE INDEX IF NOT EXISTS idx_paris_applications_program ON public.paris_applications (program_id);
+CREATE INDEX IF NOT EXISTS idx_paris_applications_status ON public.paris_applications (workflow_status);
+CREATE INDEX IF NOT EXISTS idx_paris_applications_recruiter ON public.paris_applications (assigned_recruiter_id);
+CREATE INDEX IF NOT EXISTS idx_paris_applications_created ON public.paris_applications (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_paris_applications_number ON public.paris_applications (application_number);
 
 -- ============================================
 -- PARIS_APPLICATION_DOCUMENTS
@@ -226,9 +253,9 @@ CREATE TABLE IF NOT EXISTS public.paris_application_documents (
 );
 
 -- Indexes
-CREATE INDEX idx_paris_docs_application ON public.paris_application_documents (application_id);
-CREATE INDEX idx_paris_docs_status ON public.paris_application_documents (status);
-CREATE INDEX idx_paris_docs_application_status ON public.paris_application_documents (application_id, status);
+CREATE INDEX IF NOT EXISTS idx_paris_docs_application ON public.paris_application_documents (application_id);
+CREATE INDEX IF NOT EXISTS idx_paris_docs_status ON public.paris_application_documents (status);
+CREATE INDEX IF NOT EXISTS idx_paris_docs_application_status ON public.paris_application_documents (application_id, status);
 
 -- ============================================
 -- PARIS_FUNDING_CASES
@@ -263,9 +290,9 @@ CREATE TABLE IF NOT EXISTS public.paris_funding_cases (
 );
 
 -- Indexes
-CREATE INDEX idx_paris_funding_application ON public.paris_funding_cases (application_id);
-CREATE INDEX idx_paris_funding_status ON public.paris_funding_cases (status);
-CREATE INDEX idx_paris_funding_type ON public.paris_funding_cases (funding_type);
+CREATE INDEX IF NOT EXISTS idx_paris_funding_application ON public.paris_funding_cases (application_id);
+CREATE INDEX IF NOT EXISTS idx_paris_funding_status ON public.paris_funding_cases (status);
+CREATE INDEX IF NOT EXISTS idx_paris_funding_type ON public.paris_funding_cases (funding_type);
 
 -- ============================================
 -- PARIS_WORKFLOW_TASKS
@@ -299,11 +326,11 @@ CREATE TABLE IF NOT EXISTS public.paris_workflow_tasks (
 );
 
 -- Indexes
-CREATE INDEX idx_paris_tasks_application ON public.paris_workflow_tasks (application_id);
-CREATE INDEX idx_paris_tasks_status ON public.paris_workflow_tasks (status);
-CREATE INDEX idx_paris_tasks_user ON public.paris_workflow_tasks (assigned_user_id, status);
-CREATE INDEX idx_paris_tasks_role ON public.paris_workflow_tasks (assigned_role, status);
-CREATE INDEX idx_paris_tasks_due ON public.paris_workflow_tasks (due_at) WHERE status IN ('OPEN', 'IN_PROGRESS');
+CREATE INDEX IF NOT EXISTS idx_paris_tasks_application ON public.paris_workflow_tasks (application_id);
+CREATE INDEX IF NOT EXISTS idx_paris_tasks_status ON public.paris_workflow_tasks (status);
+CREATE INDEX IF NOT EXISTS idx_paris_tasks_user ON public.paris_workflow_tasks (assigned_user_id, status);
+CREATE INDEX IF NOT EXISTS idx_paris_tasks_role ON public.paris_workflow_tasks (assigned_role, status);
+CREATE INDEX IF NOT EXISTS idx_paris_tasks_due ON public.paris_workflow_tasks (due_at) WHERE status IN ('OPEN', 'IN_PROGRESS');
 
 -- ============================================
 -- PARIS_WORKFLOW_EVENTS
@@ -328,9 +355,9 @@ CREATE TABLE IF NOT EXISTS public.paris_workflow_events (
 );
 
 -- Indexes
-CREATE INDEX idx_paris_events_application ON public.paris_workflow_events (application_id);
-CREATE INDEX idx_paris_events_type ON public.paris_workflow_events (event_type);
-CREATE INDEX idx_paris_events_created ON public.paris_workflow_events (application_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_paris_events_application ON public.paris_workflow_events (application_id);
+CREATE INDEX IF NOT EXISTS idx_paris_events_type ON public.paris_workflow_events (event_type);
+CREATE INDEX IF NOT EXISTS idx_paris_events_created ON public.paris_workflow_events (application_id, created_at DESC);
 
 -- ============================================
 -- PARIS_APPLICATION_NOTES
@@ -350,7 +377,7 @@ CREATE TABLE IF NOT EXISTS public.paris_application_notes (
 );
 
 -- Indexes
-CREATE INDEX idx_paris_notes_application ON public.paris_application_notes (application_id);
+CREATE INDEX IF NOT EXISTS idx_paris_notes_application ON public.paris_application_notes (application_id);
 
 -- ============================================
 -- PARIS_APPLICATION_DECISIONS
@@ -369,7 +396,7 @@ CREATE TABLE IF NOT EXISTS public.paris_application_decisions (
 );
 
 -- Indexes
-CREATE INDEX idx_paris_decisions_application ON public.paris_application_decisions (application_id);
+CREATE INDEX IF NOT EXISTS idx_paris_decisions_application ON public.paris_application_decisions (application_id);
 
 -- ============================================
 -- PARIS_APPLICATION_ENROLLMENTS
@@ -422,29 +449,41 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Apply triggers to tables
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_paris_applications_updated_at' AND tgrelid = 'public.paris_applications'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_paris_applications_updated_at
   BEFORE UPDATE ON public.paris_applications
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_paris_application_documents_updated_at' AND tgrelid = 'public.paris_application_documents'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_paris_application_documents_updated_at
   BEFORE UPDATE ON public.paris_application_documents
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_paris_funding_cases_updated_at' AND tgrelid = 'public.paris_funding_cases'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_paris_funding_cases_updated_at
   BEFORE UPDATE ON public.paris_funding_cases
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_paris_workflow_tasks_updated_at' AND tgrelid = 'public.paris_workflow_tasks'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_paris_workflow_tasks_updated_at
   BEFORE UPDATE ON public.paris_workflow_tasks
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_paris_application_notes_updated_at' AND tgrelid = 'public.paris_application_notes'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_paris_application_notes_updated_at
   BEFORE UPDATE ON public.paris_application_notes
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_paris_application_enrollments_updated_at' AND tgrelid = 'public.paris_application_enrollments'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_paris_application_enrollments_updated_at
   BEFORE UPDATE ON public.paris_application_enrollments
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+END IF; END $dedup_guard$;
 
 -- ============================================
 -- ROW LEVEL SECURITY
@@ -472,26 +511,37 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- PARIS Applications Policies
 -- Applicants can view their own applications
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_applications' AND policyname = 'paris_applications_applicant_select') THEN
 CREATE POLICY "paris_applications_applicant_select" ON public.paris_applications
   FOR SELECT USING (applicant_id = auth.uid());
+END IF; END $dedup_guard$;
 
 -- Applicants can insert their own applications
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_applications' AND policyname = 'paris_applications_applicant_insert') THEN
 CREATE POLICY "paris_applications_applicant_insert" ON public.paris_applications
   FOR INSERT WITH CHECK (applicant_id = auth.uid());
+END IF; END $dedup_guard$;
 
 -- Applicants can update their own DRAFT applications
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_applications' AND policyname = 'paris_applications_applicant_update') THEN
 CREATE POLICY "paris_applications_applicant_update" ON public.paris_applications
   FOR UPDATE USING (applicant_id = auth.uid() AND workflow_status = 'DRAFT');
+END IF; END $dedup_guard$;
 
 -- Staff can view all applications
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_applications' AND policyname = 'paris_applications_staff_select') THEN
 CREATE POLICY "paris_applications_staff_select" ON public.paris_applications
   FOR SELECT USING (is_admin_or_staff(auth.uid()));
+END IF; END $dedup_guard$;
 
 -- Staff can update applications
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_applications' AND policyname = 'paris_applications_staff_update') THEN
 CREATE POLICY "paris_applications_staff_update" ON public.paris_applications
   FOR UPDATE USING (is_admin_or_staff(auth.uid()));
+END IF; END $dedup_guard$;
 
 -- Paris Application Documents Policies
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_application_documents' AND policyname = 'paris_docs_applicant_select') THEN
 CREATE POLICY "paris_docs_applicant_select" ON public.paris_application_documents
   FOR SELECT USING (
     EXISTS (
@@ -499,7 +549,9 @@ CREATE POLICY "paris_docs_applicant_select" ON public.paris_application_document
       WHERE id = application_id AND applicant_id = auth.uid()
     )
   );
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_application_documents' AND policyname = 'paris_docs_applicant_insert') THEN
 CREATE POLICY "paris_docs_applicant_insert" ON public.paris_application_documents
   FOR INSERT WITH CHECK (
     EXISTS (
@@ -507,14 +559,20 @@ CREATE POLICY "paris_docs_applicant_insert" ON public.paris_application_document
       WHERE id = application_id AND applicant_id = auth.uid()
     )
   );
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_application_documents' AND policyname = 'paris_docs_staff_select') THEN
 CREATE POLICY "paris_docs_staff_select" ON public.paris_application_documents
   FOR SELECT USING (is_admin_or_staff(auth.uid()));
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_application_documents' AND policyname = 'paris_docs_staff_all') THEN
 CREATE POLICY "paris_docs_staff_all" ON public.paris_application_documents
   FOR ALL USING (is_admin_or_staff(auth.uid()));
+END IF; END $dedup_guard$;
 
 -- Paris Funding Cases Policies
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_funding_cases' AND policyname = 'paris_funding_applicant_select') THEN
 CREATE POLICY "paris_funding_applicant_select" ON public.paris_funding_cases
   FOR SELECT USING (
     EXISTS (
@@ -522,11 +580,15 @@ CREATE POLICY "paris_funding_applicant_select" ON public.paris_funding_cases
       WHERE id = application_id AND applicant_id = auth.uid()
     )
   );
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_funding_cases' AND policyname = 'paris_funding_staff_all') THEN
 CREATE POLICY "paris_funding_staff_all" ON public.paris_funding_cases
   FOR ALL USING (is_admin_or_staff(auth.uid()));
+END IF; END $dedup_guard$;
 
 -- Paris Workflow Tasks Policies
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_workflow_tasks' AND policyname = 'paris_tasks_applicant_select') THEN
 CREATE POLICY "paris_tasks_applicant_select" ON public.paris_workflow_tasks
   FOR SELECT USING (
     EXISTS (
@@ -534,11 +596,15 @@ CREATE POLICY "paris_tasks_applicant_select" ON public.paris_workflow_tasks
       WHERE id = application_id AND applicant_id = auth.uid()
     )
   );
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_workflow_tasks' AND policyname = 'paris_tasks_staff_all') THEN
 CREATE POLICY "paris_tasks_staff_all" ON public.paris_workflow_tasks
   FOR ALL USING (is_admin_or_staff(auth.uid()));
+END IF; END $dedup_guard$;
 
 -- Paris Workflow Events - Read only for audit
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_workflow_events' AND policyname = 'paris_events_applicant_select') THEN
 CREATE POLICY "paris_events_applicant_select" ON public.paris_workflow_events
   FOR SELECT USING (
     EXISTS (
@@ -546,23 +612,33 @@ CREATE POLICY "paris_events_applicant_select" ON public.paris_workflow_events
       WHERE id = application_id AND applicant_id = auth.uid()
     )
   );
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_workflow_events' AND policyname = 'paris_events_staff_select') THEN
 CREATE POLICY "paris_events_staff_select" ON public.paris_workflow_events
   FOR SELECT USING (is_admin_or_staff(auth.uid()));
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_workflow_events' AND policyname = 'paris_events_staff_insert') THEN
 CREATE POLICY "paris_events_staff_insert" ON public.paris_workflow_events
   FOR INSERT WITH CHECK (is_admin_or_staff(auth.uid()));
+END IF; END $dedup_guard$;
 
 -- Paris Application Notes Policies
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_application_notes' AND policyname = 'paris_notes_applicant_select_internal') THEN
 CREATE POLICY "paris_notes_applicant_select_internal" ON public.paris_application_notes
   FOR SELECT USING (
     applicant_id = auth.uid() OR NOT is_internal
   );
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_application_notes' AND policyname = 'paris_notes_staff_all') THEN
 CREATE POLICY "paris_notes_staff_all" ON public.paris_application_notes
   FOR ALL USING (is_admin_or_staff(auth.uid()));
+END IF; END $dedup_guard$;
 
 -- Paris Application Decisions - Read only for applicants
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_application_decisions' AND policyname = 'paris_decisions_applicant_select') THEN
 CREATE POLICY "paris_decisions_applicant_select" ON public.paris_application_decisions
   FOR SELECT USING (
     EXISTS (
@@ -570,11 +646,15 @@ CREATE POLICY "paris_decisions_applicant_select" ON public.paris_application_dec
       WHERE id = application_id AND applicant_id = auth.uid()
     )
   );
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_application_decisions' AND policyname = 'paris_decisions_staff_all') THEN
 CREATE POLICY "paris_decisions_staff_all" ON public.paris_application_decisions
   FOR ALL USING (is_admin_or_staff(auth.uid()));
+END IF; END $dedup_guard$;
 
 -- Paris Application Enrollments Policies
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_application_enrollments' AND policyname = 'paris_enrollments_applicant_select') THEN
 CREATE POLICY "paris_enrollments_applicant_select" ON public.paris_application_enrollments
   FOR SELECT USING (
     EXISTS (
@@ -582,9 +662,12 @@ CREATE POLICY "paris_enrollments_applicant_select" ON public.paris_application_e
       WHERE id = application_id AND applicant_id = auth.uid()
     )
   );
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'paris_application_enrollments' AND policyname = 'paris_enrollments_staff_all') THEN
 CREATE POLICY "paris_enrollments_staff_all" ON public.paris_application_enrollments
   FOR ALL USING (is_admin_or_staff(auth.uid()));
+END IF; END $dedup_guard$;
 
 -- ============================================
 -- COMMENTS

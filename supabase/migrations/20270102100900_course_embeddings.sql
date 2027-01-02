@@ -75,17 +75,21 @@ END;
 $$;
 
 DROP TRIGGER IF EXISTS trg_course_embeddings_updated_at ON public.course_embeddings;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_course_embeddings_updated_at' AND tgrelid = 'public.course_embeddings'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER trg_course_embeddings_updated_at
   BEFORE UPDATE ON public.course_embeddings
   FOR EACH ROW EXECUTE FUNCTION public.update_course_embeddings_updated_at();
+END IF; END $dedup_guard$;
 
 -- RLS: service role only — embeddings are internal infrastructure
 ALTER TABLE public.course_embeddings ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Service role full access on course_embeddings" ON public.course_embeddings;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'course_embeddings' AND policyname = 'Service role full access on course_embeddings') THEN
 CREATE POLICY "Service role full access on course_embeddings"
   ON public.course_embeddings
   USING (auth.role() = 'service_role');
+END IF; END $dedup_guard$;
 
 -- Similarity search function — used by Studio AI panel for RAG retrieval
 CREATE OR REPLACE FUNCTION public.search_course_embeddings(

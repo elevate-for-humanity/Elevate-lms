@@ -40,7 +40,7 @@ ALTER TABLE public.applications
 -- 3. Index for follow-up reporting queries
 CREATE INDEX IF NOT EXISTS applications_follow_up_6mo_idx  ON public.applications (follow_up_6mo_at)  WHERE follow_up_6mo_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS applications_follow_up_12mo_idx ON public.applications (follow_up_12mo_at) WHERE follow_up_12mo_at IS NOT NULL;
-CREATE INDEX IF NOT EXISTS program_enrollments_state_idx   ON public.program_enrollments (enrollment_state);
+
 
 COMMENT ON COLUMN public.applications.follow_up_6mo_at       IS '6-month post-placement follow-up date — required for WIOA entered employment retention metric';
 COMMENT ON COLUMN public.applications.follow_up_12mo_at      IS '12-month post-placement follow-up date — required for WIOA second quarter retention metric';

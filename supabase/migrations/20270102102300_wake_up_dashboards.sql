@@ -18,10 +18,14 @@ BEGIN
     END IF;
 
     -- 2. Create/Get a Master Showcase Organization
-    INSERT INTO organizations (id, name, type, is_active)
-    VALUES (gen_random_uuid(), 'Elevate Global Showcase', 'host_shop', true)
-    ON CONFLICT (name) DO UPDATE SET is_active = true
-    RETURNING id INTO target_org_id;
+    SELECT id INTO target_org_id FROM organizations WHERE name = 'Elevate Global Showcase';
+    IF target_org_id IS NULL THEN
+        INSERT INTO organizations (id, name, type, is_active)
+        VALUES (gen_random_uuid(), 'Elevate Global Showcase', 'host_shop', true)
+        RETURNING id INTO target_org_id;
+    ELSE
+        UPDATE organizations SET is_active = true WHERE id = target_org_id;
+    END IF;
 
     -- 3. Get a valid program ID (Barber)
     SELECT id INTO target_program_id FROM programs WHERE slug = 'barber-apprenticeship' LIMIT 1;
@@ -41,9 +45,11 @@ BEGIN
     ON CONFLICT DO NOTHING;
 
     -- 6. Wake up 'Host Shop' metrics
-    INSERT INTO ojt_hours (user_id, host_shop_id, hours, status, date)
-    VALUES (target_user_id, target_org_id, 45, 'approved', now())
-    ON CONFLICT DO NOTHING;
+    IF to_regclass('public.ojt_hours') IS NOT NULL THEN
+        INSERT INTO ojt_hours (user_id, host_shop_id, hours, status, date)
+        VALUES (target_user_id, target_org_id, 45, 'approved', now())
+        ON CONFLICT DO NOTHING;
+    END IF;
 
     -- 7. Wake up 'Instructor' portal
     -- Link user as an instructor to a training course
@@ -53,9 +59,15 @@ BEGIN
 
     -- 8. Wake up 'Employer' portal
     -- Post a job for the showcase org
-    INSERT INTO job_postings (employer_id, title, status, is_active)
-    VALUES (target_org_id, 'Barber Apprentice Needed', 'published', true)
-    ON CONFLICT DO NOTHING;
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'job_postings' AND column_name = 'is_active') THEN
+        INSERT INTO job_postings (employer_id, title, status, is_active)
+        VALUES (target_org_id, 'Barber Apprentice Needed', 'published', true)
+        ON CONFLICT DO NOTHING;
+    ELSE
+        INSERT INTO job_postings (employer_id, title, status)
+        VALUES (target_org_id, 'Barber Apprentice Needed', 'published')
+        ON CONFLICT DO NOTHING;
+    END IF;
 
     -- 9. Wake up 'Case Manager' portal
     -- Create a referral record

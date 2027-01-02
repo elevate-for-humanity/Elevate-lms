@@ -5,7 +5,7 @@
 -- workflows + workflow_runs.
 
 DROP TABLE IF EXISTS public.dev_studio_conversations;
-DROP TABLE IF EXISTS public.studio_chat_history;
-DROP TABLE IF EXISTS public.studio_sessions;
-DROP TABLE IF EXISTS public.studio_deployments;
-DROP TABLE IF EXISTS public.studio_workflow_tracking;
+
+
+
+

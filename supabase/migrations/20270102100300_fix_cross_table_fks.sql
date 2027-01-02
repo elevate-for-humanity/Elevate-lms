@@ -4,16 +4,14 @@
 -- New enrollments are in program_enrollments.
 -- Drop the FK — enrollment existence is enforced at app layer.
 -- ============================================================
-ALTER TABLE public.lesson_progress
-  DROP CONSTRAINT IF EXISTS lesson_progress_enrollment_fk;
+
 
 -- ============================================================
 -- Fix 1: checkpoint_scores.lesson_id FK
 -- Currently references curriculum_lessons only.
 -- New courses use course_lessons. Drop FK — enforced at app layer.
 -- ============================================================
-ALTER TABLE public.checkpoint_scores
-  DROP CONSTRAINT IF EXISTS checkpoint_scores_lesson_id_fkey;
+
 
 -- ============================================================
 -- Fix 2: program_completion_certificates

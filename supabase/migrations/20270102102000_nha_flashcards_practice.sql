@@ -129,40 +129,49 @@ ALTER TABLE public.practice_activities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.activity_progress ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'flashcard_progress' AND policyname = 'Users can view own flashcard progress') THEN
 CREATE POLICY "Users can view own flashcard progress" ON public.flashcard_progress
   FOR SELECT USING (auth.uid() = user_id);
+END IF; END $dedup_guard$;
 
-CREATE POLICY "Users can update own flashcard progress" ON public.flashcard_progress
-  FOR UPDATE USING (auth.uid() = user_id);
 
+
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'practice_attempts' AND policyname = 'Users can view own practice attempts') THEN
 CREATE POLICY "Users can view own practice attempts" ON public.practice_attempts
   FOR SELECT USING (auth.uid() = user_id);
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'practice_attempts' AND policyname = 'Users can create practice attempts') THEN
 CREATE POLICY "Users can create practice attempts" ON public.practice_attempts
   FOR INSERT WITH CHECK (auth.uid() = user_id);
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'readiness_reports' AND policyname = 'Users can view own readiness reports') THEN
 CREATE POLICY "Users can view own readiness reports" ON public.readiness_reports
   FOR SELECT USING (auth.uid() = user_id);
+END IF; END $dedup_guard$;
 
-CREATE POLICY "Admins can manage flashcards" ON public.flashcards
-  FOR ALL USING (auth.role() IN ('authenticated'));
 
-CREATE POLICY "Admins can manage practice activities" ON public.practice_activities
-  FOR ALL USING (auth.role() IN ('authenticated'));
 
+
+
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'activity_progress' AND policyname = 'Users can view own activity progress') THEN
 CREATE POLICY "Users can view own activity progress" ON public.activity_progress
   FOR SELECT USING (auth.uid() = user_id);
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'activity_progress' AND policyname = 'Users can create activity progress') THEN
 CREATE POLICY "Users can create activity progress" ON public.activity_progress
   FOR INSERT WITH CHECK (auth.uid() = user_id);
+END IF; END $dedup_guard$;
 
 -- Indexes
-CREATE INDEX idx_flashcards_course ON public.flashcards(course_id);
-CREATE INDEX idx_flashcards_difficulty ON public.flashcards(difficulty);
-CREATE INDEX idx_flashcard_progress_user ON public.flashcard_progress(user_id);
-CREATE INDEX idx_flashcard_progress_next_review ON public.flashcard_progress(next_review) WHERE next_review IS NOT NULL;
-CREATE INDEX idx_practice_attempts_user_course ON public.practice_attempts(user_id, course_id);
-CREATE INDEX idx_readiness_reports_user_course ON public.readiness_reports(user_id, course_id);
-CREATE INDEX idx_focused_reviews_user ON public.focused_reviews(user_id);
-CREATE INDEX idx_course_module_settings_course ON public.course_module_settings(course_id);
-CREATE INDEX idx_activity_progress_user ON public.activity_progress(user_id);
+CREATE INDEX IF NOT EXISTS idx_flashcards_course ON public.flashcards(course_id);
+CREATE INDEX IF NOT EXISTS idx_flashcards_difficulty ON public.flashcards(difficulty);
+CREATE INDEX IF NOT EXISTS idx_flashcard_progress_user ON public.flashcard_progress(user_id);
+CREATE INDEX IF NOT EXISTS idx_flashcard_progress_next_review ON public.flashcard_progress(next_review) WHERE next_review IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_practice_attempts_user_course ON public.practice_attempts(user_id, course_id);
+CREATE INDEX IF NOT EXISTS idx_readiness_reports_user_course ON public.readiness_reports(user_id, course_id);
+CREATE INDEX IF NOT EXISTS idx_focused_reviews_user ON public.focused_reviews(user_id);
+CREATE INDEX IF NOT EXISTS idx_course_module_settings_course ON public.course_module_settings(course_id);
+CREATE INDEX IF NOT EXISTS idx_activity_progress_user ON public.activity_progress(user_id);

@@ -132,6 +132,7 @@ drop policy if exists
 on public.cfd_projects;
 
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'cfd_projects' AND policyname = 'cfd service role full access') THEN
 create policy
   "cfd service role full access"
 on public.cfd_projects
@@ -139,6 +140,7 @@ for all
 to service_role
 using (true)
 with check (true);
+END IF; END $dedup_guard$;
 
 
 -- ============================================================
@@ -212,6 +214,7 @@ drop policy if exists
 on public.platform_evaluation_runs;
 
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'platform_evaluation_runs' AND policyname = 'evaluation service role full access') THEN
 create policy
   "evaluation service role full access"
 on public.platform_evaluation_runs
@@ -219,6 +222,7 @@ for all
 to service_role
 using (true)
 with check (true);
+END IF; END $dedup_guard$;
 
 
 commit;

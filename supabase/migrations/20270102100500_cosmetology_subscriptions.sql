@@ -69,10 +69,12 @@ CREATE TABLE IF NOT EXISTS public.cosmetology_subscriptions (
 ALTER TABLE public.cosmetology_subscriptions ENABLE ROW LEVEL SECURITY;
 
 -- Allow authenticated users to read their own record
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'cosmetology_subscriptions' AND policyname = 'Users read own cosmetology subscription') THEN
 CREATE POLICY "Users read own cosmetology subscription"
   ON public.cosmetology_subscriptions FOR SELECT
   TO authenticated
   USING (auth.uid() = user_id);
+END IF; END $dedup_guard$;
 
 -- Service role handles all writes via admin client
 CREATE INDEX IF NOT EXISTS idx_cosmetology_subscriptions_user_id

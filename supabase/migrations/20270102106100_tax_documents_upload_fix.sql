@@ -31,6 +31,7 @@ GRANT SELECT, INSERT, DELETE ON public.tax_return_documents TO authenticated;
 
 -- storage.objects: avatars (INSERT / UPDATE / DELETE)
 DROP POLICY IF EXISTS "Users can upload their own avatar" ON storage.objects;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Users can upload their own avatar') THEN
 CREATE POLICY "Users can upload their own avatar"
   ON storage.objects FOR INSERT
   TO authenticated
@@ -38,8 +39,10 @@ CREATE POLICY "Users can upload their own avatar"
     bucket_id = 'avatars'
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
   );
+END IF; END $dedup_guard$;
 
 DROP POLICY IF EXISTS "Users can update their own avatar" ON storage.objects;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Users can update their own avatar') THEN
 CREATE POLICY "Users can update their own avatar"
   ON storage.objects FOR UPDATE
   TO authenticated
@@ -47,8 +50,10 @@ CREATE POLICY "Users can update their own avatar"
     bucket_id = 'avatars'
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
   );
+END IF; END $dedup_guard$;
 
 DROP POLICY IF EXISTS "Users can delete their own avatar" ON storage.objects;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Users can delete their own avatar') THEN
 CREATE POLICY "Users can delete their own avatar"
   ON storage.objects FOR DELETE
   TO authenticated
@@ -56,9 +61,11 @@ CREATE POLICY "Users can delete their own avatar"
     bucket_id = 'avatars'
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
   );
+END IF; END $dedup_guard$;
 
 -- storage.objects: program-holder documents (INSERT / SELECT)
 DROP POLICY IF EXISTS "Program holders can upload own documents" ON storage.objects;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Program holders can upload own documents') THEN
 CREATE POLICY "Program holders can upload own documents"
   ON storage.objects FOR INSERT
   TO authenticated
@@ -70,8 +77,10 @@ CREATE POLICY "Program holders can upload own documents"
         AND profiles.role = 'program_holder'
     )
   );
+END IF; END $dedup_guard$;
 
 DROP POLICY IF EXISTS "Program holders can view own documents" ON storage.objects;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Program holders can view own documents') THEN
 CREATE POLICY "Program holders can view own documents"
   ON storage.objects FOR SELECT
   TO authenticated
@@ -79,9 +88,11 @@ CREATE POLICY "Program holders can view own documents"
     bucket_id = 'program-holder-documents'
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
   );
+END IF; END $dedup_guard$;
 
 -- storage.objects: shop onboarding (INSERT)
 DROP POLICY IF EXISTS "Shop staff can upload documents" ON storage.objects;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Shop staff can upload documents') THEN
 CREATE POLICY "Shop staff can upload documents"
   ON storage.objects FOR INSERT
   TO authenticated
@@ -92,9 +103,11 @@ CREATE POLICY "Shop staff can upload documents"
       WHERE profiles.role = 'shop_owner'
     )
   );
+END IF; END $dedup_guard$;
 
 -- storage.objects: enrollment documents (SELECT, was TO public)
 DROP POLICY IF EXISTS "Users can view own documents" ON storage.objects;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Users can view own documents') THEN
 CREATE POLICY "Users can view own documents"
   ON storage.objects FOR SELECT
   TO public
@@ -102,9 +115,11 @@ CREATE POLICY "Users can view own documents"
     bucket_id = 'enrollment-documents'
     AND (SELECT auth.uid())::text = (storage.foldername(name))[1]
   );
+END IF; END $dedup_guard$;
 
 -- storage.objects: legacy tax-documents read layout (SELECT)
 DROP POLICY IF EXISTS "Users view own tax docs" ON storage.objects;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND policyname = 'Users view own tax docs') THEN
 CREATE POLICY "Users view own tax docs"
   ON storage.objects FOR SELECT
   TO authenticated
@@ -112,3 +127,4 @@ CREATE POLICY "Users view own tax docs"
     bucket_id = 'tax-documents'
     AND (storage.foldername(name))[2] = ((SELECT auth.jwt()) ->> 'email')
   );
+END IF; END $dedup_guard$;

@@ -97,13 +97,17 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_ai_interview_sessions_updated_at' AND tgrelid = 'public.ai_interview_sessions'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_ai_interview_sessions_updated_at
   BEFORE UPDATE ON public.ai_interview_sessions
   FOR EACH ROW EXECUTE FUNCTION update_ai_interview_updated_at();
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'update_ai_interview_assessments_updated_at' AND tgrelid = 'public.ai_interview_assessments'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER update_ai_interview_assessments_updated_at
   BEFORE UPDATE ON public.ai_interview_assessments
   FOR EACH ROW EXECUTE FUNCTION update_ai_interview_updated_at();
+END IF; END $dedup_guard$;
 
 -- ============================================================
 -- Row Level Security
@@ -114,16 +118,23 @@ ALTER TABLE public.ai_interview_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_interview_assessments ENABLE ROW LEVEL SECURITY;
 
 -- Users can see their own sessions
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_interview_sessions' AND policyname = 'Users can view own sessions') THEN
 CREATE POLICY "Users can view own sessions" ON public.ai_interview_sessions
   FOR SELECT USING (auth.uid() = user_id);
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_interview_sessions' AND policyname = 'Users can create own sessions') THEN
 CREATE POLICY "Users can create own sessions" ON public.ai_interview_sessions
   FOR INSERT WITH CHECK (auth.uid() = user_id);
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_interview_sessions' AND policyname = 'Users can update own sessions') THEN
 CREATE POLICY "Users can update own sessions" ON public.ai_interview_sessions
   FOR UPDATE USING (auth.uid() = user_id);
+END IF; END $dedup_guard$;
 
 -- Users can see their own messages
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_interview_messages' AND policyname = 'Users can view own messages') THEN
 CREATE POLICY "Users can view own messages" ON public.ai_interview_messages
   FOR SELECT USING (
     EXISTS (
@@ -131,7 +142,9 @@ CREATE POLICY "Users can view own messages" ON public.ai_interview_messages
       WHERE s.id = session_id AND s.user_id = auth.uid()
     )
   );
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_interview_messages' AND policyname = 'Users can create own messages') THEN
 CREATE POLICY "Users can create own messages" ON public.ai_interview_messages
   FOR INSERT WITH CHECK (
     EXISTS (
@@ -139,17 +152,23 @@ CREATE POLICY "Users can create own messages" ON public.ai_interview_messages
       WHERE s.id = session_id AND s.user_id = auth.uid()
     )
   );
+END IF; END $dedup_guard$;
 
 -- Users can see their own assessments
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_interview_assessments' AND policyname = 'Users can view own assessments') THEN
 CREATE POLICY "Users can view own assessments" ON public.ai_interview_assessments
   FOR SELECT USING (auth.uid() = user_id);
+END IF; END $dedup_guard$;
 
 -- Admins can see all
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_interview_sessions' AND policyname = 'Admins can view all sessions') THEN
 CREATE POLICY "Admins can view all sessions" ON public.ai_interview_sessions
   FOR SELECT USING (
     EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true)
   );
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_interview_messages' AND policyname = 'Admins can view all messages') THEN
 CREATE POLICY "Admins can view all messages" ON public.ai_interview_messages
   FOR SELECT USING (
     EXISTS (
@@ -158,26 +177,37 @@ CREATE POLICY "Admins can view all messages" ON public.ai_interview_messages
       WHERE p.is_admin = true AND s.id = session_id
     )
   );
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_interview_assessments' AND policyname = 'Admins can view all assessments') THEN
 CREATE POLICY "Admins can view all assessments" ON public.ai_interview_assessments
   FOR SELECT USING (
     EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true)
   );
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_interview_assessments' AND policyname = 'Admins can update assessments') THEN
 CREATE POLICY "Admins can update assessments" ON public.ai_interview_assessments
   FOR UPDATE USING (
     EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true)
   );
+END IF; END $dedup_guard$;
 
 -- Service role can do everything (for internal operations)
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_interview_sessions' AND policyname = 'Service role full access sessions') THEN
 CREATE POLICY "Service role full access sessions" ON public.ai_interview_sessions
   FOR ALL TO service_role USING (true);
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_interview_messages' AND policyname = 'Service role full access messages') THEN
 CREATE POLICY "Service role full access messages" ON public.ai_interview_messages
   FOR ALL TO service_role USING (true);
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'ai_interview_assessments' AND policyname = 'Service role full access assessments') THEN
 CREATE POLICY "Service role full access assessments" ON public.ai_interview_assessments
   FOR ALL TO service_role USING (true);
+END IF; END $dedup_guard$;
 
 -- ============================================================
 -- Comments

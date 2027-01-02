@@ -64,18 +64,26 @@ ALTER TABLE public.student_enrollments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.vendor_payout_tasks ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'vendor_accounts' AND policyname = 'Allow admin access to vendor_accounts') THEN
 CREATE POLICY "Allow admin access to vendor_accounts" ON public.vendor_accounts
   FOR ALL USING (auth.role() IN ('authenticated'))
   WITH CHECK (auth.role() IN ('authenticated'));
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'course_vendor_links' AND policyname = 'Allow admin access to course_vendor_links') THEN
 CREATE POLICY "Allow admin access to course_vendor_links" ON public.course_vendor_links
   FOR ALL USING (auth.role() IN ('authenticated'))
   WITH CHECK (auth.role() IN ('authenticated'));
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'student_enrollments' AND policyname = 'Allow admin access to student_enrollments') THEN
 CREATE POLICY "Allow admin access to student_enrollments" ON public.student_enrollments
   FOR ALL USING (auth.role() IN ('authenticated'))
   WITH CHECK (auth.role() IN ('authenticated'));
+END IF; END $dedup_guard$;
 
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'vendor_payout_tasks' AND policyname = 'Allow admin access to vendor_payout_tasks') THEN
 CREATE POLICY "Allow admin access to vendor_payout_tasks" ON public.vendor_payout_tasks
   FOR ALL USING (auth.role() IN ('authenticated'))
   WITH CHECK (auth.role() IN ('authenticated'));
+END IF; END $dedup_guard$;

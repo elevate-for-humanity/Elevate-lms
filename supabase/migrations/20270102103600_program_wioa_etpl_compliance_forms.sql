@@ -41,14 +41,17 @@ CREATE INDEX IF NOT EXISTS idx_program_wioa_compliance_forms_status
 
 DROP TRIGGER IF EXISTS trg_program_wioa_compliance_forms_updated_at
   ON public.program_wioa_compliance_forms;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_program_wioa_compliance_forms_updated_at' AND tgrelid = 'public.program_wioa_compliance_forms'::regclass AND NOT tgisinternal) THEN
 CREATE TRIGGER trg_program_wioa_compliance_forms_updated_at
   BEFORE UPDATE ON public.program_wioa_compliance_forms
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+END IF; END $dedup_guard$;
 
 ALTER TABLE public.program_wioa_compliance_forms ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "program_wioa_compliance_forms_admin_all"
   ON public.program_wioa_compliance_forms;
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'program_wioa_compliance_forms' AND policyname = 'program_wioa_compliance_forms_admin_all') THEN
 CREATE POLICY "program_wioa_compliance_forms_admin_all"
   ON public.program_wioa_compliance_forms
   FOR ALL
@@ -67,6 +70,7 @@ CREATE POLICY "program_wioa_compliance_forms_admin_all"
         AND p.role IN ('admin', 'super_admin', 'staff')
     )
   );
+END IF; END $dedup_guard$;
 
 INSERT INTO public.compliance_items (title, category, status, description)
 VALUES

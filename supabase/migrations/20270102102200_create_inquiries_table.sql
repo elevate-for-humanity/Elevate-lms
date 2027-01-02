@@ -15,12 +15,13 @@ CREATE TABLE IF NOT EXISTS public.inquiries (
 ALTER TABLE public.inquiries ENABLE ROW LEVEL SECURITY;
 
 -- Allow anonymous inserts
+DO $dedup_guard$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'inquiries' AND policyname = 'Allow anonymous inserts') THEN
 CREATE POLICY "Allow anonymous inserts" ON public.inquiries
   FOR INSERT TO anon, authenticated WITH CHECK (true);
+END IF; END $dedup_guard$;
 
 -- Allow authenticated reads
-CREATE POLICY "Allow authenticated reads" ON public.inquiries
-  FOR SELECT TO authenticated USING (true);
+
 
 -- Grant permissions
 GRANT SELECT, INSERT ON public.inquiries TO anon, authenticated;

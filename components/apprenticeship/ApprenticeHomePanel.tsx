@@ -18,6 +18,8 @@ import {
   loadLearnerDocumentScope,
   type LearnerBillingRequirement,
 } from '@/lib/billing/learner-billing-requirement';
+import { getStudentBillingStatus } from '@/lib/billing/student-balance';
+import { StudentBillingStatusCard } from '@/components/billing/StudentBalanceBreakdown';
 import { getProgramHeroImage, getProgramImageAlt } from '@/lib/images/programImages';
 import { evaluateIdentityClockEligibility } from '@/lib/identity/clock-eligibility';
 
@@ -112,6 +114,13 @@ export default async function ApprenticeHomePanel({
   );
   const courseId = runtime.enrollment.course_id;
   const learning = courseId ? await loadPublishedLessonProgress(db, courseId, userId) : null;
+  // The student's billing state belongs on the home itself (owner order,
+  // Jan 2, 2027): what they have paid, that nothing is past due, and the
+  // rest of their plan — read from the same ledger and schedule the
+  // billing pages use. A display failure must never break the home.
+  const billingStatus = billing.required
+    ? await getStudentBillingStatus(db, userId).catch(() => null)
+    : null;
   const courseStartAlert = await loadCourseStartAlert(db, userId);
   const learningTools = [
     {
@@ -261,6 +270,9 @@ export default async function ApprenticeHomePanel({
           totalLessons={courseStartAlert.totalLessons}
           graduation={courseStartAlert.graduation}
         />
+      ) : null}
+      {billingStatus ? (
+        <StudentBillingStatusCard status={billingStatus} billingHref="/apprentice/billing" />
       ) : null}
       {requiredTraining}
       <section

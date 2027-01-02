@@ -58,6 +58,8 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { learnerCanSeeBilling } from '@/lib/billing/learner-payment-plan-visibility';
 import { loadLearnerBillingRequirement } from '@/lib/billing/learner-billing-requirement';
+import { getStudentBillingStatus } from '@/lib/billing/student-balance';
+import { StudentBillingStatusCard } from '@/components/billing/StudentBalanceBreakdown';
 import { MandatoryBillingSetup } from '@/components/learner/MandatoryBillingSetup';
 import { loadEarnedCredentials, loadRecentQuizAttempts } from '@/lib/learner/dashboard-evidence';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
@@ -142,6 +144,13 @@ export default async function StudentDashboard() {
   const showBilling = await learnerCanSeeBilling(db, subjectId, subjectProfile?.role);
   const billingRequirement = showBilling
     ? await loadLearnerBillingRequirement(db, subjectId)
+    : null;
+  // The billing state itself — paid so far, past due, late fees, and the
+  // rest of the plan — belongs on the dashboard home, not only on the
+  // billing pages (owner order, Jan 2, 2027). A display failure must
+  // never break the dashboard.
+  const billingStatus = showBilling
+    ? await getStudentBillingStatus(db, subjectId).catch(() => null)
     : null;
   const [careerMatches, careerPlan] = await Promise.all([
     getLearnerCareerMatches(subjectId, 4).catch((error) => {
@@ -813,6 +822,9 @@ export default async function StudentDashboard() {
               {workspace.credentialAlert.title}
             </Link>
           </section>
+        ) : null}
+        {billingStatus ? (
+          <StudentBillingStatusCard status={billingStatus} billingHref="/billing" />
         ) : null}
         {billingRequirement ? (
           <details className="rounded-xl border border-slate-200 p-4">

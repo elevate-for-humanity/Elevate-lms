@@ -1,6 +1,6 @@
 // Explicit allowlist. Changes to SQL, signatures or permissions require independent review.
 export const parisMigrations = Object.freeze([
-  { version: '20261204112000', name: 'atomic_studio_task_approval', sha256: '3047a8e52e5f497a13851eb4d658fb40a4c5b56a96c1f1c02911aba42514ce30' },
+  { version: '20261204112000', name: 'atomic_studio_task_approval', sha256: 'f1e79bad6575c6ecfb6e1dc27bc9fcb45d5199b0dfc51a04cc190203121c40ab' },
   { version: '20261204112500', name: 'bind_original_studio_task_before_dispatch', sha256: 'cb76018fb1561df623c6712098a981322f8412c8da7dd0428edcd23a424c6722' },
   { version: '20261204113000', name: 'fence_expired_original_studio_dispatch', sha256: 'ce1fdc75c4c14b5e1a01080cf20719e70d4c2428cfc377620c1cbc4e669fd7eb' },
   { version: '20261204113500', name: 'fence_studio_attempt_step_writes', sha256: 'a637614bb77a65ab58409fa038490bf53034a065e7d959a20979add512b3a5f2' },

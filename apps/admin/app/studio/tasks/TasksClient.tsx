@@ -44,7 +44,7 @@ export default function TasksClient({
     const requestId = ++latestRequest.current;
     setLoading(true);
     try {
-      const query = new URLSearchParams({ view: history ? 'openhands-history' : 'current' });
+      const query = new URLSearchParams({ view: history ? 'retired-history' : 'current' });
       if (!history) query.set('queue', view === 'closed' ? 'closed' : 'open');
       if (conversationId && view !== 'all') query.set('conversationId', conversationId);
       if (history) query.set('limit', '100');
@@ -150,7 +150,7 @@ export default function TasksClient({
       <div className={`mx-auto max-w-5xl px-6 ${embedded ? 'py-5' : 'py-10'}`}>
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-500">
-            {tasks.length} {history ? 'historical OpenHands' : view === 'closed' ? 'closed' : 'open'} tasks
+            {tasks.length} {history ? 'historical OwnEngine' : view === 'closed' ? 'closed' : 'open'} tasks
             {parisQueue && (
               <span className="mt-1 block font-medium text-slate-700">
                 PARIS repair queue: {parisQueue.queued} queued · {parisQueue.inProgress} in progress ·{' '}
@@ -173,7 +173,7 @@ export default function TasksClient({
             onClick={() => changeView(history ? 'current' : 'all')}
             className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700"
           >
-            OpenHands history
+            OwnEngine history
           </button>
           {history && conversationId && (
             <label className="flex items-center gap-2 text-sm text-slate-700">
@@ -298,7 +298,7 @@ export default function TasksClient({
                     <span
                       className={`rounded-full px-2.5 py-0.5 font-medium capitalize ${style.bg} ${style.color}`}
                     >
-                      {historical ? 'Retired OpenHands · recorded as ' : ''}{task.status.replace(/_/g, ' ')}
+                      {historical ? 'Retired OwnEngine · recorded as ' : ''}{task.status.replace(/_/g, ' ')}
                     </span>
                     <span>{new Date(task.created_at).toLocaleString()}</span>
                     {task.source === 'agentic_build' && (

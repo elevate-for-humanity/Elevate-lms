@@ -10,7 +10,7 @@ const src = await readFile(new URL('../../lib/devstudio/os/task-runner.ts', impo
 const fn = src.slice(src.indexOf('export async function recoverStaleAiTasks')).replace(/^export /, '');
 const fixture = (fails) => {
   const events = [];
-  const recover = new Function('engineeringRequestKey', 'isOpenHandsManagedTask', 'reconcileStudioRunFromTask', 'appendTaskLog',
+  const recover = new Function('engineeringRequestKey', 'isOwnEngineManagedTask', 'reconcileStudioRunFromTask', 'appendTaskLog',
     stripTypeScriptTypes(fn) + '\nreturn recoverStaleAiTasks;'
   )(() => 'fixture-key', () => false, async () => {}, async () => {});
   let reads = 0;

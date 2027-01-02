@@ -99,7 +99,7 @@ test('infrastructure failure vocabulary is exact and fails closed',()=>{
  for(const error of [branchError,
   'PARIS_PATCH_FAILED: OWNED_MODEL_TEMPORARILY_UNAVAILABLE:request_failed',
   'PARIS_PATCH_FAILED: OWNED_MODEL_TEMPORARILY_UNAVAILABLE:model_unavailable',
-  'PARIS_OPENHANDS_PROTECTED_REPAIR_BOUNDARY'])
+  'PARIS_OWN_ENGINE_PROTECTED_REPAIR_BOUNDARY'])
   assert.equal(isInfrastructureRepairFailure(error),true);
  for(const error of [
   'PARIS_PATCH_FAILED: PARIS_PLANNER_REPEATED_INSPECTION',
@@ -117,7 +117,7 @@ const rowA519218b={status:'blocked',attempt_count:2,source_job_id:null,release_s
   branch:'studio/paris-openhands-a519218b-124b-4958-88c8-9eff3ae1c74e-1',branchPrepared:true}},
  verification:{},error_code:branchError,
  attempt_history:[{at:'2026-11-24T00:35:59.226+00:00',
-  error:'PARIS_OPENHANDS_PROTECTED_REPAIR_BOUNDARY',
+  error:'PARIS_OWN_ENGINE_PROTECTED_REPAIR_BOUNDARY',
   retryReason:'owner-authorized-approval-unblock-2026-11-24'}]};
 const row3d6e44ee={status:'blocked',attempt_count:2,
  source_job_id:'6408828b-4fb5-4b22-a31d-e0e6934ae32a',release_sha:null,
@@ -137,7 +137,7 @@ test('both walled second attempts are eligible for the audited third attempt',()
 test('third-attempt credential recovery fails closed on any real attempt outcome',()=>{
  for(const change of [
   {attempt_history:[{error:'PARIS_PATCH_FAILED: Internal engineering finished without a verifiable repository change.'}]},
-  {attempt_history:[{error:'PARIS_OPENHANDS_PROTECTED_REPAIR_BOUNDARY',sha:'a'.repeat(40)}]},
+  {attempt_history:[{error:'PARIS_OWN_ENGINE_PROTECTED_REPAIR_BOUNDARY',sha:'a'.repeat(40)}]},
   {attempt_history:[]},{attempt_history:undefined},
   {attempt_history:[{retryReason:'owner-authorized-approval-unblock-2026-11-24'}]},
   {attempt_history:[...rowA519218b.attempt_history,{error:branchError,retryReason:'verified-github-app-recovery'}]},

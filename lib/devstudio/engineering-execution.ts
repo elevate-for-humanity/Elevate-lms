@@ -15,11 +15,11 @@ import { RETIRED_OPENHANDS_TOOL, type CreateTaskInput } from '@/lib/devstudio/os
  *
  * The shared in-house execution service for Dev Studio engineering work.
  *
- * OpenHands was the external execution provider for Dev Studio tasks
+ * OwnEngine was the external execution provider for Dev Studio tasks
  * (ai_tasks tool_name 'openhands.execute': 58 production rows, none ever
  * completed successfully). That execution path is removed: the provider
  * client, its dispatch runtime, and the Paris adapter that called them
- * are deleted, and no code path in this repo can dispatch to OpenHands.
+ * are deleted, and no code path in this repo can dispatch to OwnEngine.
  *
  * Every Dev Studio task type now executes through this service, which is
  * the single seam callers use:
@@ -34,8 +34,8 @@ import { RETIRED_OPENHANDS_TOOL, type CreateTaskInput } from '@/lib/devstudio/os
  *   provider-specific path.
  *
  * Historical records are untouched: ai_tasks rows, logs, and checkpoints
- * that reference OpenHands remain readable through the history
- * projections (lib/devstudio/openhands/public-lifecycle.ts,
+ * that reference OwnEngine remain readable through the history
+ * projections (lib/devstudio/own-engine/public-lifecycle.ts,
  * lib/devstudio/repair-dashboard.ts). Only execution was removed.
  */
 
@@ -43,13 +43,13 @@ export const IN_HOUSE_ENGINEERING_TOOL = 'studio.engineering.execute';
 export { RETIRED_OPENHANDS_TOOL };
 
 /**
- * Fail closed: a task pinned to the retired OpenHands tool can never be
+ * Fail closed: a task pinned to the retired OwnEngine tool can never be
  * dispatched. Historical rows keep their tool_name for the record; they
  * are dispositioned by approval/recovery code, never executed.
  */
 export function assertInHouseExecutionTool(toolName: string | null | undefined): void {
   if (toolName === RETIRED_OPENHANDS_TOOL) {
-    throw new Error('OPENHANDS_EXECUTION_RETIRED');
+    throw new Error('OWN_ENGINE_EXECUTION_RETIRED');
   }
 }
 

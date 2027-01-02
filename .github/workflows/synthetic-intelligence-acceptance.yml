@@ -15,14 +15,14 @@ on:
       - 'lib/platform/orchestration/**'
       - 'lib/workflows/**'
       - 'lib/devstudio/os/**'
-      - 'lib/devstudio/openhands/**'
+      - 'lib/devstudio/own-engine/**'
       - 'apps/admin/app/api/admin/dev-studio/plan/**'
       - 'apps/admin/app/api/admin/dev-studio/openhands/**'
       - 'services/llm-gpu-worker/**'
       - 'scripts/northflank/provision-llm-worker.ts'
       - 'scripts/check-synthetic-intelligence-architecture.mjs'
       - 'tests/unit/course-factory/structured-output.test.ts'
-      - 'tests/unit/ai/openhands-planner.test.ts'
+      - 'tests/unit/ai/retired-provider-planner.test.ts'
       - '.github/workflows/synthetic-intelligence-acceptance.yml'
 
 permissions:
@@ -93,7 +93,7 @@ jobs:
             pnpm typecheck:studio >> /tmp/synthetic-validation.log 2>&1 || code=1
             pnpm exec vitest run \
               tests/unit/course-factory/structured-output.test.ts \
-              tests/unit/ai/openhands-planner.test.ts \
+              tests/unit/ai/retired-provider-planner.test.ts \
               >> /tmp/synthetic-validation.log 2>&1 || code=1
             pnpm exec eslint \
               lib/ai/providers/structured-output.ts \
@@ -105,7 +105,7 @@ jobs:
               lib/ai/tools/executor.ts \
               lib/devstudio/os/task-runner.ts \
               lib/devstudio/engineering-execution.ts \
-              lib/devstudio/openhands/github-verifier.ts \
+              lib/devstudio/own-engine/github-verifier.ts \
               lib/platform/planner.ts \
               lib/platform/orchestration/context-service.ts \
               lib/platform/orchestration/evaluator.ts \

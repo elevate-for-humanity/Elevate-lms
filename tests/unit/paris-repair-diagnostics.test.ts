@@ -14,7 +14,7 @@ const runWorker=vi.hoisted(()=>vi.fn());
 const dispatchState=vi.hoisted(()=>vi.fn());
 const drive=vi.hoisted(()=>vi.fn());
 const activeRepairs=vi.hoisted(()=>vi.fn(async()=>[]));
-vi.mock('@/lib/devstudio/paris-openhands-readiness',()=>({probeOpenHandsReadiness:openhands}));
+vi.mock('@/lib/devstudio/paris-retired-provider-readiness',()=>({probeRetiredProviderReadiness:openhands}));
 vi.mock('@/lib/paris-workflow-identity',()=>({authorizeParisWorkflow:authorized,authorizeParisDeploymentAppDiagnostic:deployDiagnostic,readParisRepairWorker:worker,readParisProtectedMergeWorkflow:vi.fn(async()=>null)}));
 vi.mock('@/lib/ai/runtime/code-repair',()=>({tickParisCodeRepairs:tick,prepareParisRepair:vi.fn(),publishParisRepair:vi.fn(),reportParisRepairFailure:vi.fn(),reportParisDispatchFailure:vi.fn(),diagnoseParisGitHubCredential:vi.fn(),recordParisMergeResult:vi.fn(),authorizeParisProtectedMerge:vi.fn(),findActiveParisInProcessRepairs:activeRepairs}));
 vi.mock('@/lib/ai/runtime/repair-phase-worker',()=>({enqueueParisRepairPhase:enqueue,getParisRepairPhaseJob:getJob,runParisRepairPhaseJob:runWorker,getParisRepairDispatchState:dispatchState,driveParisRepairExecution:drive}));
@@ -103,17 +103,17 @@ it('deploy-admin OIDC cannot call PARIS tick, prepare or publish operations',asy
 it('returns the retired-provider receipt without ticking or starting a repair',async()=>{
  openhands.mockResolvedValueOnce({verified:false,status:'retired',retired:true,credentialRead:false,providerRequestMade:false,agentStarted:false});
  const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{
-  method:'POST',headers:{authorization:'Bearer signed-workflow','x-paris-github-token':'ignored-override'},body:JSON.stringify({phase:'openhands-auth-diagnostic'}),
+  method:'POST',headers:{authorization:'Bearer signed-workflow','x-paris-github-token':'ignored-override'},body:JSON.stringify({phase:'own-engine-auth-diagnostic'}),
  }));
  expect(response.status).toBe(200);expect(response.headers.get('Cache-Control')).toBe('no-store');
  expect(await response.json()).toMatchObject({verified:false,status:'retired',retired:true,credentialRead:false,providerRequestMade:false,agentStarted:false});
  expect(openhands).toHaveBeenCalledOnce();expect(tick).not.toHaveBeenCalled();
 });
 
-it.each(['anonymous','deployment-only'])('rejects %s OpenHands diagnostics before reading configuration',async identity=>{
+it.each(['anonymous','deployment-only'])('rejects %s OwnEngine diagnostics before reading configuration',async identity=>{
  authorized.mockResolvedValue(false);deployDiagnostic.mockResolvedValue(identity==='deployment-only');
  const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{
-  method:'POST',body:JSON.stringify({phase:'openhands-auth-diagnostic'}),
+  method:'POST',body:JSON.stringify({phase:'own-engine-auth-diagnostic'}),
  }));
  expect(response.status).toBe(401);expect(openhands).not.toHaveBeenCalled();expect(tick).not.toHaveBeenCalled();
 });

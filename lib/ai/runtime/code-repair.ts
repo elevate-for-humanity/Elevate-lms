@@ -49,10 +49,10 @@ import {buildVerifiedWrite,resolveCertificationReleaseSha} from './repair-certif
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
 import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,canResumeDeliverableGateRepair,PLANNER_DELIVERABLE_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,maxConcurrentParisRepairs,PARIS_REPAIR_AT_CAPACITY,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion,classifyParisGoalIntake,PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,candidateValidationBaseDecision,inProcessValidationReceipt,inProcessCiGateDecision,inProcessValidationWaitDecision,parisCrewConvergenceSignature,parisBoundedWaitDecision,VERIFYING_RUNTIME_WAIT_LIMIT_MS,VERIFYING_COURSE_WAIT_LIMIT_MS} from './code-repair-policy.mjs';
-// OpenHands has been removed: the owned internal engine is the only repair
-// engine. A historical OpenHands checkpoint is restaged on the owned engine
+// OwnEngine has been removed: the owned internal engine is the only repair
+// engine. A historical OwnEngine checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
-// select OpenHands.
+// select OwnEngine.
 
 /**
  * Persist a gating owned-model probe's verdict in paris_runtime_events
@@ -1357,12 +1357,12 @@ export async function prepareParisRepair(id:string,runId:number){
    candidate=null;
    }
   }
-  // OpenHands has been removed: there is no provider staging branch. A
-  // historical OpenHands checkpoint is restaged on the owned internal
+  // OwnEngine has been removed: there is no provider staging branch. A
+  // historical OwnEngine checkpoint is restaged on the owned internal
   // engine below rather than waiting for the removed provider.
   // Preserve historical provider checkpoints and their committed source
   // evidence in attempt history. New repairs and planner checkpoints use
-  // the owned internal engine, and a historical OpenHands checkpoint is
+  // the owned internal engine, and a historical OwnEngine checkpoint is
   // restaged on the owned engine rather than waiting.
   // A stored candidate of a foreign kind that carries no branch evidence
   // can never be validated: it is residue from another surface (for
@@ -3561,9 +3561,9 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
  }
  if(pendingCandidates.length===0)return {enabled:true,dispatched:0,reason:awaitingCurrentWorkflowEvidence?'CURRENT_WORKFLOW_EVIDENCE_PENDING':'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE',awaitingCurrentWorkflowEvidence,queueScan};
  pending=pendingCandidates[0];
- // OpenHands has been removed: every repair — new, planner checkpoint or
- // historical OpenHands checkpoint — is admitted on the owned internal
- // engine. No OpenHands readiness probe gates admission; the only
+ // OwnEngine has been removed: every repair — new, planner checkpoint or
+ // historical OwnEngine checkpoint — is admitted on the owned internal
+ // engine. No OwnEngine readiness probe gates admission; the only
  // provider gate left is the owned model's own readiness, checked below.
  if((process.env.AI_PROVIDER??'elevate').trim().toLowerCase()==='elevate'){
   const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');

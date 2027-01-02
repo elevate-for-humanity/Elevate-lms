@@ -38,7 +38,7 @@ test('approval transaction rolls back on audit failure and does not replay', asy
     assert.deepEqual(rollback,{task:'awaiting_approval',receipt:'pending',step:'awaiting_approval'});
     await db.exec('alter table dev_audit_logs drop constraint fixture_failure');
     assert.deepEqual((await Promise.all([approve(1),approve(1)])),['planning',null]);
-    await assert.rejects(approve(2), /OPENHANDS_PROVIDER_CONFIRMATION_REQUIRED/);
+    await assert.rejects(approve(2), /OWN_ENGINE_PROVIDER_CONFIRMATION_REQUIRED/);
     assert.equal(await approve(3),'queued');
     await assert.rejects(approve(4), /STUDIO_TASK_APPROVAL_RECEIPT_AMBIGUOUS/);
     const audit=(await db.query('select trace_id,action from dev_audit_logs order by resource_id')).rows;

@@ -7,12 +7,12 @@
  * 2026-11-23 on the elevate-for-humanity org, Elevate-lms only):
  *   read repo -> make a real change on a branch -> open a PR -> check CI -> report back.
  *
- * Dev Studio's existing code-fix path (OpenHands) cannot do that loop today:
- * it dispatches through OpenHands (29 tasks, 22 failed, 0 completed; key
+ * Dev Studio's existing code-fix path (OwnEngine) cannot do that loop today:
+ * it dispatches through OwnEngine (29 tasks, 22 failed, 0 completed; key
  * untested since 2026-09-15) and fails closed on a missing PARIS start
  * receipt / pending approval. This module drives the same loop directly
  * through the GitHub API using the existing PARIS GitHub App token resolver
- * (lib/devstudio/github-token.ts), with no OpenHands dependency.
+ * (lib/devstudio/github-token.ts), with no OwnEngine dependency.
  *
  * Rules:
  * - Server-only. No secrets in code; the token comes from getGitHubHeaders().

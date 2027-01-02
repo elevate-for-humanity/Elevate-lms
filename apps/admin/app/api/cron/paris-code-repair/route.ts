@@ -1,7 +1,7 @@
 import {withWorkflowGitHubToken} from '@/lib/devstudio/workflow-github-context';
 import {describeParisPhaseFailure} from '@/lib/devstudio/paris-phase-error.mjs';
 import {getGitHubAppToken} from '@/lib/devstudio/github-app-token';
-import {probeOpenHandsReadiness} from '@/lib/devstudio/paris-openhands-readiness';
+import {probeRetiredProviderReadiness} from '@/lib/devstudio/paris-retired-provider-readiness';
 import {readParisRepairWorker,authorizeParisWorkflow,authorizeParisDeploymentAppDiagnostic,readParisProtectedMergeWorkflow} from '@/lib/paris-workflow-identity';
 import {NextRequest,NextResponse} from 'next/server';
 import {isAuthorizedCronRequest} from '@/lib/server/cron-auth';
@@ -35,10 +35,10 @@ export async function POST(request:NextRequest){
  if(deploymentDiagnosticOnly && !['app-auth-diagnostic','auth-diagnostic'].includes(body.phase))return NextResponse.json({error:'Unauthorized',errorCode:'PARIS_WORKFLOW_UNAUTHORIZED'},{status:401});
  if(platformScheduler && !['tick','work'].includes(body.phase))return NextResponse.json({error:'Platform identity is authorized for the PARIS engine phases only',errorCode:'PARIS_PLATFORM_PHASE_FORBIDDEN'},{status:403});
  try{
-  if(body.phase==='openhands-auth-diagnostic'){
+  if(body.phase==='own-engine-auth-diagnostic'){
    // Compatibility receipt proves retirement on this exact revision without
    // reading credentials, contacting the provider or changing repair records.
-   return NextResponse.json(await probeOpenHandsReadiness(),{headers:{'Cache-Control':'no-store'}});
+   return NextResponse.json(await probeRetiredProviderReadiness(),{headers:{'Cache-Control':'no-store'}});
   }
   if(body.phase==='app-auth-diagnostic'){
    // Deliberately ignore X-Paris-GitHub-Token: this phase proves the runtime App.

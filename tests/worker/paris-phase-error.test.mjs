@@ -153,3 +153,16 @@ test('bounded-parallelism states classify by name at the route (Dec 24, 2026)',(
   assert.deepEqual(classifyParisPhaseError({code:'23505',message:'duplicate key value violates unique constraint "paris_code_repairs_one_active"'}),
     {errorCode:'PARIS_ACTIVE_REPAIR_SLOT_OCCUPIED',status:409});
 });
+
+test('own-engine codes and their legacy spellings classify identically (dual-read)',()=>{
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_OWN_ENGINE_WAIT_DEADLINE')),
+    {errorCode:'PARIS_OWN_ENGINE_WAIT_DEADLINE',status:504});
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_OPENHANDS_WAIT_DEADLINE')),
+    {errorCode:'PARIS_OPENHANDS_WAIT_DEADLINE',status:504});
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_OPENHANDS_EXECUTION_FAILED')),
+    {errorCode:'PARIS_OPENHANDS_EXECUTION_FAILED',status:502});
+  assert.deepEqual(classifyParisPhaseError(new Error('PARIS_OPENHANDS_PROTECTED_REPAIR_BOUNDARY')),
+    {errorCode:'PARIS_OPENHANDS_PROTECTED_REPAIR_BOUNDARY',status:422});
+  assert.deepEqual(classifyParisPhaseError(new Error('OpenHands API 503: upstream unavailable')),
+    {errorCode:'PARIS_OWN_ENGINE_TRANSPORT_FAILURE',status:503});
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {approvalsSatisfied,protectedMergeReadiness,requiredChecksSatisfied,blockingReviewPresent} from '../../lib/devstudio/openhands/protected-merge-decision.mjs';
+import {approvalsSatisfied,protectedMergeReadiness,requiredChecksSatisfied,blockingReviewPresent} from '../../lib/devstudio/own-engine/protected-merge-decision.mjs';
 
 const HEAD = 'a'.repeat(40);
 const openPr = { number: 42, state: 'open', draft: false, merged: false, base: { ref: 'main' },

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
-import {PROVIDER_CONFIRMATION_REASON} from '../../lib/devstudio/openhands/provider-confirmation.mjs';
+import {PROVIDER_CONFIRMATION_REASON} from '../../lib/devstudio/own-engine/provider-confirmation.mjs';
 import {evaluateCorrectiveRepairAutoApproval, PARIS_AUTO_APPROVAL_POLICY} from '../../lib/devstudio/paris-auto-approval.mjs';
-import {observeAcceptedOpenHandsRepair, openHandsRepairPrompt, assertOpenHandsRepairDiff} from '../../lib/devstudio/paris-openhands-repair.mjs';
-import {superviseAcceptedOpenHandsRepair} from '../../lib/devstudio/paris-openhands-supervision.mjs';
+import {observeAcceptedOwnEngineRepair, ownEngineRepairPrompt, assertOwnEngineRepairDiff} from '../../lib/devstudio/paris-own-engine-repair.mjs';
+import {superviseAcceptedOwnEngineRepair} from '../../lib/devstudio/paris-own-engine-supervision.mjs';
 import {certifiedRepairSha} from '../../lib/ai/runtime/repair-certification.mjs';
 
 const blockedSource = readFileSync(new URL('../../lib/devstudio/paris-blocked-path.ts', import.meta.url), 'utf8');
@@ -19,11 +19,11 @@ const cp = {version: 1, repairId, actorId: 'owner', attempt: 1, runId: 12,
   correlationId: `paris-repair:${repairId}:attempt:1`, branch: `studio/paris-openhands-${repairId}-1`,
   baseSha: 'a'.repeat(40), startedAt: 1, sequence: 1, branchPrepared: true, dispatchRequested: true, taskId: 'task'};
 const snapshotTask = () => ({id: 'task', tool_name: 'openhands.execute', user_id: 'owner', tenant_id: null,
-  correlation_id: cp.correlationId, command: openHandsRepairPrompt({...cp, goal}),
+  correlation_id: cp.correlationId, command: ownEngineRepairPrompt({...cp, goal}),
   tool_input: {repository: repo, branch: cp.branch}, tool_output: {start_task_id: 'same-start'},
   requires_approval: true, approval_status: 'pending', approval_reason: PROVIDER_CONFIRMATION_REASON,
   status: 'awaiting_approval'});
-const observeWith = (task, lifecycle, extra = {}) => observeAcceptedOpenHandsRepair(
+const observeWith = (task, lifecycle, extra = {}) => observeAcceptedOwnEngineRepair(
   {repairId, actorId: 'owner', attempt: 1, runId: 12, goal, checkpoint: cp},
   {findTask: async () => task, refresh: async () => ({task, lifecycle}),
    readCandidate: async () => { throw Error('must not read candidate'); }, now: () => 1000, ...extra});
@@ -58,11 +58,11 @@ test('an in-policy corrective repair continues executing with the automatic appr
 test('supervision records the automatic approval as observation evidence', async () => {
   const records = [];
   const repair = {id: repairId, actor_id: 'owner', goal, status: 'blocked',
-    error_code: 'PARIS_OPENHANDS_APPROVAL_REQUIRED', attempt_count: 1, attempt_history: [],
+    error_code: 'PARIS_OWN_ENGINE_APPROVAL_REQUIRED', attempt_count: 1, attempt_history: [],
     workflow_run_id: 12, release_sha: null,
     candidate: {kind: 'openhands-checkpoint', checkpoint: cp}, verification: {}};
   const lifecycle = {status: 'running', startTaskId: 'same-start', repository: repo, branch: cp.branch};
-  const result = await superviseAcceptedOpenHandsRepair(repair, {
+  const result = await superviseAcceptedOwnEngineRepair(repair, {
     now: () => 1000,
     workflow: async () => ({id: 12, path: '.github/workflows/paris-code-repair.yml', event: 'workflow_dispatch', head_branch: 'main', status: 'completed', conclusion: 'failure'}),
     sourceEligible: async () => true,
@@ -71,14 +71,14 @@ test('supervision records the automatic approval as observation evidence', async
     claim: async () => { throw Error('must not claim'); },
   });
   assert.equal(result.awaitingProvider, true);
-  assert.equal(records[0].openhandsObservation.state, 'pending');
-  assert.equal(records[0].openhandsObservation.autoApproval.decision, 'auto_approved');
+  assert.equal(records[0].ownEngineObservation.state, 'pending');
+  assert.equal(records[0].ownEngineObservation.autoApproval.decision, 'auto_approved');
 });
 
 test('a real human review gate still refuses: any other pending reason is not auto-approved', async () => {
   const task = {...snapshotTask(), approval_reason: 'Human security review required'};
   const lifecycle = {status: 'running', startTaskId: 'same-start', repository: repo, branch: cp.branch};
-  await assert.rejects(observeWith(task, lifecycle), /PARIS_OPENHANDS_APPROVAL_REQUIRED/);
+  await assert.rejects(observeWith(task, lifecycle), /PARIS_OWN_ENGINE_APPROVAL_REQUIRED/);
 });
 
 test('the automatic approval never wakes a paused sandbox: resuming paid execution still requires a recorded approval', async () => {
@@ -87,7 +87,7 @@ test('the automatic approval never wakes a paused sandbox: resuming paid executi
     startTaskId: 'same-start', repository: repo, branch: cp.branch};
   await assert.rejects(
     observeWith(snapshotTask(), lifecycle, {resumeSandbox: async id => { resumed.push(id); }}),
-    /PARIS_OPENHANDS_APPROVAL_REQUIRED/);
+    /PARIS_OWN_ENGINE_APPROVAL_REQUIRED/);
   assert.deepEqual(resumed, []);
 });
 
@@ -97,8 +97,8 @@ test('protected-path and secret refusals still refuse candidate diffs', () => {
   assert.equal(blockedPathReason('AGENTS.md'), 'DENIED_PROTECTED');
   assert.equal(blockedPathReason('.env.production'), 'DENIED_SECRET');
   for (const path of ['AGENTS.md', '.env.production', 'lib/devstudio/paris-code-engineer.ts']) {
-    assert.throws(() => assertOpenHandsRepairDiff(comparison([file(path)]), blockedPath),
-      /PARIS_OPENHANDS_PROTECTED_REPAIR_BOUNDARY/);
+    assert.throws(() => assertOwnEngineRepairDiff(comparison([file(path)]), blockedPath),
+      /PARIS_OWN_ENGINE_PROTECTED_REPAIR_BOUNDARY/);
   }
 });
 

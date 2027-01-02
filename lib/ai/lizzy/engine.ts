@@ -29,11 +29,11 @@
  *      (lib/ai/runtime/command-executor.ts), which dispatches registered
  *      tools via `executeRegisteredAITool`. Engineering work therefore
  *      takes `studio.engineering.execute` — the owned internal engine
- *      (see lib/ai/tools/planner.ts: "OpenHands has been removed:
+ *      (see lib/ai/tools/planner.ts: "OwnEngine has been removed:
  *      engineering execution always routes to the owned internal
  *      engine"). This engine NEVER dispatches `openhands.execute`;
  *      a row pinned to that retired tool fails honestly with
- *      LIZZY_OPENHANDS_RETIRED instead of pretending to run.
+ *      LIZZY_OWN_ENGINE_RETIRED instead of pretending to run.
  *   3. Records progress and the outcome on the task row itself
  *      (`status`, `result_json`, `tool_output`, `error_message`,
  *      `started_at` / `completed_at`, `attempts`).
@@ -380,7 +380,7 @@ export type LizzyEngineDeps = {
 
 /** Production executor: the canonical AI runtime. Engineering commands
  * planned by that runtime route to the owned `studio.engineering.execute`
- * tool — never to OpenHands. */
+ * tool — never to OwnEngine. */
 const defaultExecute: LizzyExecutor = async (command, context) => {
   const { executeAICommand } = await import('@/lib/ai/runtime/command-executor');
   const adminOrigin = process.env.NEXT_PUBLIC_ADMIN_URL ?? 'https://admin.elevateforhumanity.org';
@@ -636,7 +636,7 @@ export async function executeLaneTask(
   if (task.tool_name === RETIRED_OPENHANDS_TOOL) {
     return fail(
       'failed',
-      `${agent}_OPENHANDS_RETIRED: this task is pinned to openhands.execute, a retired provider with no execution path. It was not dispatched. Create a new task so the planner routes it to the owned studio.engineering.execute path.`,
+      `${agent}_OWN_ENGINE_RETIRED: this task is pinned to openhands.execute, a retired provider with no execution path. It was not dispatched. Create a new task so the planner routes it to the owned studio.engineering.execute path.`,
       { tool: RETIRED_OPENHANDS_TOOL, dispatched: false },
     );
   }

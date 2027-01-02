@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {observeAcceptedOpenHandsRepair, openHandsRepairPrompt} from '../../lib/devstudio/paris-openhands-repair.mjs';
+import {observeAcceptedOwnEngineRepair, ownEngineRepairPrompt} from '../../lib/devstudio/paris-own-engine-repair.mjs';
 
 const repairId = '11111111-1111-4111-8111-111111111111';
 const goal = 'Fix verified production bug.';
@@ -21,13 +21,13 @@ const lifecycle = {
 async function probe(approval_status, requires_approval, status = 'running') {
   const task = {
     id: 'task', user_id: 'owner', tenant_id: null, tool_name: 'openhands.execute',
-    correlation_id: cp.correlationId, command: openHandsRepairPrompt({...cp, goal}),
+    correlation_id: cp.correlationId, command: ownEngineRepairPrompt({...cp, goal}),
     tool_input: {repository: 'elevate-for-humanity/Elevate-lms', branch: cp.branch},
     tool_output: {start_task_id: 'provider-start'},
     approval_status, requires_approval, status
   };
   let refreshed = 0, read = 0, started = 0;
-  const result = await observeAcceptedOpenHandsRepair(
+  const result = await observeAcceptedOwnEngineRepair(
     {repairId, actorId: 'owner', attempt: 1, runId: 12, goal, checkpoint: cp},
     {
       findTask: async () => task,
@@ -52,7 +52,7 @@ test('pending, rejected, or awaiting-approval tasks cannot admit source', async 
     ['pending', true, 'running'], ['rejected', true, 'running'],
     ['not_required', true, 'running'], ['approved', true, 'awaiting_approval']
   ]) {
-    await assert.rejects(probe(decision, required, state), /PARIS_OPENHANDS_APPROVAL_REQUIRED/);
+    await assert.rejects(probe(decision, required, state), /PARIS_OWN_ENGINE_APPROVAL_REQUIRED/);
   }
 });
 
@@ -65,13 +65,13 @@ test('not-required canonical execution remains eligible without a second approva
 test('provider candidate classification agrees with terminal authorization for explicit approvals', async () => {
   const {readFileSync} = await import('node:fs');
   const {stripTypeScriptTypes} = await import('node:module');
-  const {isProviderConfirmationSnapshot} = await import('../../lib/devstudio/openhands/provider-confirmation.mjs');
-  const source = readFileSync(new URL('../../lib/devstudio/openhands/paris-provider-candidate.ts', import.meta.url), 'utf8');
+  const {isProviderConfirmationSnapshot} = await import('../../lib/devstudio/own-engine/provider-confirmation.mjs');
+  const source = readFileSync(new URL('../../lib/devstudio/own-engine/paris-provider-candidate.ts', import.meta.url), 'utf8');
   const compiled = stripTypeScriptTypes(source).replace(/^import .*;.*$/gm, '').replaceAll('export ', '');
   const classify = new Function('isProviderConfirmationSnapshot', compiled + ';return isParisProviderBranchCandidate;')(isProviderConfirmationSnapshot);
   const baseTask = {
     id: 'task', user_id: 'owner', tenant_id: null, tool_name: 'openhands.execute',
-    correlation_id: cp.correlationId, command: openHandsRepairPrompt({...cp, goal}),
+    correlation_id: cp.correlationId, command: ownEngineRepairPrompt({...cp, goal}),
     tool_input: {repository: lifecycle.repository, branch: cp.branch},
     tool_output: {start_task_id: lifecycle.startTaskId}, status: 'running'
   };

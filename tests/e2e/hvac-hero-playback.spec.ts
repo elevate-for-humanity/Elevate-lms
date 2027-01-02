@@ -183,5 +183,10 @@ test('HVAC poster remains available when the video request fails', async ({ page
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.networkState)).toBe(3);
   expect(await video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBe(0);
   expect(pageErrors).toEqual([]);
-  await testInfo.attach('hvac-video-unavailable-poster', { body: await page.screenshot(), contentType: 'image/png' });
+  // Evidence is the poster as rendered ON the video element, so capture
+  // the element itself: a full-page screenshot additionally waits for
+  // every page font to settle, and that capture stalled for the full
+  // 30s screenshot timeout on laptop-chrome (run 53254727127) after
+  // every assertion above had already passed.
+  await testInfo.attach('hvac-video-unavailable-poster', { body: await video.screenshot(), contentType: 'image/png' });
 });

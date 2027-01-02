@@ -30,10 +30,13 @@ export async function getKpis(db: SupabaseClient): Promise<DashboardKpis> {
         .select('id', { count: 'exact', head: true })
         .eq('enrollment_state', 'completed'),
 
+      // Placements live in apprentice_placements (every row is a placed
+      // apprentice). The legacy `placements` table this counted before is
+      // empty and unread elsewhere, so the KPI read 0 forever
+      // (fix program J-18, Dec 30 2026).
       db
-        .from('placements')
-        .select('id', { count: 'exact', head: true })
-        .not('placed_at', 'is', null),
+        .from('apprentice_placements')
+        .select('id', { count: 'exact', head: true }),
 
       db
         .from('payroll_records')

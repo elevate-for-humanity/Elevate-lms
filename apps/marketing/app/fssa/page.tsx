@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Image from 'next/image';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import Link from 'next/link';
 import { Users, Briefcase, GraduationCap, Heart, ArrowRight } from 'lucide-react';
@@ -32,6 +33,9 @@ export default function FSSAPage() {
           </Link>
         </div>
       </section>
+      <div className="relative aspect-[21/9] w-full overflow-hidden">
+        <Image src="/images/heroes/fssa-2026.webp" alt="Illustrative scene of a family-services caseworker helping a parent and child at a community services center" fill priority sizes="100vw" className="object-cover" />
+      </div>
 
       {/* Programs */}
       <section className="py-16">

@@ -29,7 +29,7 @@ export function billingDeploymentTarget(env) {
   const token = component === 'store' ? env.GOOGLE_STORE_TOKEN : env.GOOGLE_ADMIN_TOKEN;
   if (!token || (component === 'admin' && !env.GOOGLE_MARKETING_TOKEN)) throw new Error('BILLING_IDENTITY_REQUIRED');
   return { component, url: component === 'store' ? STORE_URL : ADMIN_URL, token,
-    providerUrl: component === 'store' ? STORE_URL : 'https://elevate-marketing-migration-aabnh2y32a-uc.a.run.app',
+    providerUrl: component === 'store' ? STORE_URL : 'https://elevate-marketing-aabnh2y32a-uc.a.run.app',
     providerToken: component === 'store' ? token : env.GOOGLE_MARKETING_TOKEN };
 }
 export async function verifyBillingTarget(target, sha, request = fetch) {

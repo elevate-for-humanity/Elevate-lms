@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { hydrateProcessEnv } from '@/lib/secrets';
+import { getGoogleBusinessOAuthConfig } from '@/lib/social/google-business-oauth-config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -47,10 +47,10 @@ export async function GET(request: NextRequest) {
   const storedState = request.cookies.get('oauth_state_google_business')?.value;
   if (!returnedState || returnedState !== storedState) return redirect(request, 'error', 'invalid_state');
   if (request.nextUrl.searchParams.get('error')) return redirect(request, 'error', 'authorization_declined');
-  await hydrateProcessEnv();
   const code = request.nextUrl.searchParams.get('code');
-  const clientId = process.env.GOOGLE_BUSINESS_CLIENT_ID?.trim() || process.env.GOOGLE_CLIENT_ID?.trim();
-  const clientSecret = process.env.GOOGLE_BUSINESS_CLIENT_SECRET?.trim() || process.env.GOOGLE_CLIENT_SECRET?.trim();
+  const { clientId: clientIdConfig, clientSecret: clientSecretConfig } = await getGoogleBusinessOAuthConfig();
+  const clientId = clientIdConfig.value;
+  const clientSecret = clientSecretConfig.value;
   if (!code || !clientId || !clientSecret) return redirect(request, 'error', 'google_business_not_configured');
   const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

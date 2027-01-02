@@ -57,7 +57,7 @@ async function _GET(request: Request) {
 
         // Certificates
         supabase
-          .from('program_completion_certificates')
+          .from('certificates')
           .select('id', { count: 'exact', head: true })
           .eq('user_id', user.id),
 

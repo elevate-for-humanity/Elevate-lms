@@ -7,6 +7,7 @@ import {
   getPublicFundingLabels,
 } from '@/lib/programs/funding-registry';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { PrintButton } from './PrintButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +43,7 @@ export default function WorkOnePartnerPacketPage() {
             not mean that every Elevate program is eligible for WIOA or Workforce Ready Grant funds.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
+            <PrintButton className="bg-white text-slate-900 hover:bg-slate-100" />
             <Link
               href="/apply"
               className="bg-brand-red-600 hover:bg-brand-red-700 text-white font-bold px-6 py-3 rounded-lg"

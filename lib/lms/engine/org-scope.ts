@@ -263,7 +263,7 @@ export async function getOrgProgress(filters: OrgReportFilters): Promise<OrgProg
       .in('user_id', uniqueLearnerIds),
 
     db
-      .from('program_completion_certificates')
+      .from('certificates')
       .select('user_id')
       .eq('course_id', courseId)
       .in('user_id', uniqueLearnerIds),

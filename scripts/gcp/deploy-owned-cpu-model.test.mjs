@@ -58,7 +58,7 @@ test('deploy refuses success when the new revision is ready but traffic still ro
 test('promotion arguments route exactly the created revision to 100 percent and reject foreign names',()=>{
  assert.deepEqual(privateCpuPromotionArguments('elevate-owned-cpu-llm-00010-wv4'),
   ['run','services','update-traffic','elevate-owned-cpu-llm','--project','elegant-racer-299721','--region','us-east1','--to-revisions=elevate-owned-cpu-llm-00010-wv4=100','--quiet']);
- assert.throws(()=>privateCpuPromotionArguments('elevate-admin-migration-00774-dbd'),/PROMOTION_REVISION_UNVERIFIED/);
+ assert.throws(()=>privateCpuPromotionArguments('elevate-admin-00774-dbd'),/PROMOTION_REVISION_UNVERIFIED/);
  assert.throws(()=>privateCpuPromotionArguments(undefined),/PROMOTION_REVISION_UNVERIFIED/);
 });
 // A stateful fake of the live service across one deploy: gcloud run deploy

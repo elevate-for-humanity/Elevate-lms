@@ -49,9 +49,9 @@ function matches(task,expected) {
 
 export async function probeMarketingModelPermissions({run=google,capacity=inspectRegionalCapacity,name=`elevate-marketing-permissions-${process.env.GITHUB_RUN_ID||Date.now()}-${process.env.GITHUB_RUN_ATTEMPT||1}`}={}) {
  const scope=['--project',PROJECT,'--region',REGION];
- const service=JSON.parse(run(['run','services','describe','elevate-marketing-migration','--project',PROJECT,'--region','us-central1','--format=json']));
+ const service=JSON.parse(run(['run','services','describe','elevate-marketing','--project',PROJECT,'--region','us-central1','--format=json']));
  const traffic=service.status?.traffic?.filter(item=>item.percent>0);
- if(traffic?.length!==1||traffic[0].percent!==100||!/^elevate-marketing-migration-[a-z0-9-]+$/.test(traffic[0].revisionName??''))fail('SERVING_REVISION_UNVERIFIED');
+ if(traffic?.length!==1||traffic[0].percent!==100||!/^elevate-marketing-[a-z0-9-]+$/.test(traffic[0].revisionName??''))fail('SERVING_REVISION_UNVERIFIED');
  const revision=JSON.parse(run(['run','revisions','describe',traffic[0].revisionName,'--project',PROJECT,'--region','us-central1','--format=json']));
  const manifest=marketingPermissionsManifest({identity:revision.spec?.serviceAccountName,image:revision.spec?.containers?.[0]?.image,name});
  const task=manifest.spec.template.spec.template.spec;

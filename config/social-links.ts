@@ -11,7 +11,7 @@ export const SOCIAL_LINKS = {
 
 /** Partner identities stay distinct from Elevate's own social profiles. */
 export const PARTNER_LINKS = {
-  riseForwardFoundation: '/rise-forward-foundation',
+  riseForwardFoundation: 'https://rise-forward-foundation.elevateforhumanity.org',
   curvatureBodySculpting: 'https://www.facebook.com/curvaturebodysculpt/',
 } as const;
 

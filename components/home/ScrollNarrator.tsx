@@ -103,6 +103,7 @@ export function ScrollNarrator() {
   const { play, prepare, stop } = useNaturalVoice();
 
   const narrateVisibleSection = useCallback(async (replay = false) => {
+    if (document.querySelector("dialog[data-visitor-commercial][open]")) return false;
     // A section owns the voice while it owns the screen, including fetch
     // time. The scroll handler stops it when another section takes over the
     // screen; select the latest visible section afterwards rather than

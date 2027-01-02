@@ -365,6 +365,29 @@ export type TenantCorrection =
   | { kind: 'tenant'; subdomain: string; path: string }
   | { kind: 'platform-home' };
 
+/**
+ * True when the requested subdomain is itself a genuinely published
+ * address (present verbatim in website_publications). Such an address
+ * must never be "corrected" to the platform home merely because the
+ * published-site loader refused it — the loader's refusal can be an
+ * owner-entitlement/access check failing on a real, published site
+ * (the paul.elevateforhumanity.org incident, Dec 28, 2026: the site
+ * was published, but its owner's website-builder subscription sat on
+ * a different one of his accounts, so the loader returned null and
+ * the gate silently redirected his live address to the platform
+ * home). A published address whose loader fails is uncertainty, and
+ * the gate fails OPEN on uncertainty: no correction, the request
+ * renders exactly as it did before this gate existed.
+ */
+export function isExactPublishedSlug(
+  subdomain: string,
+  publishedSlugs: readonly string[],
+): boolean {
+  const needle = subdomain.trim().toLowerCase();
+  if (!needle) return false;
+  return publishedSlugs.some((slug) => slug.trim().toLowerCase() === needle);
+}
+
 export type ProgramCorrection = { kind: 'program'; slug: string } | { kind: 'index' };
 
 export type CustomHostCorrection =
@@ -447,6 +470,10 @@ export async function resolveTenantCorrection(
 
   const slugs = await listPublishedTenantSlugs();
   if (!slugs) return null;
+  // The requested address is itself published but its loader refused
+  // it: fail open (render as before the gate) instead of swallowing a
+  // real tenant address into the platform home. See isExactPublishedSlug.
+  if (isExactPublishedSlug(subdomain, slugs)) return null;
   const match = bestSlugCorrection(subdomain, slugs);
   if (!match) return { kind: 'platform-home' };
 
@@ -456,7 +483,10 @@ export async function resolveTenantCorrection(
   } catch {
     return null;
   }
-  if (!matched) return { kind: 'platform-home' };
+  // The matched slug comes from the publication registry by
+  // construction, so a loader refusal here is the same uncertainty:
+  // fail open rather than redirecting to the platform home.
+  if (!matched) return null;
   const path = tenantPageCorrection(matched, family, rawPath) ?? '/';
   return { kind: 'tenant', subdomain: matched.subdomain, path };
 }

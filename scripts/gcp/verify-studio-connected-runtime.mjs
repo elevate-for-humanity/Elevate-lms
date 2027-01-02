@@ -45,7 +45,7 @@ export async function verifyStudioConnectedRuntime({run=google,request=fetch,ori
  if(origin&&(!shaPattern.test(origin.sha??'')||!digestPattern.test(origin.imageDigest??'')||
   configuredCommit!==origin.sha||browserContainer?.image!==image+'@'+origin.imageDigest))
   throw Error('STUDIO_SERVING_PROTECTED_SOURCE_MISMATCH');
- const admin=serving('elevate-admin-migration');
+ const admin=serving('elevate-admin');
  const url=productionBrowserEnvironment(browser.service).STUDIO_BROWSER_URL;
  const binding=inspectServingAdminBrowserBinding({url,run});
  if(!binding.verified)throw Error('STUDIO_ADMIN_BINDING_NOT_SERVING');

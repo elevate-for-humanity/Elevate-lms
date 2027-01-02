@@ -115,6 +115,19 @@ export default async function GrantsPage() {
           })}
         </div>
 
+        <Link
+          href="/grants/snap-et"
+          className="flex items-center justify-between gap-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 hover:bg-slate-50 transition-colors group"
+        >
+          <div>
+            <h2 className="font-semibold text-slate-900 text-sm">SNAP E&amp;T TPP Application</h2>
+            <p className="text-xs text-slate-500 mt-1">
+              FSSA DFR Third Party Provider questionnaire, pre-populated from platform data
+            </p>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-brand-blue-500 transition-colors flex-shrink-0" />
+        </Link>
+
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
             <h2 className="font-semibold text-slate-900 text-sm">Grant Records</h2>

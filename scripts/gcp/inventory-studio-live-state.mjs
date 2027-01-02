@@ -72,7 +72,7 @@ export function adminGitHubBindingMetadata(resource, config, secretNames=[]) {
  };
 }
 export async function inventoryAdminGitHubBindings({run=google}={}) {
- const resource=JSON.parse(run(['run','services','describe','elevate-admin-migration','--project='+PROJECT,'--region=us-central1','--format=json']));
+ const resource=JSON.parse(run(['run','services','describe','elevate-admin','--project='+PROJECT,'--region=us-central1','--format=json']));
  let config=null,configReadable=true,secretNames=[],secretInventoryReadable=true;
  try {config=loadGoogleConfig('admin',run);}catch {configReadable=false;}
  try {secretNames=JSON.parse(run(['secrets','list','--project='+PROJECT,'--format=json(name)'])).map(row=>row.name);}catch {secretInventoryReadable=false;}

@@ -4,6 +4,7 @@ import {
   syncIndividualAppSubscription,
 } from '@/lib/apps/sync-subscription';
 import { INVICTA_APP_SLUG } from './plans';
+import { getInvictaCreditBalance } from './credits';
 import {
   INVICTA_LAUNCH_AT,
   INVICTA_TRIAL_HELD_STATUS,
@@ -39,6 +40,37 @@ export type InvictaAccess = {
  * (lib/invicta/trial-hold.ts): this gate activates it when due and
  * otherwise reports it as 'trial_scheduled', never as usable access.
  */
+/**
+ * Purchased-credit standing for a trial-expired account (owner ruling,
+ * Dec 28, 2026): at trial end the account shuts down and the wall
+ * offers exactly two ways forward — upgrade to a full subscription, or
+ * ADD CREDITS to keep going. A credit-pack purchase lands on the ledger
+ * as a 'credit_pack_purchase' row (lib/invicta/fulfillment.ts); a
+ * customer holding such a purchase and a positive balance keeps
+ * working on those credits. Fails closed: any read error reads as no
+ * standing, so the shutdown stands.
+ */
+async function purchasedCreditStanding(
+  supabase: SupabaseClient<any>,
+  userId: string,
+): Promise<{ hasPurchased: boolean; balance: number }> {
+  try {
+    const { data } = await supabase
+      .from('user_app_credit_ledger')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('app_slug', INVICTA_APP_SLUG)
+      .eq('operation', 'credit_pack_purchase')
+      .limit(1)
+      .maybeSingle();
+    if (!data?.id) return { hasPurchased: false, balance: 0 };
+    const balance = await getInvictaCreditBalance(supabase, userId);
+    return { hasPurchased: true, balance };
+  } catch {
+    return { hasPurchased: false, balance: 0 };
+  }
+}
+
 export async function getInvictaAccess(
   userId: string,
   supabase: SupabaseClient<any>,
@@ -93,6 +125,15 @@ export async function getInvictaAccess(
   }
 
   if (accessReason === 'trial_expired') {
+    // The add-credits way forward (owner ruling, Dec 28, 2026):
+    // purchased credits reopen the account as pay-as-you-go 'credits'
+    // access. Jobs meter from the same wallet, and the moment the
+    // balance reaches zero this branch denies again — the shutdown is
+    // automatic in both directions, never a nag or a grace period.
+    const standing = await purchasedCreditStanding(supabase, userId);
+    if (standing.hasPurchased && standing.balance > 0) {
+      return { allowed: true, isAdmin: false, plan, status: 'credits' };
+    }
     return {
       allowed: false,
       isAdmin: false,

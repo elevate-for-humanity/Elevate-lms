@@ -123,7 +123,7 @@ describe('Job Queue Schema', () => {
   it('should have required fields', () => {
     const requiredFields = [
       'id',
-      'stripe_event_id',
+      'provider_event_id',
       'payment_intent_id',
       'tenant_id',
       'correlation_id',

@@ -33,7 +33,7 @@ const buildJobs=Object.freeze({
 const fullPortalJob='Full portal authenticated persistence and responsive design';
 export const nativeAcceptanceJobs=Object.freeze({
  admin:[`acceptance / ${fullPortalJob}`,`employer-acceptance / ${fullPortalJob}`,'voicemail-acceptance / verify'],
- lms:[`acceptance / ${fullPortalJob}`,'isolation-acceptance / Authenticated cross-shop isolation (production)'],
+ lms:[`acceptance / ${fullPortalJob}`,'isolation-acceptance / Authenticated cross-shop isolation (QA stack)'],
  marketing:[`marketing-acceptance / ${fullPortalJob}`,...['desktop-chrome','laptop-chrome','tablet-chrome','iphone-webkit','android-chrome']
    .map(project=>`marketing-acceptance / Public HVAC playback (${project})`)],
  store:[`acceptance / ${fullPortalJob}`,'paypal-acceptance / migrate'],

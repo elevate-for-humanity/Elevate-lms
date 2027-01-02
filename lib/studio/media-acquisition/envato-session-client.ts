@@ -271,6 +271,96 @@ export async function verifyEnvatoHeldSession(
   }
 }
 
+export type EnvatoSessionTouch = EnvatoSessionVerdict & {
+  /** True only when the session authenticated AND the keep-alive visit
+   * completed — i.e. the service had the chance to checkpoint refreshed
+   * cookies back into the encrypted provider-session store. */
+  touched: boolean;
+  pagesVisited: string[];
+};
+
+/** Authenticated surfaces the keep-alive touch visits, in order. Visiting
+ * them makes Envato rotate/renew the session cookies; the Studio browser
+ * service checkpoints the provider state after actions and persists it
+ * again when the session closes (destroySession → saveBrowserWorkspace),
+ * so a touch renews the held login server-side — no human, no password. */
+export const ENVATO_KEEPALIVE_PAGES = [
+  'https://app.envato.com/workspaces',
+  'https://app.envato.com/downloads',
+];
+
+/**
+ * The self-heal half of the held-session design: open the held session,
+ * prove it still authenticates, then walk its authenticated pages so the
+ * refreshed cookies are checkpointed back into the store before close.
+ *
+ * A touch can only renew a session that still authenticates. When the
+ * restored state already lands on sign-in, the touch reports the verdict
+ * honestly (touched=false) — renewing a fully expired login is the one
+ * step that needs a human sign-in to re-seed the store, and no amount of
+ * touching disguises that.
+ */
+export async function touchEnvatoHeldSession(
+  client: StudioBrowserClient,
+  ownerId: string,
+): Promise<EnvatoSessionTouch> {
+  const checkedAt = () => new Date().toISOString();
+  if (!(await client.configured())) {
+    return { state: 'not_configured', evidence: { checkedAt: checkedAt() }, touched: false, pagesVisited: [] };
+  }
+  let session: BrowserSession | null = null;
+  try {
+    session = await client.createSession(ownerId, ENVATO_KEEPALIVE_PAGES[0]);
+    if (!session.restored) {
+      return {
+        state: 'no_session',
+        evidence: { restored: false, checkedAt: checkedAt() },
+        touched: false,
+        pagesVisited: [],
+      };
+    }
+    const landing = await client.snapshot(session);
+    const first = classifyEnvatoSnapshot(landing);
+    if (!first.authenticated) {
+      return {
+        state: 'not_authenticated',
+        evidence: { restored: true, ...first, checkedAt: checkedAt() },
+        touched: false,
+        pagesVisited: [],
+      };
+    }
+    const pagesVisited = [first.finalUrl];
+    for (const target of ENVATO_KEEPALIVE_PAGES.slice(1)) {
+      await client.actions(session, [
+        { type: 'navigate', url: target },
+        { type: 'wait', ms: 1500 },
+      ]);
+      const visited = await client.snapshot(session);
+      pagesVisited.push(visited.url ?? target);
+    }
+    const finalSnapshot = await client.snapshot(session);
+    const finalClassification = classifyEnvatoSnapshot(finalSnapshot);
+    return {
+      state: finalClassification.authenticated ? 'authenticated' : 'not_authenticated',
+      evidence: { restored: true, ...finalClassification, checkedAt: checkedAt() },
+      touched: finalClassification.authenticated,
+      pagesVisited,
+    };
+  } catch (error) {
+    return {
+      state: 'service_error',
+      evidence: {
+        error: error instanceof Error ? error.message : String(error),
+        checkedAt: checkedAt(),
+      },
+      touched: false,
+      pagesVisited: [],
+    };
+  } finally {
+    if (session) await client.closeSession(session);
+  }
+}
+
 const NAV_HREF_EXCLUDES = [
   '/workspaces',
   '/downloads',

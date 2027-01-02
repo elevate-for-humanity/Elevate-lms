@@ -76,10 +76,15 @@ jobs:
         with: { node-version: '22' }
       - name: Regression-test exact-main CI release denial
         run: node --test scripts/gcp/require-exact-lms-ci.test.mjs
-      - name: Require green exact-main push CI before build and traffic activation
+      - name: Require the lms surface green on exact-main push CI before build and traffic activation
         env:
           GH_TOKEN: ${{ github.token }}
           REQUESTED_SHA: ${{ inputs.requested_sha }}
+          # Per-surface admission (owner ruling, Dec 30, 2026): this
+          # workflow gates only its own surface. Another app's red CI
+          # no longer fails the lms deploy closed; the lms check itself
+          # red still does.
+          RELEASE_SURFACE: 'lms'
         run: node scripts/gcp/require-exact-lms-ci.mjs
   build:
     needs: [validate, ci-required]

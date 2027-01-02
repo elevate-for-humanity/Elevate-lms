@@ -9,6 +9,8 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { adminUrl } from '@/lib/utils/url-factory';
 import { organization } from '@/lib/config/organization';
 import { WORKONE_INDY_BOOKING_URL } from '@/lib/workone/booking';
+import { isWorkOneInScope } from '@/lib/workone/access-scope';
+import { isQaE2EIdentity } from '@/lib/qa/is-qa-e2e-identity';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -122,9 +124,23 @@ async function getRecordByToken(token: string) {
 
   const { data: application } = await db
     .from('applications')
-    .select('id, first_name, last_name, email, phone, reference_number, funding_type, funding_eligibility_status, status')
+    .select('id, first_name, last_name, email, phone, reference_number, funding_type, funding_eligibility_status, status, created_at')
     .eq('id', response.application_id)
     .maybeSingle();
+
+  // WorkOne scope (lib/workone/access-scope.ts): the progress form is a
+  // WorkOne-facing collection path. A token minted before the scope was
+  // enforced must not expose or mutate a pre-access (pre-January-2027)
+  // application. Out-of-scope records answer exactly like an unverified
+  // link. Disposable QA identities are exempt (fictional, never visible
+  // to WorkOne).
+  if (
+    application &&
+    !isQaE2EIdentity(application.email) &&
+    !isWorkOneInScope(application.created_at)
+  ) {
+    return { db, response: null, application: null };
+  }
 
   return { db, response, application };
 }

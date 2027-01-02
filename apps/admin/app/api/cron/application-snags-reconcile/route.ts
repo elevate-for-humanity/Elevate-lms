@@ -309,14 +309,14 @@ async function gatherHostShops(db: Db, gathered: Gathered, now: Date): Promise<H
   const [stuckResult, pendingResult] = await Promise.all([
     db
       .from('partner_applications')
-      .select('id,shop_name,contact_email,partner_id,approval_status,approved_at,created_at', { count: 'exact' })
+      .select('id,shop_name,contact_email,approval_status,approved_at,created_at', { count: 'exact' })
       .eq('approval_status', 'approved_pending_user')
       .or(excludeFixtures('contact_email'))
       .order('approved_at', { ascending: true, nullsFirst: true })
       .limit(STUCK_HOST_BATCH),
     db
       .from('partner_applications')
-      .select('id,shop_name,contact_email,partner_id,approval_status,approved_at,created_at', { count: 'exact' })
+      .select('id,shop_name,contact_email,approval_status,approved_at,created_at', { count: 'exact' })
       .eq('approval_status', 'pending')
       .or(excludeFixtures('contact_email'))
       .lt('created_at', staffCutoff)
@@ -343,7 +343,26 @@ async function gatherHostShops(db: Db, gathered: Gathered, now: Date): Promise<H
   gathered.scanned.hostShops = rows.length;
   if (rows.length === 0) return [];
 
-  const partnerIds = [...new Set(rows.map((row) => row.partner_id).filter(Boolean))] as string[];
+  // The application-to-partner link lives on partners.partner_application_id
+  // — the canonical direction in the schema. partner_applications has no
+  // partner_id column, so resolve each application's partner from there.
+  const partnersResult = checkedEvidence(
+    await db
+      .from('partners')
+      .select('id,partner_application_id', { count: 'exact' })
+      .in('partner_application_id', rows.map((row) => row.id)),
+  );
+  if (partnersResult.error) {
+    gathered.errors.push(`host-shop partners query failed: ${partnersResult.error.message}`);
+  }
+  const partnerIdByApplication = new Map<string, string>();
+  for (const partner of (partnersResult.data ?? []) as Row[]) {
+    if (partner.partner_application_id && partner.id && !partnerIdByApplication.has(partner.partner_application_id)) {
+      partnerIdByApplication.set(partner.partner_application_id, partner.id);
+    }
+  }
+
+  const partnerIds = [...new Set(rows.map((row) => partnerIdByApplication.get(row.id)).filter(Boolean))] as string[];
   const emails = [
     ...new Set(
       rows
@@ -382,6 +401,7 @@ async function gatherHostShops(db: Db, gathered: Gathered, now: Date): Promise<H
 
   return rows.map((row) => {
     const email = String(row.contact_email ?? '').toLowerCase().trim();
+    const partnerId = partnerIdByApplication.get(row.id) ?? null;
     return {
       kind: 'host_shop',
       role: 'host_shop',
@@ -390,11 +410,11 @@ async function gatherHostShops(db: Db, gathered: Gathered, now: Date): Promise<H
       approvalStatus: row.approval_status ?? null,
       approvedAt: row.approved_at ?? null,
       createdAt: row.created_at ?? null,
-      partnerId: row.partner_id ?? null,
+      partnerId,
       linkedUserId: linksResult.error
         ? undefined
-        : row.partner_id
-          ? (linkedByPartner.get(row.partner_id) ?? null)
+        : partnerId
+          ? (linkedByPartner.get(partnerId) ?? null)
           : null,
       authUserId: profilesResult.error
         ? undefined

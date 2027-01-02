@@ -8,7 +8,7 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 const baseUrl = PLATFORM_DEFAULTS.siteUrl;
 const siteName = PLATFORM_DEFAULTS.orgName;
-const defaultImage = `${baseUrl}/images/og-default.jpg`;
+const defaultImage = `${baseUrl}/images/Elevate_for_Humanity_logo_81bf0fab.jpg`;
 
 // Homepage Meta
 export const homePageMeta: Metadata = {

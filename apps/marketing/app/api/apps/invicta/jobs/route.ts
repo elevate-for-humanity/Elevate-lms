@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { getInvictaAccess } from '@/lib/invicta/access';
+import { warmCustomerPoolOnArrival } from '@/lib/invicta/customer-pool-warmup';
 import { getInvictaCreditBalance } from '@/lib/invicta/credits';
 import { INVICTA_CREDIT_COSTS } from '@/lib/invicta/credit-policy';
 import { customerCandidateEnabled } from '@/lib/invicta/customer-candidate-feature';
@@ -269,6 +270,13 @@ export async function POST(request: NextRequest) {
   if ('response' in resolved) return resolved.response;
   const { user, supabase } = resolved;
 
+  // Warm-on-arrival (owner ruling, Dec 29, 2026): a job submission
+  // is a customer arrival at the pool's work. The studio page fires
+  // the warm on load; this covers submissions that arrive without a
+  // fresh page load. Fire-and-forget — it cannot delay or fail the
+  // submission.
+  warmCustomerPoolOnArrival();
+
   const body = await request.json().catch(() => ({}));
   const rawKind = body?.kind;
   if (rawKind !== undefined && rawKind !== 'studio' && rawKind !== 'browser') {
@@ -448,6 +456,7 @@ export async function POST(request: NextRequest) {
           workspaceStatus: failure.workspaceStatus,
           connectUrl: failure.connectUrl,
           upgradeUrl: failure.upgradeUrl,
+          purse: failure.purse,
           activeSessions: failure.activeSessions,
           sessionLimit: failure.sessionLimit,
           waiting: failure.waiting ?? false,

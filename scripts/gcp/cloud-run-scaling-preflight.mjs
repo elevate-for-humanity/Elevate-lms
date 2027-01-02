@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 
 const token = execFileSync('gcloud', ['auth', 'print-access-token'], {encoding:'utf8'}).trim();
 const project='elegant-racer-299721', region='us-central1';
-const names=['elevate-admin-migration','elevate-studio-browser'];
+const names=['elevate-admin','elevate-studio-browser'];
 const results=[];
 for(const name of names){
   const res=await fetch(`https://run.googleapis.com/v2/projects/${project}/locations/${region}/services/${name}`,{
@@ -16,7 +16,7 @@ for(const name of names){
   const containers=data.template?.containers||[];
   const proposedMin=0;
   const reasons=[];
-  if(name==='elevate-admin-migration')
+  if(name==='elevate-admin')
     reasons.push('Admin background task ownership and PARIS callers not yet verified as external to this service.');
   if(name==='elevate-studio-browser')
     reasons.push('CDP browser, terminal and authentication session state currently exist within the container process or local filesystem.');

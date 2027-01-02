@@ -51,8 +51,17 @@ function incompleteProbe(status?: string) {
   return null;
 }
 
+type ChatHealthPayload = {
+  capability?: string;
+  status?: 'healthy' | 'degraded' | 'unavailable';
+  configured?: boolean;
+  checks?: Array<{ name: string; passed: boolean; message: string }>;
+  checkedAt?: string;
+};
+
 export default function DevStudioHealthPanel() {
   const [health, setHealth] = useState<HealthPayload | null>(null);
+  const [chatHealth, setChatHealth] = useState<ChatHealthPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +81,19 @@ export default function DevStudioHealthPanel() {
       setHealth(null);
     } finally {
       setLoading(false);
+    }
+    // Chat-specific probe: distinguishes a dead chat backend from a dead
+    // studio generally. The route answers 503 when unavailable, with the
+    // same JSON body — parse it either way.
+    try {
+      const res = await fetch('/api/admin/dev-studio/chat/health', {
+        signal: AbortSignal.timeout(15000),
+        cache: 'no-store',
+      });
+      const data = await res.json().catch(() => null);
+      setChatHealth((data as ChatHealthPayload) ?? null);
+    } catch {
+      setChatHealth(null);
     }
   }, []);
 
@@ -164,6 +186,39 @@ export default function DevStudioHealthPanel() {
               >
                 <span className="text-slate-600">{label}</span>
                 <span className="min-w-0 max-w-[60%] break-words text-right font-mono text-slate-900">{value}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {chatHealth && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50">
+            <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                AI chat
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  chatHealth.status === 'healthy'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : chatHealth.status === 'degraded'
+                      ? 'bg-amber-100 text-amber-700'
+                      : 'bg-red-100 text-red-700'
+                }`}
+              >
+                {chatHealth.status ?? 'unknown'}
+              </span>
+            </div>
+            {(chatHealth.checks ?? []).map((check) => (
+              <div
+                key={check.name}
+                className="flex items-center justify-between border-b border-slate-100 px-3 py-2 text-xs last:border-0"
+              >
+                <span className="text-slate-600">{check.name}</span>
+                <span className="min-w-0 max-w-[60%] break-words text-right font-mono text-slate-900">
+                  {check.passed ? '✓ ' : '✗ '}
+                  {check.message}
+                </span>
               </div>
             ))}
           </div>

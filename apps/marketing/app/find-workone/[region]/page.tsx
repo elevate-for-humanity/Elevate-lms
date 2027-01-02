@@ -1,11 +1,31 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { WorkOneIndianaMap } from '@/components/workone/WorkOneIndianaMap';
 import { getWorkOneRegion, WORKONE_REGIONS } from '@/data/workone/indiana-regions';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { CredentialAuthorityFootnote } from '@/components/compliance/CredentialAuthorityFootnote';
+
+const REGION_HERO_IMAGES: Record<string, { src: string; alt: string }> = {
+  'central-indiana': {
+    src: '/images/heroes/workone-central-indiana-2026.webp',
+    alt: 'Illustrative scene of job seekers working with a career coach at an Indianapolis career center',
+  },
+  'northwest-indiana': {
+    src: '/images/heroes/workone-northwest-indiana-2026.webp',
+    alt: 'Illustrative scene of a career advisor reviewing a resume with a job seeker at a Northwest Indiana career center',
+  },
+  'northeast-indiana': {
+    src: '/images/heroes/workone-northeast-indiana-2026.webp',
+    alt: 'Illustrative scene of adult learners practicing interview skills at a Fort Wayne career center',
+  },
+  'southern-indiana': {
+    src: '/images/heroes/workone-southern-indiana-2026.webp',
+    alt: 'Illustrative scene of a career advisor helping job seekers at a Southern Indiana career center resource fair',
+  },
+};
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -35,6 +55,7 @@ export default async function WorkOneRegionPage({
   const { region: slug } = await params;
   const region = getWorkOneRegion(slug);
   if (!region) notFound();
+  const heroImage = REGION_HERO_IMAGES[slug] ?? REGION_HERO_IMAGES['central-indiana'];
 
   return (
     <div className="min-h-screen bg-white">
@@ -66,6 +87,10 @@ export default async function WorkOneRegionPage({
           </Link>
         </div>
       </section>
+
+      <div className="relative aspect-[21/9] w-full overflow-hidden">
+        <Image src={heroImage.src} alt={heroImage.alt} fill priority sizes="100vw" className="object-cover" />
+      </div>
 
       <WorkOneIndianaMap region={region} />
 

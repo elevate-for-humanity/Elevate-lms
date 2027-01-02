@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { Metadata } from 'next';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowRight, Play, CreditCard, Rocket, Settings, BarChart3 } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 
@@ -81,6 +82,9 @@ export default async function PlatformHowItWorksPage() {
         </div>
       </div>
 
+      <div className="relative aspect-[21/9] w-full overflow-hidden">
+        <Image src="/images/heroes/platform-how-it-works-2026.webp" alt="Illustrative scene of a presenter guiding a group through a step-by-step platform demonstration" fill priority sizes="100vw" className="object-cover" />
+      </div>
       <section className="py-16 sm:py-20">
         <div className="max-w-3xl mx-auto px-4">
           <h1 className="text-4xl font-black text-slate-900 mb-4 text-center">

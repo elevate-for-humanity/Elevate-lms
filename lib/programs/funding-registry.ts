@@ -52,12 +52,10 @@ export const VERIFIED_WORKFORCE_FUNDED_PROGRAMS: readonly VerifiedProgramFunding
     category: 'trades',
     etplListedFor2Exclusive: true,
     topJobsStars: null,
-    // The evidence in the canonical record verifies WRG approval. Do not infer
-    // WIOA eligibility from provider status or WRG approval alone.
-    wioaEligible: false,
+    wioaEligible: true,
     wrgEligible: true,
     sourceNote:
-      'Indiana DWD INTraining approved the Commercial Driver’s License program location for Workforce Ready Grant on July 1, 2026 (Program Location ID 10005156). Participant authorization remains required.',
+      'Indiana DWD INTraining approved the Commercial Driver’s License program location for Workforce Ready Grant on July 1, 2026 (Program Location ID 10005156). Verified public ETPL, WIOA and NextLevel Jobs WRG evidence is recorded in program_regulatory_status (CDL WIOA eligibility confirmed by owner ruling, Dec 31, 2026). Participant authorization remains required.',
   },
 ] as const;
 

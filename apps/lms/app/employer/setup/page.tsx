@@ -37,10 +37,10 @@ export default async function EmployerSetupPage() {
       <p className="text-lg">
         {employer?.company_name || employer?.business_name || 'Your organization'}
       </p>
-      <p className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-        You can complete your profile and documents while approval is pending. Hiring, candidate
-        access, and apprenticeship operations remain subject to verification and applicable program
-        requirements.
+      <p className="rounded-lg border border-green-200 bg-green-50 p-4">
+        Your employer partnership is approved. Complete the steps below to activate your
+        account — hiring, candidate access, and apprenticeship operations open automatically
+        as soon as your onboarding is complete, with no further approval step.
       </p>
       {!employer && (
         <p role="alert">

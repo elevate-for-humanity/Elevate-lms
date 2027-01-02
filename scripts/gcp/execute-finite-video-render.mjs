@@ -69,7 +69,7 @@ export async function executeFiniteVideoJob({ configuration = 'saved', validateO
     if (!capacity.fits) throw new Error('Approved target-region quota does not cover bounded workloads');
   }
   if (configuration === 'redeploy') {
-    const service = read(['run', 'services', 'describe', 'elevate-admin-migration'], 'us-central1');
+    const service = read(['run', 'services', 'describe', 'elevate-admin'], 'us-central1');
     const traffic = (service.status?.traffic || []).filter(x => x.percent > 0);
     if (traffic.length !== 1 || traffic[0].percent !== 100 || !traffic[0].revisionName)
       throw new Error('One fully serving Admin revision is required for the renderer image');

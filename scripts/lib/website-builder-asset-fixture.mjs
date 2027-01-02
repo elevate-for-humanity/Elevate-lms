@@ -13,8 +13,9 @@ const compile = (source, deps, result) => new Function('deps',
 const dir = 'lib/website-builder/asset-engine/';
 const never = () => { throw new Error('Unexpected external I/O from isolated transaction fixture'); };
 
-const design = compile(await read('lib/website-builder/design-choices.ts'), {}, '({WEBSITE_TEMPLATES,readWebsiteDesign})');
-const brand = compile(await read(dir + 'brand-kit.ts'), design, '({resolveBrandKit,applyBrandKit,brandingMatchesKit,isScaffoldBranding})');
+const templates = compile(await read('lib/templates/designs.ts'), {}, '({TEMPLATE_DESIGNS,getTemplateById})');
+const design = compile(await read('lib/website-builder/design-choices.ts'), templates, '({WEBSITE_TEMPLATES,readWebsiteDesign})');
+const brand = compile(await read(dir + 'brand-kit.ts'), {...design,...templates}, '({resolveBrandKit,applyBrandKit,brandingMatchesKit,isScaffoldBranding})');
 const layout = compile(await read(dir + 'layout-library.ts'), {}, '({assignLayouts,layoutOf,PAGE_TEMPLATES,SECTION_LAYOUTS})');
 const library = compile(await read(dir + 'platform-library.ts'), {}, '({PLATFORM_LIBRARY,PLATFORM_BRAND_CARD})');
 const graphics = compile(await read(dir + 'generated-graphics.ts'), {}, '({generateBrandGraphic})');

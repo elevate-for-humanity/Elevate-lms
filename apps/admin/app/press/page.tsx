@@ -78,7 +78,7 @@ export default async function PressPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">{post.category}</span>
                       <Link
-                        href={`/blog/${post.slug}`}
+                        href={`https://www.elevateforhumanity.org/blog/${post.slug}`}
                         target="_blank"
                         className="text-sm text-brand-blue-600 hover:text-brand-blue-700 font-medium inline-flex items-center gap-1"
                       >

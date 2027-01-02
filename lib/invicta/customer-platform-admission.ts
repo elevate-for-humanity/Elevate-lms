@@ -2,6 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { exactInvictaModelRoute, isInvictaModelId } from './model-catalog';
 import { getInvictaCreditBalance } from './credits';
+import { INVICTA_REGULAR_CREDITS_BUY_CTA } from './credit-policy';
 import type { DirectInvictaJobResult } from './direct-job';
 import type { PlatformJob } from './customer-platform-executor';
 
@@ -44,7 +45,21 @@ export async function admitCustomerPlatformJob(db: SupabaseClient<any>, userId: 
     receipt = data;
   }
   if (receipt?.status === 'capacity') return refuse('Your session limit is reached. No credits were charged.', 'PARALLEL_SESSION_LIMIT', 429);
-  if (receipt?.status === 'insufficient_credits') return refuse('Your current wallet cannot cover this job.', 'INSUFFICIENT_CREDITS', 403);
+  if (receipt?.status === 'insufficient_credits') {
+    // Studio jobs spend the REGULAR purse (owner ruling, Dec 28,
+    // 2026): the refusal names that purse and carries its buy call to
+    // action — regular credit packs, never the Browser's work
+    // credits (trial-wall defect, Dec 28, 2026).
+    return {
+      ok: false,
+      status: 403,
+      code: 'INSUFFICIENT_CREDITS',
+      error:
+        'Your Invicta credits cannot cover this job. Studio jobs spend your regular credits — your Browser work credits are a separate purse. Buy more credits to keep building.',
+      upgradeUrl: INVICTA_REGULAR_CREDITS_BUY_CTA.url,
+      purse: 'regular',
+    };
+  }
   if (receipt?.status === 'access_denied') return refuse('Active access is required. No credits were charged.', 'ACCESS_DENIED', 403);
   if (receipt?.status !== 'accepted' || typeof receipt.run_id !== 'string' || receipt.scope?.user_id !== userId ||
     receipt.scope?.workspace !== 'invicta_platform' || typeof receipt.credit_receipt_id !== 'string')

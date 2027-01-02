@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, type ComponentType } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
   Zap,
@@ -33,10 +33,11 @@ interface EnrollmentWithRelations {
   };
   programs?: {
     name?: string;
+    title?: string;
   };
 }
 
-const eventIcons: Record<string, React.ComponentType<{ className?: string }>> = {
+const eventIcons: Record<string, ComponentType<{ className?: string }>> = {
   enrollment: UserPlus,
   notification: Bell,
   email: Mail,
@@ -112,8 +113,8 @@ export default function AutomationFeed({ limit = 20 }: { limit?: number }) {
         `
         id, 
         created_at,
-        profiles!enrollments_user_id_fkey(full_name),
-        programs(name)
+        profiles!program_enrollments_user_id_profiles_fkey(full_name),
+        programs(name, title)
       `,
       )
       .order('created_at', { ascending: false })
@@ -127,7 +128,7 @@ export default function AutomationFeed({ limit = 20 }: { limit?: number }) {
           id: `enroll-${e.id}`,
           type: 'enrollment',
           title: 'Auto-enrollment completed',
-          description: `${profile?.full_name || 'Student'} enrolled in ${program?.name || 'program'}`,
+          description: `${profile?.full_name || 'Student'} enrolled in ${program?.name || program?.title || 'program'}`,
           status: 'success',
           created_at: e.created_at,
         });

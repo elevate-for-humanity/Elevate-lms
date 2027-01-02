@@ -363,8 +363,11 @@ export default function InteractiveVideoPlayer({
     setPersistenceError(null);
   };
 
-  // Save progress to database
-  const saveProgress = async (progress: number) => {
+  // Save progress to database. The position that produced `progress` is
+  // passed in explicitly: reading the currentTime state here would persist
+  // the position from the previous render, one timeupdate behind the
+  // percent being saved.
+  const saveProgress = async (progress: number, positionSeconds: number) => {
     if(readOnly)return;
     const supabase = createClient();
     const {
@@ -373,28 +376,52 @@ export default function InteractiveVideoPlayer({
 
     if (!user || !lessonRecordId || !courseId) return;
 
+    const completed = progress >= 95 && allCheckpointsComplete;
     const now = new Date().toISOString();
-    const { error } = await supabase.from('learner_video_progress').upsert(
-      {
-        user_id: user.id,
-        course_id: courseId,
-        lesson_id: lessonRecordId,
-        progress_percent: progress,
-        last_position_seconds: currentTime,
-        completed: progress >= 95 && allCheckpointsComplete,
-        completed_at: progress >= 95 && allCheckpointsComplete ? now : null,
-        updated_at: now,
-      },
-      { onConflict: 'user_id,lesson_id' },
-    );
+    const payload = {
+      user_id: user.id,
+      course_id: courseId,
+      lesson_id: lessonRecordId,
+      progress_percent: progress,
+      last_position_seconds: positionSeconds,
+      completed,
+      completed_at: completed ? now : null,
+      updated_at: now,
+    };
 
-    if (error) {
-      setPersistenceError(
-        'Playback progress could not be saved. Keep this page open and try again.',
-      );
-      return;
+    // Bounded retry, mirroring sendPlaybackEvent: one rejected upsert must
+    // not strand the learner until the next 10% bucket. The upsert is
+    // idempotent on (user_id, lesson_id), so resending the same payload is
+    // safe. If every attempt fails, surface the real PostgREST error code
+    // and message instead of swallowing them, so the failure is
+    // self-identifying in the log and in the banner's diagnostic detail.
+    let lastError: { code?: string; message?: string } | null = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const { error } = await supabase
+        .from('learner_video_progress')
+        .upsert(payload, { onConflict: 'user_id,lesson_id' });
+      if (!error) {
+        setPersistenceError(null);
+        return;
+      }
+      lastError = error;
+      if (attempt < 2) {
+        await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+      }
     }
-    setPersistenceError(null);
+
+    console.error('Learner video progress save failed', {
+      code: lastError?.code,
+      message: lastError?.message,
+      courseId,
+      lessonId: lessonRecordId,
+      progress,
+      positionSeconds,
+    });
+    setPersistenceError(
+      'Playback progress could not be saved. Keep this page open and try again.' +
+        (lastError?.code ? ` (Error ${lastError.code})` : ''),
+    );
   };
 
   // Pause once for each required timestamped interaction.
@@ -556,7 +583,7 @@ export default function InteractiveVideoPlayer({
         lastProgressRef.current = pct;
         // Canonical learner-video progress remains throttled to every 10%.
         if (pct % 10 === 0) {
-          saveProgress(pct);
+          saveProgress(pct, ct);
         }
       }
 
@@ -566,7 +593,7 @@ export default function InteractiveVideoPlayer({
       // without the completed watch record it requires.
       if (!readOnly && pct >= 95 && allCheckpointsComplete && !completeFiredRef.current) {
         completeFiredRef.current = true;
-        void saveProgress(pct);
+        void saveProgress(pct, ct);
         onCompleteRef.current?.();
       }
     }
@@ -963,7 +990,7 @@ export default function InteractiveVideoPlayer({
                   // The video ended: persist the 100% watch record before
                   // signalling completion, so the completion gate sees the
                   // finished evidence even if no %10 bucket landed on 100.
-                  void saveProgress(100);
+                  void saveProgress(100, videoRef.current?.currentTime ?? 0);
                   if (onComplete) onComplete();
                 }
               }}
@@ -1023,7 +1050,7 @@ export default function InteractiveVideoPlayer({
                 // The video ended: persist the 100% watch record before
                 // signalling completion, so the completion gate sees the
                 // finished evidence even if no %10 bucket landed on 100.
-                void saveProgress(100);
+                void saveProgress(100, videoRef.current?.currentTime ?? 0);
                 if (onComplete) onComplete();
               }
             }}

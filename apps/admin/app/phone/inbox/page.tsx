@@ -205,9 +205,15 @@ export default async function PhoneInboxPage({
         <section className="rounded-2xl border bg-white p-4">
           <h2 className="font-black">Texts</h2>
           {texts.map((item: any) => (
-            <p key={item.id} className="mt-3 whitespace-pre-wrap text-sm">
-              {item.body}
-            </p>
+            <article key={item.id} className="mt-3 rounded-xl bg-slate-50 p-3 text-sm">
+              <p className="whitespace-pre-wrap">{item.body}</p>
+              <p className="mt-2 flex items-center justify-between text-xs text-slate-500">
+                <span>{date(item.created_at)} ET</span>
+                <Link href="/phone/texts" className="font-bold text-indigo-700 hover:underline">
+                  Open in Texts
+                </Link>
+              </p>
+            </article>
           ))}
         </section>
       )}

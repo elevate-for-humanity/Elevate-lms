@@ -14,7 +14,7 @@ for(const component of ['marketing','admin','lms','store','studio-browser','ulti
 }
 report({dnsCredentials:{tokenPresent:Boolean(token),zonePresent:Boolean(zone)}});
 for(const [component,names] of Object.entries(domains)) {
- const service=cli(['run','services','describe','elevate-'+(component==='testing'?'marketing':component)+'-migration','--region=us-central1']);
+ const service=cli(['run','services','describe','elevate-'+(component==='testing'?'marketing':component),'--region=us-central1']);
  const c=service.spec.template.spec.containers[0];
  report({component,url:service.status.url,revision:service.status.latestReadyRevisionName,traffic:service.status.traffic,image:c.image,startupProbe:c.startupProbe,livenessProbe:c.livenessProbe,storeOnly:(c.env||[]).find(x=>x.name==='STORE_ONLY_RUNTIME')?.value});
  for(const name of names) {

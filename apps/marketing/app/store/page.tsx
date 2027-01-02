@@ -247,6 +247,12 @@ export default function StorePage() {
             >
               Compare Plans
             </Link>
+            <Link
+              href="/subscription"
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-slate-800 bg-white px-5 py-3 text-center font-black text-slate-950 hover:bg-slate-100 sm:w-auto"
+            >
+              Manage Subscription
+            </Link>
           </div>
         </div>
       </section>

@@ -77,6 +77,31 @@ export async function syncPayPalSubscriptionState(
   return { scheduleId: scheduleResult.data.id, status: providerStatus, activated: canActivate };
 }
 
+
+/**
+ * Billing access hold auto-release (lib/billing/access-hold.ts): a
+ * recorded PayPal payment lifts a past-due hold automatically once the
+ * student has no open past-due invoice left. Best-effort — a release
+ * failure never fails the payment sync; the monitoring sweep retries.
+ */
+async function releaseHoldAfterPayment(db: Database, schedule: any): Promise<void> {
+  try {
+    const key = schedule?.customer_external_key as string | null | undefined;
+    const payload = schedule?.fulfillment_payload as Record<string, unknown> | null | undefined;
+    const userId =
+      key && key.startsWith('user:')
+        ? key.slice('user:'.length)
+        : typeof payload?.user_id === 'string'
+          ? payload.user_id
+          : null;
+    if (!userId) return;
+    const { releaseBillingHoldIfSettled } = await import('./access-hold');
+    await releaseBillingHoldIfSettled(db, userId);
+  } catch {
+    // The payment itself is already recorded; release retries via sweep.
+  }
+}
+
 export async function syncPayPalPaymentToQuickBooks(
   db: Database,
   payment: PayPalSubscriptionPayment,
@@ -109,6 +134,7 @@ export async function syncPayPalPaymentToQuickBooks(
         await advanceScheduleAfterPayment(db, prior.data, week);
       }
     }
+    await releaseHoldAfterPayment(db, prior.data);
     return { scheduleId: existing.data.billing_schedule_id, alreadyProcessed: true };
   }
 
@@ -151,6 +177,7 @@ export async function syncPayPalPaymentToQuickBooks(
       weekStart,
       invoice: target.invoice,
     });
+    await releaseHoldAfterPayment(db, schedule);
     return { scheduleId: schedule.id, alreadyProcessed: true, duplicateSkipped: true };
   }
   if (target.action === 'apply') {
@@ -163,6 +190,7 @@ export async function syncPayPalPaymentToQuickBooks(
       paidAt: payment.paidAt,
     });
     await advanceScheduleAfterPayment(db, schedule, weekStart);
+    await releaseHoldAfterPayment(db, schedule);
     return { scheduleId: schedule.id, alreadyProcessed: false, appliedToInvoiceId: target.invoice.id };
   }
 
@@ -216,6 +244,7 @@ export async function syncPayPalPaymentToQuickBooks(
     .eq('id', schedule.id)
     .eq('next_invoice_date', schedule.next_invoice_date);
   if (advanced.error) throw new Error(advanced.error.message);
+  await releaseHoldAfterPayment(db, schedule);
   return { scheduleId: schedule.id, alreadyProcessed: false };
 }
 

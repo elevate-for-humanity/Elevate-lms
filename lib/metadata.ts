@@ -20,7 +20,7 @@ export function generateMetadata({
   noIndex?: boolean;
 }): Metadata {
   const canonicalUrl = `${SITE_URL}${path}`;
-  const imageUrl = image || `${SITE_URL}/images/og-default.jpg`;
+  const imageUrl = image || `${SITE_URL}/images/Elevate_for_Humanity_logo_81bf0fab.jpg`;
 
   return {
     title,

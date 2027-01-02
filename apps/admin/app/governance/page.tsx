@@ -184,25 +184,25 @@ export default async function GovernancePage() {
               Legal &amp; Entity Info
             </Link>
             <Link
-              href="/outcomes"
+              href="https://www.elevateforhumanity.org/outcomes"
               className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:border-brand-blue-300 hover:text-brand-blue-600 transition-colors"
             >
               Outcomes Methodology
             </Link>
             <Link
-              href="/privacy-policy"
+              href="https://www.elevateforhumanity.org/privacy-policy"
               className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:border-brand-blue-300 hover:text-brand-blue-600 transition-colors"
             >
               Privacy Policy
             </Link>
             <Link
-              href="/terms-of-service"
+              href="https://www.elevateforhumanity.org/terms-of-service"
               className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:border-brand-blue-300 hover:text-brand-blue-600 transition-colors"
             >
               Terms of Service
             </Link>
             <Link
-              href="/accessibility"
+              href="https://www.elevateforhumanity.org/accessibility"
               className="px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:border-brand-blue-300 hover:text-brand-blue-600 transition-colors"
             >
               Accessibility
@@ -241,7 +241,7 @@ export default async function GovernancePage() {
                 Apply Now
               </Link>
               <a
-                href="/support"
+                href="https://www.elevateforhumanity.org/support"
                 className="inline-flex items-center justify-center gap-2 border-2 border-white text-white px-6 py-3 rounded-lg font-bold hover:bg-brand-blue-800 transition"
               >
                 <Phone className="w-4 h-4" />

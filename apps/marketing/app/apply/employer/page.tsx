@@ -75,8 +75,8 @@ export default async function EmployerApplicationPage() {
           </p>
           <h2 className="text-3xl sm:text-4xl font-bold mb-3">Apply to Become a Partner</h2>
           <p className="text-lg text-slate-600 max-w-2xl mx-auto">
-            Complete the form below to start building your workforce pipeline. 
-            We'll connect within 1 business day.
+            Complete the form below to start building your workforce pipeline.
+            Your partnership is approved as soon as you submit, and your portal access is issued right away.
           </p>
         </div>
 

@@ -18,12 +18,29 @@ type PlatformAlert = {
   created_at: string;
 };
 
+type AuditActivity = {
+  id: string;
+  action: string;
+  created_at: string;
+  user_id: string | null;
+};
+
+type SnapshotActivity = {
+  id: string;
+  snapshot_type: string;
+  label: string | null;
+  rolled_back: boolean | null;
+  created_at: string;
+};
+
 /**
  * Live ops strip formerly only on /admin/dashboard — embedded in unified dashboard.
  */
 export function MissionControlLiveOpsPanel() {
   const [summary, setSummary] = useState<LiveOpsSummary | null>(null);
   const [alerts, setAlerts] = useState<PlatformAlert[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditActivity[]>([]);
+  const [snapshots, setSnapshots] = useState<SnapshotActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
@@ -35,6 +52,12 @@ export function MissionControlLiveOpsPanel() {
         const data = await res.json();
         setSummary(data.summary ?? null);
         setAlerts((data.alerts ?? []).slice(0, 5));
+      }
+      const activityRes = await fetch('/api/admin/mission-control/activity', { cache: 'no-store' });
+      if (activityRes.ok) {
+        const activity = await activityRes.json();
+        setAuditLogs(activity.auditLogs ?? []);
+        setSnapshots(activity.snapshots ?? []);
       }
     } catch {
       setSummary(null);
@@ -120,6 +143,34 @@ export function MissionControlLiveOpsPanel() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {(auditLogs.length > 0 || snapshots.length > 0) && (
+        <div className="border-t border-slate-100 px-4 sm:px-6 py-4">
+          <h3 className="text-sm font-bold text-slate-900">Recent audit &amp; snapshot activity</h3>
+          {snapshots.length > 0 && (
+            <ul className="mt-2 space-y-1 text-sm text-slate-700">
+              {snapshots.map((s) => (
+                <li key={s.id}>
+                  Snapshot · {s.snapshot_type}
+                  {s.label ? ` — ${s.label}` : ''}
+                  {s.rolled_back ? ' (rolled back)' : ''} ·{' '}
+                  <span className="text-xs text-slate-400">{new Date(s.created_at).toLocaleString()}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {auditLogs.length > 0 && (
+            <ul className="mt-2 space-y-1 text-sm text-slate-700">
+              {auditLogs.map((log) => (
+                <li key={log.id}>
+                  {log.action} ·{' '}
+                  <span className="text-xs text-slate-400">{new Date(log.created_at).toLocaleString()}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </div>

@@ -12,7 +12,7 @@ export function meetingEndpoint(value){
 }
 function servingCredentials(run){
  const flags=['--project',PROJECT,'--region','us-central1','--format=json'];
- const service=JSON.parse(run(['run','services','describe','elevate-admin-migration',...flags]));
+ const service=JSON.parse(run(['run','services','describe','elevate-admin',...flags]));
  const traffic=(service.status?.traffic||[]).filter(row=>row.percent>0);
  if(traffic.length!==1||traffic[0].percent!==100)throw Error('AMBIGUOUS_REVISION');
  const revision=traffic[0].revisionName||(traffic[0].latestRevision?service.status?.latestReadyRevisionName:null);

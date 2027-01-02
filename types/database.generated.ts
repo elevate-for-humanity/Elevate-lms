@@ -20811,13 +20811,13 @@ export type Database = {
           payment_method: string | null
           payment_model: string | null
           payment_status: string | null
+          provider_checkout_session_id: string | null
+          provider_customer_id: string | null
+          provider_subscription_id: string | null
           remaining_balance: number | null
           setup_fee_amount: number | null
           setup_fee_paid: boolean | null
           status: string | null
-          stripe_checkout_session_id: string | null
-          stripe_customer_id: string | null
-          stripe_subscription_id: string | null
           suspended_at: string | null
           suspension_deadline: string | null
           suspension_reason: string | null
@@ -20851,13 +20851,13 @@ export type Database = {
           payment_method?: string | null
           payment_model?: string | null
           payment_status?: string | null
+          provider_checkout_session_id?: string | null
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
           remaining_balance?: number | null
           setup_fee_amount?: number | null
           setup_fee_paid?: boolean | null
           status?: string | null
-          stripe_checkout_session_id?: string | null
-          stripe_customer_id?: string | null
-          stripe_subscription_id?: string | null
           suspended_at?: string | null
           suspension_deadline?: string | null
           suspension_reason?: string | null
@@ -20891,13 +20891,13 @@ export type Database = {
           payment_method?: string | null
           payment_model?: string | null
           payment_status?: string | null
+          provider_checkout_session_id?: string | null
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
           remaining_balance?: number | null
           setup_fee_amount?: number | null
           setup_fee_paid?: boolean | null
           status?: string | null
-          stripe_checkout_session_id?: string | null
-          stripe_customer_id?: string | null
-          stripe_subscription_id?: string | null
           suspended_at?: string | null
           suspension_deadline?: string | null
           suspension_reason?: string | null

@@ -81,8 +81,10 @@ export default async function CertificatesPage() {
                   completionDate={cert.completion_date || cert.issued_at}
                   certificateNumber={cert.certificate_number || cert.id}
                 />
-                <div className="p-4 border-t border-slate-100 flex justify-end gap-3">
-                  <GenerateCertificateButton courseId={cert.course_id} />
+                <div className="p-4 border-t border-slate-100 space-y-4">
+                  <div className="flex justify-end">
+                    <GenerateCertificateButton courseId={cert.course_id} isCompleted />
+                  </div>
                   <CertificateDownload certificateId={cert.id} />
                 </div>
               </div>
@@ -156,7 +158,7 @@ export default async function CertificatesPage() {
                     )}
                     {!t.pdf_url && t.certificate_id && (
                       <Link
-                        href={`/certificates/${t.certificate_id}`}
+                        href={`https://www.elevateforhumanity.org/certificates/${t.certificate_id}`}
                         className="inline-flex items-center gap-1.5 border border-slate-300 hover:bg-white text-slate-700 text-sm font-medium px-4 py-2 rounded-lg transition"
                       >
                         View Certificate

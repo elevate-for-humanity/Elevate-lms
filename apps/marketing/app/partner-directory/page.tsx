@@ -1,4 +1,5 @@
 import { publicArtworkMetadata } from '@/lib/marketing/artwork-metadata';
+import Image from 'next/image';
 import { Metadata } from 'next';
 import { PartnerDirectory } from '@/components/marketing/PartnerDirectory';
 
@@ -25,5 +26,12 @@ export default async function PartnerDirectoryPage({
   searchParams: Promise<{ q?: string; type?: string }>;
 }) {
   const params = await searchParams;
-  return <PartnerDirectory basePath="/partner-directory" query={params.q} type={params.type} />;
+  return (
+    <>
+      <div className="relative aspect-[21/9] w-full overflow-hidden">
+        <Image src="/images/heroes/partner-directory-2026.webp" alt="Illustrative scene of professionals networking at a partner event in a bright training center atrium" fill priority sizes="100vw" className="object-cover" />
+      </div>
+      <PartnerDirectory basePath="/partner-directory" query={params.q} type={params.type} />
+    </>
+  );
 }

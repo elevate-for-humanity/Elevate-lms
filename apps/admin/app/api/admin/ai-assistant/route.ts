@@ -9,6 +9,12 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { aiChat } from '@/lib/ai/ai-service';
+import {
+  checkInternalUsage,
+  recordInternalUsageEvent,
+  validateInternalWorkObject,
+} from '@/lib/ai/internal-usage';
+import { usageFromChatResult } from '@/lib/ai/paid-inference-gateway';
 import { getDecryptedPlatformSecret } from '@/lib/secrets';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { ELLIE_ACTION_REGISTRY, type EllieActionType } from '@/lib/ellie/actions';
@@ -198,7 +204,7 @@ async function getLiveDataSnapshot(db: SupabaseClient): Promise<string> {
     db.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
     db.from('program_enrollments').select('amount_paid_cents').eq('payment_status', 'paid').gte('created_at', monthStart),
     db.from('program_enrollments').select('amount_paid_cents').eq('payment_status', 'paid'),
-    db.from('program_completion_certificates').select('id', { count: 'exact', head: true }),
+    db.from('certificates').select('id', { count: 'exact', head: true }),
     db.from('program_enrollments').select('id', { count: 'exact', head: true }).eq('status', 'active').or(`last_accessed.lt.${cutoff7d},last_accessed.is.null`),
     db.from('compliance_alerts').select('id', { count: 'exact', head: true }).neq('status', 'resolved'),
     db.from('wioa_documents').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
@@ -616,14 +622,14 @@ async function resolveIntent(message: string, db: SupabaseClient): Promise<Inten
   // Certificates
   if (lower.includes('certificate') || lower.includes('credential') || lower.includes('certified') || lower.includes('graduated')) {
     const { data } = await db
-      .from('program_completion_certificates')
-      .select('profiles(full_name), programs(name), issued_at, certificate_number')
+      .from('certificates')
+      .select('student_name, program_name, course_title, issued_at, certificate_number')
       .order('issued_at', { ascending: false })
       .limit(20);
     if (data?.length) {
       return {
         text: `CERTIFICATES ISSUED (${data.length}):\n${data.map((c: any) =>
-          `• ${(c.profiles as any)?.full_name ?? 'Unknown'} — ${(c.programs as any)?.name ?? 'Unknown'} — ${c.issued_at ? new Date(c.issued_at).toLocaleDateString() : 'pending'} — #${c.certificate_number ?? 'N/A'}`
+          `• ${c.student_name ?? 'Unknown'} — ${c.program_name ?? c.course_title ?? 'Unknown'} — ${c.issued_at ? new Date(c.issued_at).toLocaleDateString() : 'pending'} — #${c.certificate_number ?? 'N/A'}`
         ).join('\n')}`,
       };
     }
@@ -741,6 +747,28 @@ export async function POST(request: NextRequest) {
 
   const db = await requireAdminClient();
 
+  // Internal usage control (owner rules, Dec 29, 2026): this
+  // assistant is an internal model surface. Every call is bound to
+  // a work object — the record context the client passes
+  // (body.workObject), or this named feature flow — counted
+  // against the person's daily internal allowance, and recorded on
+  // the internal-usage ledger. A refusal returns the visible
+  // notice; it never fails silently.
+  const ellieWorkObject = validateInternalWorkObject(
+    (body as { workObject?: unknown }).workObject,
+  ) ?? { kind: 'feature' as const, id: 'admin-ai-assistant' };
+  const usageGate = await checkInternalUsage(db, {
+    actorId: auth.id,
+    workObject: ellieWorkObject,
+    operation: 'admin_ai_assistant',
+  });
+  if (usageGate.allowed === false) {
+    return NextResponse.json(
+      { error: usageGate.notice, code: usageGate.reason },
+      { status: usageGate.reason === 'quota_exceeded' ? 429 : 403 },
+    );
+  }
+
   const [dataSnapshot, intentResult, history] = await Promise.all([
     getLiveDataSnapshot(db),
     resolveIntent(userMessage, db),
@@ -769,38 +797,45 @@ export async function POST(request: NextRequest) {
   ];
 
   let reply: string;
+  let replyUsage: ReturnType<typeof usageFromChatResult> = null;
 
   try {
     // Primary: gpt-4o-mini (widely available, fast)
     const result = await aiChat({
       model: preferredModel ?? 'gpt-4o-mini',
       provider: preferredProvider !== 'auto' ? preferredProvider : undefined,
+      actorId: auth.id,
       messages: [{ role: 'system', content: systemPrompt }, ...messages],
       temperature: 0.4,
       maxTokens: 1000,
     });
     reply = result.content ?? '';
+    replyUsage = usageFromChatResult(result);
   } catch (primaryErr) {
     try {
       // Fallback 1: gpt-4.1-mini
       const result = await aiChat({
         model: 'gpt-4.1-mini',
+        actorId: auth.id,
         messages: [{ role: 'system', content: systemPrompt }, ...messages],
         temperature: 0.4,
         maxTokens: 1000,
       });
       reply = result.content ?? '';
+      replyUsage = usageFromChatResult(result);
     } catch {
       try {
         // Fallback 2: Groq llama
         const result = await aiChat({
           model: 'llama-3.3-70b-versatile',
           provider: 'groq',
+          actorId: auth.id,
           messages: [{ role: 'system', content: systemPrompt }, ...messages],
           temperature: 0.4,
           maxTokens: 1000,
         });
         reply = result.content ?? '';
+        replyUsage = usageFromChatResult(result);
       } catch {
         const errMsg = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
         reply = `AI service unavailable (${errMsg}). Live data:\n\n${dataSnapshot}\n\nTo enable AI: go to Admin → Integrations → Environment Manager and add GROQ_API_KEY (free at console.groq.com) or OPENAI_API_KEY.`;
@@ -866,6 +901,16 @@ export async function POST(request: NextRequest) {
   }
 
   if (cleanReply) await saveMemory(db, auth.id, sessionId, 'assistant', cleanReply);
+
+  // The served call lands on the internal-usage ledger, attached to
+  // its work object (best-effort metering; never fails the reply).
+  await recordInternalUsageEvent(db, {
+    actorId: auth.id,
+    workObject: ellieWorkObject,
+    operation: 'admin_ai_assistant',
+    decision: 'allowed',
+    usage: replyUsage,
+  });
 
   return NextResponse.json({
     reply: cleanReply,

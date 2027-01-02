@@ -20,17 +20,35 @@ async function _POST(req: NextRequest, { params }: { params: Promise<{ skillId: 
   if (!db) return NextResponse.json({ error: 'Admin client failed to initialize' }, { status: 500 });
 
   const { skillId } = await params;
-  await db.from('user_skills').upsert(
-    {
-      user_id: auth.userId,
-      skill_name: skillId,
-      proficiency: 3,
-      proficiency_level: 'competent',
-      verified: false,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'user_id,skill_name' },
-  );
+  // user_skills has no unique constraint on (user_id, skill_name) — its
+  // only constraint is the id primary key — so the previous
+  // upsert(onConflict: 'user_id,skill_name') failed on every call and
+  // "Mark Done" never recorded anything (the error was also swallowed).
+  // Select-then-write instead, and surface failures.
+  const { data: existing, error: lookupError } = await db
+    .from('user_skills')
+    .select('id')
+    .eq('user_id', auth.userId)
+    .eq('skill_name', skillId)
+    .maybeSingle();
+  if (lookupError) {
+    return NextResponse.json({ error: 'Failed to record skill' }, { status: 500 });
+  }
+
+  const values = {
+    proficiency: 3,
+    proficiency_level: 'competent',
+    verified: false,
+    updated_at: new Date().toISOString(),
+  };
+  const { error: writeError } = existing?.id
+    ? await db.from('user_skills').update(values).eq('id', existing.id)
+    : await db
+        .from('user_skills')
+        .insert({ user_id: auth.userId, skill_name: skillId, ...values });
+  if (writeError) {
+    return NextResponse.json({ error: 'Failed to record skill' }, { status: 500 });
+  }
 
   return NextResponse.redirect(publicUrl(req, '/staff-portal/skills', siteUrls.admin));
 }

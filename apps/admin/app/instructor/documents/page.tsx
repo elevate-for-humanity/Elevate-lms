@@ -37,7 +37,7 @@ export default async function InstructorDocumentsPage({
     .maybeSingle();
 
   if (!profile || !['instructor', 'admin', 'staff'].includes(profile.role)) {
-    redirect('/onboarding/learner');
+    redirect('/unauthorized');
   }
 
   // Load existing documents for this instructor
@@ -60,7 +60,7 @@ export default async function InstructorDocumentsPage({
       <div className="max-w-3xl mx-auto px-4 py-8">
         <Breadcrumbs
           items={[
-            { label: 'Instructor Onboarding', href: '/onboarding/instructor' },
+            { label: 'Instructor', href: '/instructor' },
             { label: 'Documents' },
           ]}
         />

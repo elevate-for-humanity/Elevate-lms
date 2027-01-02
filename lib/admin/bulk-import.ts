@@ -1,4 +1,5 @@
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { normalizeFundingSource } from '@/lib/enrollment/funding-source';
 /**
  * Bulk User Import System
  * CSV/Excel upload with role assignment and validation
@@ -89,7 +90,7 @@ export function parseCSV(csvContent: string): BulkImportUser[] {
           break;
         case 'funding':
         case 'funding source':
-          user.fundingSource = value;
+          user.fundingSource = normalizeFundingSource(value) ?? undefined;
           break;
       }
     });

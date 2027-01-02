@@ -247,7 +247,7 @@ for(const [component,workflow] of Object.entries(componentWorkflows)){
 test('the Marketing reader must verify before native writer jobs can run',()=>{
  for(const writer of ['admin','lms','store']){
   const text=root.split('  '+writer+':\n')[1]?.split(/\n  [a-z][a-z-]*:/)[0];
-  assert.match(text,/needs: \[schema, marketing-reader\]/);
+  assert.match(text,/needs: \[schema-admission, schema, marketing-reader\]/);
  }
  assert.match(root,/marketing-reader:\n    needs: \[marketing\]/);
  assert.match(root,/Verify the original nested Marketing rollout completed at this commit/);

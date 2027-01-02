@@ -16,6 +16,17 @@ export const metadata: Metadata = {
 
 const MAX_WOTC_PER_HIRE = 2400;
 
+// WOTC lapsed for employees who begin work after December 31, 2025 (the
+// credit was not extended for later hires). Only hires on or before that
+// date can carry an estimated credit; a hire after the cutoff must never
+// be presented with a WOTC estimate.
+const WOTC_LAST_ELIGIBLE_HIRE_DATE = '2025-12-31T23:59:59.999Z';
+
+function isWotcEligibleHire(hiredAt: string | null | undefined): boolean {
+  if (!hiredAt) return false;
+  return new Date(hiredAt).getTime() <= new Date(WOTC_LAST_ELIGIBLE_HIRE_DATE).getTime();
+}
+
 export default async function EmployerWotcPage() {
   const { user } = await requireRole(['employer', 'admin']);
   const supabase = await createClient();
@@ -40,14 +51,10 @@ export default async function EmployerWotcPage() {
     : { data: [] };
 
   const hiredRows = hires ?? [];
-  const currentYear = new Date().getFullYear();
-  const hiredThisYear = hiredRows.filter((h: any) => {
-    if (!h.updated_at) return false;
-    return new Date(h.updated_at).getFullYear() === currentYear;
-  }).length;
+  const eligibleHires = hiredRows.filter((h: any) => isWotcEligibleHire(h.updated_at)).length;
 
-  const estimatedCreditRangeLow = hiredThisYear * 1200;
-  const estimatedCreditRangeHigh = hiredThisYear * MAX_WOTC_PER_HIRE;
+  const estimatedCreditRangeLow = eligibleHires * 1200;
+  const estimatedCreditRangeHigh = eligibleHires * MAX_WOTC_PER_HIRE;
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -69,8 +76,8 @@ export default async function EmployerWotcPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <Metric
-            label={`Hired in ${currentYear}`}
-            value={hiredThisYear.toString()}
+            label="WOTC-eligible hires (through Dec 31, 2025)"
+            value={eligibleHires.toString()}
             icon={<span className="w-5 h-5 rounded-full bg-brand-green-600 inline-block flex-shrink-0" aria-hidden="true" />}
           />
           <Metric
@@ -85,10 +92,19 @@ export default async function EmployerWotcPage() {
           />
         </div>
 
+        <div className="bg-amber-50 border border-amber-300 rounded-xl p-5 mb-6">
+          <h2 className="font-bold text-slate-900 mb-2">WOTC has lapsed for new hires</h2>
+          <p className="text-sm text-slate-700">
+            The Work Opportunity Tax Credit applies only to employees who began work on or before
+            December 31, 2025. Hires after that date carry no WOTC estimate on this page unless the
+            credit is reauthorized. Estimates below count eligible hires only.
+          </p>
+        </div>
+
         <div className="bg-white border border-slate-200 rounded-xl p-5 mb-6">
           <h2 className="font-bold text-slate-900 mb-2">How this estimate works</h2>
           <p className="text-sm text-slate-700">
-            This page estimates potential WOTC impact from hires recorded in your employer pipeline.
+            This page estimates potential WOTC impact from eligible hires recorded in your employer pipeline.
             Final credit eligibility depends on IRS forms, state workforce verification, and employee target-group qualification.
           </p>
         </div>
@@ -126,7 +142,11 @@ export default async function EmployerWotcPage() {
                       <td className="px-5 py-3 text-slate-700">
                         {row.updated_at ? new Date(row.updated_at).toLocaleDateString() : 'Unknown'}
                       </td>
-                      <td className="px-5 py-3 text-slate-900 font-semibold">${MAX_WOTC_PER_HIRE.toLocaleString()}</td>
+                      <td className="px-5 py-3 text-slate-900 font-semibold">
+                        {isWotcEligibleHire(row.updated_at)
+                          ? `$${MAX_WOTC_PER_HIRE.toLocaleString()}`
+                          : 'Not eligible — hired after Dec 31, 2025'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

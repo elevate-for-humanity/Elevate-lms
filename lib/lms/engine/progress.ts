@@ -6,7 +6,7 @@ import 'server-only';
  * - lesson_progress rows
  * - checkpoint_scores (best passing attempt per lesson)
  * - step_submissions (latest per lesson)
- * - program_completion_certificates (to detect certified state)
+ * - certificates (to detect certified state)
  */
 
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -52,7 +52,7 @@ export async function getLearnerProgress(
       .order('created_at', { ascending: false }),
 
     db
-      .from('program_completion_certificates')
+      .from('certificates')
       .select('certificate_number')
       .eq('user_id', userId)
       .eq('course_id', courseId)

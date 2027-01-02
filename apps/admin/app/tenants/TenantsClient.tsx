@@ -1,14 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Plus, Building2, CheckCircle, XCircle, Loader2, X } from 'lucide-react';
-import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 interface Tenant {
   id: string;
   name: string | null;
-  domain: string | null;
+  slug: string | null;
   status: string | null;
+  active: boolean | null;
   created_at: string;
 }
 
@@ -31,9 +32,11 @@ const EMPTY_FORM: ProvisionForm = {
 export default function TenantsClient({
   initialTenants,
   totalCount,
+  siteHosts,
 }: {
   initialTenants: Tenant[];
   totalCount: number;
+  siteHosts?: Record<string, string>;
 }) {
   const [tenants, setTenants] = useState(initialTenants);
   const [count, setCount] = useState(totalCount);
@@ -77,8 +80,9 @@ export default function TenantsClient({
         {
           id: data.tenantId ?? crypto.randomUUID(),
           name: form.organizationName,
-          domain: form.subdomain ? `${form.subdomain}.${PLATFORM_DEFAULTS.canonicalDomain}` : null,
+          slug: form.subdomain || null,
           status: 'active',
+          active: true,
           created_at: new Date().toISOString(),
         },
         ...prev,
@@ -123,20 +127,26 @@ export default function TenantsClient({
                   </div>
                   <div>
                     <p className="font-medium text-slate-900">{tenant.name ?? '—'}</p>
-                    <p className="text-sm text-slate-500">{tenant.domain ?? 'No domain'}</p>
+                    <p className="text-sm text-slate-500">{siteHosts?.[tenant.id] ?? (tenant.slug ? `${tenant.slug}.elevateforhumanity.org` : 'No domain')}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                    tenant.status === 'active'
+                    tenant.active
                       ? 'bg-green-100 text-green-700'
                       : 'bg-slate-100 text-slate-600'
                   }`}>
-                    {tenant.status ?? 'active'}
+                    {tenant.active ? (tenant.status ?? 'active') : 'disabled'}
                   </span>
                   <span className="text-xs text-slate-400">
                     {new Date(tenant.created_at).toLocaleDateString()}
                   </span>
+                  <Link
+                    href={`/tenants/${tenant.id}`}
+                    className="text-sm font-semibold text-brand-blue-600 hover:text-brand-blue-700"
+                  >
+                    View
+                  </Link>
                 </div>
               </div>
             ))

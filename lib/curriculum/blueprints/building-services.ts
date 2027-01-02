@@ -90,6 +90,7 @@ export const buildingServicesBlueprint: CredentialBlueprint = {
       quizRequired: true,
       practicalRequired: false,
       isCritical: true,
+      requiredLessonTypes: [{ lessonType: 'lesson', requiredCount: 3 }, { lessonType: 'checkpoint', requiredCount: 1 }],
       interactionSpecs: {
         includeKnowledgeChecks: true,
         includeScenarios: true,
@@ -128,6 +129,7 @@ export const buildingServicesBlueprint: CredentialBlueprint = {
       quizRequired: true,
       practicalRequired: true,
       isCritical: true,
+      requiredLessonTypes: [{ lessonType: 'lesson', requiredCount: 3 }, { lessonType: 'lab', requiredCount: 1 }, { lessonType: 'checkpoint', requiredCount: 1 }],
       interactionSpecs: {
         includeKnowledgeChecks: true,
         includeScenarios: true,
@@ -167,6 +169,7 @@ export const buildingServicesBlueprint: CredentialBlueprint = {
       quizRequired: true,
       practicalRequired: true,
       isCritical: true,
+      requiredLessonTypes: [{ lessonType: 'lesson', requiredCount: 2 }, { lessonType: 'lab', requiredCount: 1 }, { lessonType: 'checkpoint', requiredCount: 1 }],
       interactionSpecs: {
         includeKnowledgeChecks: true,
         includeScenarios: true,
@@ -205,6 +208,7 @@ export const buildingServicesBlueprint: CredentialBlueprint = {
       quizRequired: true,
       practicalRequired: true,
       isCritical: false,
+      requiredLessonTypes: [{ lessonType: 'lesson', requiredCount: 2 }, { lessonType: 'lab', requiredCount: 1 }, { lessonType: 'checkpoint', requiredCount: 1 }],
       interactionSpecs: {
         includeKnowledgeChecks: true,
         includeScenarios: true,
@@ -242,6 +246,7 @@ export const buildingServicesBlueprint: CredentialBlueprint = {
       quizRequired: true,
       practicalRequired: true,
       isCritical: true,
+      requiredLessonTypes: [{ lessonType: 'lesson', requiredCount: 3 }, { lessonType: 'lab', requiredCount: 1 }, { lessonType: 'checkpoint', requiredCount: 1 }],
       interactionSpecs: {
         includeKnowledgeChecks: true,
         includeScenarios: true,
@@ -281,6 +286,7 @@ export const buildingServicesBlueprint: CredentialBlueprint = {
       quizRequired: true,
       practicalRequired: false,
       isCritical: false,
+      requiredLessonTypes: [{ lessonType: 'lesson', requiredCount: 3 }, { lessonType: 'checkpoint', requiredCount: 1 }],
       interactionSpecs: {
         includeKnowledgeChecks: true,
         includeScenarios: true,
@@ -319,6 +325,7 @@ export const buildingServicesBlueprint: CredentialBlueprint = {
       quizRequired: false,
       practicalRequired: true,
       isCritical: true,
+      requiredLessonTypes: [{ lessonType: 'exam', requiredCount: 1 }],
       interactionSpecs: {
         includeKnowledgeChecks: false,
         includeScenarios: false,

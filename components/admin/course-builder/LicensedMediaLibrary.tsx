@@ -4,6 +4,270 @@ import { useCallback, useEffect, useState } from 'react';
 import { Film, Loader2, PlayCircle, RefreshCw, Search, Upload, X } from 'lucide-react';
 import VideoUploadClient from '@/apps/admin/app/videos/upload/VideoUploadClient';
 
+type StockCandidate = {
+  provider: string;
+  providerItemId: string;
+  title: string;
+  itemUrl: string;
+  kind: 'video' | 'image';
+  durationSeconds?: number;
+  thumbnailUrl?: string;
+  creatorName?: string;
+};
+
+type EnvatoSessionState = 'authenticated' | 'no_session' | 'not_authenticated' | 'not_configured' | 'service_error';
+
+/**
+ * Licensed stock, acquired server-side. Builders search and acquire here;
+ * nobody opens envato.com or drives a browser session. The Envato
+ * subscription is served through the login the platform already holds;
+ * when that session cannot serve, the Pexels API fallback engages
+ * automatically and the result says so — the fallback is never silent.
+ */
+function LicensedStockSearch({
+  courseId,
+  onAcquired,
+}: {
+  courseId: string;
+  onAcquired: () => void;
+}) {
+  const [sessionState, setSessionState] = useState<EnvatoSessionState | null>(null);
+  const [query, setQuery] = useState('');
+  const [candidates, setCandidates] = useState<StockCandidate[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [acquiringId, setAcquiringId] = useState('');
+  const [note, setNote] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch('/api/admin/integrations/envato?action=status', {
+          cache: 'no-store',
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!cancelled && response.ok) {
+          setSessionState((data.connectionStatus as EnvatoSessionState) ?? null);
+        }
+      } catch {
+        if (!cancelled) setSessionState('service_error');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const runSearch = useCallback(async () => {
+    const q = query.trim();
+    if (!q) return;
+    setSearching(true);
+    setNote('');
+    try {
+      const response = await fetch(
+        `/api/admin/integrations/envato?action=search&q=${encodeURIComponent(q)}`,
+        { cache: 'no-store' },
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Licensed stock search failed');
+      setCandidates((data.search?.candidates as StockCandidate[]) ?? []);
+      setSessionState(
+        (data.search?.channels?.envatoSession?.state as EnvatoSessionState) ?? sessionState,
+      );
+      if (!data.search?.candidates?.length) {
+        setNote('No stock matches for that description yet. Try broader words for the scene.');
+      }
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : 'Licensed stock search failed');
+    } finally {
+      setSearching(false);
+    }
+  }, [query, sessionState]);
+
+  const acquire = useCallback(
+    async (input: { providerItemId?: string; channel?: 'envato' | 'pexels'; label: string }) => {
+      const visualRequirement = query.trim();
+      if (!visualRequirement) {
+        setNote('Describe the scene first — the description is what gets licensed against.');
+        return;
+      }
+      setAcquiringId(input.providerItemId ?? 'envato');
+      setNote('');
+      try {
+        const response = await fetch('/api/admin/integrations/envato', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            action: 'acquire',
+            courseId,
+            sceneId: `builder:${(input.providerItemId ?? 'envato').slice(0, 60)}`,
+            visualRequirement,
+            providerItemId: input.providerItemId,
+            channel: input.channel,
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const attempts = Array.isArray(data.attempts)
+            ? data.attempts.map((a: { channel: string; outcome: string }) => `${a.channel}: ${a.outcome}`).join(' · ')
+            : '';
+          throw new Error(
+            `No channel could acquire this scene${attempts ? ` (${attempts})` : ''}. Nothing was stored.`,
+          );
+        }
+        const acquisition = data.acquisition as {
+          channel: string;
+          fallbackUsed: boolean;
+          provider: string;
+          providerItemId: string;
+        };
+        setNote(
+          acquisition.fallbackUsed
+            ? `Acquired via the ${acquisition.channel} fallback and stored in this course's licensed library. The primary channel could not serve it — see the channel status above.`
+            : `Acquired via ${acquisition.channel} and stored in this course's licensed library.`,
+        );
+        onAcquired();
+      } catch (error) {
+        setNote(error instanceof Error ? error.message : 'Acquisition failed');
+      } finally {
+        setAcquiringId('');
+      }
+    },
+    [courseId, onAcquired, query],
+  );
+
+  return (
+    <div className="mt-5 rounded-2xl bg-white p-4 text-slate-950">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="font-black">Licensed stock — search &amp; acquire</h3>
+          <p className="mt-1 max-w-3xl text-sm text-slate-500">
+            Server-side acquisition under the platform&apos;s own licenses. The Envato subscription
+            is served through the login the platform already holds; the Pexels library is the
+            automatic fallback and is always reported when it serves an asset.
+          </p>
+        </div>
+        <span
+          className={`rounded-full px-3 py-1 text-xs font-black ${
+            sessionState === 'authenticated'
+              ? 'bg-emerald-100 text-emerald-800'
+              : sessionState === null
+                ? 'bg-slate-100 text-slate-600'
+                : 'bg-amber-100 text-amber-900'
+          }`}
+        >
+          Envato session:{' '}
+          {sessionState === 'authenticated'
+            ? 'live'
+            : sessionState === null
+              ? 'checking…'
+              : sessionState.replaceAll('_', ' ')}
+        </span>
+      </div>
+
+      {sessionState && sessionState !== 'authenticated' ? (
+        <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          The held Envato login is not serving right now (ENVATO_SESSION_NOT_AUTHENTICATED).
+          Acquisitions continue through the Pexels fallback below — course building does not stop.
+          The one step automation cannot do is a fresh sign-in to re-seed the held session:{' '}
+          <a className="font-black underline" href="/studio/browser?provider=envato&signin=1">
+            re-seed the Envato session
+          </a>
+          .
+        </div>
+      ) : null}
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <label className="flex min-w-64 flex-1 items-center gap-2 rounded-xl border border-slate-300 px-3">
+          <Search className="h-4 w-4 text-slate-500" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') void runSearch();
+            }}
+            placeholder="Describe the scene — e.g. chef dicing onions in a commercial kitchen"
+            className="min-h-10 w-full outline-none"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => void runSearch()}
+          disabled={searching || !query.trim()}
+          className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2 font-black text-white hover:bg-slate-800 disabled:opacity-50"
+        >
+          {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+          Search stock
+        </button>
+        <button
+          type="button"
+          onClick={() => void acquire({ channel: 'envato', label: 'Envato subscription' })}
+          disabled={Boolean(acquiringId) || !query.trim()}
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2 font-black text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+        >
+          {acquiringId === 'envato' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          Acquire from Envato subscription
+        </button>
+      </div>
+
+      {note ? (
+        <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+          {note}
+        </div>
+      ) : null}
+
+      {candidates.length ? (
+        <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {candidates.map((candidate) => (
+            <article
+              key={`${candidate.provider}:${candidate.providerItemId}`}
+              className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
+            >
+              {candidate.thumbnailUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={candidate.thumbnailUrl}
+                  alt={candidate.title}
+                  className="aspect-video w-full bg-slate-900 object-cover"
+                />
+              ) : (
+                <div className="flex aspect-video items-center justify-center bg-slate-900 text-slate-400">
+                  <Film className="h-10 w-10" />
+                </div>
+              )}
+              <div className="p-4">
+                <h4 className="font-black">{candidate.title}</h4>
+                <p className="mt-1 text-xs text-slate-500">
+                  {candidate.provider} · {candidate.kind}
+                  {candidate.durationSeconds ? ` · ${Math.round(candidate.durationSeconds)}s` : ''}
+                  {candidate.creatorName ? ` · ${candidate.creatorName}` : ''}
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void acquire({
+                      providerItemId: candidate.providerItemId,
+                      channel: 'pexels',
+                      label: candidate.title,
+                    })
+                  }
+                  disabled={Boolean(acquiringId)}
+                  className="mt-3 inline-flex items-center gap-2 rounded-lg bg-cyan-600 px-3 py-2 text-xs font-black text-white hover:bg-cyan-500 disabled:opacity-50"
+                >
+                  {acquiringId === candidate.providerItemId ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : null}
+                  Acquire for this course
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 type CourseVideo = {
   id: string;
   title: string;
@@ -170,6 +434,8 @@ export default function LicensedMediaLibrary({ courseId }: { courseId: string })
           />
         </div>
       ) : null}
+
+      <LicensedStockSearch courseId={courseId} onAcquired={() => void load()} />
 
       <div className="mt-5 rounded-2xl bg-white p-4 text-slate-950">
         <div className="flex flex-wrap items-center justify-between gap-3">

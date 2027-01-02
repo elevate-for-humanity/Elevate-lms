@@ -10,6 +10,7 @@ import { logger } from '@/lib/logger';
 import { WEBSITE_BUILDER_TRIAL } from '@/lib/apps/website-builder-trial';
 import { INVICTA_TRIAL } from '@/lib/invicta/credit-policy';
 import { INVICTA_APP_SLUG } from '@/lib/invicta/plans';
+import { INVICTA_WORK_CREDIT_APP_SLUG } from '@/lib/invicta/credits';
 import { ensureInvictaWorkspace } from '@/lib/invicta/provisioning';
 import {
   INVICTA_TRIAL_HELD_STATUS,
@@ -135,6 +136,22 @@ export async function startAppTrial(
           appSlug,
           userId,
           message: walletError.message,
+        });
+      }
+      // The Browser's own free trial (owner ruling, Dec 28, 2026): the
+      // trial grant splits across the two purses — the work purse gets
+      // its 5 work credits through the same ledger-backed wallet RPC,
+      // under its own slug, so each purse is granted exactly once.
+      const { error: workWalletError } = await db.rpc('ensure_app_trial_wallet', {
+        p_user_id: userId,
+        p_app_slug: INVICTA_WORK_CREDIT_APP_SLUG,
+        p_trial_credits: INVICTA_TRIAL.workCredits,
+      });
+      if (workWalletError) {
+        logger.warn('[startAppTrial] Invicta work-credit wallet will initialize lazily', {
+          appSlug,
+          userId,
+          message: workWalletError.message,
         });
       }
       // Auto-provision the trial customer's OWN GitHub repo + Supabase

@@ -60,6 +60,15 @@ export default async function Layout({ children }: { children: React.ReactNode }
   if (!actorIsPrivileged && !subject.previewing) {
     const admitted = await hasApprovedPaidLearnerEnrollment(db, subject.userId);
     if (!admitted) redirect('/lms/access-pending');
+    // Billing access hold (lib/billing/access-hold.ts): a past-due self-pay
+    // apprentice is sent to /billing-required until the past-due invoice is
+    // paid; the hold lifts automatically when payment is recorded. The
+    // apprentice billing page itself stays reachable so they can pay.
+    if (!pathname.startsWith('/apprentice/billing')) {
+      const { getBillingHold } = await import('@/lib/billing/access-hold');
+      const hold = await getBillingHold(db, subject.userId);
+      if (hold.held) redirect('/billing-required?reason=past_due');
+    }
   }
 
   const programSlug = await resolveApprenticeProgramSlug(db, subject.userId);

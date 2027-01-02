@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * The approval pipeline's payment gate must run on QuickBooks + PayPal only.
  * Before this fix, lib/enrollment/approve.ts looked for a paid row in
- * stripe_sessions_staging — a table no live checkout writes to (billing is
+ * provider_sessions_staging — a table no live checkout writes to (billing is
  * QuickBooks + PayPal only) — so self-pay applicants could never be approved
  * and never received a working payment link.
  */
@@ -206,7 +206,7 @@ describe('application approval payment gate (QuickBooks/PayPal only)', () => {
     expect(invoiceInput.fulfillment.payload.program_slug).toBe('hvac-technician');
 
     // The old Stripe evidence table is never touched anywhere in the path.
-    expect(state.tablesAccessed).not.toContain('stripe_sessions_staging');
+    expect(state.tablesAccessed).not.toContain('provider_sessions_staging');
   });
 
   it('approves a self-pay applicant with a paid QuickBooks invoice on file, creating no new invoice', async () => {
@@ -228,7 +228,7 @@ describe('application approval payment gate (QuickBooks/PayPal only)', () => {
     expect(result.success).toBe(true);
     expect(result.enrollmentId).toBe('enr-1');
     expect(state.createManualInvoice).not.toHaveBeenCalled();
-    expect(state.tablesAccessed).not.toContain('stripe_sessions_staging');
+    expect(state.tablesAccessed).not.toContain('provider_sessions_staging');
   });
 
   it('approves a workforce-funded applicant with no payment link and no deposit demand', async () => {
@@ -243,7 +243,7 @@ describe('application approval payment gate (QuickBooks/PayPal only)', () => {
     // Funded paths skip the payment gate entirely — billing records are not
     // even consulted, and no invoice/deposit is created for them.
     expect(state.tablesAccessed).not.toContain('billing_invoices');
-    expect(state.tablesAccessed).not.toContain('stripe_sessions_staging');
+    expect(state.tablesAccessed).not.toContain('provider_sessions_staging');
   });
 
   it.each(['wioa', 'WIOA ITA', 'workone', 'wrg', 'agency_funding', 'employer', 'grant'])(
@@ -262,7 +262,7 @@ describe('application approval payment gate (QuickBooks/PayPal only)', () => {
 
   it('keeps the live approval path free of the Stripe session lookup', () => {
     const approveSource = readFileSync(resolve(process.cwd(), 'lib/enrollment/approve.ts'), 'utf8');
-    expect(approveSource).not.toContain('stripe_sessions_staging');
+    expect(approveSource).not.toContain('provider_sessions_staging');
     expect(approveSource).not.toContain("from('stripe");
     expect(approveSource).not.toContain('No paid Stripe session');
     expect(approveSource).toContain('findPaidApplicationInvoice');
@@ -272,7 +272,7 @@ describe('application approval payment gate (QuickBooks/PayPal only)', () => {
       resolve(process.cwd(), 'lib/enrollment/application-payment.ts'),
       'utf8',
     );
-    expect(paymentSource).not.toContain('stripe_sessions_staging');
+    expect(paymentSource).not.toContain('provider_sessions_staging');
     expect(paymentSource).toContain("from '@/lib/billing/providers/quickbooks'");
     expect(paymentSource).toContain("'quickbooks', 'paypal'");
   });

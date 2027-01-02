@@ -41,7 +41,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'The saved course mapping is unavailable. Refresh before starting.' }, { status: 409 });
     // A build-level Resume cannot override system or course generation holds.
     // Check the same policy as canonical Start before any persisted change.
-    await assertCourseBuilderGenerationEnabled(db, build.course_id);
+    // Resume operates on a saved build, so its course must already exist:
+    // a missing course row fails closed under the generation hold.
+    await assertCourseBuilderGenerationEnabled(db, build.course_id, {
+      requireCourseExists: true,
+    });
     const { data: course, error: courseError } = await db
       .from('courses')
       .select('id,status')

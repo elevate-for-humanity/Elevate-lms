@@ -102,7 +102,7 @@ const platformProducts: CommerceCatalogItem[] = [
     href: '/store/courses/prestige-elevation-cosmetology',
     priceLabel: '$275 per student',
     billingType: 'license',
-    status: 'enterprise',
+    status: 'sellable',
     keywords: ['cosmetology', 'prestige', 'organization', 'student seats', 'workbook'],
     proofFeatureKeys: [],
     proofProductId: 'course-licensing',

@@ -180,7 +180,7 @@ test('new learner profile inherits canonical program tenant before enrollment', 
           if (table === 'program_enrollments') {
             return Promise.resolve({ data: { id: 'enrollment' }, error: null });
           }
-          if (table === 'stripe_sessions_staging') {
+          if (table === 'provider_sessions_staging') {
             return Promise.resolve({ data: null, error: null });
           }
           return Promise.resolve({ data: null, error: null });
@@ -290,7 +290,7 @@ test('nonstudent approval without a program uses the authorized primary tenant',
           if (table === 'tenants') {
             return Promise.resolve({ data: { id: 'primary-tenant' }, error: null });
           }
-          if (table === 'profiles' || table === 'stripe_sessions_staging') {
+          if (table === 'profiles' || table === 'provider_sessions_staging') {
             return Promise.resolve({ data: null, error: null });
           }
           return Promise.resolve({ data: null, error: null });

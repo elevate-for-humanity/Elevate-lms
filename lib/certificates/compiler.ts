@@ -1,7 +1,7 @@
 /**
  * lib/certificates/compiler.ts
  *
- * Gate-validated certificate issuance to program_completion_certificates.
+ * Gate-validated certificate issuance to the canonical certificates store.
  *
  * This is the canonical path for credential-grade programs. It replaces
  * the legacy lib/certificates/issue-certificate.ts path for programs that
@@ -15,9 +15,9 @@
  *   5. Minimum hours reached (if minimumHours set)
  *   6. All critical competencies achieved
  *
- * Certificate payload written to program_completion_certificates:
- *   hours_completed, competencies_achieved, instructor_verified,
- *   verification_summary (full CertificateEvidence)
+ * Certificate payload written to certificates:
+ *   issuance_snapshot (full CertificateEvidence), with hours_completed,
+ *   competencies_achieved and instructor_verified carried in metadata.
  */
 
 import type { SupabaseClient } from '@/lib/supabase';
@@ -277,7 +277,7 @@ export async function checkCertificateGate(
 // ─── Issue certificate ────────────────────────────────────────────────────────
 
 /**
- * Issues a certificate to program_completion_certificates after all gates pass.
+ * Issues a certificate to the canonical certificates store after all gates pass.
  * Idempotent — returns existing certificate if already issued.
  */
 export async function issueProgramCertificate(
@@ -289,7 +289,7 @@ export async function issueProgramCertificate(
 
   // Idempotency check
   const { data: existing } = await db
-    .from('program_completion_certificates')
+    .from('certificates')
     .select('id, certificate_number')
     .eq('user_id', userId)
     .eq('course_id', courseId)
@@ -330,19 +330,28 @@ export async function issueProgramCertificate(
   const now = new Date().toISOString();
 
   const { data: cert, error: certErr } = await db
-    .from('program_completion_certificates')
+    .from('certificates')
     .insert({
       user_id: userId,
+      student_id: userId,
       program_id: programId,
       course_id: courseId,
       enrollment_id: enrollmentId,
       certificate_number: certNumber,
+      certificate_type: 'PROGRAM_COMPLETION',
+      status: 'active',
+      student_name: studentName,
+      student_email: studentEmail,
+      course_title: courseTitle,
       issued_at: now,
       completion_date: now.split('T')[0],
-      hours_completed: evidence.hoursCompleted,
-      competencies_achieved: evidence.competenciesAchieved,
-      instructor_verified: evidence.instructorVerified,
-      verification_summary: evidence,
+      issuance_snapshot: evidence,
+      metadata: {
+        issued_via: 'cert_compiler',
+        hours_completed: evidence.hoursCompleted,
+        competencies_achieved: evidence.competenciesAchieved,
+        instructor_verified: evidence.instructorVerified,
+      },
     })
     .select('id, certificate_number')
     .maybeSingle();

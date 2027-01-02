@@ -89,7 +89,11 @@ export function TenantBagDrawer({bag}: {bag: ReturnType<typeof useTenantShopping
 const BagContext=createContext<ReturnType<typeof useTenantShoppingBag>|null>(null);
 export function TenantCommerce({site,basePath,children}:{site:PublishedTenantSite;basePath:string;children:ReactNode}) {
  const bag=useTenantShoppingBag(site,basePath);
- return <BagContext.Provider value={bag}><div className={styles.commerce}>{children}<TenantBagDrawer bag={bag}/>{bag.notice&&!bag.dialog.current?.open?<div role="status" className={styles.toast}>{bag.notice}<button type="button" onClick={bag.openBag}>View bag →</button></div>:null}</div></BagContext.Provider>;
+ // Commerce chrome renders only on sites that actually sell products.
+ // Wrapping every tenant site unconditionally rendered the shopping-bag
+ // drawer (incl. its empty-state copy) in the served HTML of non-store
+ // tenants such as Legacy 83 (Dec 30, 2026 resolution lane A).
+ return <BagContext.Provider value={bag}><div className={styles.commerce}>{children}{bag.productsAvailable?<><TenantBagDrawer bag={bag}/>{bag.notice&&!bag.dialog.current?.open?<div role="status" className={styles.toast}>{bag.notice}<button type="button" onClick={bag.openBag}>View bag →</button></div>:null}</>:null}</div></BagContext.Provider>;
 }
 export function TenantBagButton(){const bag=useContext(BagContext);if(!bag||!bag.productsAvailable)return null;return <button type="button" className={styles.bagButton} onClick={bag.openBag} aria-label={`Shopping bag, ${bag.totalCount} items`}><ShoppingBag size={19}/> Bag ({bag.totalCount})</button>;}
 export function TenantAddToBag({product}:{product:TenantSiteProduct}){const bag=useContext(BagContext);if(!bag||!product.href||!Number.isFinite(price(product))||price(product)<=0)return null;return <button type="button" className="mt-3 min-h-11 w-full rounded-xl border border-current px-4 py-2 font-bold" onClick={()=>bag.add(product)}>Add to bag</button>;}

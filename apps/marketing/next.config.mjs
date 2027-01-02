@@ -164,6 +164,7 @@ const nextConfig = {
       // Cal's Kutz Studio: duplicate host-shop record merged 2026-12-27 — the retired
       // -cb30517f slug redirects permanently to the one canonical record.
       { source: '/host-shops/cals-kutz-studio-cb30517f', destination: '/host-shops/cals-kutz-studio', permanent: true },
+      { source: '/courses', destination: '/programs', permanent: true },
       { source: '/for-students/for-students', destination: '/programs', has: onPublicMarketing, permanent: true },
       { source: '/for-students', destination: '/programs', has: onPublicMarketing, permanent: true },
       { source: '/for-employers', destination: '/employers', has: onPublicMarketing, permanent: false },
@@ -172,6 +173,11 @@ const nextConfig = {
       { source: '/course-factory', destination: '/ai/course-factory', permanent: true },
       { source: '/compare', destination: '/store#marketplace', permanent: true },
       { source: '/store/white-label', destination: '/white-label', permanent: true },
+      // First-generation store demo pages retired Dec 30, 2026 (owner
+      // ruling): the demo center is the one demo home, and the old
+      // addresses keep permanent redirects to it.
+      { source: '/store/demo/enterprise', destination: '/store/demo', permanent: true },
+      { source: '/store/demo/instructor', destination: '/store/demo', permanent: true },
       { source: '/wioa-training', destination: '/wioa-eligibility', permanent: false },
       { source: '/wioa-funded-training', destination: '/wioa-eligibility', permanent: false },
       { source: '/programs/wioa', destination: '/wioa-eligibility', permanent: false },

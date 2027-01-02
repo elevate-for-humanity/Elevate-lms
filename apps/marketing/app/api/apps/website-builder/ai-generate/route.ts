@@ -241,10 +241,11 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
     const backdropErrors = [...validateHeroBackdropFields(generated), ...validateFooterContactFields(generated), ...validateFooterPresentationFields(generated)];
     if (backdropErrors.length) return NextResponse.json({ error: 'Invalid website presentation configuration.', validation: { valid: false, errors: backdropErrors } }, { status: 422 });
     const pages = sanitizePages(generated.pages);
+    if (!pages.length) return NextResponse.json({ error: 'PARIS did not generate any website pages. No credits were charged.', retryable: true }, { status: 422 });
     config = ensureComposableSiteConfig({
       ...fallback,
       branding: { ...fallback.branding, ...(generated.branding || {}), ...(generated.footer?.showLogo === true ? { logoImage: suppliedFooterLogo(generated.branding?.logoImage, Object.values(answers)) } : {}), logoText: safeString(generated.branding?.logoText, businessName, 160), tagline: safeString(generated.branding?.tagline, fallback.branding.tagline || '', 300) },
-      pages: pages.length ? pages : fallback.pages,
+      pages,
       contact: suppliedWebsiteContact(generated.contact, [answers.brief, answers.contacts, answers.locations, answers.scheduling, answers.hours].filter((value): value is string => typeof value === 'string')), 
       navigationGroups: generated.navigationGroups,
       footer: { ...fallback.footer, showLogo: generated.footer?.showLogo, layout: generated.footer?.layout, socialLinks: suppliedFooterSocialLinks(generated.footer?.socialLinks, Object.values(answers)), showContactDetails: generated.footer?.showContactDetails, linkGroups: generated.footer?.linkGroups },
@@ -290,7 +291,7 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
     );
   }
   config.products = websiteCatalog(config);
-  const validation = validateSiteConfig(config);
+  const validation = validateSiteConfig(config, { forGeneration: true });
   if (!validation.valid) {
     logger.warn('[website-builder] generated draft failed validation', { errors: validation.errors });
     return NextResponse.json(

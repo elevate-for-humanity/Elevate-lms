@@ -10,7 +10,7 @@ test('promotes unchanged healthy image before releasing idle reservation',async(
  read:()=>[before,candidate,after][reads++],
  update:()=>{updated=true;},
  fetcher:async()=>({ok:true,json:async()=>({service:'store',healthy:true,commit,dependencies:{supabase:{ok:true}}})}),
- activate:async args=>{assert.equal(updated,true);assert.deepEqual(args,{service:'elevate-store-migration',revision:'new',commit});activated=true;return args;}
+ activate:async args=>{assert.equal(updated,true);assert.deepEqual(args,{service:'elevate-store',revision:'new',commit});activated=true;return args;}
  });
  assert.equal(activated,true);assert.equal(result.imageUnchanged,true);assert.equal(result.idleReservationRemovedGiB,4);
 });

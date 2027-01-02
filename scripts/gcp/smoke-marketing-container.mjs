@@ -32,7 +32,7 @@ try {
   // This avoids a redundant cold image launch on the resource-constrained runner.
   docker(['run', '-d', '--name', name, '-p', '127.0.0.1::3000',
     '--env', 'PORT=3000', '--env', 'HOSTNAME=0.0.0.0',
-    '--env', `K_SERVICE=elevate-${component}-migration`,
+    '--env', `K_SERVICE=elevate-${component}`,
     '--env', `STORE_ONLY_RUNTIME=${component === 'store'}`,
     '--env', 'NEXT_PUBLIC_SUPABASE_URL', '--env', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', image], 90000);
   started = true;

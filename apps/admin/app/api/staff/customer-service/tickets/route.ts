@@ -56,29 +56,44 @@ async function _POST(request: Request) {
       return NextResponse.json({ error: 'student_id and issue are required' }, { status: 400 });
     }
 
-    // Create ticket
-    const { data: ticket, error: ticketError } = await supabase
-      .from('service_tickets')
+    // Create the ticket in the canonical staff customer-service store,
+    // customer_service_tickets — the table the staff-portal page reads and
+    // the ticket-claim action writes. This route previously inserted into
+    // service_tickets (a separate 0-row store the page never reads, so
+    // created tickets were invisible) using columns that table's staff
+    // queue does not use, and then embedded profiles through foreign keys
+    // that do not exist, so it 500'd after inserting. Map the request
+    // fields onto the canonical columns (issue -> subject, assigned_to ->
+    // staff_id) and hydrate profiles separately.
+    const { data: ticketRow, error: ticketError } = await supabase
+      .from('customer_service_tickets')
       .insert({
         student_id,
-        issue,
+        user_id: student_id,
+        subject: issue,
         priority: priority || 'medium',
-        assigned_to: assigned_to || null,
-        created_by: user.id,
+        staff_id: assigned_to || null,
         status: 'open',
       })
-      .select(
-        `
-        *,
-        student:student_id(id, first_name, last_name, email),
-        assigned:assigned_to(id, first_name, last_name)
-      `,
-      )
+      .select('*')
       .maybeSingle();
 
     if (ticketError) {
       return NextResponse.json({ error: 'Ticket operation failed' }, { status: 500 });
     }
+
+    const profileIds = [ticketRow?.student_id, ticketRow?.staff_id].filter(Boolean);
+    const { data: profiles } = profileIds.length
+      ? await supabase.from('profiles').select('id, first_name, last_name, email').in('id', profileIds)
+      : { data: [] };
+    const profileMap = Object.fromEntries((profiles ?? []).map((p: any) => [p.id, p]));
+    const ticket = ticketRow
+      ? {
+          ...ticketRow,
+          student: profileMap[ticketRow.student_id] ?? null,
+          assigned: profileMap[ticketRow.staff_id] ?? null,
+        }
+      : null;
 
     return NextResponse.json({
       success: true,

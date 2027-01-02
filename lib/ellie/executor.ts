@@ -9,6 +9,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { EllieActionType } from './actions';
 import { loadReminderProfiles } from './reminder-recipients';
+import { generateCertificateNumber } from '@/lib/certificates/generator';
 
 export interface ExecuteResult {
   success: boolean;
@@ -139,10 +140,15 @@ async function issueCertificate(params: Params, db: SupabaseClient): Promise<Exe
 
   if (!enrollment) return { success: false, message: 'Enrollment not found.' };
 
-  const { error } = await db.from('program_completion_certificates').insert({
+  // Certificates live in the canonical `certificates` store — the surface
+  // every dashboard, verification page and report reads. (The legacy
+  // program_completion_certificates twin is empty and unread.)
+  const { error } = await db.from('certificates').insert({
     user_id: enrollment.user_id,
     program_id: enrollment.program_id,
     enrollment_id: enrollmentId,
+    certificate_number: generateCertificateNumber(),
+    status: 'active',
     issued_at: new Date().toISOString(),
     issued_by: 'ellie',
   });

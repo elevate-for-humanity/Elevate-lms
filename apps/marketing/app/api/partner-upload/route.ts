@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     .from('partners')
     .select('id, state, program_type')
     .eq('id', partnerId)
-    .eq('onboarding_step', token)
+    .eq('upload_token', token)
     .maybeSingle();
 
   if (partnerError || !partner) {

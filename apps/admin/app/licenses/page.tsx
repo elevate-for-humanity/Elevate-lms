@@ -19,7 +19,7 @@ export default async function AdminLicensesPage() {
 
   const { data: licenses, error } = await supabase
     .from('licenses')
-    .select('id,company_name,admin_email,tier,plan_type,status,max_users,max_programs,expires_at,valid_until,stripe_subscription_id,created_at')
+    .select('id,company_name,admin_email,tier,plan_type,status,max_users,max_programs,expires_at,valid_until,provider_subscription_id,created_at')
     .order('created_at', { ascending: false });
   if (error) throw new Error('License records could not load.');
 

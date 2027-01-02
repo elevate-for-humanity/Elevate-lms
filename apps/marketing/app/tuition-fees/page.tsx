@@ -6,6 +6,8 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { createClient } from '@/lib/supabase/server';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { BARBER_PRICING } from '@/lib/programs/pricing';
+import { PROGRAM_PRICING } from '@/lib/programs/program-pricing';
+import { catalogTuitionDollars } from '@/lib/programs/catalog-tuition';
 
 export const metadata: Metadata = {
   title: 'Tuition & Fees',
@@ -35,20 +37,27 @@ function withTotal(row: Omit<TuitionRow, 'total'>): TuitionRow {
   };
 }
 
+type ScheduleRow = Omit<TuitionRow, 'total'> & {
+  // When set, the row's amount is derived from the canonical catalog record
+  // (programs.price, via catalogTuitionDollars) and the literal below is only
+  // a fallback for when that record carries no price.
+  slug?: string;
+};
+
 export default async function TuitionFeesPage() {
   const supabase = await createClient();
 
-  const { data: dbPrograms } = await supabase
-    .from('programs')
-    .select('*')
-    .eq('is_active', true)
-    .order('name');
-
-  // Fallback schedule for programs whose current database record does not carry
-  // a tuition amount. The barber price is intentionally imported from the same
-  // source used by checkout so this page cannot drift from checkout logic.
-  const STATIC_PROGRAMS: TuitionRow[] = [
-    withTotal({
+  // Fallback schedule for programs whose canonical catalog record does not
+  // carry a tuition amount. Rows keyed by slug derive their amount from the
+  // same catalog figure the program pages, checkout and the pricing API use,
+  // so this page cannot drift from them. (The previous version of this page
+  // read tuition_cost/name/exam_fee columns that the programs table does not
+  // have, so its database read never returned a row and the hardcoded
+  // literals — including a $4,325 Medical Assistant figure that belonged to
+  // no catalog record — were the only numbers a visitor ever saw.)
+  const STATIC_PROGRAMS: ScheduleRow[] = [
+    {
+      slug: 'barber-apprenticeship',
       name: 'Barber Apprenticeship',
       duration: 'Approximately 50 OJL weeks at 40 hours/week, plus required RTI',
       tuition: BARBER_PRICING.fullPrice,
@@ -56,8 +65,18 @@ export default async function TuitionFeesPage() {
       examFeesNote: 'See enrollment disclosure for current licensing/exam charges and inclusions',
       materials: 0,
       fundingType: 'Registered Apprenticeship — self-pay only',
-    }),
-    withTotal({
+    },
+    {
+      slug: 'cna',
+      name: 'Certified Nursing Assistant (CNA)',
+      duration: '4 weeks',
+      tuition: 2200,
+      examFees: 0,
+      examFeesNote: 'State certification exam arranged through the program; see enrollment disclosure',
+      materials: 0,
+      fundingType: 'Workforce funding may be available to eligible participants; self-pay is a $550 deposit, then three payments of $550',
+    },
+    {
       name: 'Bookkeeping / Accounting Clerk',
       duration: '8 weeks',
       tuition: 4925,
@@ -65,8 +84,9 @@ export default async function TuitionFeesPage() {
       examFeesNote: 'QuickBooks + MOS exams included where stated in the enrollment disclosure',
       materials: 0,
       fundingType: 'Contact admissions for current funding eligibility',
-    }),
-    withTotal({
+    },
+    {
+      slug: 'business-administration',
       name: 'Business Management',
       duration: '5 weeks',
       tuition: 4900,
@@ -74,8 +94,8 @@ export default async function TuitionFeesPage() {
       examFeesNote: 'See program enrollment disclosure',
       materials: 0,
       fundingType: 'Contact admissions for current funding eligibility',
-    }),
-    withTotal({
+    },
+    {
       name: 'CPR / AED / First Aid',
       duration: '1 day',
       tuition: 575,
@@ -83,8 +103,9 @@ export default async function TuitionFeesPage() {
       examFeesNote: '',
       materials: 0,
       fundingType: 'Self-pay unless an eligible sponsor/funding source authorizes payment',
-    }),
-    withTotal({
+    },
+    {
+      slug: 'emergency-health-safety',
       name: 'Emergency Health & Safety Technician',
       duration: '4 weeks',
       tuition: 4950,
@@ -92,8 +113,8 @@ export default async function TuitionFeesPage() {
       examFeesNote: 'See program enrollment disclosure for included credentials',
       materials: 0,
       fundingType: 'Contact admissions for current funding eligibility',
-    }),
-    withTotal({
+    },
+    {
       name: 'Home Health Aide',
       duration: '4 weeks',
       tuition: 2500,
@@ -101,26 +122,32 @@ export default async function TuitionFeesPage() {
       examFeesNote: 'See program enrollment disclosure',
       materials: 0,
       fundingType: 'Funding may be available to eligible participants',
-    }),
-    withTotal({
+    },
+    {
+      slug: 'hvac-technician',
       name: 'HVAC Technician',
-      duration: '12 weeks',
+      duration: '6 weeks',
       tuition: 5000,
       examFees: 0,
       examFeesNote: 'See program enrollment disclosure for included credentials',
       materials: 0,
       fundingType: 'Contact admissions for current funding eligibility',
-    }),
-    withTotal({
+    },
+    {
+      slug: 'medical-assistant',
       name: 'Medical Assistant',
       duration: 'See current program schedule',
-      tuition: 4325,
+      // Fallback only — the canonical catalog amount below governs. Derived
+      // from the pricing source of truth rather than a literal so even the
+      // fallback cannot drift (the previous literal here was $4,325, a
+      // figure no catalog record carries for this program).
+      tuition: PROGRAM_PRICING['medical-assistant'].fullPrice ?? 5000,
       examFees: 0,
       examFeesNote: 'See program enrollment disclosure',
       materials: 0,
       fundingType: 'Contact admissions for current funding eligibility',
-    }),
-    withTotal({
+    },
+    {
       name: 'Professional Esthetician & Client Services',
       duration: '5 weeks',
       tuition: 4575,
@@ -128,8 +155,8 @@ export default async function TuitionFeesPage() {
       examFeesNote: 'See program enrollment disclosure',
       materials: 0,
       fundingType: 'Contact admissions for current funding eligibility',
-    }),
-    withTotal({
+    },
+    {
       name: 'Public Safety Reentry Specialist',
       duration: '45 days',
       tuition: 4750,
@@ -137,8 +164,49 @@ export default async function TuitionFeesPage() {
       examFeesNote: 'See program enrollment disclosure',
       materials: 0,
       fundingType: 'Contact admissions for current funding eligibility',
-    }),
-    withTotal({
+    },
+    {
+      slug: 'phlebotomy',
+      name: 'Phlebotomy',
+      duration: '4 weeks',
+      tuition: 1500,
+      examFees: 0,
+      examFeesNote: 'See program enrollment disclosure',
+      materials: 0,
+      fundingType: 'Self-pay only',
+    },
+    {
+      slug: 'cosmetology-apprenticeship',
+      name: 'Cosmetology Apprenticeship',
+      duration: 'Registered Apprenticeship — hours-based; see the program page for the current schedule',
+      tuition: 6000,
+      examFees: 0,
+      examFeesNote: 'See enrollment disclosure for current licensing/exam charges and inclusions',
+      materials: 0,
+      fundingType: 'Registered Apprenticeship — self-pay ($600 deposit, then $100/week)',
+    },
+    {
+      slug: 'esthetician-apprenticeship',
+      name: 'Esthetician Apprenticeship',
+      duration: 'Registered Apprenticeship — hours-based; see the program page for the current schedule',
+      tuition: 6000,
+      examFees: 0,
+      examFeesNote: 'See enrollment disclosure for current licensing/exam charges and inclusions',
+      materials: 0,
+      fundingType: 'Registered Apprenticeship — self-pay ($600 deposit, then $100/week)',
+    },
+    {
+      slug: 'nail-technician-apprenticeship',
+      name: 'Manicurist (Nail Technician) Apprenticeship',
+      duration: 'Registered Apprenticeship — hours-based; see the program page for the current schedule',
+      tuition: 6000,
+      examFees: 0,
+      examFeesNote: 'See enrollment disclosure for current licensing/exam charges and inclusions',
+      materials: 0,
+      fundingType: 'Registered Apprenticeship — self-pay ($600 deposit, then $100/week)',
+    },
+    {
+      slug: 'cdl-training',
       name: 'CDL Class A Training',
       duration: 'See current program schedule',
       tuition: 0,
@@ -146,49 +214,37 @@ export default async function TuitionFeesPage() {
       examFeesNote: 'Third-party/state testing charges may apply; confirm before enrollment',
       materials: 0,
       fundingType: 'Contact admissions for current tuition and funding authorization',
-    }),
+    },
   ];
 
-  const dbMapped: TuitionRow[] = (dbPrograms || [])
-    .filter((program: any) => program.tuition_cost != null && Number(program.tuition_cost) > 0)
-    .map((program: any) =>
-      withTotal({
-        name: program.name,
-        duration: program.duration_weeks
-          ? `${program.duration_weeks} weeks`
-          : program.duration || 'Varies',
-        tuition: Number(program.tuition_cost || 0),
-        examFees: Number(program.exam_fee || 0),
-        examFeesNote: program.exam_fee_note || 'See current program enrollment disclosure',
-        materials: Number(program.materials_cost || 0),
-        fundingType: program.funding_type || 'Contact admissions for current funding eligibility',
-      }),
-    );
+  // Canonical amounts for the slug-keyed rows, read from the same catalog
+  // record every other public surface derives from.
+  const keyedSlugs = STATIC_PROGRAMS.map((row) => row.slug).filter(
+    (slug): slug is string => Boolean(slug),
+  );
+  const { data: catalogRows } = keyedSlugs.length
+    ? await supabase
+        .from('programs')
+        .select('slug,price,tuition,total_cost')
+        .in('slug', keyedSlugs)
+        .eq('is_active', true)
+    : { data: [] };
+  const canonicalBySlug = new Map<string, number>(
+    (catalogRows || []).map((row: any) => [row.slug, catalogTuitionDollars(row)]),
+  );
 
-  // Database values are preferred by program name when present. Static rows fill
-  // gaps rather than disappearing merely because one DB program has a price.
-  const merged = new Map<string, TuitionRow>();
-  for (const row of STATIC_PROGRAMS) merged.set(row.name.toLowerCase(), row);
-  for (const row of dbMapped) merged.set(row.name.toLowerCase(), row);
-
-  // Force the actual checkout price for Barber even if a stale database row has
-  // not yet been corrected. This prevents public price vs checkout drift.
-  const barberKey = 'barber apprenticeship';
-  const existingBarber = merged.get(barberKey);
-  if (existingBarber) {
-    merged.set(
-      barberKey,
-      withTotal({
-        ...existingBarber,
-        tuition: BARBER_PRICING.fullPrice,
-        examFees: 0,
-        materials: 0,
-        duration: 'Approximately 50 OJL weeks at 40 hours/week, plus required RTI',
-      }),
-    );
-  }
-
-  const programs = Array.from(merged.values()).sort((a, b) => a.name.localeCompare(b.name));
+  const programs: TuitionRow[] = STATIC_PROGRAMS.map((row) => {
+    const canonical = row.slug ? canonicalBySlug.get(row.slug) : undefined;
+    return withTotal({
+      name: row.name,
+      duration: row.duration,
+      tuition: canonical && canonical > 0 ? canonical : row.tuition,
+      examFees: row.examFees,
+      examFeesNote: row.examFeesNote,
+      materials: row.materials,
+      fundingType: row.fundingType,
+    });
+  }).sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <main className="min-h-screen bg-white">

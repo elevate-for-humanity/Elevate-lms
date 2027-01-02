@@ -1,7 +1,7 @@
 import {pathToFileURL} from 'node:url';
 import {google,PROJECT,loadGoogleConfig,validateConfig} from './runtime-config.mjs';
 import {activateTestedRevision} from './activate-tested-public-revision.mjs';
-const SERVICE='elevate-admin-migration', SECRET='elevate-admin-github-token';
+const SERVICE='elevate-admin', SECRET='elevate-admin-github-token';
 const CONFIG='elevate-admin-runtime-config', BASE='https://cuxzzpsyufcewtmicszk.supabase.co';
 const REPO='https://api.github.com/repos/elevate-for-humanity/Elevate-lms/git/ref/heads/main';
 const failure=code=>{throw Error(code);};

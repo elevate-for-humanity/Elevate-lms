@@ -2,7 +2,7 @@ import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
-import { hydrateProcessEnv } from '@/lib/secrets';
+import { getGoogleBusinessOAuthConfig } from '@/lib/social/google-business-oauth-config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,9 +17,9 @@ export async function GET(request: NextRequest) {
   if (limited) return limited;
   const auth = await apiRequireAdmin(request);
   if (auth.error) return auth.error;
-  await hydrateProcessEnv();
-  const clientId = process.env.GOOGLE_BUSINESS_CLIENT_ID?.trim() || process.env.GOOGLE_CLIENT_ID?.trim();
-  const clientSecret = process.env.GOOGLE_BUSINESS_CLIENT_SECRET?.trim() || process.env.GOOGLE_CLIENT_SECRET?.trim();
+  const { clientId: clientIdConfig, clientSecret: clientSecretConfig } = await getGoogleBusinessOAuthConfig();
+  const clientId = clientIdConfig.value;
+  const clientSecret = clientSecretConfig.value;
   if (!clientId || !clientSecret) {
     return NextResponse.redirect(new URL('/settings/social-media?error=google_business_not_configured', adminOrigin(request)));
   }

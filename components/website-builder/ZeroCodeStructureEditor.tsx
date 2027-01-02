@@ -9,6 +9,7 @@ import { useWebsiteConfig } from '@/components/website-builder/WebsiteConfigProv
 import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from 'lucide-react';
 import type { TenantSiteConfig, TenantSitePage, TenantSiteSection, TenantSiteSectionType } from '@/lib/tenant/site-types';
 import { ensureComposableSiteConfig, normalizePageSlug } from '@/lib/tenant/site-composition';
+import { SECTION_LAYOUTS } from '@/lib/website-builder/asset-engine/layout-library';
 
 const SECTION_TYPES: TenantSiteSectionType[] = [
   'hero', 'rich_text', 'features', 'services', 'products', 'gallery', 'image', 'video',
@@ -44,6 +45,8 @@ export function ZeroCodeStructureEditor({ websiteId, initialConfig }: { websiteI
   const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
   const [newPageTitle, setNewPageTitle] = useState('');
   const [newSectionType, setNewSectionType] = useState<TenantSiteSectionType>('rich_text');
+  const [newSectionLayoutId, setNewSectionLayoutId] = useState('');
+  const newSectionLayouts = SECTION_LAYOUTS.filter((layout) => layout.sectionTypes.includes(newSectionType));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -102,7 +105,13 @@ export function ZeroCodeStructureEditor({ websiteId, initialConfig }: { websiteI
 
   async function addSection() {
     if (!page) return;
-    const nextPage = { ...page, sections: [...page.sections, sectionPreset(newSectionType, page.sections.length)] };
+    const preset = sectionPreset(newSectionType, page.sections.length);
+    const layout = SECTION_LAYOUTS.find((entry) => entry.id === newSectionLayoutId && entry.sectionTypes.includes(newSectionType));
+    if (layout) {
+      preset.settings = { ...(preset.settings || {}), ...layout.settings, layoutId: layout.id };
+      if (layout.image && !('image' in preset.content)) preset.content = { ...preset.content, image: '' };
+    }
+    const nextPage = { ...page, sections: [...page.sections, preset] };
     const saved = await persist(replacePage(nextPage), `${newSectionType.replaceAll('_', ' ')} section added.`);
     if (saved) {
       const fresh = saved.pages?.find((item) => item.id === page.id);
@@ -194,10 +203,10 @@ export function ZeroCodeStructureEditor({ websiteId, initialConfig }: { websiteI
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="font-black">Sections · {page?.title}</h2><p className="mt-1 text-xs text-slate-500">Select a section to move, remove, or edit its common content fields.</p></div><div className="flex gap-2"><select value={newSectionType} onChange={(e) => setNewSectionType(e.target.value as TenantSiteSectionType)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">{SECTION_TYPES.map((type) => <option key={type} value={type}>{type.replaceAll('_', ' ')}</option>)}</select><button type="button" disabled={busy || !page} onClick={() => void addSection()} className="inline-flex items-center gap-2 rounded-lg bg-indigo-700 px-3 py-2 text-sm font-black text-white disabled:opacity-40"><Plus className="h-4 w-4" /> Add section</button></div></div>
+              <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="font-black">Sections · {page?.title}</h2><p className="mt-1 text-xs text-slate-500">Select a section to move, remove, or edit its common content fields.</p></div><div className="flex flex-wrap gap-2"><select value={newSectionType} onChange={(e) => { setNewSectionType(e.target.value as TenantSiteSectionType); setNewSectionLayoutId(''); }} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Section type">{SECTION_TYPES.map((type) => <option key={type} value={type}>{type.replaceAll('_', ' ')}</option>)}</select><select value={newSectionLayoutId} onChange={(e) => setNewSectionLayoutId(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm" aria-label="Section layout"><option value="">Standard layout</option>{newSectionLayouts.map((layout) => <option key={layout.id} value={layout.id}>{layout.name}</option>)}</select><button type="button" disabled={busy || !page} onClick={() => void addSection()} className="inline-flex items-center gap-2 rounded-lg bg-indigo-700 px-3 py-2 text-sm font-black text-white disabled:opacity-40"><Plus className="h-4 w-4" /> Add section</button></div></div>
 
               <div className="mt-4 grid gap-4 xl:grid-cols-[260px_1fr]">
-                <div className="space-y-2">{page?.sections.map((section, index) => <button key={section.id} type="button" onClick={() => setSelectedSectionId(section.id)} className={`w-full rounded-xl border px-3 py-3 text-left text-sm ${selectedSection?.id === section.id ? 'border-indigo-300 bg-indigo-50 font-black text-indigo-950' : 'border-slate-200 bg-slate-50 font-bold text-slate-700'}`}><span>{index + 1}. {section.type.replaceAll('_', ' ')}</span></button>)}</div>
+                <div className="space-y-2">{page?.sections.map((section, index) => <button key={section.id} type="button" onClick={() => setSelectedSectionId(section.id)} className={`w-full rounded-xl border px-3 py-3 text-left text-sm ${selectedSection?.id === section.id ? 'border-indigo-300 bg-indigo-50 font-black text-indigo-950' : 'border-slate-200 bg-slate-50 font-bold text-slate-700'}`}><span>{index + 1}. {section.type.replaceAll('_', ' ')}</span>{typeof section.settings?.layoutId === 'string' && SECTION_LAYOUTS.some((layout) => layout.id === section.settings?.layoutId) ? <span className="mt-0.5 block text-xs font-semibold opacity-70">{SECTION_LAYOUTS.find((layout) => layout.id === section.settings?.layoutId)?.name}</span> : null}</button>)}</div>
 
                 {selectedSection ? <div key={selectedSection.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-wider text-indigo-700">Selected section</p><h3 className="font-black capitalize">{selectedSection.type.replaceAll('_', ' ')}</h3></div><div className="flex gap-1"><button type="button" disabled={busy || selectedSectionIndex <= 0} onClick={() => void moveSection(-1)} className="rounded-lg border border-slate-300 bg-white p-2 disabled:opacity-30" aria-label="Move section up"><ArrowUp className="h-4 w-4" /></button><button type="button" disabled={busy || selectedSectionIndex >= (page?.sections.length || 0) - 1} onClick={() => void moveSection(1)} className="rounded-lg border border-slate-300 bg-white p-2 disabled:opacity-30" aria-label="Move section down"><ArrowDown className="h-4 w-4" /></button><button type="button" disabled={busy} onClick={() => void removeSection()} className="rounded-lg border border-red-200 bg-white p-2 text-red-700" aria-label="Delete section"><Trash2 className="h-4 w-4" /></button></div></div>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2"><QuickField label="Title" value={fieldValues.title} onSave={(value) => updateSectionField('title', value)} /><QuickField label="Text" value={fieldValues.text} onSave={(value) => updateSectionField('text', value)} multiline /><QuickField label="Image URL" value={fieldValues.image} onSave={(value) => updateSectionField('image', value)} /><QuickField label="Image alt text" value={fieldValues.imageAlt} onSave={(value) => updateSectionField(selectedSection.type === 'image' ? 'alt' : 'imageAlt', value)} /><QuickField label="Button text" value={fieldValues.buttonText} onSave={(value) => updateSectionField('buttonText', value)} /><QuickField label="Button destination" value={fieldValues.buttonHref} onSave={(value) => updateSectionField('buttonHref', value)} /></div>

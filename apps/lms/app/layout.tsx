@@ -22,6 +22,15 @@ export const metadata: Metadata = {
   description: 'Learning management system for vocational education',
   metadataBase: new URL('https://app.elevateforhumanity.org'),
   manifest: '/manifest-lms.json',
+  // Same Elevate logo icon set as the marketing and admin layouts (owner
+  // order, Dec 28, 2026: the favicon on every surface is the Elevate logo).
+  // The LMS previously declared no icons at all, so LMS tabs fell back to
+  // whatever the browser could guess.
+  icons: {
+    icon: [{ url: '/favicon.png', type: 'image/png', sizes: '192x192' }],
+    shortcut: [{ url: '/favicon.png', type: 'image/png', sizes: '192x192' }],
+    apple: [{ url: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180' }],
+  },
   applicationName: 'Elevate LMS',
   robots: { index: false, follow: false },
   appleWebApp: {

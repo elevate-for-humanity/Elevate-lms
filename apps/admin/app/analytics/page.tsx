@@ -40,7 +40,7 @@ export default async function AnalyticsPage() {
       .from('program_enrollments')
       .select('*', { count: 'exact', head: true })
       .eq('status', 'completed'),
-    db.from('program_completion_certificates').select('*', { count: 'exact', head: true }),
+    db.from('certificates').select('*', { count: 'exact', head: true }),
     db.from('programs').select('*', { count: 'exact', head: true }).eq('published', true),
     db.from('page_views').select('*', { count: 'exact', head: true }).gte('created_at', start30d),
     loadAllEnrollmentRows(db),

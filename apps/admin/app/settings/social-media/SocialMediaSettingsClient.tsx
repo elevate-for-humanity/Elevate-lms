@@ -29,6 +29,14 @@ interface MetaConfigStatus {
   pageId: { configured: boolean; canonicalConfigured: boolean; runtimeMatchesCanonical: boolean };
 }
 
+interface GoogleConfigStatus {
+  ready: boolean;
+  service: string;
+  callbackUrl: string;
+  clientId: { configured: boolean; canonicalConfigured: boolean; runtimeMatchesCanonical: boolean };
+  clientSecret: { configured: boolean; canonicalConfigured: boolean; runtimeMatchesCanonical: boolean };
+}
+
 const PLATFORMS = [
   {
     id: 'google_business',
@@ -47,7 +55,7 @@ const PLATFORMS = [
     color: 'text-blue-600',
     bg: 'bg-blue-50',
     border: 'border-blue-200',
-    authorizeUrl: '/api/auth/facebook/authorize',
+    authorizeUrl: 'https://www.elevateforhumanity.org/api/auth/facebook/authorize',
     connectBg: 'bg-blue-600 hover:bg-blue-700',
     capabilities: ['Posts', 'Photos', 'Videos', 'Reels', 'Stories'],
     available: true,
@@ -59,7 +67,7 @@ const PLATFORMS = [
     color: 'text-pink-600',
     bg: 'bg-pink-50',
     border: 'border-pink-200',
-    authorizeUrl: '/api/auth/facebook/authorize',
+    authorizeUrl: 'https://www.elevateforhumanity.org/api/auth/facebook/authorize',
     connectBg: 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700',
     capabilities: ['Posts', 'Reels', 'Stories', 'Carousels'],
     available: true,
@@ -71,7 +79,7 @@ const PLATFORMS = [
     color: 'text-red-600',
     bg: 'bg-red-50',
     border: 'border-red-200',
-    authorizeUrl: '/api/auth/youtube/authorize',
+    authorizeUrl: 'https://www.elevateforhumanity.org/api/auth/youtube/authorize',
     connectBg: 'bg-red-600 hover:bg-red-700',
     capabilities: ['Videos', 'Shorts', 'Community Posts'],
     available: false,
@@ -83,7 +91,7 @@ const PLATFORMS = [
     color: 'text-blue-700',
     bg: 'bg-blue-50',
     border: 'border-blue-200',
-    authorizeUrl: '/api/auth/linkedin/authorize',
+    authorizeUrl: 'https://www.elevateforhumanity.org/api/auth/linkedin/authorize',
     connectBg: 'bg-blue-700 hover:bg-blue-800',
     capabilities: ['Posts', 'Articles', 'Videos'],
     available: false,
@@ -94,6 +102,7 @@ export default function SocialMediaSettingsClient() {
   const [statuses, setStatuses] = useState<Record<string, PlatformStatus>>({});
   const [loading, setLoading] = useState(true);
   const [metaConfig, setMetaConfig] = useState<MetaConfigStatus | null>(null);
+  const [googleConfig, setGoogleConfig] = useState<GoogleConfigStatus | null>(null);
   const [disconnecting, setDisconnecting] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
 
@@ -105,9 +114,10 @@ export default function SocialMediaSettingsClient() {
   const loadStatuses = useCallback(async () => {
     setLoading(true);
     try {
-      const [statusResult, configResult] = await Promise.allSettled([
+      const [statusResult, configResult, googleConfigResult] = await Promise.allSettled([
         fetch('/api/admin/social-media/status', { cache: 'no-store', signal: AbortSignal.timeout(12_000) }),
         fetch('/api/admin/social-media/config', { cache: 'no-store', signal: AbortSignal.timeout(12_000) }),
+        fetch('/api/admin/social-media/google-config', { cache: 'no-store', signal: AbortSignal.timeout(12_000) }),
       ]);
       if (statusResult.status === 'fulfilled' && statusResult.value.ok) {
         const data = await statusResult.value.json();
@@ -117,6 +127,9 @@ export default function SocialMediaSettingsClient() {
       }
       if (configResult.status === 'fulfilled' && configResult.value.ok) {
         setMetaConfig(await configResult.value.json());
+      }
+      if (googleConfigResult.status === 'fulfilled' && googleConfigResult.value.ok) {
+        setGoogleConfig(await googleConfigResult.value.json());
       }
     } finally {
       setLoading(false);
@@ -228,12 +241,54 @@ export default function SocialMediaSettingsClient() {
         </section>
       )}
 
+      {!loading && googleConfig && (
+        <section className={`mb-6 rounded-xl border p-4 ${googleConfig.ready ? 'border-green-200 bg-green-50' : 'border-amber-300 bg-amber-50'}`}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Google Business production configuration</h2>
+              <p className="mt-1 text-xs text-slate-600">Credentials are scoped to the Admin container. Secrets are never displayed here.</p>
+            </div>
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${googleConfig.ready ? 'bg-green-600 text-white' : 'bg-amber-600 text-white'}`}>
+              {googleConfig.ready ? 'Ready for OAuth' : 'Configuration required'}
+            </span>
+          </div>
+          <dl className="mt-4 grid gap-2 text-xs sm:grid-cols-2">
+            {([
+              ['Client ID', googleConfig.clientId],
+              ['Client Secret', googleConfig.clientSecret],
+            ] as const).map(([label, value]) => (
+              <div key={label} className="rounded-lg border border-black/5 bg-white/80 p-3">
+                <dt className="font-semibold text-slate-600">{label}</dt>
+                <dd className={`mt-1 font-bold ${value.configured ? 'text-green-700' : 'text-red-700'}`}>
+                  {value.configured ? 'Loaded in Admin' : 'Missing from Admin'}
+                </dd>
+                {value.canonicalConfigured && !value.runtimeMatchesCanonical && (
+                  <dd className="mt-1 text-amber-700">Saved value differs from this running container</dd>
+                )}
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 break-all text-xs text-slate-600"><span className="font-semibold">Google Business callback:</span> {googleConfig.callbackUrl}</p>
+          {!googleConfig.ready && (
+            <a href="/integrations/env-manager" className="mt-3 inline-flex rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800">
+              Open Configuration Manager
+            </a>
+          )}
+        </section>
+      )}
+
       <div className="space-y-3">
         {PLATFORMS.map(({ id, label, Icon, color, bg, border, authorizeUrl, connectBg, capabilities, available }) => {
           const status = statuses[id];
           const connected = status?.connected ?? false;
           const expired = status?.expired ?? false;
+          const configReady = id === 'google_business'
+            ? googleConfig?.ready ?? false
+            : (id === 'facebook' || id === 'instagram')
+              ? metaConfig?.ready ?? false
+              : true;
           const profileName =
+            (status?.profile_data as any)?.title ||
             (status?.profile_data as any)?.name ||
             (status?.profile_data as any)?.username ||
             (status?.profile_data as any)?.data?.name ||
@@ -312,7 +367,7 @@ export default function SocialMediaSettingsClient() {
                       Disconnect
                     </button>
                   </>
-                ) : available && (id !== 'facebook' && id !== 'instagram' || metaConfig?.ready) ? (
+                ) : available && configReady ? (
                   <a
                     href={authorizeUrl}
                     className={`flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white rounded-lg transition-colors ${connectBg}`}

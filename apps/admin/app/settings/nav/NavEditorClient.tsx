@@ -60,6 +60,9 @@ export default function NavEditorClient() {
         const d = await res.json().catch(() => ({}));
         throw new Error((d as { error?: string }).error ?? `HTTP ${res.status}`);
       }
+      // Bust the cached nav sections so the saved navigation takes effect
+      // everywhere without waiting for the tag to expire on its own.
+      await fetch('/api/admin/revalidate-nav', { method: 'POST' }).catch(() => {});
       setSource('db');
       setMessage('Navigation saved. Reload the page to see the updated nav.');
     } catch (err) {

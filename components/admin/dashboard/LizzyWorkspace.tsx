@@ -2,14 +2,14 @@
 
 import { type ElementType, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Activity, Bot, Clapperboard, FolderOpen, Inbox, Key, Rocket, Server, Upload, Workflow, Zap } from 'lucide-react';
+import { Activity, Bot, Clapperboard, FolderOpen, Inbox, Key, Rocket, Search, Server, Upload, Workflow, Zap } from 'lucide-react';
 import type { RecentApplication } from './types';
 import { DashboardPanelErrorBoundary } from './DashboardPanelErrorBoundary';
 
 interface WorkflowButton { key: string; label: string; description: string; }
 interface StudioConfig { workflowButtons?: WorkflowButton[]; defaultPreviewUrl?: string; previewTargets?: { label: string; url: string }[]; }
 
-type ToolPanel = 'command' | 'files' | 'upload' | 'ops' | 'health' | 'errors' | 'video' | 'secrets' | 'workflows';
+type ToolPanel = 'command' | 'files' | 'upload' | 'ops' | 'health' | 'errors' | 'video' | 'secrets' | 'workflows' | 'lookup';
 
 const UnifiedEllieChat = dynamic(() => import('@/components/studio/UnifiedEllieChat').then((m) => m.default), { ssr: false });
 const DeployPanel = dynamic(() => import('@/components/studio/DeployPanel').then((m) => m.default), { ssr: false });
@@ -22,6 +22,7 @@ const LizzyErrorsPanel = dynamic(() => import('./LizzyErrorsPanel').then((m) => 
 const LizzyVideoPanel = dynamic(() => import('./LizzyVideoPanel').then((m) => m.LizzyVideoPanel), { ssr: false });
 const LizzyOperationsPanel = dynamic(() => import('./LizzyOperationsPanel').then((m) => m.LizzyOperationsPanel), { ssr: false });
 const WorkflowsOpsPanel = dynamic(() => import('./WorkflowsOpsPanel').then((m) => m.WorkflowsOpsPanel), { ssr: false });
+const LizzyLookupPanel = dynamic(() => import('./LizzyLookupPanel').then((m) => m.LizzyLookupPanel), { ssr: false });
 
 const TOOLS: { id: ToolPanel; label: string; Icon: ElementType<{ className?: string }> }[] = [
   { id: 'command', label: 'Command', Icon: Bot },
@@ -29,6 +30,7 @@ const TOOLS: { id: ToolPanel; label: string; Icon: ElementType<{ className?: str
   { id: 'files', label: 'Files', Icon: FolderOpen },
   { id: 'ops', label: 'Operations', Icon: Inbox },
   { id: 'workflows', label: 'Workflows', Icon: Workflow },
+  { id: 'lookup', label: 'Lookup', Icon: Search },
   { id: 'health', label: 'Health', Icon: Activity },
   { id: 'errors', label: 'Errors', Icon: Zap },
   { id: 'video', label: 'Video', Icon: Clapperboard },
@@ -83,6 +85,7 @@ export function LizzyWorkspace({
           {panel === 'files' && <LizzyFilesPanel />}
           {panel === 'ops' && <LizzyOperationsPanel pendingApplications={pendingApplications} pendingCount={pendingApplicationsCount} pendingProgramHolders={pendingProgramHolders} />}
           {panel === 'workflows' && <WorkflowsOpsPanel />}
+          {panel === 'lookup' && <LizzyLookupPanel />}
           {panel === 'health' && <div className="flex h-full flex-col overflow-hidden"><div className="min-h-0 flex-1 overflow-auto"><EnvironmentHealthPanel /></div><div className="h-1/2 min-h-[200px] border-t border-slate-700"><ServicesPanel /></div></div>}
           {panel === 'errors' && <LizzyErrorsPanel />}
           {panel === 'video' && <LizzyVideoPanel />}

@@ -105,6 +105,7 @@ async function _POST(request: NextRequest) {
 
     try {
       const result = await aiChat({
+        actorId: user.id,
         messages: [
           { role: 'system', content: systemPrompt },
           ...messages.map((entry) => ({

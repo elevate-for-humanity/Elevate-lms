@@ -3,6 +3,10 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { getInvictaAccess } from '@/lib/invicta/access';
+import {
+  INVICTA_MEDIA_GENERATION_UPGRADE_CTA,
+  invictaComputeGateForAccess,
+} from '@/lib/invicta/compute-tier';
 import { getInvictaCreditBalance } from '@/lib/invicta/credits';
 import {
   MEDIA_DAILY_INCLUDED,
@@ -64,6 +68,7 @@ export async function GET() {
 
   const items = await listInvictaMediaItems(db, user.id);
   const access = await getInvictaAccess(user.id, supabase);
+  const computeGate = invictaComputeGateForAccess(access);
   const todayCount = await countInvictaMediaToday(db, user.id);
   const balance = access.isAdmin ? null : await getInvictaCreditBalance(db, user.id);
   return NextResponse.json({
@@ -73,6 +78,13 @@ export async function GET() {
       includedPerDay: MEDIA_DAILY_INCLUDED,
       nextImageCredits: access.isAdmin ? 0 : mediaImageCharge(todayCount).credits,
       balance,
+      // Picture generation is a paid-plan capability (owner rule,
+      // Dec 28, 2026): on trial/standard standing the surface shows
+      // the upgrade door instead of a create form that would fail.
+      generation: {
+        allowed: computeGate.mediaGenerationAllowed,
+        upgradeUrl: computeGate.upgradeUrl,
+      },
     },
   });
 }
@@ -81,13 +93,17 @@ export async function GET() {
  * POST /api/apps/invicta/media  { prompt }
  *
  * Create an image with the platform's configured image service.
- * Creation rides the customer's existing Invicta access (the same
- * entitlement jobs use). The first MEDIA_DAILY_INCLUDED images each
- * day are included; past that, each image is charged
- * INVICTA_CREDIT_COSTS.media_image credits through the credit ledger
- * — charged only when the generation succeeds (owner ruling Dec 27,
- * 2026). The creation is recorded in invicta_media_items with its
- * prompt, provider, and the credits it cost.
+ * Creation is a PAID-PLAN capability (owner rule, Dec 28, 2026 —
+ * lib/invicta/compute-tier.ts): trial and standard standing can
+ * browse their library but cannot generate; the refusal below is
+ * the upgrade door, returned before any metering or provider
+ * spend, never a mid-job failure. On a paid plan, the first
+ * MEDIA_DAILY_INCLUDED images each day are included; past that,
+ * each image is charged INVICTA_CREDIT_COSTS.media_image credits
+ * through the credit ledger — charged only when the generation
+ * succeeds (owner ruling Dec 27, 2026). The creation is recorded
+ * in invicta_media_items with its prompt, provider, and the
+ * credits it cost.
  */
 export async function POST(request: NextRequest) {
   const resolved = await resolveCustomer();
@@ -109,6 +125,17 @@ export async function POST(request: NextRequest) {
   if (!access.allowed) {
     return NextResponse.json(
       { error: 'An active Invicta plan or trial is required to create media.', upgradeUrl: access.upgradeUrl },
+      { status: 403 },
+    );
+  }
+
+  // Plan gate (owner rule, Dec 28, 2026): picture generation is a
+  // paid-tier capability. Trial/standard standing gets the upgrade
+  // door here — before any metering or provider spend.
+  const computeGate = invictaComputeGateForAccess(access);
+  if (!computeGate.mediaGenerationAllowed) {
+    return NextResponse.json(
+      { ...INVICTA_MEDIA_GENERATION_UPGRADE_CTA, upgradeUrl: computeGate.upgradeUrl },
       { status: 403 },
     );
   }

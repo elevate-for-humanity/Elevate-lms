@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          'Accept the Invicta User Agreement to subscribe. Invicta purchases are non-refundable under the Invicta Refund Policy.',
+          'Accept the Invicta User Agreement to subscribe. If we fail it, you don’t pay for it — see the Invicta Refund Policy.',
         ...invictaAgreementReference(),
         refundPolicyUrl: INVICTA_REFUND_POLICY_URL,
       },

@@ -3,7 +3,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { requireRole } from '@/lib/auth/require-role';
 import Link from 'next/link';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { BookOpen, Layers, ChevronRight, PlusCircle } from 'lucide-react';
+import { BookOpen, Layers, ChevronRight, PlusCircle, Upload } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
@@ -116,13 +116,22 @@ export default async function CurriculumPage() {
               DB-driven LMS courses — edit step types, passing scores, and lesson content.
             </p>
           </div>
-          <Link
-            href="/staff-portal/courses/create"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-brand-blue-600 hover:bg-brand-blue-700 text-white text-sm font-semibold rounded-lg transition"
-          >
-            <PlusCircle className="w-4 h-4" />
-            New course
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/curriculum/upload"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold rounded-lg transition"
+            >
+              <Upload className="w-4 h-4" />
+              Upload curriculum
+            </Link>
+            <Link
+              href="/staff-portal/courses/create"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-brand-blue-600 hover:bg-brand-blue-700 text-white text-sm font-semibold rounded-lg transition"
+            >
+              <PlusCircle className="w-4 h-4" />
+              New course
+            </Link>
+          </div>
         </div>
 
         {/* Stats */}

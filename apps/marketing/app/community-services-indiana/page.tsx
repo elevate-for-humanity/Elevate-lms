@@ -76,32 +76,9 @@ export default function CommunityServicesIndianaPage() {
           </div>
           <div className="bg-slate-50 p-6 rounded-lg">
             <h3 className="font-semibold mb-3">Other States</h3>
-            <div className="space-y-1">
-              <Link
-                href="/community-services-indiana"
-                className="text-green-600 hover:underline block"
-              >
-                Ohio
-              </Link>
-              <Link
-                href="/community-services-indiana"
-                className="text-green-600 hover:underline block"
-              >
-                Illinois
-              </Link>
-              <Link
-                href="/community-services-indiana"
-                className="text-green-600 hover:underline block"
-              >
-                Tennessee
-              </Link>
-              <Link
-                href="/community-services-indiana"
-                className="text-green-600 hover:underline block"
-              >
-                Texas
-              </Link>
-            </div>
+            <p className="text-slate-600">
+              Elevate community services currently operate in Indiana only.
+            </p>
           </div>
         </div>
 

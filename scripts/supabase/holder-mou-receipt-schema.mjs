@@ -89,7 +89,7 @@ export async function verifyHolderWriter(endpoint, service, request, expectedSha
   const version = await readWriterVersion(endpoint, service, request);
   if (version.service !== service || version.holderMouWriter !== holderWriterMarker ||
       !/^[a-f0-9]{40}$/.test(version.commitSha ?? '') ||
-      !new RegExp('^elevate-' + service + '-migration-[a-z0-9-]+$').test(version.revision ?? '') ||
+      !new RegExp('^elevate-' + service + '-[a-z0-9-]+$').test(version.revision ?? '') ||
       (expectedSha && version.commitSha !== expectedSha)) {
     throw Error('REVIEWED_MIGRATION_HOLDER_WRITER_INCOMPATIBLE');
   }
@@ -99,7 +99,7 @@ export async function verifyHolderWriter(endpoint, service, request, expectedSha
 export async function verifyServingHolderWriters(env, request) {
   for (const [service, origin] of Object.entries(holderWriterOrigins)) {
     const rollback = env['HOLDER_MOU_' + service.toUpperCase() + '_ROLLBACK_URL'] || '';
-    const tag = new RegExp('^https://holder-mou-rollback---elevate-' + service + '-migration-[a-z0-9.-]+\\.run\\.app$');
+    const tag = new RegExp('^https://holder-mou-rollback---elevate-' + service + '-[a-z0-9.-]+\\.run\\.app$');
     if (!tag.test(rollback)) throw Error('REVIEWED_MIGRATION_HOLDER_ROLLBACK_REQUIRED');
     await verifyHolderWriter(origin, service, request, env.GITHUB_SHA);
     await verifyHolderWriter(rollback, service, request);

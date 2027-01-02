@@ -308,6 +308,13 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
               Progress reports
             </Link>
           )}
+          <Link
+            href={`/students/${student.id}/binder`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700"
+          >
+            <FileText className="h-4 w-4" />
+            Binder
+          </Link>
           <OpenLearnerPortalButton
             studentId={student.id}
             label={apprentice ? 'Preview apprentice dashboard' : 'Preview learner dashboard'}

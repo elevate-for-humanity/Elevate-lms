@@ -1,6 +1,6 @@
 // app/api/admin/analytics/overview/route.ts
 // Real-time analytics overview — reads canonical tables (program_enrollments, profiles,
-// program_completion_certificates, user_activity_events).
+// certificates, user_activity_events).
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { withAuth } from '@/lib/with-auth';
@@ -40,9 +40,10 @@ const _GET = withAuth(
         .select('id', { count: 'exact', head: true })
         .eq('enrollment_state', 'active'),
 
-      // Completions today — program_completion_certificates is the canonical cert store.
+      // Completions today — public.certificates is the canonical cert store:
+    // the issuer (lib/certificates) writes it and the LMS reads it.
       db
-        .from('program_completion_certificates')
+        .from('certificates')
         .select('id', { count: 'exact', head: true })
         .gte('issued_at', todayStart),
 

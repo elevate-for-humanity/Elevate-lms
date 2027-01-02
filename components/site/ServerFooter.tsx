@@ -58,6 +58,7 @@ const footerLinks = {
   // Platform / Resources (footer-only)
   platform: [
     { name: 'Platform Overview', href: '/platform' },
+    { name: 'Our Metrics', href: '/metrics' },
     { name: 'Microcourses', href: '/microcourses' },
     { name: 'Downloads & Resources', href: '/downloads' },
     { name: 'Credential Verification', href: '/verify' },
@@ -121,7 +122,6 @@ const footerLinks = {
     { name: 'Data Sharing', href: '/contracts/data-sharing' },
     { name: 'Employer Agreement', href: '/contracts/employer-agreement' },
     { name: 'Master License', href: '/contracts/master-license' },
-    { name: 'Workforce MOU', href: '/contracts/workforce-mou' },
     { name: 'Operational Controls', href: '/governance/operational-controls' },
     { name: 'Operational Security', href: '/governance/security' },
     { name: 'Legal Entity Structure', href: '/legal-entity-structure' },
@@ -180,7 +180,7 @@ export default function ServerFooter() {
         {/* Footer CTA */}
         <div className="border-t border-slate-800 pt-8 pb-8 mb-8 text-center">
           <p className="text-sm text-white mb-4">
-            Ready to start your career? Explore funded training programs.
+            Ready to start your career? Review programs and program-specific funding options.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link

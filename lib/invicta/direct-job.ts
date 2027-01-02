@@ -45,6 +45,13 @@ export type DirectInvictaJobResult =
       code?: string;
       workspaceStatus?: string;
       upgradeUrl?: string;
+      /**
+       * The credit purse an INSUFFICIENT_CREDITS refusal names
+       * ('regular' for Studio lanes, 'work' for the Browser lane) —
+       * the two purses never pool, so the buy prompt must offer the
+       * purse that is actually exhausted (owner ruling, Dec 28, 2026).
+       */
+      purse?: 'regular' | 'work';
       connectUrl?: string;
       activeSessions?: number;
       sessionLimit?: number | null;

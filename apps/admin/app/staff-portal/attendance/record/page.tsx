@@ -38,16 +38,18 @@ export default async function RecordAttendancePage() {
     student: attendProfileMap[e.user_id] ?? null,
   }));
 
-  // Fetch today's attendance records
+  // Fetch today's attendance records from the canonical attendance store,
+  // public.attendance_records (the legacy `attendance` table is a dead
+  // store whose schema has no enrollment/date/recorded_by columns).
   const today = new Date().toISOString().split('T')[0];
   const { data: todayAttendance } = await supabase
-    .from('attendance')
-    .select('student_id, status, check_in_time')
-    .gte('check_in_time', `${today}T00:00:00Z`).lt('check_in_time', `${today}T23:59:59.999Z`);
+    .from('attendance_records')
+    .select('user_id, status, check_in_time')
+    .eq('date', today);
 
   // Create a map of student attendance
   const attendanceMap = new Map(
-    todayAttendance?.map((a) => [a.student_id, { status: a.status, checkIn: a.check_in_time }]) ||
+    todayAttendance?.map((a) => [a.user_id, { status: a.status, checkIn: a.check_in_time }]) ||
       [],
   );
 

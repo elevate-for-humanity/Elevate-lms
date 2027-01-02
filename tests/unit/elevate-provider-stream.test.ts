@@ -25,7 +25,7 @@ describe('owned model streaming', () => {
     await expect(first).resolves.toEqual({ value: 'Start here.', done: false });
     source.enqueue(encoder.encode('data: [DONE]\r\n\r\n'));
     source.close();
-    await expect(stream.next()).resolves.toEqual({ value: undefined, done: true });
+    await expect(stream.next()).resolves.toEqual({ value: { content: 'Start here.', model: 'elevate-admin-runtime', inferenceTier: 'cpu' }, done: true });
     expect(JSON.parse(request.mock.calls[0][1].body).stream).toBe(true);
     expect(request.mock.calls[0][0]).toBe('https://owned-provider.test/v1/chat/completions');
   });

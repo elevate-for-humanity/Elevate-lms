@@ -123,6 +123,20 @@ export default async function CompliancePage() {
               </Link>
             </div>
 
+            <div className="bg-white rounded-lg shadow-sm border p-6 mb-6">
+              <h2 className="text-lg font-bold text-slate-900 mb-2">Financial Assurance</h2>
+              <p className="text-sm text-slate-600 mb-4">
+                Financial assurance records — surety bonds and related documentation on file for
+                program compliance.
+              </p>
+              <Link
+                href="/compliance/financial-assurance"
+                className="inline-flex items-center text-sm font-semibold text-brand-blue-600 hover:underline"
+              >
+                Open financial assurance records →
+              </Link>
+            </div>
+
             {/* Compliance checklist — reads compliance_items via /api/compliance/items */}
             <div className="bg-white rounded-lg shadow-sm border p-6">
               <ComplianceItemsPanel />

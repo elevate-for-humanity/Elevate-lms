@@ -21,7 +21,7 @@ jobs:
           workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
           service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
           token_format: id_token
-          id_token_audience: https://elevate-${{ matrix.component }}-migration-aabnh2y32a-uc.a.run.app
+          id_token_audience: https://elevate-${{ matrix.component }}-aabnh2y32a-uc.a.run.app
           id_token_include_email: true
       - name: Verify runtime and database health
         env:
@@ -33,7 +33,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { appendFileSync } from 'node:fs';
           const component = process.env.COMPONENT;
-          const url = 'https://elevate-' + component + '-migration-aabnh2y32a-uc.a.run.app';
+          const url = 'https://elevate-' + component + '-aabnh2y32a-uc.a.run.app';
           const response = await fetch(url + '/api/health', {
             headers: { 'X-Serverless-Authorization': 'Bearer ' + process.env.TOKEN },
             redirect: 'manual',

@@ -48,9 +48,13 @@ export function buildLearnerSystemPrompt(teachingContext: string): string {
 /** Instructional personas supply course-specific expertise within the same owned PARIS engine. */
 export async function answerLearner(input: {
   teachingContext: string; messages: ChatMessage[]; maxTokens: number; signal: AbortSignal;
+  /** The learner asking, when the caller knows them — recorded as
+   * the ledger actor of the underlying call (attribution only). */
+  actorId?: string | null;
 }): Promise<string> {
   const result = await aiChat({
     providerPolicy: 'owned-only',
+    actorId: input.actorId ?? null,
     messages: [{ role: 'system', content: buildLearnerSystemPrompt(input.teachingContext) }, ...input.messages],
     signal: input.signal, temperature: 0.7, maxTokens: input.maxTokens,
   });

@@ -34,6 +34,17 @@ function isSecret(key: string): boolean {
     // below, so classify the whole pair explicitly, exactly like the
     // GitHub OAuth pair the Supabase pair follows.
     /_OAUTH_CLIENT_(ID|SECRET)$/.test(key) ||
+    // Same rule for the Google OAuth pairs, whose names do not carry the
+    // _OAUTH_CLIENT_ marker: the Google Business Profile flow and the shared
+    // Google sign-in client resolve both halves from the vault.
+    /^GOOGLE_(BUSINESS_)?CLIENT_(ID|SECRET)$/.test(key) ||
+    // The Indeed employer account identity (and any future Indeed
+    // credential keys) resolves from the vault only: the Jobs surface
+    // reads INDEED_EMPLOYER_EMAIL through getSecret, so the whole
+    // INDEED_ family is classified as vault-held here — the email half
+    // matches no secret pattern below and would otherwise be written
+    // to plaintext platform_settings, which the resolver never reads.
+    key.startsWith('INDEED_') ||
     SECRET_PATTERNS.some((pattern) => pattern.test(key));
 }
 

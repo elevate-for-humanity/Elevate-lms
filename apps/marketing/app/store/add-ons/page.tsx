@@ -3,10 +3,21 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { ArrowRight, CheckCircle } from 'lucide-react';
 import PictureFirstPageHero from '@/components/site/PictureFirstPageHero';
 import { ADD_ON_MARKETPLACE } from '@/lib/store/platform-pricing';
+import { GRANT_CONTRACT_ADDONS } from '@/lib/data/store-products';
 
 export const dynamic = 'force-static';
 
 const PUBLIC_ADDONS = ADD_ON_MARKETPLACE.filter((addon) => !addon.hiddenFromMarketplace);
+
+// Detail-page route for each grant & contract add-on (route slug differs
+// from the catalog slug for two products).
+const GRANT_ADDON_ROUTES: Record<string, string> = {
+  'grant-contract-suite': 'grant-contract-suite',
+  'agency-template-autofill': 'agency-template-autofill',
+  'proposal-writing-assistant': 'proposal-writing-assistant',
+  'compliance-signature-automation': 'compliance-signature-automation',
+  'workforce-grant-ops-hub': 'workforce-grant-operations-hub',
+};
 
 export default function AddOnsPage() {
   return (
@@ -67,6 +78,42 @@ export default function AddOnsPage() {
                   <Link href={`/store/plans?addon=${encodeURIComponent(addon.slug)}`} className="inline-flex items-center rounded-lg bg-brand-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-blue-800">
                     Add to a Plan <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-white px-4 py-16 lg:py-20">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-12 text-center">
+            <h2 className="text-3xl font-black text-slate-950">Grant &amp; Contract Automation Add-Ons</h2>
+            <p className="mx-auto mt-3 max-w-2xl text-slate-700">One-time add-ons for organizations managing agency forms, grant applications, contracts, and compliance documents.</p>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {GRANT_CONTRACT_ADDONS.map((addon) => (
+              <article key={addon.id} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h3 className="text-xl font-black text-slate-950">{addon.name}</h3>
+                    <p className="mt-2 text-sm leading-6 text-slate-700">{addon.description}</p>
+                  </div>
+                  <p className="shrink-0 text-xl font-black text-brand-blue-700">${addon.price}</p>
+                </div>
+
+                <div className="mt-5 flex-1 space-y-2">
+                  {addon.features.slice(0, 5).map((feature) => (
+                    <p key={feature} className="flex items-start gap-2 text-sm text-slate-800">
+                      <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand-green-700" />
+                      {feature}
+                    </p>
+                  ))}
+                </div>
+
+                <div className="mt-7 flex flex-wrap gap-3">
+                  <Link href={`/store/add-ons/${GRANT_ADDON_ROUTES[addon.id]}`} className="inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-slate-50">View Details</Link>
                 </div>
               </article>
             ))}

@@ -1,4 +1,5 @@
 import { WEBSITE_TEMPLATES, type WebsiteDesignChoices } from '../design-choices';
+import { getTemplateById } from '@/lib/templates/designs';
 import type { TenantSiteConfig } from '@/lib/tenant/site-types';
 
 /**
@@ -116,6 +117,26 @@ function fontsUrlFor(heading: string, body: string): string | undefined {
 }
 
 export function kitFromDesignTemplate(templateId: string, businessName: string): BrandKit {
+  const fullDesign = getTemplateById(templateId);
+  if (fullDesign) {
+    const { colors, fonts } = fullDesign;
+    return {
+      businessName,
+      templateId: fullDesign.id,
+      templateName: fullDesign.name,
+      primaryColor: colors.primary,
+      secondaryColor: colors.secondary,
+      accentColor: colors.accent,
+      backgroundColor: colors.background,
+      textColor: colors.text,
+      headingFont: fonts.heading,
+      bodyFont: fonts.body,
+      googleFontsUrl: fonts.googleFontsUrl,
+      headingStyle: /playfair|merriweather|georgia/i.test(fonts.heading) ? 'serif' : 'sans',
+      logoText: businessName,
+      source: 'design-picker',
+    };
+  }
   const template = WEBSITE_TEMPLATES.find((entry) => entry.id === templateId) || WEBSITE_TEMPLATES[0];
   const [primary, accent, background] = template.colors;
   const type = TEMPLATE_TYPOGRAPHY[template.id] || TEMPLATE_TYPOGRAPHY.executive;
@@ -144,8 +165,9 @@ function kitFromBranding(
   source: BrandKitSource,
 ): BrandKit {
   const designTemplate = WEBSITE_TEMPLATES.find((entry) => entry.name === template?.name);
-  const templateId = designTemplate?.id || 'executive';
-  const type = TEMPLATE_TYPOGRAPHY[templateId];
+  const fullDesign = template?.id ? getTemplateById(template.id) : undefined;
+  const templateId = fullDesign?.id || designTemplate?.id || 'executive';
+  const type = TEMPLATE_TYPOGRAPHY[designTemplate?.id || 'executive'];
   const heading = template?.fonts?.heading || type.heading;
   const body = template?.fonts?.body || type.body;
   return {
@@ -175,16 +197,16 @@ function readExplicitKit(raw: unknown, businessName: string): BrandKit | null {
   const accent = normalizeHex(value.accentColor) || normalizeHex(value.secondaryColor);
   const background = normalizeHex(value.backgroundColor);
   if (!primary || !accent || !background) return null;
-  const templateId = typeof value.templateId === 'string' && WEBSITE_TEMPLATES.some((t) => t.id === value.templateId)
-    ? value.templateId
-    : 'executive';
-  const type = TEMPLATE_TYPOGRAPHY[templateId];
+  const requestedId = typeof value.templateId === 'string' ? value.templateId : '';
+  const fullDesign = getTemplateById(requestedId);
+  const templateId = fullDesign?.id || (WEBSITE_TEMPLATES.some((t) => t.id === requestedId) ? requestedId : 'executive');
+  const type = fullDesign ? { heading: fullDesign.fonts.heading, body: fullDesign.fonts.body, headingStyle: /playfair|merriweather|georgia/i.test(fullDesign.fonts.heading) ? 'serif' as const : 'sans' as const } : TEMPLATE_TYPOGRAPHY[templateId];
   const heading = typeof value.headingFont === 'string' && value.headingFont.trim() ? value.headingFont.trim() : type.heading;
   const body = typeof value.bodyFont === 'string' && value.bodyFont.trim() ? value.bodyFont.trim() : type.body;
   return {
     businessName,
     templateId,
-    templateName: WEBSITE_TEMPLATES.find((t) => t.id === templateId)?.name || 'Executive Luxury',
+    templateName: fullDesign?.name || WEBSITE_TEMPLATES.find((t) => t.id === templateId)?.name || 'Executive Luxury',
     primaryColor: primary,
     secondaryColor: normalizeHex(value.secondaryColor) || accent,
     accentColor: accent,
@@ -192,7 +214,7 @@ function readExplicitKit(raw: unknown, businessName: string): BrandKit | null {
     textColor: normalizeHex(value.textColor) || '#17251c',
     headingFont: heading,
     bodyFont: body,
-    googleFontsUrl: fontsUrlFor(heading, body),
+    googleFontsUrl: fullDesign && heading === fullDesign.fonts.heading && body === fullDesign.fonts.body ? fullDesign.fonts.googleFontsUrl : fontsUrlFor(heading, body),
     headingStyle: heading === 'Georgia' || heading === 'Playfair Display' || heading === 'Merriweather' ? 'serif' : type.headingStyle,
     logoText: typeof value.logoText === 'string' && value.logoText.trim() ? value.logoText.trim() : businessName,
     logoImage: typeof value.logoImage === 'string' && value.logoImage.trim() ? value.logoImage.trim() : undefined,
@@ -238,7 +260,8 @@ export function resolveBrandKit(input: {
 
   const answers = input.answers || {};
   const typedHexes = parseBrandHexes([answers.brand, answers.brandColors, answers.colors].filter(Boolean).join(' '));
-  const chosenTemplate = input.designDirection
+  const chosenTemplate = (input.designChosen ? input.designPreferences?.designSystem : undefined)
+    || input.designDirection
     || (input.designChosen ? input.designPreferences?.template : undefined)
     || (answers.templateId && WEBSITE_TEMPLATES.some((t) => t.id === answers.templateId) ? answers.templateId : undefined);
 

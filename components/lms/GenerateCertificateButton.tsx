@@ -72,7 +72,7 @@ export function GenerateCertificateButton({
         onClick={handleClick}
         disabled={effectiveDisabled || loading}
         className={[
-          'inline-flex items-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold',
+          'inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-6 py-3 text-sm font-semibold',
           'transition focus:outline-none focus:ring-2 focus:ring-offset-2',
           effectiveDisabled || loading
             ? 'bg-slate-300 text-slate-700 cursor-not-allowed'

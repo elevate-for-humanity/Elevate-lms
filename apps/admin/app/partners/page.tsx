@@ -11,6 +11,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolveHostShopProgram } from '@/lib/partners/host-shop-onboarding';
 import { isCurrentHostShopPartner } from '@/lib/partners/host-shop-directory';
 import { OpenPortalPreviewButton } from '@/components/admin/OpenPortalPreviewButton';
+import { CopyPartnerUploadLinkButton } from '@/components/admin/CopyPartnerUploadLinkButton';
 import { HOST_SHOP_CONTENT_AGREEMENT_VERSION } from '@/lib/partners/host-shop-content-agreement';
 
 export const dynamic = 'force-dynamic';
@@ -321,18 +322,21 @@ export default async function PartnersPage() {
                         )}
                       </td>
                       <td className="px-5 py-4">
-                        {previewUserId ? (
-                          <OpenPortalPreviewButton
-                            targetUserId={previewUserId}
-                            hostShopPartnerId={partner.id}
-                            label="Open dashboard"
-                            reason={`Admin review of Host Shop ${partner.id}`}
-                          />
-                        ) : (
-                          <span className="text-xs font-bold text-amber-800">
-                            Link an account first
-                          </span>
-                        )}
+                        <div className="flex flex-col items-start gap-2">
+                          {previewUserId ? (
+                            <OpenPortalPreviewButton
+                              targetUserId={previewUserId}
+                              hostShopPartnerId={partner.id}
+                              label="Open dashboard"
+                              reason={`Admin review of Host Shop ${partner.id}`}
+                            />
+                          ) : (
+                            <span className="text-xs font-bold text-amber-800">
+                              Link an account first
+                            </span>
+                          )}
+                          <CopyPartnerUploadLinkButton partnerId={partner.id} />
+                        </div>
                       </td>
                     </tr>
                   ),
@@ -413,7 +417,7 @@ export default async function PartnersPage() {
                       </ul>
                     </details>
                   ) : null}
-                  <div className="mt-4">
+                  <div className="mt-4 flex flex-col items-start gap-2">
                     {previewUserId ? (
                       <OpenPortalPreviewButton
                         targetUserId={previewUserId}
@@ -426,6 +430,7 @@ export default async function PartnersPage() {
                         Link a user account first
                       </span>
                     )}
+                    <CopyPartnerUploadLinkButton partnerId={partner.id} />
                   </div>
                 </article>
               ),

@@ -43,7 +43,7 @@ export function auditGoogleOAuthLocations({run=google, report=value=>console.log
   const flags=['--project',PROJECT,'--region','us-central1','--format=json'];
   for (const component of ['admin','lms','marketing','store']) {
     try {
-      const service=JSON.parse(run(['run','services','describe','elevate-'+component+'-migration',...flags]));
+      const service=JSON.parse(run(['run','services','describe','elevate-'+component,...flags]));
       const serving=(service.status?.traffic||[]).filter(row=>row.percent>0);
       if (!serving.length) throw Error('unverified_traffic');
       for (const traffic of serving) {

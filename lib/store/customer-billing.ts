@@ -57,7 +57,6 @@ export const STORE_INVOICE_TYPES = [
   'platform_subscription',
   'individual_app_subscription',
   'course_builder_subscription',
-  'host_shop_subscription',
   'store_subscription_renewal',
   'store_order',
   'implementation_package',
@@ -87,8 +86,7 @@ export async function loadStoreBilling(db: any, userId: string) {
         'platform_subscription',
         'individual_app_subscription',
         'course_builder_subscription',
-        'host_shop_subscription',
-        'store_subscription_renewal',
+              'store_subscription_renewal',
       ])
       .eq('provider', 'quickbooks')
       .order('created_at', { ascending: false }),

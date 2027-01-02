@@ -382,6 +382,11 @@ function drainFakeDb(taskSequence: Array<Record<string, unknown> | null>) {
         chain.limit = async () => ({ data: [], error: null });
         return { select: () => chain };
       }
+      if (table === 'execution_controls') {
+        // The drain reads the emergency-stop control before starting
+        // new steps (Dec 29, 2026); no stop is engaged in these tests.
+        return { select: () => ({ in: async () => ({ data: [], error: null }) }) };
+      }
       throw new Error(`Unexpected table ${table}`);
     },
   } as never;
@@ -481,9 +486,9 @@ class FeedQuery {
   or(filter: string) {
     // The same-owner PARIS and other non-Invicta rows remain visible in the
     // fake database; simulate the exact PostgREST scope predicate.
-    expect(filter).toBe('context->>invicta_execution_kind.in.(workspace_inspection,candidate_patch,browser_job,general_job),context->invicta_waiting->>reason.eq.workspace_connection');
+    expect(filter).toBe('context->>invicta_execution_kind.in.(workspace_inspection,candidate_patch,browser_job,general_job,platform_job),context->invicta_waiting->>reason.eq.workspace_connection');
     this.filters.push((row) =>
-      ['workspace_inspection','candidate_patch','browser_job','general_job'].includes(row.context?.invicta_execution_kind) ||
+      ['workspace_inspection','candidate_patch','browser_job','general_job','platform_job'].includes(row.context?.invicta_execution_kind) ||
       row.context?.invicta_waiting?.reason === 'workspace_connection');
     return this;
   }
@@ -627,6 +632,57 @@ describe('getInvictaLiveFeed', () => {
   it("returns null for another customer's run (the route answers 404)", async () => {
     const feed = await getInvictaLiveFeed(feedDb(browserFeedTables()), 'customer-2', 'run-1', 0);
     expect(feed).toBeNull();
+  });
+
+  it('reports the preview block from the lane ledger: platform planned is building', async () => {
+    const tables = browserFeedTables();
+    tables.studio_runs = [{ ...RUN_ROW, context: { invicta_execution_kind: 'platform_job' } }];
+    tables.studio_run_events = [
+      { id: 41, run_id: 'run-1', step_id: null, event_type: 'invicta.job.submitted', level: 'info', message: 'Studio job submitted from the Invicta app', payload: { job_kind: 'studio' }, created_at: '2026-12-24T22:00:00.000Z' },
+    ];
+    tables.ai_tasks = [];
+    tables.invicta_platform_jobs = [
+      { run_id: 'run-1', owner_id: 'customer-1', state: 'planned', result: null, checkpoint: { files: [] } },
+    ];
+    const feed = await getInvictaLiveFeed(feedDb(tables), 'customer-1', 'run-1', 0);
+    expect(feed?.preview).toEqual({ state: 'building', url: '/api/apps/invicta/jobs/run-1/preview' });
+  });
+
+  it('reports the preview block: platform staged is staged at the run preview_url', async () => {
+    const tables = browserFeedTables();
+    tables.studio_runs = [{
+      ...RUN_ROW,
+      context: { invicta_execution_kind: 'platform_job' },
+      status: 'completed',
+      preview_url: '/api/apps/invicta/jobs/run-1/preview',
+      completed_at: '2026-12-24T22:05:00.000Z',
+    }];
+    tables.studio_run_events = [
+      { id: 42, run_id: 'run-1', step_id: null, event_type: 'invicta.job.submitted', level: 'info', message: 'Studio job submitted from the Invicta app', payload: { job_kind: 'studio' }, created_at: '2026-12-24T22:00:00.000Z' },
+    ];
+    tables.ai_tasks = [];
+    tables.invicta_platform_jobs = [
+      { run_id: 'run-1', owner_id: 'customer-1', state: 'staged', result: {}, checkpoint: null },
+    ];
+    const feed = await getInvictaLiveFeed(feedDb(tables), 'customer-1', 'run-1', 0);
+    expect(feed?.preview).toEqual({ state: 'staged', url: '/api/apps/invicta/jobs/run-1/preview' });
+  });
+
+  it('reports the preview block: general planned is building; a non-page run is none', async () => {
+    const tables = browserFeedTables();
+    tables.studio_runs = [{ ...RUN_ROW, context: { invicta_execution_kind: 'general_job' } }];
+    tables.studio_run_events = [
+      { id: 43, run_id: 'run-1', step_id: null, event_type: 'invicta.job.submitted', level: 'info', message: 'Studio job submitted from the Invicta app', payload: { job_kind: 'studio' }, created_at: '2026-12-24T22:00:00.000Z' },
+    ];
+    tables.ai_tasks = [];
+    tables.invicta_general_jobs = [
+      { run_id: 'run-1', owner_id: 'customer-1', state: 'planned', result: null, scope: { repo: 'customer/site' } },
+    ];
+    const feed = await getInvictaLiveFeed(feedDb(tables), 'customer-1', 'run-1', 0);
+    expect(feed?.preview).toEqual({ state: 'building', url: '/api/apps/invicta/jobs/run-1/preview' });
+
+    const browserFeed = await getInvictaLiveFeed(feedDb(browserFeedTables()), 'customer-1', 'run-1', 0);
+    expect(browserFeed?.preview).toEqual({ state: 'none', url: null });
   });
 
   it('attaches shaped work evidence to settled studio steps', async () => {

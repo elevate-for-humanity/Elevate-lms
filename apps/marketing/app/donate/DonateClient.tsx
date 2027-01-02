@@ -217,7 +217,7 @@ export default function DonatePage() {
               Tax treatment can depend on the donor's circumstances and applicable law. This website does
               not provide tax advice or promise deductibility of a particular contribution.
             </p>
-            <Link href="/rise-forward-foundation" className="mt-6 inline-flex items-center gap-2 font-bold text-emerald-800 hover:underline">
+            <Link href="https://rise-forward-foundation.elevateforhumanity.org" className="mt-6 inline-flex items-center gap-2 font-bold text-emerald-800 hover:underline">
               Review Foundation information <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </aside>

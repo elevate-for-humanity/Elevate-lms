@@ -8,8 +8,8 @@ on:
       service:
         description: Existing public service whose revision will be inspected
         type: choice
-        options: [elevate-marketing-migration, elevate-store-migration]
-        default: elevate-marketing-migration
+        options: [elevate-marketing, elevate-store]
+        default: elevate-marketing
       revision:
         description: Exact existing revision (leave empty to inspect a recent failure)
         type: string
@@ -33,7 +33,7 @@ jobs:
     environment: production
     timeout-minutes: 5
     env:
-      FAILED_SERVICE: ${{ inputs.service || 'elevate-marketing-migration' }}
+      FAILED_SERVICE: ${{ inputs.service || 'elevate-marketing' }}
       REQUESTED_REVISION: ${{ inputs.revision }}
     steps:
       - uses: actions/checkout@v4
@@ -52,7 +52,7 @@ jobs:
           import { execFileSync } from 'node:child_process';
           import { appendFileSync } from 'node:fs';
           const service=process.env.FAILED_SERVICE;
-          if(!['elevate-marketing-migration','elevate-store-migration'].includes(service))throw Error('Unsupported public service');
+          if(!['elevate-marketing','elevate-store'].includes(service))throw Error('Unsupported public service');
           const requested=process.env.REQUESTED_REVISION;
           const pattern=new RegExp('^'+service+'-[a-z0-9-]+$');
           if(requested&&!pattern.test(requested))throw Error('Unexpected revision name');

@@ -71,8 +71,6 @@ export interface License {
   tier: string | null;
   expires_at: string | Date | null;
   current_period_end: string | Date | null;
-  stripe_subscription_id: string | null;
-  stripe_customer_id?: string | null;
   billing_provider?: 'quickbooks' | 'paypal' | null;
   provider_subscription_id?: string | null;
   // Lifecycle fields - if set, license should be denied
@@ -217,7 +215,7 @@ export function isLicenseActiveNow(
   // Rule 5: Subscription tiers (provider-authoritative)
   if (isSubscriptionTier(tier)) {
     // MUST have a provider subscription id
-    const subscriptionId = license.provider_subscription_id || license.stripe_subscription_id;
+    const subscriptionId = license.provider_subscription_id;
     if (!subscriptionId) {
       logger.error(
         '[billing-authority] Subscription tier missing provider subscription id',
@@ -313,7 +311,7 @@ export function validateLicenseIntegrity(license: License): string[] {
   const tier = license.tier ?? '';
 
   if (isSubscriptionTier(tier)) {
-    if (!license.provider_subscription_id && !license.stripe_subscription_id) {
+    if (!license.provider_subscription_id) {
       warnings.push(`Subscription tier "${tier}" missing provider subscription id`);
     }
     if (!license.current_period_end) {
@@ -321,7 +319,7 @@ export function validateLicenseIntegrity(license: License): string[] {
     }
   } else {
     // DB-authoritative with subscription fields is suspicious but not invalid
-    if (license.stripe_subscription_id && !license.expires_at) {
+    if (license.provider_subscription_id && !license.expires_at) {
       warnings.push(
         `DB tier "${tier}" has subscription_id but no expires_at - may grant perpetual access`,
       );
@@ -349,7 +347,7 @@ export function getDaysRemaining(license: License, now: Date = new Date()): numb
 export function assertSubscriptionData(license: License): void {
   if (!isSubscriptionTier(license.tier)) return;
 
-  if (!license.provider_subscription_id && !license.stripe_subscription_id) {
+  if (!license.provider_subscription_id) {
     throw new Error(`Subscription tier "${license.tier}" requires a provider subscription id`);
   }
   if (!license.current_period_end) {
@@ -360,15 +358,15 @@ export function assertSubscriptionData(license: License): void {
 /**
  * Determine which fields a billing-provider sync may update based on tier.
  * Prevents provider syncs from overwriting DB-authoritative fields.
- * The stripe_* keys below are live legacy column names on the licenses table.
+ * The provider_* keys below are the live column names on the licenses table.
  */
 export function getProviderUpdatableFields(
   tier: string | null | undefined,
   providerData: {
     status?: string;
     current_period_end?: string;
-    stripe_subscription_id?: string;
-    stripe_customer_id?: string;
+    provider_subscription_id?: string;
+    provider_customer_id?: string;
   },
 ): Record<string, unknown> {
   const updates: Record<string, unknown> = {
@@ -376,16 +374,16 @@ export function getProviderUpdatableFields(
   };
 
   // Always safe to update customer_id (informational)
-  if (providerData.stripe_customer_id) {
-    updates.stripe_customer_id = providerData.stripe_customer_id;
+  if (providerData.provider_customer_id) {
+    updates.provider_customer_id = providerData.provider_customer_id;
   }
 
   if (isSubscriptionTier(tier)) {
     // The billing provider controls lifecycle for subscription tiers
     if (providerData.status) updates.status = providerData.status;
     if (providerData.current_period_end) updates.current_period_end = providerData.current_period_end;
-    if (providerData.stripe_subscription_id)
-      updates.stripe_subscription_id = providerData.stripe_subscription_id;
+    if (providerData.provider_subscription_id)
+      updates.provider_subscription_id = providerData.provider_subscription_id;
   } else {
     // DB-authoritative: provider syncs must NOT update status or expiration
     logger.info('[billing-authority] Skipping provider lifecycle fields for DB tier', { tier });

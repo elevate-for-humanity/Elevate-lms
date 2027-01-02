@@ -82,12 +82,16 @@ const BRING_LIST = [
   `Your ${PLATFORM_DEFAULTS.orgName} program name and reference number`,
 ];
 
-export default function PendingWorkOnePage({
+export default async function PendingWorkOnePage({
   searchParams,
 }: {
-  searchParams?: { ref?: string; funding?: string };
+  searchParams: Promise<{ ref?: string; funding?: string }>;
 }) {
-  const referenceNumber = searchParams?.ref ?? null;
+  // Next 15 passes searchParams as a Promise. The previous sync shape
+  // read .ref off the Promise itself, so the applicant's reference
+  // number never rendered on this page.
+  const params = await searchParams;
+  const referenceNumber = params?.ref ?? null;
 
   return (
     <div className="min-h-screen bg-white">

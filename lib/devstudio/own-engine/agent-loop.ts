@@ -30,7 +30,7 @@
  * retried, then the repair is recorded blocked on the ledger.
  */
 
-import { resolveOwnedModelConnection } from '@/lib/ai/providers/owned-model-config.mjs';
+import { OWNED_MODEL_LANES, resolveOwnedModelLaneConnection } from '@/lib/ai/providers/owned-model-config.mjs';
 import type { AITaskResult, runAITask } from '@/lib/ai/orchestrator';
 import type {
   MuseLoopFileChange,
@@ -155,7 +155,7 @@ export type OwnEngineDeps = {
   executeHands: (input: MuseLoopInput) => Promise<MuseLoopResult>;
   /** PARIS ledger. Required — a repair without a ledger row is refused. */
   ledger: OwnEngineLedger;
-  /** Defaults to resolveOwnedModelConnection. */
+  /** Defaults to the house-operations lane resolution (the crew's own seat). */
   modelConnection?: () => { configured: boolean; tier?: string };
 };
 
@@ -290,7 +290,7 @@ export async function runOwnEngineLoop(
   const maxAttempts = Math.min(OWN_ENGINE_MAX_ATTEMPTS, Math.max(1, input.maxAttempts ?? OWN_ENGINE_MAX_ATTEMPTS));
 
   // 1. Fail closed on a missing owned model — before any approval or prompt.
-  const connection = (deps.modelConnection ?? resolveOwnedModelConnection)();
+  const connection = (deps.modelConnection ?? (() => resolveOwnedModelLaneConnection(process.env, { lane: OWNED_MODEL_LANES.HOUSE_OPERATIONS })))();
   if (!connection.configured) {
     throw new Error('OWN_ENGINE_MODEL_NOT_CONFIGURED');
   }

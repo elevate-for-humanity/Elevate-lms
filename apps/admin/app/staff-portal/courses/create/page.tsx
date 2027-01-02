@@ -101,18 +101,28 @@ export default function CreateCoursePage() {
         return;
       }
 
-      const { error: insertError } = await supabase.from('courses').insert({
-        course_name: formData.name,
+      // Create in the canonical catalog, public.programs — the table the
+      // staff courses list (and the rest of the platform) reads. This form
+      // previously inserted into public.courses, so a course created here
+      // never appeared in the courses list or anywhere else staff work.
+      // Price lands on the canonical programs.price column (tuition is
+      // kept in sync for legacy readers).
+      const tuition = formData.tuition_cost ? parseFloat(formData.tuition_cost) : null;
+      const { error: insertError } = await supabase.from('programs').insert({
+        title: formData.name,
+        name: formData.name,
         slug: formData.slug || null,
         description: formData.description,
         category: formData.category,
         duration_weeks: formData.duration_weeks ? parseInt(formData.duration_weeks) : null,
-        tuition_cost: formData.tuition_cost ? parseFloat(formData.tuition_cost) : null,
-        max_students: formData.max_students ? parseInt(formData.max_students) : null,
+        estimated_weeks: formData.duration_weeks ? parseInt(formData.duration_weeks) : null,
+        price: tuition,
+        tuition,
+        total_seats: formData.max_students ? parseInt(formData.max_students) : null,
         prerequisites: formData.prerequisites || null,
-        learning_outcomes: formData.learning_outcomes.filter(Boolean),
+        learning_objectives: formData.learning_outcomes.filter(Boolean),
         is_active: isDraft ? false : formData.is_active,
-        created_by: user.id,
+        published: isDraft ? false : formData.is_active,
       });
 
       if (insertError) {

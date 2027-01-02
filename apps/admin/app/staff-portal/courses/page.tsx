@@ -17,11 +17,14 @@ export default async function StaffCoursesPage() {
   const canManageCourses = effectiveRoles.some(role => role === 'admin' || role === 'super_admin');
   const supabase = await createClient();
 
-  // Fetch courses from programs table
+  // Fetch courses from programs table. Display name is the canonical
+  // programs.title (populated for every program); programs.name is a
+  // legacy column populated for only part of the catalog, so it is only
+  // a fallback. Duration likewise falls back to estimated_weeks.
   const { data: courses } = await supabase
     .from('programs')
-    .select('id, name, slug, category, tuition_cost:tuition, duration_weeks, is_active')
-    .order('name');
+    .select('id, title, name, slug, category, tuition_cost:tuition, duration_weeks, estimated_weeks, is_active')
+    .order('title');
 
   // Get enrollment counts per program
   const { data: enrollmentCounts } = await supabase
@@ -36,12 +39,12 @@ export default async function StaffCoursesPage() {
 
   const courseList = (courses || []).map((course: any) => ({
     id: course.id,
-    title: course.name,
+    title: course.title || course.name,
     slug: course.slug,
     students: enrollmentMap[course.id] || 0,
     status: course.is_active ? 'Active' : 'Draft',
     category: course.category,
-    duration: course.duration_weeks,
+    duration: course.duration_weeks ?? course.estimated_weeks,
   }));
 
   return (

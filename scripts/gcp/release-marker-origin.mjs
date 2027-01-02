@@ -38,15 +38,29 @@ export async function verifyReleaseMarkerWitness({sha,scope,tagObjectSha,runId,c
    run.repository?.id!==ownerRepoId||run.repository?.full_name!==ownerRepo||
    run.head_repository?.id!==ownerRepoId||run.head_repository?.full_name!==ownerRepo||
    run.path?.split('@')[0]!==controllerPath||run.head_branch!=='main'||
-   run.head_sha!==sha||run.event!=='workflow_dispatch')
+   !shaPattern.test(run.head_sha??'')||run.event!=='workflow_dispatch')
   throw Error('RELEASE_MARKER_WITNESS_RUN_MISMATCH');
+ // Release window (owner ruling, Dec 27, 2026): the creating run's
+ // head is the main tip at dispatch, which is the pinned commit only
+ // when nothing landed in between — so head equality cannot be the
+ // trust check (it rejected the genuine claim of controller
+ // 52391413529, pin f35f0ffc, head fa36a119, and with it the duplicate
+ // controller 52391414420's admission). The binding that matters is
+ // ancestry: the run must have been dispatched from a main tip that
+ // contains the pinned commit. The job and artifact checks below then
+ // require their head to equal the RUN's head — the internal
+ // consistency GitHub itself guarantees — rather than the pin.
+ if(run.head_sha!==sha){
+  const cmp=await api(`compare/${sha}...${run.head_sha}`);
+  if(cmp.status!=='ahead'&&cmp.status!=='identical')throw Error('RELEASE_MARKER_WITNESS_RUN_MISMATCH');
+ }
  const jobs=await api(`actions/runs/${runId}/attempts/${creationAttempt}/jobs?per_page=100`);
  if(!Array.isArray(jobs.jobs)||jobs.total_count!==jobs.jobs.length||jobs.jobs.length>=100)
   throw Error('RELEASE_MARKER_WITNESS_JOB_INVENTORY_INVALID');
  const named=jobs.jobs.filter(job=>job.name==='schema-admission');
  const job=named[0];
  if(named.length!==1||!validNumber(job.id)||job.run_id!==runId||job.run_attempt!==creationAttempt||
-    job.head_sha!==sha||job.status!=='completed'||job.conclusion!=='success'||!Array.isArray(job.steps))
+    job.head_sha!==run.head_sha||job.status!=='completed'||job.conclusion!=='success'||!Array.isArray(job.steps))
   throw Error('RELEASE_MARKER_WITNESS_JOB_UNVERIFIED');
  const claim=job.steps.filter(step=>step.name===claimStep), upload=job.steps.filter(step=>step.name===artifactStep),
   confirmed=job.steps.filter(step=>step.name===confirmationStep);
@@ -73,7 +87,7 @@ export async function verifyReleaseMarkerWitness({sha,scope,tagObjectSha,runId,c
     artifact.digest!=='sha256:'+witness.digest||artifact.size_in_bytes!==witness.bytes||
     artifact.workflow_run?.id!==runId||artifact.workflow_run?.repository_id!==ownerRepoId||
     artifact.workflow_run?.head_repository_id!==ownerRepoId||artifact.workflow_run?.head_branch!=='main'||
-    artifact.workflow_run?.head_sha!==sha)
+    artifact.workflow_run?.head_sha!==run.head_sha)
   throw Error('RELEASE_MARKER_WITNESS_ARTIFACT_MISMATCH');
  return {creationAttempt,witnessDigest:witness.digest,artifactId:artifact.id,providerDigest:artifact.digest};
 }

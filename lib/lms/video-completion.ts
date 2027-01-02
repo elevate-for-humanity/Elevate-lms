@@ -71,6 +71,34 @@ export function lessonDurationSeconds(contentJson: unknown): number | null {
   return null;
 }
 
+/**
+ * Clamp checkpoint timestamps to the lesson's real video duration.
+ *
+ * Authored timelines can place a checkpoint past the end of the rendered
+ * film (the Business & Entrepreneurship course shipped every timeline
+ * checkpoint at t=300s against films of 197–244s). The player only fires a
+ * checkpoint while the playhead is within 0.75s of its timestamp, so an
+ * out-of-range checkpoint can never be presented: the lesson's checkpoint
+ * set never completes and the player's own completion trigger never fires.
+ * Clamping to one second before the end keeps every checkpoint reachable
+ * without dropping the check or weakening the completion rule. When the
+ * duration is unknown the checkpoints pass through unchanged.
+ */
+export function clampCheckpointsToDuration<T extends { timestamp: number }>(
+  checkpoints: T[],
+  durationSeconds: number | null | undefined,
+): T[] {
+  if (!durationSeconds || !Number.isFinite(durationSeconds) || durationSeconds <= 1) {
+    return checkpoints;
+  }
+  const maxTimestamp = Math.max(0, durationSeconds - 1);
+  return checkpoints.map((checkpoint) =>
+    checkpoint.timestamp > maxTimestamp
+      ? { ...checkpoint, timestamp: maxTimestamp }
+      : checkpoint,
+  );
+}
+
 /** True when watched seconds reach 98% of the lesson's real duration. */
 export function isSecondsEvidenceEffectivelyComplete(
   progressSeconds: unknown,

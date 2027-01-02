@@ -20,7 +20,7 @@ function fixture(){
         const plan=bindingPlan('lms','1');
         state.spec.template.spec.containers[0].env.push(...Object.entries(plan.vars).map(([name,value])=>({name,value})),
           {name:plan.secret.name,valueFrom:{secretKeyRef:{name:plan.secret.secret,key:plan.secret.version}}});
-        state.status.latestCreatedRevisionName='elevate-lms-migration-pbx-control-123';
+        state.status.latestCreatedRevisionName='elevate-lms-pbx-control-123';
         return '';
       }
       if(args.slice(0,3).join(' ')==='run revisions describe')return JSON.stringify({spec:state.spec.template.spec});

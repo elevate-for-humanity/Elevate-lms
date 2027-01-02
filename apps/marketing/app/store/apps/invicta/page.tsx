@@ -12,7 +12,9 @@ import { getProducts, type Product } from '@/lib/store/db';
 import {
   InvictaPurchasePanel,
   InvictaCreditPacksSection,
+  InvictaWorkCreditPacksSection,
   type InvictaCreditPack,
+  type InvictaWorkCreditPack,
 } from '@/apps/marketing/components/invicta/InvictaPurchasePanel';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +22,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Invicta — Autonomous Coding Studio | Elevate Store',
   description:
-    'Direct a job and the PARIS agent team builds, repairs and ships it inside your own GitHub repository and Supabase project. Start with a 14-day free trial, then choose the plan with the credits and capacity you need.',
+    'Direct a job and the PARIS agent team builds, repairs and ships it inside your own GitHub repository and Supabase project. Start with a free trial — 20 studio credits plus 5 Browser work credits for up to 14 days, whichever runs out first — then choose the plan with the credits and capacity you need.',
   keywords: [
     'autonomous coding studio',
     'AI coding agents',
@@ -121,13 +123,46 @@ async function loadCreditPacks(): Promise<InvictaCreditPack[]> {
   }
 }
 
+async function loadWorkCreditPacks(): Promise<InvictaWorkCreditPack[]> {
+  try {
+    const products = await getProducts({ category: 'invicta-work-credits' });
+    return products
+      .filter((product: Product) => product.is_active)
+      .map((product: Product) => {
+        const metadata = (product as unknown as {
+          metadata?: { credits?: number; autopay_price_cents?: number };
+        }).metadata;
+        return {
+          slug: product.slug,
+          name: product.name,
+          description: product.description ?? null,
+          priceCents:
+            typeof product.price_cents === 'number'
+              ? product.price_cents
+              : Math.round((product.price ?? 0) * 100),
+          autopayPriceCents:
+            typeof metadata?.autopay_price_cents === 'number'
+              ? metadata.autopay_price_cents
+              : null,
+          credits: typeof metadata?.credits === 'number' ? metadata.credits : null,
+        };
+      });
+  } catch {
+    return [];
+  }
+}
+
 export default async function InvictaStorePage({
   searchParams,
 }: {
   searchParams: Promise<{ reason?: string; payment?: string }>;
 }) {
   const { reason, payment } = await searchParams;
-  const [plans, packs] = await Promise.all([loadPlans(), loadCreditPacks()]);
+  const [plans, packs, workPacks] = await Promise.all([
+    loadPlans(),
+    loadCreditPacks(),
+    loadWorkCreditPacks(),
+  ]);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -194,7 +229,7 @@ export default async function InvictaStorePage({
               </Link>
             </div>
             <p className="mt-5 text-sm font-semibold text-slate-400">
-              {INVICTA_TRIAL.days}-day free trial · {INVICTA_TRIAL.credits} trial credits included ·
+              Free trial · {INVICTA_TRIAL.credits} studio credits + {INVICTA_TRIAL.workCredits} Browser work credits included, for up to {INVICTA_TRIAL.days} days — whichever runs out first ends the trial ·
               works in your own GitHub and Supabase · no charge to start or end a trial
             </p>
           </div>
@@ -214,14 +249,19 @@ export default async function InvictaStorePage({
       <section className="border-b border-slate-200 bg-amber-50 px-4 py-14">
         <div className="mx-auto max-w-6xl">
           <p className="text-xs font-black uppercase tracking-[0.22em] text-amber-700">
-            {INVICTA_TRIAL.days}-day free trial
+            The free trial
           </p>
           <h2 className="mt-2 text-3xl font-black text-slate-950">Try Invicta before you subscribe.</h2>
           <p className="mt-4 max-w-3xl leading-7 text-slate-700">
-            The Invicta trial runs {INVICTA_TRIAL.days} days and includes {INVICTA_TRIAL.credits}{' '}
-            trial credits, recorded in your credit ledger. No charge is made for starting or
+            The Invicta trial includes {INVICTA_TRIAL.credits} build credits and {INVICTA_TRIAL.workCredits} Browser
+            work credits, in two separate purses, and runs for up to {INVICTA_TRIAL.days} days —
+            whichever runs out first, the credits or the days, ends the trial. The grant is
+            recorded in your credit ledger. No charge is made for starting or
             ending a trial. When the trial ends, access to studio work stops unless you hold a
-            paid subscription, and trial credits do not carry into a paid plan.
+            paid subscription or a positive balance of purchased credits — with purchased
+            credits you keep working pay-as-you-go until the balance reaches zero, and you
+            can add credits at any time to keep going without a plan — and
+            trial credits do not carry into a paid plan.
           </p>
           <Link
             href="/apps/invicta/start-trial"
@@ -272,8 +312,8 @@ export default async function InvictaStorePage({
             <p className="mx-auto max-w-3xl text-slate-600">
               Plans bill monthly until canceled. Accept the Invicta User Agreement below to
               subscribe or start the free trial — acceptance is recorded before any payment or
-              trial starts. All Invicta purchases are non-refundable under the Invicta Refund
-              Policy.
+              trial starts. Invicta purchases are covered by the Invicta Refund Policy — if we
+              fail it, you don’t pay for it.
             </p>
           </div>
           <InvictaPurchasePanel
@@ -281,11 +321,14 @@ export default async function InvictaStorePage({
             redirectPath="/store/apps/invicta"
             trialDays={INVICTA_TRIAL.days}
             trialCredits={INVICTA_TRIAL.credits}
+            trialWorkCredits={INVICTA_TRIAL.workCredits}
           />
         </div>
       </div>
 
       <InvictaCreditPacksSection packs={packs} />
+
+      <InvictaWorkCreditPacksSection packs={workPacks} />
 
       <section className="px-4 py-14">
         <div className="mx-auto max-w-5xl">
@@ -300,8 +343,8 @@ export default async function InvictaStorePage({
             <Link href={INVICTA_REFUND_POLICY_URL} className="font-semibold underline">
               Invicta Refund Policy
             </Link>{' '}
-            is part of that agreement: all Invicta purchases are non-refundable, with the narrow
-            exceptions stated in the policy.
+            is part of that agreement: if we fail it, you don’t pay for it — the policy states
+            when refunds are made.
           </p>
         </div>
       </section>

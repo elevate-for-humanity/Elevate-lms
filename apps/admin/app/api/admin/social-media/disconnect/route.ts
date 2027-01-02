@@ -7,7 +7,7 @@ import { safeError, safeInternalError } from '@/lib/api/safe-error';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const VALID_PLATFORMS = ['facebook', 'instagram', 'youtube', 'linkedin'];
+const VALID_PLATFORMS = ['facebook', 'instagram', 'youtube', 'linkedin', 'google_business'];
 
 export async function POST(request: Request) {
   const rateLimited = await applyRateLimit(request, 'strict');

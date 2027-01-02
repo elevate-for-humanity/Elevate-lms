@@ -18,7 +18,7 @@ jobs:
       cancel-in-progress: false
     env:
       IMAGE_SHA: 97a6397dbed488354f7f3f8aa8e63353281f57c5
-      CANDIDATE_REVISION: elevate-marketing-migration-r97a6397d-38030538876-1
+      CANDIDATE_REVISION: elevate-marketing-r97a6397d-38030538876-1
     steps:
       - uses: actions/checkout@v4
         with:

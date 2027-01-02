@@ -5,13 +5,13 @@ import {markerWitnessFixture} from '../../scripts/gcp/release-marker-origin-fixt
 // requires the exact release controller's native web deployment evidence,
 // so the fixture claims the release through the real marker witness and
 // serves the controller's complete original job inventory.
-const marker=markerWitnessFixture({sha:'a'.repeat(40),tagObjectSha:'f'.repeat(40),runId:103,runReadLimit:50});
+const marker=markerWitnessFixture({sha:'a'.repeat(40),tagObjectSha:'f'.repeat(40),runId:103,runReadLimit:50,overrides:{compareStatus:'ahead'}});
 const portalJob='Full portal authenticated persistence and responsive design';
 const nativeJobNames=[
  'admin / ownership','admin / Build and upload Admin image','admin / Deploy and verify Admin on Google',
  `admin / acceptance / ${portalJob}`,`admin / employer-acceptance / ${portalJob}`,'admin / voicemail-acceptance / verify',
  'lms / ownership','lms / build / image','lms / deploy / deploy (lms)',
- `lms / acceptance / ${portalJob}`,'lms / isolation-acceptance / Authenticated cross-shop isolation (production)',
+ `lms / acceptance / ${portalJob}`,'lms / isolation-acceptance / Authenticated cross-shop isolation (QA stack)',
  'marketing / ownership','marketing / Build and upload Marketing image','marketing / Deploy and verify Marketing on Google',
  `marketing-acceptance / ${portalJob}`,
  ...['desktop-chrome','laptop-chrome','tablet-chrome','iphone-webkit','android-chrome'].map(p=>`marketing-acceptance / Public HVAC playback (${p})`),

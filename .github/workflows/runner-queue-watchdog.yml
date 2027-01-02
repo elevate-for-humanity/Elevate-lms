@@ -1,0 +1,51 @@
+name: Runner Queue Watchdog
+# Owner corrective design (Dec 29, 2026): the runner waker wakes JIT
+# self-hosted runners per webhook and PARIS's queue-watch re-wakes queued
+# jobs for paris-code-repair.yml only, wake-only by design; the Release
+# Train Watchdog owns the release line. A run that sits QUEUED for over
+# an hour with no job ever started had no controlled recovery — on
+# Dec 29, 2026 a PARIS monitor tick sat queued 16:53Z-19:56Z and was
+# freed only by a hand-issued cancel from a chat. This watchdog scans
+# every 10 minutes (the standing-poller floor) and cancels exactly that
+# shape, verified by read-back. It never touches an in-progress run, a
+# run with a job in progress, the release controller, or itself, and it
+# creates no replacement work — the workflow's own cadence re-fires.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Scan and report only; take no action'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: runner-queue-watchdog
+  cancel-in-progress: false
+jobs:
+  watchdog:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Run the watchdog's own decision tests
+        run: node --test scripts/gcp/runner-queue-watchdog.test.mjs
+      - name: Cancel runs queued over an hour with no job started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            node scripts/gcp/runner-queue-watchdog.mjs --dry-run
+          else
+            node scripts/gcp/runner-queue-watchdog.mjs
+          fi

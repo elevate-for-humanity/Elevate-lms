@@ -19,13 +19,13 @@ export default async function CommerceAdminPage() {
   const [ordersRes, implementationOrdersRes, subsRes, cartsRes, couponsRes] = await Promise.all([
     db
       .from('store_orders')
-      .select('id,user_id,status,total_cents,stripe_session_id,items,created_at,updated_at')
+      .select('id,user_id,status,total_cents,provider_session_id,items,created_at,updated_at')
       .order('created_at', { ascending: false })
       .limit(50),
     db
       .from('implementation_orders')
       .select(
-        'id,package_name,payment_choice,status,package_total_cents,checkout_amount_cents,amount_paid_cents,balance_due_cents,installment_count,installment_amount_cents,customer_email,customer_name,stripe_checkout_session_id,created_at,paid_at',
+        'id,package_name,payment_choice,status,package_total_cents,checkout_amount_cents,amount_paid_cents,balance_due_cents,installment_count,installment_amount_cents,customer_email,customer_name,provider_checkout_session_id,created_at,paid_at',
       )
       .order('created_at', { ascending: false })
       .limit(50),
@@ -207,7 +207,7 @@ export default async function CommerceAdminPage() {
                       {Array.isArray(order.items) ? order.items.length : '—'}
                     </td>
                     <td className="px-3 py-3 font-mono text-xs">
-                      {order.stripe_session_id || '—'}
+                      {order.provider_session_id || '—'}
                     </td>
                   </tr>
                 ))

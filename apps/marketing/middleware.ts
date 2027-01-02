@@ -158,7 +158,18 @@ function handleStoreOnlyRuntime(req: NextRequest, pathname: string): NextRespons
   // These handlers are called by Store's trial form and PARIS advisor. A
   // cross-origin POST redirect loses the same-origin response/cookie boundary.
   const storeExperienceEndpoints = ['/api/trial/start-managed', '/api/ai-chat', '/api/voice/natural'];
-  const appCheckoutEndpoints = ['/api/apps/upgrade', '/api/apps/course-builder/checkout'];
+  // The Invicta store page's own purchase actions belong here too:
+  // its Subscribe and trial buttons POST to these endpoints from the
+  // store origin, and the 307 cross-origin redirect below makes the
+  // browser drop the response — the buttons answered only "Failed to
+  // fetch" and the upgrade door could not restore the ability to
+  // work (trial-wall defect, Dec 28, 2026).
+  const appCheckoutEndpoints = [
+    '/api/apps/upgrade',
+    '/api/apps/course-builder/checkout',
+    '/api/apps/invicta/checkout',
+    '/api/apps/invicta/start-trial',
+  ];
   if (commerceCallbacks.includes(pathname) || storeExperienceEndpoints.includes(pathname) || appCheckoutEndpoints.includes(pathname) || isStoreRuntimeAllowed(pathname)) return NextResponse.next();
   return NextResponse.redirect(new URL(`https://www.elevateforhumanity.org${pathname}${req.nextUrl.search}`), 307);
 }
@@ -216,6 +227,20 @@ export async function middleware(req: NextRequest) {
     if (earlyHost === 'supersonicfastcash.org' || earlyHost === 'www.supersonicfastcash.org') {
       const url = req.nextUrl.clone();
       url.pathname = '/supersonic-llms.txt';
+      return NextResponse.rewrite(url);
+    }
+  }
+  // Supersonic Fast Cash's own pricing lives at /tax-software/pricing.
+  // The root /pricing route is the Elevate career-training pricing page,
+  // so on the Supersonic host a bare /pricing served another business's
+  // prices to anyone who typed it. Rewrite to the tax pricing page (the
+  // address stays /pricing), Supersonic hosts only; every other host is
+  // untouched.
+  if (pathname === '/pricing') {
+    const pricingHost = requestHost(req);
+    if (pricingHost === 'supersonicfastcash.org' || pricingHost === 'www.supersonicfastcash.org') {
+      const url = req.nextUrl.clone();
+      url.pathname = '/tax-software/pricing';
       return NextResponse.rewrite(url);
     }
   }
@@ -286,6 +311,19 @@ export async function middleware(req: NextRequest) {
     return response;
   }
 
+  // The staff portal's one authority is the Admin app (owner ruling,
+  // Dec 30, 2026): the marketing /staff fork is retired, and every /staff
+  // address keeps a permanent redirect to its Admin staff-portal twin
+  // (/staff -> /staff-portal, /staff/attendance -> /staff-portal/attendance).
+  if (pathname === '/staff' || pathname.startsWith('/staff/')) {
+    const destination = new URL(`/staff-portal${pathname.slice('/staff'.length)}`, ADMIN_HOST);
+    destination.search = search;
+    const response = NextResponse.redirect(destination, 308);
+    response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    return response;
+  }
+
   const legacyStudentPaths: Record<string, string> = {
     '/student': '/lms/dashboard',
     '/student-portal': '/lms/dashboard',
@@ -350,6 +388,21 @@ export async function middleware(req: NextRequest) {
   }
 
   const tenantSlug = tenantSlugFromAppHost(host);
+  // Platform API routes are host-independent; the tenant rewrites
+  // below exist for rendered pages only. Without this pass-through,
+  // an /api/ path on a tenant host is rewritten into the
+  // /tenant-site/ page namespace, where no route handler exists —
+  // the tenant catch-all page answers 200 HTML and the caller never
+  // reaches the API. That silently killed the public Invicta demo on
+  // joininvicta.com: its POST /api/apps/invicta/demo/jobs was
+  // rewritten to /tenant-site/api/... and answered with a web page,
+  // so every goal was rejected at submission (Jan 1, 2027).
+  if (
+    pathname.startsWith('/api/') &&
+    (tenantSlug || isCustomTenantHost(host))
+  ) {
+    return NextResponse.next({ request: { headers: requestHeaders } });
+  }
   const aliasPath = tenantSlug ? hostPageAliasPath(tenantSlug) : null;
   if (tenantSlug && aliasPath) return rewriteHostPageAliasRequest(req, aliasPath, requestHeaders);
   if (tenantSlug) {

@@ -13,16 +13,22 @@ const nativeJobs={
 
 // Native reusable jobs are reported in the parent run. Only the exact
 // component deployment execution can attest it, not builds or sibling jobs.
-export function assertNativeAcceptanceSource({source,claim,component,sha,runId}) {
+export function assertNativeAcceptanceSource({source,claim,component,sha,runId,pinIsAncestor=false}) {
   const id=Number(runId);
+  // The controller run is dispatched at the main tip of its moment, while the
+  // claim pins the newest green build, which can sit behind that tip. The
+  // run's head therefore need not equal the pin: it must be the pin itself or
+  // a verified descendant of it (pinIsAncestor, proven by the caller through
+  // the compare API). The deployed identity is still proven independently by
+  // the live health check, which requires the serving commit to equal the pin.
   if(!nativeJobs[component]||claim?.sha!==sha||claim.runId!==id||source?.id!==id||
-    source.head_sha!==sha||source.head_branch!=='main'||source.event!=='workflow_dispatch'||
+    (source.head_sha!==sha&&pinIsAncestor!==true)||source.head_branch!=='main'||source.event!=='workflow_dispatch'||
     source.path?.split('@')[0]!==nativeController||source.head_repository?.full_name!==repository)
     throw Error('ACCEPTANCE_DEPLOYMENT_SOURCE_MISMATCH');
   return id;
 }
-export function inspectNativeAcceptanceDeployment({source,jobs,claim,component,sha,runId}) {
-  const id=assertNativeAcceptanceSource({source,claim,component,sha,runId});
+export function inspectNativeAcceptanceDeployment({source,jobs,claim,component,sha,runId,pinIsAncestor=false}) {
+  const id=assertNativeAcceptanceSource({source,claim,component,sha,runId,pinIsAncestor});
   if(!Number.isSafeInteger(source.run_attempt)||source.run_attempt<1||
     !Array.isArray(jobs?.jobs)||jobs.total_count!==jobs.jobs.length)
     throw Error('ACCEPTANCE_DEPLOYMENT_JOB_INVENTORY_INVALID');
@@ -106,19 +112,38 @@ export async function dispatchAcceptance(env=process.env,request=fetch,delay=sle
   if(component==='store')await api('actions/workflows/migrate-store-paypal-config.yml/dispatches',token,request,{ref:'main',inputs:{apply:'false',routing:'validate',store_sha:sha,deployment_run_id:runId}});
   return {...evidence,...nativeEvidence,acceptanceDispatched:true,acceptancePassed:false};
 }
+async function pinAncestryProbe({sha,token,request}) {
+  // One compare lookup per distinct run head: 'ahead' means the head contains
+  // the pin as an ancestor. Any failure (unknown head, diverged history)
+  // leaves the probe false and the source assertion fails closed.
+  let head=null,ok=false;
+  return async source=>{
+    if(source?.head_sha===sha)return true;
+    if(source?.head_sha!==head){
+      head=source?.head_sha??null;ok=false;
+      if(head){
+        try{const comparison=await api(`compare/${sha}...${head}`,token,request);ok=comparison?.status==='ahead'||comparison?.status==='identical';}
+        catch{ok=false;}
+      }
+    }
+    return ok;
+  };
+}
 async function waitForNativeDeployment({claim,component,sha,runId,token,request,delay,attempts=240}) {
   if(claim.runId!==Number(runId))throw Error('ACCEPTANCE_DEPLOYMENT_SOURCE_MISMATCH');
+  const pinIsAncestorOf=await pinAncestryProbe({sha,token,request});
   for(let attempt=0;attempt<attempts;attempt++) {
     const source=await api('actions/runs/'+runId,token,request);
-    assertNativeAcceptanceSource({source,claim,component,sha,runId});
+    const pinIsAncestor=await pinIsAncestorOf(source);
+    assertNativeAcceptanceSource({source,claim,component,sha,runId,pinIsAncestor});
     let jobs;
     try{jobs=await readOriginalJobInventory({api:path=>api(path,token,request),runId:Number(runId)});}
     catch(error){if(error.message==='WEB_RECEIPT_JOBS_INCOMPLETE')throw Error('ACCEPTANCE_DEPLOYMENT_JOB_INVENTORY_INVALID');throw error;}
 
-    const deployment=inspectNativeAcceptanceDeployment({source,jobs,claim,component,sha,runId});
+    const deployment=inspectNativeAcceptanceDeployment({source,jobs,claim,component,sha,runId,pinIsAncestor});
     if(deployment){
       const current=await api('actions/runs/'+runId,token,request);
-      assertNativeAcceptanceSource({source:current,claim,component,sha,runId});
+      assertNativeAcceptanceSource({source:current,claim,component,sha,runId,pinIsAncestor:await pinIsAncestorOf(current)});
       if(current.run_attempt===deployment.deploymentJobAttempt)return deployment;
     }
     await delay(5000);
@@ -134,9 +159,10 @@ export async function verifyAcceptance(env=process.env,request=fetch,delay=ms=>n
   }
   // GitHub can queue the final source-release confirmation after the LMS is live.
   // Bound the wait to 20 minutes; never accept an incomplete/failed source run.
+  const pinIsAncestorOf=await pinAncestryProbe({sha,token,request});
   for(let attempt=0;attempt<240;attempt++) {
     const source=await api('actions/runs/'+runId,token,request);
-    if(String(source.id)!==runId || source.head_sha!==sha || source.head_branch!=='main' || source.event!=='workflow_dispatch' || source.path?.split('@')[0]!=='.github/workflows/'+targets[component][1])throw Error('ACCEPTANCE_DEPLOYMENT_SOURCE_MISMATCH');
+    if(String(source.id)!==runId || (source.head_sha!==sha && !(await pinIsAncestorOf(source))) || source.head_branch!=='main' || source.event!=='workflow_dispatch' || source.path?.split('@')[0]!=='.github/workflows/'+targets[component][1])throw Error('ACCEPTANCE_DEPLOYMENT_SOURCE_MISMATCH');
     if(source.status==='completed') {
       if(source.conclusion!=='success')throw Error('ACCEPTANCE_DEPLOYMENT_NOT_SUCCESSFUL');
       return {...await live(component,sha,request,delay),deploymentRun:runId,sourceVerified:true};

@@ -70,6 +70,40 @@ export function repeatedTeachingSegments(value: string): number {
   return duplicateCount(normalizedTeachingSegments(value));
 }
 
+/** The single definition of a worked example in narration, shared by this
+ * render gate and the course builder's producer (source-teaching.ts) so the
+ * two can never drift apart again. Narration works an example when it works
+ * the taught procedure's own steps on a concrete case:
+ * - a concrete value (a numeral, amount or percent from the source) carried
+ *   in example language, or in the source's own conditional form — IF …
+ *   THEN guidance that applies the taught rule, with its values, to a
+ *   specific case; or
+ * - a framed walk-through: a supposed case ("for example, suppose …")
+ *   worked through the procedure's steps in sequence (First/Next/Then or
+ *   Step one/two/three). Qualitative procedures carry no numeral to quote;
+ *   the sequenced walk-through of the lesson's own steps is the worked
+ *   example the owner's first-time-right rule (Dec 28, 2026) names.
+ * Narration that does neither — a scene label, a topic summary, a generic
+ * "consider applying this" — works nothing and fails. */
+export function narrationWorksExample(dialogue: string): boolean {
+  const text = dialogue ?? '';
+  const hasConcreteValue = /(\d|\$|%|\bpercent\b)/i.test(text);
+  const hasExampleLanguage =
+    /for example|suppose|let's say|step (one|1|two|2)|first,|next,|then,|gives us|equals|total/i.test(
+      text,
+    );
+  if (
+    hasConcreteValue &&
+    (hasExampleLanguage || /\bif\b[\s\S]*?\bthen\b/i.test(text))
+  )
+    return true;
+  const framedCase = /for example|suppose|let's say/i.test(text);
+  const sequenceSteps =
+    (text.match(/\b(first|next|then|finally),/gi) ?? []).length +
+    (text.match(/\bstep (one|1|two|2|three|3)\b/gi) ?? []).length;
+  return framedCase && sequenceSteps >= 2;
+}
+
 function domain(courseTitle: string): InstructionalQualityEvidence['courseDomain'] {
   const title = courseTitle.toLowerCase();
   if (/cosmetolog|beauty/.test(title)) return 'cosmetology';
@@ -280,13 +314,7 @@ export function instructionalQualityFailures(input: InstructionalQualityInput): 
   const workedExampleContentFails = scenesWithDialogue.some((scene) => {
     if (scene.sceneType !== 'worked_example' && scene.sceneType !== 'field_scenario')
       return false;
-    const dialogue = scene.dialogue ?? '';
-    const hasConcreteValue = /(\d|\$|%|\bpercent\b)/i.test(dialogue);
-    const hasExampleLanguage =
-      /for example|suppose|let's say|step (one|1|two|2)|first,|next,|then,|gives us|equals|total/i.test(
-        dialogue,
-      );
-    return !(hasConcreteValue && hasExampleLanguage);
+    return !narrationWorksExample(scene.dialogue ?? '');
   });
   if (workedExampleContentFails)
     failures.push('worked example scene does not actually work an example in its narration');

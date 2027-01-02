@@ -213,8 +213,16 @@ jobs:
       always() &&
       (needs.monitor.result == 'success' ||
        needs.monitor.result == 'failure')
-    runs-on: [self-hosted, elevate-critical]
-    timeout-minutes: ${{ fromJSON(vars.PARIS_MONITOR_JOB_TIMEOUT_MINUTES) }}
+    # Stall fix (Dec 29, 2026): the verdict job only writes a step
+    # summary and sets an exit code — it needs no self-hosted resource,
+    # no secrets and no network. It previously demanded a second
+    # one-shot elevate-critical JIT runner per tick; when runner
+    # provisioning stalled, runs whose monitor job had already
+    # SUCCEEDED sat in `queued` forever waiting on this job
+    # (runs 52498429585 / 52499095231, Dec 29, 2026). It now runs on a
+    # GitHub-hosted runner, halving elevate-critical demand per tick.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Classify this run honestly
         env:

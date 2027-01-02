@@ -20,6 +20,12 @@ import { validateStorePromoCode, type StorePromoCode } from '@/lib/store/promo-c
 import { finalizeCouponStoreOrder } from '@/lib/store/finalize-coupon-store-order';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { enforceInvictaCartAgreement } from '@/lib/invicta/checkout-gate';
+import {
+  getInvictaAutopayDeal,
+  isWorkCreditPackProduct,
+  sumWorkPackAutopayDiscountCents,
+  workPackAutopayUnitPriceCents,
+} from '@/lib/invicta/work-packs';
 import { invictaAddendumReference, invictaAgreementReference } from '@/lib/invicta/agreement';
 import { INVICTA_REFUND_POLICY_URL } from '@/lib/invicta/refund-policy';
 
@@ -273,10 +279,35 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // The autopay deal on work-credit packs (owner ruling, Dec 28,
+  // 2026): a customer with automatic drafts on buys work packs at
+  // half the premium price. The deal state is read server-side from
+  // the customer's own billing records and fails closed to the
+  // standard price; guests never qualify (Invicta items already
+  // require an account). The discount itself is computed below,
+  // beside the promo-code validation, and recorded on the order like
+  // any other discount — while the per-item deal price is written
+  // into the snapshot, so the order states openly what the deal gave.
+  const autopayDeal = user?.id
+    ? await getInvictaAutopayDeal(db, user.id)
+    : { active: false, via: null };
+  const autopayDiscountCents = sumWorkPackAutopayDiscountCents(
+    cart.map(({ product, quantity }) => {
+      const item = product as CartProduct;
+      return {
+        unitPriceCents: catalogUnitPriceCents(item) ?? 0,
+        autopayUnitPriceCents: workPackAutopayUnitPriceCents(item),
+        quantity,
+      };
+    }),
+    autopayDeal.active,
+  );
+
   const requiresShipping = cart.some(row => row.product && requiresCartShipping(row.product));
 
   const snapshot = cart.map(({ id, updated_at, product, quantity }) => {
     const item = product as CartProduct;
+    const autopayUnitPriceCents = workPackAutopayUnitPriceCents(item);
     return {
       cart_item_id: hasBrowserCart ? null : id,
       cart_item_updated_at: hasBrowserCart ? null : updated_at ?? null,
@@ -290,6 +321,17 @@ export async function POST(request: NextRequest) {
       recurring_interval: item.recurring_interval ?? null,
       requires_shipping: requiresCartShipping(item),
       track_inventory: Boolean(item.track_inventory),
+      ...(isWorkCreditPackProduct(item)
+        ? {
+            purse: 'work',
+            ...(autopayUnitPriceCents != null
+              ? { autopay_unit_price_cents: autopayUnitPriceCents }
+              : {}),
+            ...(autopayDeal.active && autopayUnitPriceCents != null
+              ? { autopay_deal_applied: true }
+              : {}),
+          }
+        : {}),
     };
   });
   const grossTotalCents = snapshot.reduce((sum, item) => sum + item.unit_price_cents * item.quantity, 0);
@@ -308,6 +350,10 @@ export async function POST(request: NextRequest) {
     appliedPromo = promoResult.promo ?? null;
     discountCents = promoResult.discountCents ?? 0;
   }
+  // The autopay deal adds to a promo discount only up to the cart
+  // total — a checkout can settle free on the coupon rail, never
+  // negative.
+  discountCents = Math.min(grossTotalCents, discountCents + autopayDiscountCents);
   const totalCents = grossTotalCents - discountCents;
   const orderProvider = totalCents === 0 && discountCents > 0 ? 'coupon' : paymentProvider;
 
@@ -481,6 +527,9 @@ export async function POST(request: NextRequest) {
         totalCents: 0,
         discountCents,
         couponCode: appliedPromo?.code ?? null,
+        ...(autopayDiscountCents > 0
+          ? { autopayDiscountCents, autopayDealApplied: true }
+          : {}),
       });
     }
     return NextResponse.redirect(confirmationUrl, 303);
@@ -521,6 +570,9 @@ export async function POST(request: NextRequest) {
           totalCents,
           discountCents,
           couponCode: appliedPromo?.code ?? null,
+          ...(autopayDiscountCents > 0
+            ? { autopayDiscountCents, autopayDealApplied: true }
+            : {}),
           ...(invictaGate.hasInvictaItems
             ? {
                 ...invictaAgreementReference(),

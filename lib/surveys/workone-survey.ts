@@ -1,3 +1,5 @@
+import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+
 /**
  * WorkOne Funding Survey Configuration
  * 
@@ -121,8 +123,13 @@ export const WORKONE_SURVEY: WorkOneSurveyConfig = {
 };
 
 export function buildSurveyUrl(token: string): string {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://app.elevateforhumanity.org';
-  return `${baseUrl}/survey/workone?token=${token}`;
+  // The survey page lives in the MARKETING app — (public)/survey/workone —
+  // which serves the public site origin (www). The previous fallback
+  // pointed at app.elevateforhumanity.org, an origin with no
+  // /survey/workone route, so emailed survey links landed on a dead
+  // page. Use the canonical public site URL, the same origin the
+  // WorkOne progress links use.
+  return `${PLATFORM_DEFAULTS.siteUrl}/survey/workone?token=${token}`;
 }
 
 export function parseSurveyAnswers(

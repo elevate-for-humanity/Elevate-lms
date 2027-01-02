@@ -146,17 +146,29 @@ test.describe('Enrollment Journey Guardrails', () => {
     await expect(page).toHaveURL(/\/login(?:[?#].*)?$/);
   });
 
-  test('unknown program renders the canonical not-found experience', async ({ page }) => {
-    const response = await page.goto('/programs/nonexistent-program-12345');
-    expect([200, 404]).toContain(response?.status());
-    await expect(page).toHaveURL(/\/programs\/nonexistent-program-12345(?:[?#].*)?$/);
+  test('unmatched program permanently redirects to the working catalog', async ({ page }) => {
+    const path = '/programs/nonexistent-program-12345';
+    const response = await page.goto(path);
+    if (!response) throw new Error('Missing catalog response');
+    expect(response.status()).toBe(200);
+
+    // A confirmed miss without a close match is corrected by marketing middleware.
+    const original = response.request().redirectedFrom();
+    if (!original) throw new Error('Expected a server redirect for the unmatched program');
+    expect(original.url()).toBe(new URL(path, page.url()).href);
+    const redirect = await original.response();
+    if (!redirect) throw new Error('Missing program redirect response');
+    expect(redirect.status()).toBe(308);
+    const catalog = new URL('/programs', original.url()).href;
+    expect(new URL(redirect.headers().location, original.url()).href).toBe(catalog);
+    await expect(page).toHaveURL(catalog);
     await expect(
-      page.getByRole('heading', { level: 2, name: 'Program Not Found', exact: true }),
+      page
+        .getByRole('main')
+        .locator('a[href="/programs/barber-apprenticeship"]')
+        .filter({ visible: true })
+        .first(),
     ).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Browse All Programs' })).toHaveAttribute(
-      'href',
-      '/programs',
-    );
   });
 
   test('inquiry and login forms are keyboard reachable', async ({ page }) => {

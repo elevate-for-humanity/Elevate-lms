@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   }
   const { data: enrollment, error: enrollmentError } = selection.enrollment_id
     ? await db.from('program_enrollments').select('id,course_id,program_slug,funding_source').eq('id', selection.enrollment_id).maybeSingle()
-    : { data: { id: null, course_id: selection.course_id, program_slug: null, funding_source: 'SELF_PAY' }, error: null };
+    : { data: { id: null, course_id: selection.course_id, program_slug: null, funding_source: 'self_pay' }, error: null };
   if (enrollmentError || !enrollment) return NextResponse.json({ error: 'Enrollment verification is unavailable.' }, { status: 503 });
 
   const { data: existing, error: existingError } = await db

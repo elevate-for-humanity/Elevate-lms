@@ -7,6 +7,7 @@ import { completeConnection } from '@/lib/connections/service';
 import { isConnectionProvider } from '@/lib/connections/providers';
 import { ConnectionError } from '@/lib/connections/types';
 import { ensureInvictaWorkspace } from '@/lib/invicta/provisioning';
+import { getInvictaTakeAway } from '@/lib/invicta/take-away';
 import { resumeWaitingInvictaJobs } from '@/lib/invicta/direct-job';
 
 export const dynamic = 'force-dynamic';
@@ -48,6 +49,20 @@ export async function GET(
   const providerError = request.nextUrl.searchParams.get('error');
   if (providerError) return back('connection_error=CONNECTION_PROVIDER_DENIED');
   if (!code || !state) return back('connection_error=CONNECTION_CALLBACK_INCOMPLETE');
+
+  // Take-away gate (owner rulings, Dec 28, 2026): a connection must
+  // not COMPLETE for an account that holds no take-away — e.g. a
+  // flow started before the gate existed, or before a downgrade.
+  // Starting is gated in the start route; completing is gated here,
+  // so no path around the pair exists. Disconnect stays ungated: it
+  // only ever removes take-away.
+  try {
+    const gateDb = await requireAdminClient();
+    const takeAway = await getInvictaTakeAway(user.id, gateDb as never).catch(() => null);
+    if (!takeAway?.allowed) return back('connection_error=TAKEAWAY_REQUIRES_PRO_OR_BUSINESS');
+  } catch {
+    return back('connection_error=TAKEAWAY_REQUIRES_PRO_OR_BUSINESS');
+  }
 
   try {
     await completeConnection({

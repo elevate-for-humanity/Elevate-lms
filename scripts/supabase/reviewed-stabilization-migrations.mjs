@@ -1391,6 +1391,22 @@ const studioReviewResidualIndexDropMigrations = Object.freeze([
 const councilReservationBodyRestoreMigrations = Object.freeze([
   Object.freeze({version:'20270103140000',name:'restore_council_reserve_paid_inference_body',sha256:'d5f0304b22a257a069f511ad775430dd15691bf3759d4c46a6eef5eaa527ec09'}),
 ]);
+// Registered Jan 2, 2027 (Preview sweep live probe): a rolled-back probe
+// proved any production UPDATE touching the profiles role/name/email/
+// tenant columns raises 42703 -- communication_email_sync_user_trigger()
+// picks its provisioning key through
+// case when tg_table_name = 'profiles' then new.id else new.user_id end,
+// and PL/pgSQL resolves record fields when the statement is planned,
+// before the CASE branch is chosen, so profiles rows (which have no
+// user_id column) fail at the first PERFORM. The same function serves
+// user_roles, partner_users and shop_staff, which are keyed by user_id.
+// This migration branches on tg_table_name first, so a statement that
+// can execute for a profiles row never names user_id; provisioning
+// semantics are unchanged. Highest version in the reviewed set; the
+// flat list appends it last.
+const communicationEmailSyncProfilesKeyMigrations = Object.freeze([
+  Object.freeze({version:'20270103150000',name:'fix_communication_email_sync_profiles_user_id',sha256:'d1af2a975d1a619540971b0f9108b19350ee091a57033fca13ce80fac26a3f47'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -1529,6 +1545,7 @@ export const reviewedMigrations = Object.freeze([
   ...hvacServiceCallPolicyCanonicalMigrations,
   ...studioReviewResidualIndexDropMigrations,
   ...councilReservationBodyRestoreMigrations,
+  ...communicationEmailSyncProfilesKeyMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

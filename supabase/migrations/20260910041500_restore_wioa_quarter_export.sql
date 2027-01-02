@@ -1,3 +1,9 @@
+-- Syntax repair (2027-01-02): the CREATE FUNCTION below was missing
+-- its terminating semicolon after the closing $function$ delimiter,
+-- so the statement ran into the following REVOKE and could not
+-- execute anywhere (42601). The semicolon is restored; nothing else
+-- changes. (The applied sibling 20260910081037 carries the same
+-- definition.)
 CREATE OR REPLACE FUNCTION public.wioa_participants_for_quarter(quarter_start date, quarter_end date)
  RETURNS TABLE(participant_id uuid, user_id uuid, first_name text, last_name text, date_of_birth date, ssn_last4 text, zip_code text, gender text, race_ethnicity text, veteran_status boolean, disability_status boolean, employment_status_at_entry text, education_level_at_entry text, enrollment_date date, exit_date date, funding_source text, employed_q2_after_exit boolean, employed_q4_after_exit boolean, median_earnings_q2 numeric, credential_attained boolean, measurable_skill_gain boolean, employer_name text, job_title text, employment_date date, hourly_wage numeric, annual_salary numeric, credential_name text, credential_issued_at timestamp with time zone)
  LANGUAGE sql
@@ -55,7 +61,7 @@ AS $function$
   WHERE wp.eligibility_status = 'verified'
     AND wpr.program_entry_date <= quarter_end
     AND (wpr.program_exit_date IS NULL OR wpr.program_exit_date >= quarter_start)
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.wioa_participants_for_quarter(date,date) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.wioa_participants_for_quarter(date,date) TO service_role;

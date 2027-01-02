@@ -1,4 +1,11 @@
 -- Durable, access-aware persistence for every instructional-video checkpoint.
+--
+-- Replay guard (2027-01-02): all six policies created below already
+-- exist on the production-shaped database (verified in pg_policies;
+-- the applied twin 20260828074310 created them), so each unguarded
+-- CREATE POLICY failed with 42710. Each creation is now preceded by
+-- DROP POLICY IF EXISTS, the pattern this file already uses for the
+-- legacy policies it removes; the definitions are unchanged.
 
 ALTER TABLE public.interactive_video_quiz_answers
   ADD COLUMN IF NOT EXISTS course_id uuid REFERENCES public.courses(id) ON DELETE CASCADE;
@@ -20,6 +27,7 @@ CREATE INDEX IF NOT EXISTS interactive_video_quiz_answers_course_idx
 
 DROP POLICY IF EXISTS users_own_video_quiz_answers ON public.interactive_video_quiz_answers;
 DROP POLICY IF EXISTS own_interactive_video_quiz_answers ON public.interactive_video_quiz_answers;
+DROP POLICY IF EXISTS interactive_video_quiz_answers_select_own ON public.interactive_video_quiz_answers;
 CREATE POLICY interactive_video_quiz_answers_select_own
   ON public.interactive_video_quiz_answers FOR SELECT TO authenticated
   USING (
@@ -27,6 +35,7 @@ CREATE POLICY interactive_video_quiz_answers_select_own
     AND course_id IS NOT NULL
     AND private.can_access_course_lesson(course_id, lesson_id)
   );
+DROP POLICY IF EXISTS interactive_video_quiz_answers_insert_own ON public.interactive_video_quiz_answers;
 CREATE POLICY interactive_video_quiz_answers_insert_own
   ON public.interactive_video_quiz_answers FOR INSERT TO authenticated
   WITH CHECK (
@@ -34,6 +43,7 @@ CREATE POLICY interactive_video_quiz_answers_insert_own
     AND course_id IS NOT NULL
     AND private.can_access_course_lesson(course_id, lesson_id)
   );
+DROP POLICY IF EXISTS interactive_video_quiz_answers_update_own ON public.interactive_video_quiz_answers;
 CREATE POLICY interactive_video_quiz_answers_update_own
   ON public.interactive_video_quiz_answers FOR UPDATE TO authenticated
   USING (
@@ -70,18 +80,21 @@ CREATE INDEX IF NOT EXISTS learner_video_checkpoint_course_idx
 
 ALTER TABLE public.learner_video_checkpoint_responses ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS learner_video_checkpoint_select_own ON public.learner_video_checkpoint_responses;
 CREATE POLICY learner_video_checkpoint_select_own
   ON public.learner_video_checkpoint_responses FOR SELECT TO authenticated
   USING (
     user_id = (SELECT auth.uid())
     AND private.can_access_course_lesson(course_id, lesson_id)
   );
+DROP POLICY IF EXISTS learner_video_checkpoint_insert_own ON public.learner_video_checkpoint_responses;
 CREATE POLICY learner_video_checkpoint_insert_own
   ON public.learner_video_checkpoint_responses FOR INSERT TO authenticated
   WITH CHECK (
     user_id = (SELECT auth.uid())
     AND private.can_access_course_lesson(course_id, lesson_id)
   );
+DROP POLICY IF EXISTS learner_video_checkpoint_update_own ON public.learner_video_checkpoint_responses;
 CREATE POLICY learner_video_checkpoint_update_own
   ON public.learner_video_checkpoint_responses FOR UPDATE TO authenticated
   USING (

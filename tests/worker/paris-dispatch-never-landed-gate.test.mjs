@@ -41,11 +41,18 @@ test('a fresh unconfirmed dispatch stays gated inside its window', () => {
   assert.equal(gate.reasonCode, 'DISPATCH_UNCONFIRMED_MANUAL_REVIEW');
 });
 
-test('other manual-review codes are unaffected', () => {
+test('other named manual-review codes are unaffected; unrecognised codes are ungated (v7)', () => {
   const gate = parisRepairAutoAdvanceGate({
     ...base,
-    error_code: 'SOME_UNRECOGNISED_CODE',
+    error_code: 'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED',
   });
   assert.ok(gate, 'expected a gate');
   assert.equal(gate.disposition, 'manual_review');
+  // Classifier v7 (owner directive, Dec 31, 2026): an unrecognised
+  // code is the machinery's own output and no longer parks behind
+  // this gate — it requeues once under the current machinery.
+  assert.equal(parisRepairAutoAdvanceGate({
+    ...base,
+    error_code: 'SOME_UNRECOGNISED_CODE',
+  }), null);
 });

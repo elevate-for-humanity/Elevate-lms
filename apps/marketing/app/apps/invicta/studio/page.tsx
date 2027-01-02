@@ -40,7 +40,11 @@ export const metadata: Metadata = {
 export default async function InvictaStudioPage({
   searchParams,
 }: {
-  searchParams: Promise<{ trial_job?: string | string[]; source?: string | string[] }>;
+  searchParams: Promise<{
+    trial_job?: string | string[];
+    demo_claim?: string | string[];
+    source?: string | string[];
+  }>;
 }) {
   // Warm-on-arrival (owner ruling, Dec 29, 2026 — "Warm-on-arrival
   // only — $0 added"): a customer reaching the studio starts their
@@ -49,8 +53,15 @@ export default async function InvictaStudioPage({
   // pool's cold load while they sign in and compose, not on their
   // first call. Fire-and-forget: it cannot delay or fail this page.
   warmCustomerPoolOnArrival();
-  const carried = (await searchParams)?.trial_job;
+  const params = await searchParams;
+  const carried = params?.trial_job;
   const trialJob = (typeof carried === 'string' ? carried : '').slice(0, 600);
+  // The demo's claim token rides alongside the goal: when the
+  // visitor lands here with access, the Hub moves the demo job
+  // they already watched being built into their own account, so
+  // conversion continues the same work instead of restarting it.
+  const carriedClaim = params?.demo_claim;
+  const demoClaim = (typeof carriedClaim === 'string' ? carriedClaim : '').slice(0, 200);
   const supabase = await createClient();
   const verifiedSession = await getVerifiedUser(supabase);
   if (verifiedSession.status === 'verification_unavailable') {
@@ -58,8 +69,12 @@ export default async function InvictaStudioPage({
   }
   const user = verifiedSession.user;
   if (!user) {
-    const back = trialJob
-      ? `/apps/invicta/studio?trial_job=${encodeURIComponent(trialJob)}&source=sim`
+    const backParts: string[] = [];
+    if (trialJob) backParts.push(`trial_job=${encodeURIComponent(trialJob)}`);
+    if (demoClaim) backParts.push(`demo_claim=${encodeURIComponent(demoClaim)}`);
+    if (backParts.length > 0) backParts.push('source=sim');
+    const back = backParts.length > 0
+      ? `/apps/invicta/studio?${backParts.join('&')}`
       : '/apps/invicta/studio';
     redirect(`/apps/invicta/signup?mode=signin&redirect=${encodeURIComponent(back)}`);
   }
@@ -72,6 +87,7 @@ export default async function InvictaStudioPage({
   return (
     <InvictaHubApp
       initialGoal={trialJob || undefined}
+      demoClaim={demoClaim || undefined}
       userEmail={user.email ?? ''}
       access={{
         allowed: access.allowed,

@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
-import { checkBarberSuspension } from '@/lib/barber/suspension';
+import { checkBarberSuspension, checkBillingHold } from '@/lib/barber/suspension';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 const MAX_ACCURACY_M = 50;
@@ -79,6 +79,8 @@ async function _POST(request: NextRequest) {
     if (supabase) {
       const suspended = await checkBarberSuspension(user.id, supabase);
       if (suspended) return suspended;
+      const billingHeld = await checkBillingHold(user.id, supabase);
+      if (billingHeld) return billingHeld;
     }
     if (!supabase) {
       return NextResponse.json({ error: 'Database not configured' }, { status: 503 });

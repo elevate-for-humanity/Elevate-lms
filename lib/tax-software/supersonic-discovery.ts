@@ -84,3 +84,40 @@ export const SUPERSONIC_LLMS_TXT = `# Supersonic Fast Cash
 - Careers: https://supersonicfastcash.org/tax-software/careers
 - For tax professionals: https://supersonicfastcash.org/tax-software/professional
 `;
+
+/**
+ * Supersonic Fast Cash's own Organization schema. The root layout emits
+ * the platform Organization schema (Elevate for Humanity) on every
+ * non-tenant host, and supersonicfastcash.org is a platform host — so
+ * Supersonic pages were describing themselves to search engines as
+ * Elevate, with Elevate's program list. On the Supersonic host the root
+ * layout emits this schema instead: the business itself, its own facts
+ * only (the same facts published in SUPERSONIC_LLMS_TXT above).
+ */
+export const SUPERSONIC_ORGANIZATION_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': `${SUPERSONIC_ORIGIN}/#organization`,
+  name: 'Supersonic Fast Cash',
+  legalName: 'HOTT KAMODITTY DBA Supersonic Fast Cash',
+  url: SUPERSONIC_ORIGIN,
+  logo: {
+    '@type': 'ImageObject',
+    url: `${SUPERSONIC_ORIGIN}/images/tax/supersonic-fast-cash-logo.webp`,
+    contentUrl: `${SUPERSONIC_ORIGIN}/images/tax/supersonic-fast-cash-logo.webp`,
+    width: 900,
+    height: 600,
+  },
+  image: `${SUPERSONIC_ORIGIN}/images/tax/supersonic-fast-cash-logo.webp`,
+  telephone: '+1-317-760-7908',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: '120 East Market St, Suite 930',
+    addressLocality: 'Indianapolis',
+    addressRegion: 'IN',
+    postalCode: '46204',
+    addressCountry: 'US',
+  },
+  description:
+    'Tax preparation service in Indianapolis, Indiana: professional tax preparation, a free-to-start guided online tax preparation workspace, and tax-business training. The online workspace prepares returns only — it does not submit returns to the IRS.',
+} as const;

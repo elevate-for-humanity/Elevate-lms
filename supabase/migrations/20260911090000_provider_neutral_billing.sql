@@ -1,4 +1,16 @@
 -- Stripe columns elsewhere remain immutable historical references; new billing writes here.
+-- Replay guard (2027-01-02): the six statements in this file that still
+-- reference stripe_* columns (two tenant_orders DROP NOT NULLs, one
+-- microcourse_order_items DROP NOT NULL, and the three
+-- stripe_subscription_id backfills) cannot run against the
+-- production-shaped database: the Dec-31 Stripe eradication renamed
+-- those columns to their provider_* successors (verified in
+-- information_schema), and the applied twin 20260911064753 already
+-- performed this migration's backfills in the direct-apply era. Each
+-- of the six now runs inside a column-existence guard; where the
+-- original column is present (a fresh replay at this file's
+-- position), the original statement executes unchanged. Everything
+-- else in the file is already IF NOT EXISTS / drop-guarded.
 create table if not exists public.billing_invoices (
   id uuid primary key default gen_random_uuid(),
   provider text not null check (provider in ('quickbooks', 'stripe')),
@@ -98,8 +110,14 @@ create unique index if not exists implementation_orders_checkout_attempt_uidx
 alter table if exists public.store_orders add column if not exists checkout_attempt_id uuid;
 create unique index if not exists store_orders_checkout_attempt_uidx
   on public.store_orders (checkout_attempt_id) where checkout_attempt_id is not null;
-alter table if exists public.tenant_orders alter column stripe_account_id drop not null;
-alter table if exists public.tenant_orders alter column stripe_checkout_session_id drop not null;
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='tenant_orders' and column_name='stripe_account_id') then
+    alter table public.tenant_orders alter column stripe_account_id drop not null;
+  end if;
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='tenant_orders' and column_name='stripe_checkout_session_id') then
+    alter table public.tenant_orders alter column stripe_checkout_session_id drop not null;
+  end if;
+end $$;
 alter table if exists public.tenant_orders add column if not exists billing_provider text;
 alter table if exists public.tenant_orders add column if not exists provider_invoice_id text;
 alter table if exists public.tenant_orders add column if not exists checkout_attempt_id uuid;
@@ -110,7 +128,11 @@ alter table if exists public.microcourse_orders add column if not exists provide
 alter table if exists public.microcourse_orders add column if not exists checkout_attempt_id uuid;
 create unique index if not exists microcourse_orders_checkout_attempt_uidx
   on public.microcourse_orders (checkout_attempt_id) where checkout_attempt_id is not null;
-alter table if exists public.microcourse_order_items alter column stripe_price_id drop not null;
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='microcourse_order_items' and column_name='stripe_price_id') then
+    alter table public.microcourse_order_items alter column stripe_price_id drop not null;
+  end if;
+end $$;
 
 create table if not exists public.provider_payables (
   id uuid primary key default gen_random_uuid(),
@@ -169,12 +191,24 @@ create policy "learners read own billing migration authorizations" on public.bil
 revoke insert, update, delete on public.billing_migration_authorizations from anon, authenticated;
 comment on table public.billing_migration_authorizations is 'Student authorization evidence required before replacing a recurring Stripe subscription with a QuickBooks invoice schedule.';
 
-update public.licenses set billing_provider = 'stripe', provider_subscription_id = stripe_subscription_id
-where stripe_subscription_id is not null and billing_provider is null;
-update public.subscriptions set billing_provider = 'stripe', provider_subscription_id = stripe_subscription_id
-where stripe_subscription_id is not null and billing_provider is null;
-update public.program_enrollments set billing_provider = 'stripe', provider_subscription_id = stripe_subscription_id
-where stripe_subscription_id is not null and billing_provider is null;
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='licenses' and column_name='stripe_subscription_id') then
+    update public.licenses set billing_provider = 'stripe', provider_subscription_id = stripe_subscription_id
+    where stripe_subscription_id is not null and billing_provider is null;
+  end if;
+end $$;
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='subscriptions' and column_name='stripe_subscription_id') then
+    update public.subscriptions set billing_provider = 'stripe', provider_subscription_id = stripe_subscription_id
+    where stripe_subscription_id is not null and billing_provider is null;
+  end if;
+end $$;
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_enrollments' and column_name='stripe_subscription_id') then
+    update public.program_enrollments set billing_provider = 'stripe', provider_subscription_id = stripe_subscription_id
+    where stripe_subscription_id is not null and billing_provider is null;
+  end if;
+end $$;
 
 do $$ begin
   if to_regclass('public.licenses') is not null and not exists (

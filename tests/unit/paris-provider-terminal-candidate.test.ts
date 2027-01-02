@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isParisProviderBranchCandidate } from '../../lib/devstudio/openhands/paris-provider-candidate';
+import { isParisProviderBranchCandidate } from '../../lib/devstudio/own-engine/paris-provider-candidate';
 
 const repairId = '103a1188-e359-40e2-8dce-5ff6b85b4b5a';
 const branch = `studio/paris-openhands-${repairId}-1`;
@@ -27,7 +27,7 @@ function fixture() {
   };
 }
 
-describe('PARIS provider stage is distinct from final OpenHands/PR/CI acceptance', () => {
+describe('PARIS provider stage is distinct from final OwnEngine/PR/CI acceptance', () => {
   it('recognizes only the owned, approved-source branch as a candidate for PARIS validation', () => {
     const f = fixture();
     expect(isParisProviderBranchCandidate(f.task, f.lifecycle, f.github)).toBe(true);

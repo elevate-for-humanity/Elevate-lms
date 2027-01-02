@@ -1,3 +1,8 @@
+-- Replay guard (2027-01-02): both policies created below already exist
+-- on the production-shaped database (verified in pg_policies; the
+-- applied twin 20260915095848 created them), so each unguarded CREATE
+-- POLICY failed with 42710. Each creation is now preceded by DROP
+-- POLICY IF EXISTS; the definitions are unchanged.
 create table if not exists public.lesson_learning_objects (
   lesson_id uuid not null references public.course_lessons(id) on delete cascade,
   course_id uuid not null,
@@ -17,6 +22,7 @@ create table if not exists public.lesson_learning_objects (
 
 alter table public.lesson_learning_objects enable row level security;
 
+drop policy if exists "Enrolled learners can read lesson learning objects" on public.lesson_learning_objects;
 create policy "Enrolled learners can read lesson learning objects"
 on public.lesson_learning_objects for select to authenticated
 using (
@@ -26,6 +32,7 @@ using (
   )
 );
 
+drop policy if exists "Service role manages lesson learning objects" on public.lesson_learning_objects;
 create policy "Service role manages lesson learning objects"
 on public.lesson_learning_objects for all to service_role using (true) with check (true);
 

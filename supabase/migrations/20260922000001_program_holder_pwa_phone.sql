@@ -132,20 +132,31 @@ alter table public.phone_webrtc_devices enable row level security;
 alter table public.phone_call_legs enable row level security;
 alter table public.phone_callback_tasks enable row level security;
 
+-- Replay guard (2027-01-02): all seven policies created in this
+-- section already exist on the production-shaped database (verified
+-- in pg_policies; the applied twin 20260922065704 created them), so
+-- each unguarded CREATE POLICY failed with 42710. Each creation is
+-- now preceded by DROP POLICY IF EXISTS; the definitions are
+-- unchanged.
+drop policy if exists "user reads own phone devices" on public.phone_webrtc_devices;
 drop policy if exists "user reads own phone devices" on public.phone_webrtc_devices;
 create policy "user reads own phone devices" on public.phone_webrtc_devices
   for select to authenticated using (profile_id = auth.uid());
+drop policy if exists "user removes own phone devices" on public.phone_webrtc_devices;
 drop policy if exists "user removes own phone devices" on public.phone_webrtc_devices;
 create policy "user removes own phone devices" on public.phone_webrtc_devices
   for delete to authenticated using (profile_id = auth.uid());
 
 drop policy if exists "user reads own phone call legs" on public.phone_call_legs;
+drop policy if exists "user reads own phone call legs" on public.phone_call_legs;
 create policy "user reads own phone call legs" on public.phone_call_legs
   for select to authenticated using (profile_id = auth.uid());
 
 drop policy if exists "user reads own phone callback tasks" on public.phone_callback_tasks;
+drop policy if exists "user reads own phone callback tasks" on public.phone_callback_tasks;
 create policy "user reads own phone callback tasks" on public.phone_callback_tasks
   for select to authenticated using (assigned_profile_id = auth.uid());
+drop policy if exists "user updates own phone callback tasks" on public.phone_callback_tasks;
 drop policy if exists "user updates own phone callback tasks" on public.phone_callback_tasks;
 create policy "user updates own phone callback tasks" on public.phone_callback_tasks
   for update to authenticated
@@ -155,8 +166,10 @@ create policy "user updates own phone callback tasks" on public.phone_callback_t
 -- Remove the legacy policy that exposed every voicemail to every signed-in user.
 drop policy if exists auth_read_voicemails on public.voicemails;
 drop policy if exists "Users can view own voicemails" on public.voicemails;
+drop policy if exists "users read assigned voicemails" on public.voicemails;
 create policy "users read assigned voicemails" on public.voicemails
   for select to authenticated using (assigned_profile_id = auth.uid() or user_id = auth.uid());
+drop policy if exists "users update assigned voicemails" on public.voicemails;
 drop policy if exists "users update assigned voicemails" on public.voicemails;
 create policy "users update assigned voicemails" on public.voicemails
   for update to authenticated
@@ -219,12 +232,34 @@ where e.workspace_id = w.id
   and d.extension_id = e.id
   and e.destination_id is distinct from d.id;
 
+-- Replay guard (2027-01-02): the later admin-only cell-forwarding
+-- contract (20261014214207, refined 20261129173000) guards
+-- communication_extensions with the
+-- communication_extensions_admin_cell_forwarding trigger, which
+-- permits a fallback number only on the phone system's designated
+-- admin extension and only for the current admin number. This
+-- update's extension-'100' assignment (with the earlier number)
+-- cannot satisfy that rule, so those rows are excluded -- but only
+-- when the trigger is present; where it is absent (a fresh replay at
+-- this file's position, before the contract existed) the UPDATE
+-- applies exactly as authored, and the contract's own later update
+-- re-points the fallback. All other rows (fallback cleared) are
+-- unaffected in both models.
 update public.communication_extensions
 set admin_external_fallback = (extension = '100'),
     external_fallback_number = case when extension = '100' then '+13177607908' else null end,
     updated_at = now()
 where workspace_id in (
   select id from public.communication_workspaces where tenant_id is null
+)
+and (
+  not exists (
+    select 1 from pg_trigger
+    where tgrelid = 'public.communication_extensions'::regclass
+      and tgname = 'communication_extensions_admin_cell_forwarding'
+      and not tgisinternal
+  )
+  or extension <> '100'
 );
 
 update public.phone_systems

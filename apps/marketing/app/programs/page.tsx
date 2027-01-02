@@ -120,8 +120,9 @@ export default async function ProgramsPage() {
               <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-700">
                 Elevate&apos;s 8-week bookkeeping career pathway — bookkeeping fundamentals, QuickBooks Online, Excel for accounting, payroll, reconciliation, and financial reporting, with personal financial literacy built into the training.
               </p>
-              <Link href="/programs/financial-literacy" className="mt-5 inline-flex items-center gap-2 font-bold text-brand-red-700 hover:underline">
-                View program <ArrowRight className="h-4 w-4" />
+              <p className="mt-3 text-sm text-slate-600">New enrollment for this offering is currently closed.</p>
+              <Link href="/programs/bookkeeping" className="mt-5 inline-flex items-center gap-2 font-bold text-brand-red-700 hover:underline">
+                View program outline <ArrowRight className="h-4 w-4" />
               </Link>
             </article>
           </div>

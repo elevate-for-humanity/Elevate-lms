@@ -16,7 +16,7 @@ before(async () => {
     '20260913130000_paid_inference_control_plane.sql',
     '20260913133000_platform_scope_paid_inference.sql',
     '20260913143000_nullable_paid_inference_budgets.sql',
-    '20260913150000_paid_inference_approval_dispatch.sql',
+    '20270102105200_paid_inference_approval_dispatch.sql',
     '20260922021235_recover_course_media_paid_inference.sql',
     '20261207112200_reserve_studio_inference_commitments.sql',
   ]) await db.exec(readFileSync('supabase/migrations/' + filename, 'utf8'));

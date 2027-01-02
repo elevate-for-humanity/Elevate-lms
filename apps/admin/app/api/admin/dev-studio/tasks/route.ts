@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   }
   const limit = requestedLimit;
   const view = request.nextUrl.searchParams.get('view') ?? 'all';
-  if (!['all', 'current', 'openhands-history'].includes(view)) return safeError('Unknown task view', 400);
+  if (!['all', 'current', 'retired-history'].includes(view)) return safeError('Unknown task view', 400);
   const status = request.nextUrl.searchParams.get('status');
   const queue = request.nextUrl.searchParams.get('queue');
   if (queue && (view !== 'current' || !['open', 'closed'].includes(queue))) {
@@ -44,8 +44,8 @@ export async function GET(request: NextRequest) {
       .limit(limit);
 
     if (view === 'current') query = query.isDistinct('tool_name', RETIRED_OPENHANDS_TOOL);
-    if (view === 'openhands-history') query = query.eq('tool_name', RETIRED_OPENHANDS_TOOL);
-    if (view === 'openhands-history' || queue) {
+    if (view === 'retired-history') query = query.eq('tool_name', RETIRED_OPENHANDS_TOOL);
+    if (view === 'retired-history' || queue) {
       const scope = await resolveStudioAgentActivityScope(auth, resolveStudioActivityTenantIdForUser);
       if (scope.kind === 'tenant') {
         // Older PARIS receipts carry the operator's user ID and a null tenant.
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
     }
     const [{ data, error }, { data: agenticRuns, error: agenticError }] = await Promise.all([
       query,
-      view === 'openhands-history' ? { data: [], error: null } : builds,
+      view === 'retired-history' ? { data: [], error: null } : builds,
     ]);
     if (error) {
       if (isMissingTable(error)) return tableNotReadyResponse();

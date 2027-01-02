@@ -126,7 +126,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/paris-code-repair.yml/dispatches" -f ref=main
-      - name: Verify OpenHands retirement on the serving revision
+      - name: Verify retired-provider retirement on the serving revision
         # Verify the compatibility diagnostic makes no provider request. The
         # owned engine and GitHub authority are verified independently above.
         env:
@@ -138,26 +138,26 @@ jobs:
           if not token: raise SystemExit('PARIS_WORKFLOW_IDENTITY_UNAVAILABLE')
           request=urllib.request.Request(
             'https://admin.elevateforhumanity.org/api/cron/paris-code-repair',
-            data=json.dumps({'phase':'openhands-auth-diagnostic'}).encode(),
+            data=json.dumps({'phase':'own-engine-auth-diagnostic'}).encode(),
             headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','Cache-Control':'no-store'},method='POST')
           try:
             with urllib.request.urlopen(request,timeout=45) as response:
               body=json.load(response)
           except urllib.error.HTTPError as error:
             print(json.dumps({'type':'openhands_retirement','httpStatus':error.code,'verified':False}))
-            raise SystemExit('OPENHANDS_RUNTIME_DIAGNOSTIC_HTTP_FAILURE')
+            raise SystemExit('OWN_ENGINE_RUNTIME_DIAGNOSTIC_HTTP_FAILURE')
           except Exception:
-            raise SystemExit('OPENHANDS_RUNTIME_DIAGNOSTIC_UNAVAILABLE')
+            raise SystemExit('OWN_ENGINE_RUNTIME_DIAGNOSTIC_UNAVAILABLE')
           fields=['diagnosticVersion','readOnly','agentStarted','writeAuthority','commit','revision',
             'credentialRead','providerRequestMade','status','verified','retired','engineeringProvider']
           receipt={field:body.get(field) for field in fields}
           print(json.dumps({'type':'openhands_retirement',**receipt}))
           if receipt['commit']!=os.environ['EXPECTED_SHA']:
-            raise SystemExit('OPENHANDS_DIAGNOSTIC_LIVE_REVISION_MISMATCH')
+            raise SystemExit('OWN_ENGINE_DIAGNOSTIC_LIVE_REVISION_MISMATCH')
           if (receipt['diagnosticVersion']!=2 or receipt['readOnly'] is not True
               or receipt['agentStarted'] is not False or receipt['writeAuthority']!='not_exercised'
               or receipt['credentialRead'] is not False or receipt['providerRequestMade'] is not False
               or receipt['status']!='retired' or receipt['retired'] is not True
               or receipt['engineeringProvider']!='elevate-owned' or receipt['verified'] is not False):
-            raise SystemExit('OPENHANDS_RETIREMENT_UNVERIFIED')
+            raise SystemExit('OWN_ENGINE_RETIREMENT_UNVERIFIED')
           PY

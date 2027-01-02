@@ -7,11 +7,27 @@ ALTER TABLE public.program_holder_payouts
   ADD COLUMN IF NOT EXISTS instant_payouts_enabled boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS last_provider_sync_at timestamptz;
 
-ALTER TABLE public.program_holder_payouts
-  DROP CONSTRAINT IF EXISTS program_holder_payouts_payout_provider_check;
-ALTER TABLE public.program_holder_payouts
-  ADD CONSTRAINT program_holder_payouts_payout_provider_check
-  CHECK (payout_provider IS NULL OR payout_provider IN ('paypal', 'branch'));
+-- Replay guard (2027-01-02): production's standing constraint is the
+-- wider later definition (it also allows 'quickbooks', added by the
+-- October QuickBooks payout option, and three live rows use it), so
+-- dropping it and re-adding this file's narrower check fails with
+-- 23514. The drop + re-add now runs only when no existing row would
+-- violate this file's list; where none would (a fresh replay at this
+-- file's position, before 'quickbooks' existed), the original
+-- statements execute unchanged and the narrower check is installed.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.program_holder_payouts
+    WHERE payout_provider IS NOT NULL AND payout_provider NOT IN ('paypal', 'branch')
+  ) THEN
+    ALTER TABLE public.program_holder_payouts
+      DROP CONSTRAINT IF EXISTS program_holder_payouts_payout_provider_check;
+    ALTER TABLE public.program_holder_payouts
+      ADD CONSTRAINT program_holder_payouts_payout_provider_check
+      CHECK (payout_provider IS NULL OR payout_provider IN ('paypal', 'branch'));
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_program_holder_payouts_provider_recipient
   ON public.program_holder_payouts (payout_provider, provider_recipient_id)

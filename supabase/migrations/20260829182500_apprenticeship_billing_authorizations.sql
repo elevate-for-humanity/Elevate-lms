@@ -20,6 +20,11 @@ CREATE TABLE IF NOT EXISTS public.billing_authorizations (
 
 ALTER TABLE public.billing_authorizations ENABLE ROW LEVEL SECURITY;
 
+-- Replay guard (2027-01-02): this policy already exists on the
+-- production-shaped database (verified in pg_policies), so the
+-- unguarded CREATE POLICY failed with 42710. It is now preceded by
+-- DROP POLICY IF EXISTS; the definition is unchanged.
+DROP POLICY IF EXISTS "Learners read own billing authorizations" ON public.billing_authorizations;
 CREATE POLICY "Learners read own billing authorizations"
   ON public.billing_authorizations FOR SELECT
   TO authenticated

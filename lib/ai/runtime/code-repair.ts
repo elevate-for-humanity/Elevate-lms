@@ -22,11 +22,11 @@ import {applyGuardedParisRepairWrite} from './paris-guarded-write.mjs';
 import {advanceCrewDissentState,crewBlockerText,crewCorrectiveInstruction,crewDissentDecision,normalizeCrewDissentState,reconstructPlannerCheckpoint} from './crew-dissent.mjs';
 import {applyBlockedRepairDispositions,archiveCandidateSettle,automaticBacklogDispositionAuthorization,BACKLOG_DISPOSITION_CLASSIFIER_VERSION,backlogRetryCheckpoint,classifyBlockedRepair,dispatchOrder,parisRepairAutoAdvanceGate,queuedWorkExists} from './repair-backlog-disposition.mjs';
 import {readActiveRepairInventory,countActiveRepairs,PARIS_ACTIVE_REPAIR_STATUSES} from './active-repair-inventory.mjs';
-import {parisActiveIndexViolation,classifyRepairPhaseFailure} from './repair-phase-queue.mjs';
+import {parisActiveIndexViolation,classifyRepairPhaseFailure,recordRepairPhaseCompletion} from './repair-phase-queue.mjs';
 import {REPAIR_MODEL_PROBE_TIMEOUT_MS,repairRetryGoal} from '@/lib/devstudio/repair-inference-budget.mjs';
 import {untouchedPlannerNeedsFreshGeneration} from '@/lib/devstudio/repair-checkpoint-recovery.mjs';
 import {verifyParisRuntimeOrigins} from './paris-runtime-evidence.mjs';
-import {failedCurrentReleases,failedReleaseJobObservations,backlogReleaseIsCurrent,queuedWorkflowRepairTarget,queuedWorkflowRepairDisposition,queuedWorkflowRepairRebind,formatFailedReleaseChecks,scopeReleaseIncidents,unclaimedReleaseFailureObservations,authenticateUnclaimedReleaseObservation} from './deployment-repair-events.mjs';
+import {failedCurrentReleases,failedReleaseJobObservations,backlogReleaseIsCurrent,queuedWorkflowRepairTarget,queuedWorkflowRepairDisposition,queuedWorkflowRepairRebind,queuedWorkflowSupersessionAction,formatFailedReleaseChecks,scopeReleaseIncidents,unclaimedReleaseFailureObservations,authenticateUnclaimedReleaseObservation} from './deployment-repair-events.mjs';
 import {websiteGenerationRepairObservations} from './website-generation-repair-events.mjs';
 import {parseReleaseQuarantineRegistry,planReleaseQuarantineIntake} from './release-quarantine-intake.mjs';
 import {recordFailedRepairWorkflow,repairDispatchValues,expireUnclaimedRepairDispatch,reconcileUnboundParisDispatch} from './repair-workflow-reconciliation.mjs';
@@ -49,10 +49,10 @@ import {buildVerifiedWrite,resolveCertificationReleaseSha} from './repair-certif
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
 import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,canResumeDeliverableGateRepair,PLANNER_DELIVERABLE_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,maxConcurrentParisRepairs,PARIS_REPAIR_AT_CAPACITY,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion,classifyParisGoalIntake,PARIS_INTAKE_DATA_RECONCILIATION_ERROR_CODE,candidateValidationBaseDecision,inProcessValidationReceipt,inProcessCiGateDecision,inProcessValidationWaitDecision,parisCrewConvergenceSignature,parisBoundedWaitDecision,VERIFYING_RUNTIME_WAIT_LIMIT_MS,VERIFYING_COURSE_WAIT_LIMIT_MS} from './code-repair-policy.mjs';
-// OpenHands has been removed: the owned internal engine is the only repair
-// engine. A historical OpenHands checkpoint is restaged on the owned engine
+// OwnEngine has been removed: the owned internal engine is the only repair
+// engine. A historical OwnEngine checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
-// select OpenHands.
+// select OwnEngine.
 
 /**
  * Persist a gating owned-model probe's verdict in paris_runtime_events
@@ -810,6 +810,32 @@ export async function certifyVerifiedRepair(snapshot:any,verification:Record<str
   .eq('id',snapshot.id).eq('ledger_revision',snapshot.ledger_revision).maybeSingle();
  if(error)throw error;
  if(data?.id!==snapshot.id||certifiedRepairSha(data)!==acceptedSha)throw Error('PARIS_ACCEPTED_SHA_READBACK_FAILED');
+ // Journey stages (owner order, Jan 1, 2027): certification is the
+ // seam where the deploy, verify and certify stages' evidence all
+ // exists at once — the release SHA the train deployed, the
+ // production evidence the verifying pass derived for it, and the
+ // completed certification with ZORA's signed verdict recorded in
+ // compliance_events by the verifying pass above. Record the three
+ // stages as completed phase jobs so the repair's whole road is
+ // readable from paris_repair_phase_jobs. Recording is evidence-
+ // keeping, never a gate: a recording failure is stamped on the
+ // record and certification stands (NO-BOTTLENECK, Dec 8, 2026).
+ try{
+  const stageDb=await requireAdminClient();
+  const stageRunId=snapshot.workflow_run_id??null;
+  await recordRepairPhaseCompletion(stageDb,{repairId:snapshot.id,phase:'deploy',runId:stageRunId,evidence:{
+   releaseSha:acceptedSha,mergeCommitSha:(gate.evidence as any)?.mergeCommitSha??null}});
+  await recordRepairPhaseCompletion(stageDb,{repairId:snapshot.id,phase:'verify',runId:stageRunId,evidence:{
+   acceptedReleaseSha:acceptedSha,exactRuntimeSha:(verified as any).exactRuntimeSha??null,
+   webDeploymentEvidence:(verified as any).webDeploymentEvidence??null}});
+  await recordRepairPhaseCompletion(stageDb,{repairId:snapshot.id,phase:'certify',runId:stageRunId,evidence:{
+   acceptedReleaseSha:acceptedSha,completionEvidenceComplete:true,
+   zoraVerdict:(verified as any).zoraVerification?.verdict??null,
+   zoraSignature:(verified as any).zoraVerification?.signature??null,
+   complianceEventId:(verified as any).zoraLedger?.eventId??null}});
+ }catch{/* stage recording is evidence-keeping only; the verified
+  write and the compliance ledger row above are the certification
+  receipt, and neither waits on this bookkeeping. */}
  return {certified:true,missing:[] as string[]};
 }
 /** Transitions originating in a signed repair run must retain that run's
@@ -944,6 +970,51 @@ async function healTickGuardedWrite(db:any,snapshot:any,build:(fresh:any)=>any|n
   if(error?.parisHealRefused)return {data:null,error:null as null|unknown};
   return {data:null,error};
  }
+}
+/** Owner-agent attribution (owner order, Jan 1, 2027: "Why is my name
+ * stamped... there needs to be a column with the agents on jobs").
+ * actor_id stays what it has always been — the authorizing admin
+ * identity the claim path requires — but OWNERSHIP of a repair is the
+ * agent doing the work, recorded in paris_code_repairs.owner_agent
+ * (migration 20270102020000). The accountable agent is named by the
+ * repair's own event record: the claim event's payload carries the
+ * coordinator that took the job ('PARIS' for engine repairs — the
+ * lanes' verdicts fold separately into verification.crewSignatures,
+ * and ZORA's signature closes the journey in compliance_events).
+ * This fold runs every tick over the rows the execution guard admits
+ * monitor writes for (queued, blocked, and the same-status deploying/
+ * verifying/verified legs), bounded per tick; rows in worker-held
+ * states (dispatched, patching, validating) are covered at the claim
+ * itself — claim_paris_core_dispatch stamps owner_agent in its
+ * dispatch write (migration 20270102023000) and prepare binds the run
+ * immediately after — and are folded here whenever they next rest in
+ * an admitted state. A row whose claim event names no coordinator is
+ * left null — ownership is folded from evidence, never invented. */
+async function foldParisRepairOwnerAgents(db:any){
+ const {data:rows,error}=await db.from('paris_code_repairs')
+  .select('id,status,ledger_revision,attempt_count,workflow_run_id,verification,owner_agent')
+  .is('owner_agent',null).in('status',['queued','blocked','deploying','verifying','verified'])
+  .order('created_at',{ascending:true}).limit(25);
+ if(error)throw error;
+ if(!rows?.length)return 0;
+ const ids=rows.map((row:any)=>row.id);
+ const {data:claims,error:claimsError}=await db.from('paris_repair_events')
+  .select('repair_id,payload,created_at').eq('event','claim').in('repair_id',ids)
+  .order('created_at',{ascending:true});
+ if(claimsError)throw claimsError;
+ const coordinatorByRepair=new Map<string,string>();
+ for(const claim of claims??[]){
+  const coordinator=typeof claim?.payload?.coordinator==='string'?claim.payload.coordinator:'';
+  if(coordinator&&!coordinatorByRepair.has(claim.repair_id))coordinatorByRepair.set(claim.repair_id,coordinator);
+ }
+ let folded=0;
+ for(const row of rows){
+  const coordinator=coordinatorByRepair.get(row.id);
+  if(!coordinator)continue;
+  const {data}=await healTickGuardedWrite(db,row,(fresh:any)=>fresh.owner_agent?null:{toStatus:fresh.status,values:{owner_agent:coordinator}});
+  if(data)folded++;
+ }
+ return folded;
 }
 /** The named recovery class a blocked repair belongs to, when one of
  * the sweep's gated classes owns it (owner cure, Dec 23, 2026). A row
@@ -1229,7 +1300,40 @@ export async function prepareParisRepair(id:string,runId:number){
    const priorCheckpoint=candidate.checkpoint;
    if(typeof priorCheckpoint.branch!=='string'||!/^studio\/[a-z0-9-]+$/.test(priorCheckpoint.branch))
     throw Error('PARIS_REPAIR_CHECKPOINT_INVALID');
-   const priorRef=await gh('/git/ref/heads/'+encodeURIComponent(priorCheckpoint.branch));
+   // Live-map law (owner order, Jan 1, 2027): the checkpoint names a
+   // branch from an older map of the repository. When that branch no
+   // longer exists on the live tree — deleted after its run ended —
+   // the ref read 404s, and the bare throw killed the repair in
+   // seconds with PARIS_GITHUB_HTTP_404, every re-drive, forever
+   // (repairs 708a563b and b1ff821a, Jan 1, 2027: both checkpoints
+   // named studio branches that return 404 today, both with head ==
+   // base, so nothing was ever committed to lose). A generation this
+   // gate admits is untouched by construction — zero writes — so a
+   // missing branch loses nothing: archive the dead checkpoint into
+   // attempt history with the reason named, and restage the
+   // generation fresh from current main below. Only an authenticated
+   // 404 restages; every other read failure keeps its existing throw.
+   let deadBranchRestaged=false;
+   let priorRef:any=null;
+   try{
+    priorRef=await gh('/git/ref/heads/'+encodeURIComponent(priorCheckpoint.branch));
+   }catch(error){
+    if(!(error instanceof Error&&error.message==='PARIS_GITHUB_HTTP_404'))throw error;
+    const history=[...(claimed.attempt_history??[]),{event:'dead-checkpoint-branch-restaged',
+     at:new Date().toISOString(),attempt:claimed.attempt_count,checkpoint:candidate.checkpoint,
+     reason:'CHECKPOINT_BRANCH_NOT_FOUND_ON_LIVE_TREE',branch:priorCheckpoint.branch,
+     headSha:priorCheckpoint.headSha??null,baseSha:priorCheckpoint.baseSha??null}];
+    const archived=await db.from('paris_code_repairs').update({transition_guard:executionGuard(claimed,'worker'),candidate:null,attempt_history:history,
+     updated_at:new Date().toISOString()}).eq('id',id).eq('workflow_run_id',runId).eq('status','patching')
+     .eq('attempt_count',claimed.attempt_count).eq('ledger_revision',claimed.ledger_revision).select('id,ledger_revision').maybeSingle();
+    if(archived.error)throw archived.error;
+    if(!archived.data)throw Error('PARIS_REPAIR_CHECKPOINT_OWNERSHIP_LOST',{cause:error});
+    claimed.ledger_revision=archived.data.ledger_revision;
+    generationHistory=history;
+    candidate=null;
+    deadBranchRestaged=true;
+   }
+   if(!deadBranchRestaged){
    if(priorRef.object?.sha!==priorCheckpoint.headSha)throw Error('PARIS_REPAIR_CHECKPOINT_BRANCH_CHANGED');
    // Only a newly admitted attempt may replan. Keep the complete previous
    // checkpoint in history; never reset attempts or discard committed work.
@@ -1251,13 +1355,14 @@ export async function prepareParisRepair(id:string,runId:number){
    claimed.ledger_revision=archived.data.ledger_revision;
    generationHistory=history;
    candidate=null;
+   }
   }
-  // OpenHands has been removed: there is no provider staging branch. A
-  // historical OpenHands checkpoint is restaged on the owned internal
+  // OwnEngine has been removed: there is no provider staging branch. A
+  // historical OwnEngine checkpoint is restaged on the owned internal
   // engine below rather than waiting for the removed provider.
   // Preserve historical provider checkpoints and their committed source
   // evidence in attempt history. New repairs and planner checkpoints use
-  // the owned internal engine, and a historical OpenHands checkpoint is
+  // the owned internal engine, and a historical OwnEngine checkpoint is
   // restaged on the owned engine rather than waiting.
   // A stored candidate of a foreign kind that carries no branch evidence
   // can never be validated: it is residue from another surface (for
@@ -1690,7 +1795,13 @@ export async function validateParisRepairInProcess(id:string,runId:number){
   return {status:'failed',reason:'VALIDATION_WAIT_EXHAUSTED:'+reason,pullRequest};
  };
  const pendingValidation=async(reason:string,ciRunId?:number)=>{
-  const waitDecision=inProcessValidationWaitDecision({stamp:(row.verification as any)?.inProcessValidationWait,headSha:candidate.branch.sha,reason,now:Date.now()});
+  // A pending answer that names its CI run waits on a LIVE run: under
+  // the Dec 31, 2026 live-run exemption (repair 930e4006) that wait
+  // never exhausts into a candidate failure — the run's own terminal
+  // state renders the verdict. Only a wait with no run behind it
+  // (CI_RUN_NOT_YET_VISIBLE, called without a run id) keeps the
+  // bounded exhaustion.
+  const waitDecision=inProcessValidationWaitDecision({stamp:(row.verification as any)?.inProcessValidationWait,headSha:candidate.branch.sha,reason,now:Date.now(),ciRunInProgress:ciRunId!=null});
   if(waitDecision.action==='exhaust')return settleValidationWaitExhausted(reason);
   if(waitDecision.action==='stamp'){
    const {data:freshStamp,error:freshStampError}=await db.from('paris_code_repairs').select('ledger_revision,verification').eq('id',id).maybeSingle();
@@ -2058,6 +2169,10 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
    }
   }catch{/* Fail closed: the proof stays empty and no resume stages. */}
  }
+ // Owner-agent fold (owner order, Jan 1, 2027): fold the accountable
+ // agent from each repair's claim event onto its row (see
+ // foldParisRepairOwnerAgents). A fold failure never blocks the tick.
+ try{await foldParisRepairOwnerAgents(db);}catch{console.warn('PARIS_OWNER_AGENT_FOLD_UNAVAILABLE');}
  for(const repair of blocked.data??[]){
   if(repair.verification?.reconciliation?.replay===false)continue;
   if(repair.error_code==='ORIGINAL_RELEASE_OWNER_UNVERIFIED')continue;
@@ -2427,8 +2542,10 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
   // with the gate receipt named in the corrective instruction; the
   // landing pull request and validation receipts are cleared because
   // they belong to the superseded head. The attempt stamp is the
-  // bound: a row already carrying it is not corrected twice — the
-  // classifier writes that row off (INPROCESS_CANDIDATE_CI_CORRECTION_EXHAUSTED).
+  // bound for THIS corrective pass: a row already carrying it is not
+  // corrected twice here — the backlog classifier re-enters it as a
+  // fresh generation instead (INPROCESS_CANDIDATE_CI_FRESH_GENERATION,
+  // classifier v8, Jan 1, 2027).
   if(repair.error_code==='PARIS_INPROCESS_CANDIDATE_CI_FAILED'&&repair.candidate?.branch?.sha&&
      !(repair.attempt_history??[]).some((entry:any)=>entry?.retryReason==='candidate-ci-correction')){
    const ciReceipt=(repair.verification as any)?.inProcessValidation??null;
@@ -2606,7 +2723,8 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
       }
       const requestReceipt={prNumber:pr.number,headSha,nonce};
       await update(repair,{verification:{...repair.verification,protectedMergeRequest:requestReceipt,
-       protectedMergeRequestedAt:new Date().toISOString(),protectedMergeDispatchError:null}});
+       protectedMergeRequestedAt:new Date().toISOString(),protectedMergeDispatchError:null,
+       protectedMergeDispatchCount:1}});
       try{
        await gh('/actions/workflows/paris-protected-merge.yml/dispatches',{method:'POST',body:JSON.stringify({
         ref:'main',inputs:{repair_id:repair.id,pr_number:String(pr.number),expected_head_sha:headSha,request_nonce:nonce},
@@ -2619,6 +2737,50 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
        });
       }
      }else{
+      // Recorded-refusal redrive (Jan 2, 2027): the dispatched merge
+      // workflow already completed for this request and recorded a
+      // refusal (protectedMergeResult.merged === false) — the merge
+      // driver declined under the policy contract in force at the time.
+      // Re-observing that same completed run can only settle this row
+      // again (PROTECTED_MERGE_COMPLETED_WITHOUT_MERGE_EVIDENCE — the
+      // technicality that wrote off repair bf8bcf5a), so a bounded
+      // redrive under the CURRENT contract takes precedence: rotate the
+      // request nonce (the observation inventory matches runs by the
+      // nonce-bearing title, so a second dispatch under the old nonce
+      // would read as an ambiguous duplicate), clear the refusal and
+      // the observation, and dispatch again. Bounded at three
+      // dispatches per candidate head; beyond the bound the observation
+      // path below resumes and the classifier's named rule for this
+      // code dispositions the row.
+      const refusal=repair.verification?.protectedMergeResult;
+      const dispatchCount=Number(repair.verification?.protectedMergeDispatchCount??1);
+      if(refusal?.merged===false&&refusal?.prNumber===pr.number&&
+         refusal?.headSha===repair.verification.pullRequest.headSha&&
+         Number.isSafeInteger(dispatchCount)&&dispatchCount<3&&
+         pr.head?.sha===repair.verification.pullRequest.headSha){
+       const headSha=repair.verification.pullRequest.headSha;
+       const nonce=crypto.randomUUID();
+       if(protectedMergeObservationTitle(repair.id,pr.number,headSha,nonce)){
+        const requestReceipt={prNumber:pr.number,headSha,nonce};
+        const redriveVerification={...repair.verification,protectedMergeRequest:requestReceipt,
+         protectedMergeRequestedAt:new Date().toISOString(),protectedMergeDispatchError:null,
+         protectedMergeResult:null,protectedMergeDispatchObservation:null,
+         protectedMergeDispatchCount:dispatchCount+1};
+        await update(repair,{verification:redriveVerification});
+        try{
+         await gh('/actions/workflows/paris-protected-merge.yml/dispatches',{method:'POST',body:JSON.stringify({
+          ref:'main',inputs:{repair_id:repair.id,pr_number:String(pr.number),expected_head_sha:headSha,request_nonce:nonce},
+         })});
+        }catch(error){
+         const reason=protectedMergeDispatchFailure(error);
+         await update(repair,{
+          ...(reason==='PROTECTED_MERGE_DISPATCH_REJECTED'?{status:'blocked',error_code:reason}:{}),
+          verification:{...redriveVerification,protectedMergeDispatchError:reason},
+         });
+        }
+       }
+       continue;
+      }
       const requestedAt=repair.verification?.protectedMergeRequestedAt;
       const requested=Date.parse(requestedAt??'');
       const now=Date.now();
@@ -3194,7 +3356,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
    }
   }
  }
- const queued=await db.from('paris_code_repairs').select('id,ledger_revision,status,attempt_count,source_job_id,attempt_history,workflow_run_id,candidate,goal,verification,fingerprint,release_sha,dispatched_at,error_code,priority')
+ const queued=await db.from('paris_code_repairs').select('id,ledger_revision,status,attempt_count,source_job_id,attempt_history,workflow_run_id,candidate,goal,verification,fingerprint,release_sha,dispatched_at,error_code,priority,created_at')
   .eq('status','queued').order('created_at',{ascending:true}).limit(1000);
  if(queued.data?.length===1000)throw Error('PARIS_QUEUED_REPAIR_SCAN_LIMIT');
  if(queued.error)throw queued.error;
@@ -3285,18 +3447,52 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
      if(!canonicalGoal){awaitingCurrentWorkflowEvidence++;continue;}
     }
     if(disposition.state!=='current-failure'){
-     // Historical evidence remains a terminal failure record, never a
-     // successful repair and never a blocked resting state (owner cure,
-     // Dec 23, 2026). A current failed execution already has its own
-     // canonical incident above.
-     const failed=await failRepairTerminal(candidate,{
-      errorCode:disposition.state==='invalid-source'?'SOURCE_WORKFLOW_EVIDENCE_INVALID':'SOURCE_WORKFLOW_SUPERSEDED_NOT_REPAIR_VERIFIED',
-      reason:disposition.state==='invalid-source'
-       ? 'The repair names no readable workflow run for its source failure; there is no defect evidence this row can be executed against.'
-       : 'The source failure this repair was opened for has been superseded by a later run on the current source; the canonical incident for the current failure is tracked separately.',
-      retryPath:'A recurrence of the source failure enqueues a fresh repair generation carrying the failed run\u2019s identity.',
-      verificationPatch:{queuedWorkflowEvidence:disposition}});
-     if(!failed)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
+     const supersessionAction=queuedWorkflowSupersessionAction(disposition);
+     if(supersessionAction==='fail'){
+      // 'invalid-source' only: the row names no readable workflow run
+      // at all — a malformed record, not supersession. It keeps the
+      // Dec 23, 2026 terminal disposition.
+      const failed=await failRepairTerminal(candidate,{
+       errorCode:'SOURCE_WORKFLOW_EVIDENCE_INVALID',
+       reason:'The repair names no readable workflow run for its source failure; there is no defect evidence this row can be executed against.',
+       retryPath:'A recurrence of the source failure enqueues a fresh repair generation carrying the failed run\u2019s identity.',
+       verificationPatch:{queuedWorkflowEvidence:disposition}});
+      if(!failed)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
+      queueScan.workflowEvidenceRejected++;
+      continue;
+     }
+     // SUPERSESSION IMMUNITY (owner order, Jan 1, 2027: "Make sure
+     // that they never supersede repair — never superseded"). Before
+     // this law, every superseded disposition was written off here as
+     // a terminal failure, SOURCE_WORKFLOW_SUPERSEDED_NOT_REPAIR_
+     // VERIFIED — 241 rows, the largest failure family in the ledger.
+     // Supersession of a workflow run is a release-train event, never
+     // a repair verdict: the repair STAYS QUEUED, its verification
+     // state is re-derived from the current release record and
+     // recorded on the row (including, on current success, that the
+     // defect is not present on the current release), and the scan
+     // re-evaluates it next pass — reattaching through the rebind
+     // above when a current failure exists, exactly as the Dec 23,
+     // 2026 course-repair cure keeps waiting rows queued with their
+     // disposition recorded. The write happens only when the recorded
+     // evidence changes, so a stable hold costs no churn. (The
+     // execution guard admits no queued -> verified write, so a
+     // superseded row is never dressed up as a verified repair
+     // either; its re-derived state lives in queuedWorkflowEvidence.)
+     const evidence={...disposition,currentMainSha:sha,
+      defectPresentOnCurrentRelease:disposition.state==='superseded-current-success'?false:null,
+      currentRunId:('currentRunId' in disposition&&Number.isSafeInteger((disposition as any).currentRunId))?(disposition as any).currentRunId as number:null,
+      at:new Date().toISOString()};
+     const priorEvidence=(candidate.verification as any)?.queuedWorkflowEvidence;
+     if(priorEvidence?.state!==evidence.state||priorEvidence?.currentRunId!==evidence.currentRunId||priorEvidence?.currentMainSha!==sha){
+      const retained=await db.from('paris_code_repairs').update({transition_guard:executionGuard(candidate),
+       status:'queued',error_code:'SOURCE_WORKFLOW_SUPERSEDED_HELD',
+       verification:{...((candidate.verification??{}) as Record<string,unknown>),queuedWorkflowEvidence:evidence},
+       updated_at:new Date().toISOString(),
+      }).eq('id',candidate.id).eq('ledger_revision',candidate.ledger_revision).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
+      if(retained.error)throw retained.error;
+      if(!retained.data?.id)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
+     }
      queueScan.workflowEvidenceRejected++;
      continue;
     }
@@ -3365,9 +3561,9 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
  }
  if(pendingCandidates.length===0)return {enabled:true,dispatched:0,reason:awaitingCurrentWorkflowEvidence?'CURRENT_WORKFLOW_EVIDENCE_PENDING':'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE',awaitingCurrentWorkflowEvidence,queueScan};
  pending=pendingCandidates[0];
- // OpenHands has been removed: every repair — new, planner checkpoint or
- // historical OpenHands checkpoint — is admitted on the owned internal
- // engine. No OpenHands readiness probe gates admission; the only
+ // OwnEngine has been removed: every repair — new, planner checkpoint or
+ // historical OwnEngine checkpoint — is admitted on the owned internal
+ // engine. No OwnEngine readiness probe gates admission; the only
  // provider gate left is the owned model's own readiness, checked below.
  if((process.env.AI_PROVIDER??'elevate').trim().toLowerCase()==='elevate'){
   const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');

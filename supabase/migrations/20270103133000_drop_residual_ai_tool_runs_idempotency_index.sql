@@ -1,0 +1,17 @@
+-- Migration 20261207115742_align_studio_retry_and_chat_session_indexes
+-- replaced the broad unique index ai_tool_runs_idempotency_uq
+-- (unique on idempotency_key for every status) with
+-- ai_tool_runs_idempotency_unique (unique only for completed rows, so
+-- failed and approval-required attempts may share a dispatch key) and
+-- dropped the old index. The version is recorded in the production
+-- ledger with that exact DROP INDEX statement and the replacement
+-- index is live, but the old index still exists in production --
+-- the same direct-apply-era residue as the holder trigger and the
+-- HVAC policy form: recorded, superseded, never actually gone.
+-- The studio review read-back (completed_audit_index) requires the
+-- old index to be absent, and its broader predicate also constrains
+-- non-completed rows more strictly than the reviewed design allows.
+-- Drop it idempotently; nothing in the tree re-creates it (its only
+-- creators are the two August 2026 hardening migrations it
+-- superseded).
+DROP INDEX IF EXISTS public.ai_tool_runs_idempotency_uq;

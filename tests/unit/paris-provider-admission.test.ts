@@ -3,12 +3,12 @@ import {applyParisFixtureOr} from './paris-fixture-query';
 import { createParisClaimFixture } from './paris-claim-fixture';
 let claim: ReturnType<typeof createParisClaimFixture>;
 let repair: Record<string, unknown>;
-const h=vi.hoisted(()=>({verified:false,claimWon:true,candidate:null as any,updates:[] as any[],probe:vi.fn(),openhands:vi.fn()}));
+const h=vi.hoisted(()=>({verified:false,claimWon:true,candidate:null as any,updates:[] as any[],probe:vi.fn(),readinessProbe:vi.fn()}));
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/devstudio/workflow-github-context',()=>({currentWorkflowGitHubToken:()=> 'signed-workflow-fixture'}));
 vi.mock('@/lib/devstudio/github-token',()=>({getGitHubHeaders:async()=>({Authorization:'Bearer fixture'})}));
 vi.mock('@/lib/ai/providers/owned-model-health.mjs',()=>({probeOwnedModel:h.probe}));
-vi.mock('@/lib/devstudio/paris-openhands-readiness',()=>({probeOpenHandsReadiness:h.openhands}));
+vi.mock('@/lib/devstudio/paris-retired-provider-readiness',()=>({probeRetiredProviderReadiness:h.readinessProbe}));
 vi.mock('@/lib/ai/runtime/repair-events',()=>({readRecentRepairEvents:async()=>[]}));
 vi.mock('@/lib/ai/runtime/repair-reconciliation',()=>({reconcileRecoveredRepairs:async()=>({retired:0})}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({rpc:(name:string,args:any)=>claim.rpc(name,args,h.claimWon?repair:null,values=>{
@@ -57,9 +57,9 @@ beforeEach(()=>{
  claim = createParisClaimFixture();
  repair = { id: 'pending', status: 'queued', ledger_revision: 0, attempt_count: 0, source_job_id: null, attempt_history: [] };
  vi.unstubAllEnvs();
- h.verified=false;h.claimWon=true;h.candidate={kind:'planner-checkpoint'};h.updates=[];h.probe.mockReset();h.openhands.mockReset();
+ h.verified=false;h.claimWon=true;h.candidate={kind:'planner-checkpoint'};h.updates=[];h.probe.mockReset();h.readinessProbe.mockReset();
  h.probe.mockImplementation(async()=>({configured:true,verified:h.verified,status:h.verified?'reachable':'request_failed'}));
- h.openhands.mockResolvedValue({verified:true,status:'read_authorization_verified'});
+ h.readinessProbe.mockResolvedValue({verified:true,status:'read_authorization_verified'});
  vi.stubEnv('AI_PROVIDER','elevate');
  vi.stubGlobal('fetch',vi.fn(async(input:any)=>{
   const url=String(input);
@@ -88,53 +88,53 @@ it('a readiness exception or a lost queue claim never acknowledges dispatch',asy
  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toEqual({enabled:true,dispatched:0});
  claim.expectNoClaim();
 });
-it('the removed OpenHands opt-in is inert: an unavailable owned model admits nothing even with the legacy env value set',async()=>{
+it('the removed OwnEngine opt-in is inert: an unavailable owned model admits nothing even with the legacy env value set',async()=>{
  vi.stubEnv('PARIS_REPAIR_ENGINE','openhands');h.candidate=null;
  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatched:0,awaitingProvider:true,reason:'OWNED_MODEL_READINESS_UNVERIFIED'});
- expect(h.openhands).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();expect(h.updates).toEqual([]);
+ expect(h.readinessProbe).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();expect(h.updates).toEqual([]);
  expect(vi.mocked(fetch).mock.calls.some(([,options])=>(options as any)?.method==='POST')).toBe(false);
 });
-it('no OpenHands configuration state can change admission: the owned model alone gates it',async()=>{
+it('no OwnEngine configuration state can change admission: the owned model alone gates it',async()=>{
  vi.stubEnv('PARIS_REPAIR_ENGINE','openhands');h.candidate=null;
- h.openhands.mockResolvedValue({verified:false,status:'not_configured'});
+ h.readinessProbe.mockResolvedValue({verified:false,status:'not_configured'});
  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatched:0,awaitingProvider:true,reason:'OWNED_MODEL_READINESS_UNVERIFIED'});
- expect(h.updates).toEqual([]);expect(h.probe).toHaveBeenCalledOnce();expect(h.openhands).not.toHaveBeenCalled();
+ expect(h.updates).toEqual([]);expect(h.probe).toHaveBeenCalledOnce();expect(h.readinessProbe).not.toHaveBeenCalled();
 });
-it.each(['authorization_failed','provider_request_failed','configuration_unavailable','origin_not_verified','invalid_provider_response'])('a stale OpenHands readiness state (%s) is never consulted: a ready owned model admits one fenced claim',async status=>{
- vi.stubEnv('PARIS_REPAIR_ENGINE','openhands');h.candidate=null;h.verified=true;h.openhands.mockResolvedValueOnce({verified:false,status});
+it.each(['authorization_failed','provider_request_failed','configuration_unavailable','origin_not_verified','invalid_provider_response'])('a stale OwnEngine readiness state (%s) is never consulted: a ready owned model admits one fenced claim',async status=>{
+ vi.stubEnv('PARIS_REPAIR_ENGINE','openhands');h.candidate=null;h.verified=true;h.readinessProbe.mockResolvedValueOnce({verified:false,status});
  await expectPendingClaim();
- expect(h.probe).toHaveBeenCalledOnce();expect(h.openhands).not.toHaveBeenCalled();
+ expect(h.probe).toHaveBeenCalledOnce();expect(h.readinessProbe).not.toHaveBeenCalled();
 });
-it('an OpenHands checkpoint without the opt-in runs on the owned internal engine',async()=>{
+it('an OwnEngine checkpoint without the opt-in runs on the owned internal engine',async()=>{
  h.candidate={kind:'openhands-checkpoint'};h.verified=true;
  await expectPendingClaim();
- expect(h.openhands).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();
+ expect(h.readinessProbe).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();
 });
-it('a historical OpenHands checkpoint is admitted on the owned internal engine even with the legacy env value set',async()=>{
+it('a historical OwnEngine checkpoint is admitted on the owned internal engine even with the legacy env value set',async()=>{
  vi.stubEnv('PARIS_REPAIR_ENGINE','openhands');
  h.candidate={kind:'openhands-checkpoint'};h.verified=true;
  await expectPendingClaim();
- expect(h.openhands).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();
+ expect(h.readinessProbe).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();
 });
 it('a lost admission claim is never reported as a dispatch',async()=>{
  vi.stubEnv('PARIS_REPAIR_ENGINE','openhands');h.candidate=null;h.verified=true;h.claimWon=false;
  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toEqual({enabled:true,dispatched:0});
  claim.expectNoClaim();
- expect(h.openhands).not.toHaveBeenCalled();
+ expect(h.readinessProbe).not.toHaveBeenCalled();
 });
-it('defaults new repairs to internal engine without an OpenHands dependency',async()=>{
+it('defaults new repairs to internal engine without an OwnEngine dependency',async()=>{
  h.candidate=null;h.verified=true;vi.stubEnv('PARIS_REPAIR_ENGINE','');
  await expectPendingClaim();
- expect(h.openhands).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();
+ expect(h.readinessProbe).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();
 });
-it('unconfigured default fails closed without an owned model and never contacts OpenHands',async()=>{
+it('unconfigured default fails closed without an owned model and never contacts OwnEngine',async()=>{
  h.candidate=null;vi.stubEnv('PARIS_REPAIR_ENGINE','');
  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatched:0,awaitingProvider:true,reason:'OWNED_MODEL_READINESS_UNVERIFIED'});
- expect(h.openhands).not.toHaveBeenCalled();expect(h.updates).toEqual([]);
+ expect(h.readinessProbe).not.toHaveBeenCalled();expect(h.updates).toEqual([]);
 });
-it('PARIS_REPAIR_ENGINE=internal admits new work on the owned model without contacting OpenHands',async()=>{
+it('PARIS_REPAIR_ENGINE=internal admits new work on the owned model without contacting OwnEngine',async()=>{
  h.candidate=null;h.verified=true;vi.stubEnv('PARIS_REPAIR_ENGINE','internal');
  await expectPendingClaim();
- expect(h.openhands).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();
+ expect(h.readinessProbe).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();
  vi.unstubAllEnvs();
 });

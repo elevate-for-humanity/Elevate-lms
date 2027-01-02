@@ -110,8 +110,8 @@ test('health checks validate App-authenticated repository reads without claiming
   }
 });
 
-test('OpenHands verifies Elevate-lms with canonical App credentials and preserves separately configured repository behavior',async()=>{
-  const text=await source('lib/devstudio/openhands/github-verifier.ts');
+test('OwnEngine verifies Elevate-lms with canonical App credentials and preserves separately configured repository behavior',async()=>{
+  const text=await source('lib/devstudio/own-engine/github-verifier.ts');
   let legacyReads=0;
   const factory=new Function('getGitHubToken','getSecret','process',compile(text)+'\nreturn githubToken;');
   const get=factory(async()=>'ghs_app_fixture',async()=>{legacyReads++;return 'legacy-other-repository-token';},{env:{}});

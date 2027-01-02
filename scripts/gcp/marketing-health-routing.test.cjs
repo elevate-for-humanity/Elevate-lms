@@ -115,10 +115,25 @@ for (const host of ['169.254.1.1:3000', '10.0.0.2:3000', 'customer.example', 'ac
     });
   }
 }
-for (const path of ['/api/ping-extra', '/api/health/private', '/products']) {
+for (const path of ['/products']) {
   test(`${path} retains customer tenant routing`, async () => {
     const response = await middleware(new NextRequest('https://customer.example' + path, { headers: { host: 'customer.example' } }));
     assert.equal(new URL(response.headers.get('x-middleware-rewrite')).pathname, '/tenant-site' + path);
+  });
+}
+for (const path of ['/api/ping-extra', '/api/health/private']) {
+  test(`${path} keeps platform API routing on a customer tenant host`, async () => {
+    const response = await middleware(new NextRequest('https://customer.example' + path, { headers: { host: 'customer.example' } }));
+    // Platform API routes are host-independent (Jan 1, 2027 demo-door
+    // fix, 34f7492271): an /api/ path on a tenant host reaches the
+    // platform API namespace instead of the /tenant-site/ page rewrite
+    // that silently swallowed real API calls. These near-miss paths are
+    // NOT health endpoints either — the bypass above is exact-match
+    // only — so they must not carry the bypass's no-store treatment.
+    assert.equal(response.headers.get('x-middleware-next'), '1');
+    assert.equal(response.headers.get('x-middleware-rewrite'), null);
+    assert.equal(response.headers.get('location'), null);
+    assert.equal(response.headers.get('Cache-Control'), null);
   });
 }
 

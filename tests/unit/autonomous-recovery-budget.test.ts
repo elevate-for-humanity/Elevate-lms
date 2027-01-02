@@ -43,7 +43,7 @@ function workerClaimSchema() {
     guard,
     migration('20261106134500_require_explicit_owner_unpause_on_worker_claim'),
     migration('20261115120000_normalize_ultimate_exhausted_job_budget'),
-    migration('20261207160000_autonomous_recovery'),
+    migration('20270102105600_autonomous_recovery'),
   ].join('\n');
 }
 

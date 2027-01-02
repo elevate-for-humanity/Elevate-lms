@@ -7,9 +7,9 @@ import {
 describe('Studio user-facing status', () => {
   it('preserves actionable provider status while removing credential values', () => {
     const credential = studioUserFacingError(
-      'OpenHands API 401: {"error":"NoCredentialsError","token":"secret"}',
+      'OwnEngine API 401: {"error":"NoCredentialsError","token":"secret"}',
     );
-    expect(credential).toContain('OpenHands API 401');
+    expect(credential).toContain('OwnEngine API 401');
     expect(credential).toContain('[REDACTED]');
     expect(credential).not.toMatch(/secret/i);
 

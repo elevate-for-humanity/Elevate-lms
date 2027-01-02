@@ -1,4 +1,4 @@
-import { PROSPECTIVE_TUITION_LATE_FEE_POLICY as terms } from '@/lib/billing/tuition-late-fee-policy';
+import { TUITION_LATE_FEE_POLICY as terms } from '@/lib/billing/tuition-late-fee-policy';
 export function TuitionTermsNotice() {
   return (
     <details
@@ -12,19 +12,18 @@ export function TuitionTermsNotice() {
         when that agreement is active. QuickBooks records confirmed payments.
       </p>
       <p className="mt-2">
-        For new self-pay internal agreements including the {terms.version} terms: you have{' '}
-        {terms.gracePeriodDays} calendar days after the due date to resolve a payment. Starting on
-        day 4, the late fee is ${terms.dailyLateFeeCents / 100} per day. At day{' '}
-        {terms.suspensionReviewAfterDays}, instructional access is suspended under the signed
-        agreement. Reopening suspended instructional access requires resolving payment and a
-        one-time ${terms.oneTimeReactivationFeeCents / 100} reactivation fee.
+        Under the tuition financing policy: you have {terms.gracePeriodDays} calendar days after
+        the due date to resolve a payment. Once the grace period has passed, a late fee of $
+        {terms.lateFeeCents / 100} is charged once per missed payment — it is added to the invoice,
+        the updated invoice is sent to you, and your dashboard shows the amount past due, the late
+        fee, and the total owed. While a payment is past due, dashboard and clock-in access are
+        held; making the payment restores access automatically. There is no per-day fee and no
+        reactivation fee.
       </p>
       <p className="mt-2">
-        Existing signed agreements and approved arrangements still govern existing accounts. Funded
-        and externally financed payments follow their own terms. Billing, support, timekeeping and
-        required records remain available.
+        Funded and externally financed payments follow their own terms and are never charged a
+        late fee. Billing, support, timekeeping and required records remain available.
       </p>
     </details>
   );
 }
-

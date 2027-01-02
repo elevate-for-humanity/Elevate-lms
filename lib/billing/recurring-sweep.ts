@@ -2,6 +2,7 @@ import 'server-only';
 import { generateDueBillingInvoices } from './handlers/generate-billing-invoices';
 import { processFailedRenewals, recordDunningEvent } from './dunning';
 import { processOverdueInvoices } from './overdue-invoice-dunning';
+import { assessTuitionLateFees } from './late-fees';
 import { logger } from '@/lib/logger';
 
 /**
@@ -10,7 +11,10 @@ import { logger } from '@/lib/logger';
  * actually runs without a workflow-file change:
  *  1. generate due QuickBooks manual renewal invoices (idempotent, daily
  *     retry gate on failure),
- *  2. dun failed renewals (reminder/retry/grace/suspension + ledger),
+ *  2. assess tuition late fees on grace-expired self-pay invoices
+ *     ($50 per missed payment, added as a real QuickBooks invoice line
+ *     and sent to the student — lib/billing/late-fees.ts),
+ *  3. dun failed renewals (reminder/retry/grace/suspension + ledger),
  *  3. dun real overdue invoices that no schedule owns (due date, +7,
  *     +14, +30 ladder in overdue-invoice-dunning.ts, invoice-linked
  *     ledger rows; workforce-funded invoices are never dunned),
@@ -33,6 +37,19 @@ export async function runRecurringBillingSweep(db: any, options: { now?: Date } 
     ok = false;
     result.invoices = { error: 'Renewal invoice generation needs review.' };
     logger.error('[recurring-sweep] invoice generation failed', cause);
+  }
+
+  try {
+    // Late fees land BEFORE the dunning ladders so every reminder, the
+    // student billing display, and the hold math quote the same
+    // fee-inclusive total (owner's tuition financing policy: $50 per
+    // missed payment after the 7-day grace period).
+    result.lateFees = await assessTuitionLateFees(db, { now });
+    if ((result.lateFees as any).failed) ok = false;
+  } catch (cause) {
+    ok = false;
+    result.lateFees = { error: 'Tuition late-fee assessment needs review.' };
+    logger.error('[recurring-sweep] late-fee assessment failed', cause);
   }
 
   try {

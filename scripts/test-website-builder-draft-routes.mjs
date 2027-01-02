@@ -13,15 +13,15 @@ const validateFooterContactFields=compile(await read('lib/tenant/footer-contact.
 const validateHeroBackdropFields=compile(await read('lib/tenant/site-validation.ts'),{},'validateHeroBackdropFields');
 const resolveSiteLinkGroups=compile(await read('lib/tenant/site-navigation.ts'),{},'resolveSiteLinkGroups');
 const composition=compile(await read('lib/tenant/site-composition.ts'),{resolveSiteLinkGroups},'({ensureComposableSiteConfig,sanitizePages,normalizePageSlug})');
-const getRecommendedTemplate=compile(await read('lib/templates/designs.ts'),{},'getRecommendedTemplate');
+const {getRecommendedTemplate,TEMPLATE_DESIGNS}=compile(await read('lib/templates/designs.ts'),{},'({getRecommendedTemplate,TEMPLATE_DESIGNS})');
 const buildDefaultSiteConfig=compile(await read('lib/tenant/default-site-config.ts'),{getRecommendedTemplate,...composition},'buildDefaultSiteConfig');
 const authorship=compile(await read('lib/website-builder/draft-authorship.ts'),{buildDefaultSiteConfig},'({isUntouchedProvisionedWebsite,markWebsiteDraftAuthored,selectWebsiteGenerationTarget})');
 const realValidateSiteConfig=compile(await read('lib/tenant/site-validation.ts'),{...composition,validateFooterContactFields,validateFooterPresentationFields},'validateSiteConfig');
-const realDesign=compile(await read('lib/website-builder/design-choices.ts'),{},'({readWebsiteDesign,interviewWebsiteDesign,applyWebsiteDesign,ensurePremiumDesign,websiteCatalog})');
+const realDesign=compile(await read('lib/website-builder/design-choices.ts'),{TEMPLATE_DESIGNS},'({readWebsiteDesign,interviewWebsiteDesign,applyWebsiteDesign,ensurePremiumDesign,websiteCatalog})');
 const diagnostics=[];
 const commitWebsiteDraft=compile(await read('lib/apps/website-builder-draft-commit.ts'),{randomUUID,ensurePremiumDesign:realDesign.ensurePremiumDesign,logger:{error:(...args)=>diagnostics.push(args)}},'commitWebsiteDraft');
 const sources={job:await read('apps/marketing/app/api/apps/website-builder/ai-generate/jobs/[jobId]/route.ts'),generate:await read('apps/marketing/app/api/apps/website-builder/ai-generate/route.ts'),import:await read('apps/marketing/app/api/apps/website-builder/sites/route.ts')};
-const config={template:{id:'executive'},branding:{logoText:'Example'},seo:{title:'Example',description:'A customer studio.'},homepage:{},footer:{},meta:{parisInterviewCompleted:true},pages:[{id:'home',slug:'/',title:'Home',sections:[{id:'hero',type:'hero',content:{title:'Example',backdropImage:'/approved-studio.svg',image:'/owner.webp'},settings:{backdropPosition:'right',backdropOpacity:20}}]}]};
+const config={template:{id:'executive'},branding:{logoText:'Example'},seo:{title:'Example',description:'A customer studio.'},homepage:{},footer:{},meta:{parisInterviewCompleted:true},pages:[{id:'home',slug:'/',title:'Home',sections:[{id:'hero',type:'hero',content:{title:'Example',backdropImage:'/approved-studio.svg',image:'/owner.webp'},settings:{backdropPosition:'right',backdropOpacity:20}},{id:'intro',type:'rich_text',content:{title:'About',body:'A customer studio.'}},{id:'services',type:'services',content:{items:[{title:'Design',description:'Studio design.'}]}},{id:'faq',type:'faq',content:{items:[{question:'How do I start?',answer:'Contact the studio.'}]}},{id:'home-cta',type:'cta',content:{title:'Get started',buttonHref:'/contact'}}]},{id:'about',slug:'/about',title:'About',sections:[{id:'about-hero',type:'hero',content:{title:'About the studio'}},{id:'about-text',type:'rich_text',content:{title:'Our approach',body:'A considered approach.'}},{id:'about-cta',type:'cta',content:{title:'Contact',buttonHref:'/contact'}}]},{id:'contact',slug:'/contact',title:'Contact',sections:[{id:'contact-hero',type:'hero',content:{title:'Contact the studio'}},{id:'contact-text',type:'rich_text',content:{title:'Get in touch',body:'Tell us about your project.'}},{id:'form',type:'contact_form',content:{title:'Your message'}}]}]};
 function fixture(mode,{user={id:'owner',email:'owner@example.test'},access={allowed:true,plan:'starter'},sites=[],readError=null,rpcError=null,generated=config,realNormalization=false,creditAllowed=true,reservationError=null,duringGeneration=null}={}){
  const calls=[],reservations=[],jobs=[];
  let modelCalls=0, creditChecks=0;
@@ -517,4 +517,10 @@ test('generation commits the actual owner-supplied brand kit and asset-engine re
  assert.equal(committed.meta.assetEngine.brandKit.source,'owner-supplied');
  assert.equal(committed.meta.assetEngine.version,1);
  assert.ok(committed.meta.assetEngine.pageTemplates['/']);
+});
+
+test('generation rejects an incomplete premium composition without committing or charging', async()=>{
+ const incomplete=structuredClone(config);incomplete.pages=incomplete.pages.slice(0,1);incomplete.pages[0].sections=incomplete.pages[0].sections.slice(0,1);
+ const f=fixture('generate',{generated:incomplete,realNormalization:true});
+ const response=await f.post(request());assert.equal(response.status,422);assert.equal(f.calls.length,0);assert.ok(response.body.validation.errors.some(error=>error.code==='premium_incomplete_site'));
 });

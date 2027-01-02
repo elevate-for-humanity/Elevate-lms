@@ -8,6 +8,7 @@ import { applyLegacy83SandboxParity, LEGACY83_WEBSITE_ID } from '@/lib/tenant/le
 import './website-designs.css';
 import './website-premium.css';
 import './tenant-introduction-band.css';
+import './invicta-theme.css';
 import { readWebsiteDesign } from '@/lib/website-builder/design-choices';
 import { TenantCommerce, TenantBagButton, TenantAddToBag } from './TenantShoppingBag';
 import { ChartNoAxesCombined, UsersRound, Sprout, Flag } from 'lucide-react';
@@ -46,7 +47,7 @@ const InvictaSimDemo = dynamic(
     loading: () => (
       <div className="flex min-h-[320px] items-center justify-center rounded-3xl bg-slate-950 px-6 text-center">
         <p role="status" className="rounded-full bg-slate-950/85 px-4 py-2 text-sm font-bold text-amber-300 ring-1 ring-amber-500/40">
-          Loading the simulation…
+          Loading the live demo…
         </p>
       </div>
     ),
@@ -273,7 +274,7 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
         </div>
         {!items.length && text(c.emptyText) ? <p className="mt-8 rounded-lg border border-black/10 bg-white p-6 leading-8 text-slate-600">{text(c.emptyText)}</p> : null}
         <div className="tenant-card-grid mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {items.map((item, index) => <article key={`${text(item.title) || text(item.name)}-${index}`} className="overflow-hidden rounded-3xl border border-black/10 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">{text(item.image) ? typeof item.imageSegment === 'number' && item.imageSegment >= 0 && item.imageSegment <= 3 ? <div className="tenant-card-image-strip"><img src={text(item.image)} alt={text(item.imageAlt) || text(item.title)} style={{ transform: `translate(-${item.imageSegment * 25}%, -50%)` }} /></div> : <img src={text(item.image)} alt={text(item.imageAlt) || text(item.title) || text(item.name)} className="aspect-[16/10] w-full object-cover" /> : null}<div className="tenant-card-body p-6">{text(item.marker) || section.settings?.numbered === true ? <span className="tenant-card-marker" aria-hidden="true">{text(item.marker) || String(index + 1).padStart(2, '0')}</span> : null}<div className="tenant-card-copy"><h3 className="text-xl font-black">{text(item.title) || text(item.name)}</h3>{text(item.role) ? <p className="mt-1 text-sm font-bold" style={{ color: primary }}>{text(item.role)}</p> : null}{text(item.price) ? <p className="mt-2 text-2xl font-black" style={{ color: primary }}>{text(item.price)}</p> : null}<p className="mt-3 leading-7 text-slate-600">{text(item.description) || text(item.text)}</p>{text(item.href) ? <div className="mt-5"><ActionLink href={text(item.href)} primary={primary} basePath={basePath}>{text(item.buttonText) || 'Learn more'}</ActionLink></div> : null}</div></div></article>)}
+          {items.map((item, index) => <article key={`${text(item.title) || text(item.name)}-${index}`} className="overflow-hidden rounded-3xl border border-black/10 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">{text(item.image) ? typeof item.imageSegment === 'number' && item.imageSegment >= 0 && item.imageSegment <= 3 ? <div className="tenant-card-image-strip"><img src={text(item.image)} alt={text(item.imageAlt) || text(item.title)} loading="lazy" decoding="async" style={{ transform: `translate(-${item.imageSegment * 25}%, -50%)` }} /></div> : <img src={text(item.image)} alt={text(item.imageAlt) || text(item.title) || text(item.name)} loading="lazy" decoding="async" className="aspect-[16/10] w-full bg-slate-100 object-cover" /> : null}<div className="tenant-card-body p-6">{text(item.marker) || section.settings?.numbered === true ? <span className="tenant-card-marker" aria-hidden="true">{text(item.marker) || String(index + 1).padStart(2, '0')}</span> : null}<div className="tenant-card-copy"><h3 className="text-xl font-black">{text(item.title) || text(item.name)}</h3>{text(item.role) ? <p className="mt-1 text-sm font-bold" style={{ color: primary }}>{text(item.role)}</p> : null}{text(item.price) ? <p className="mt-2 text-2xl font-black" style={{ color: primary }}>{text(item.price)}</p> : null}<p className="mt-3 leading-7 text-slate-600">{text(item.description) || text(item.text)}</p>{text(item.href) ? <div className="mt-5"><ActionLink href={text(item.href)} primary={primary} basePath={basePath}>{text(item.buttonText) || 'Learn more'}</ActionLink></div> : null}</div></div></article>)}
         </div>
       </section>
     );
@@ -281,7 +282,7 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
 
   if (section.type === 'products') {
     const items = list(c.items);
-    return <section className="mx-auto max-w-7xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="text-3xl font-black">{text(c.title)}</h2> : null}<div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{items.map((item, index) => <article key={`${text(item.name)}-${index}`} className="overflow-hidden rounded-3xl border border-black/10 bg-white shadow-sm">{text(item.image) ? <img src={text(item.image)} alt={text(item.imageAlt) || text(item.name)} className="aspect-square w-full object-contain" /> : null}<div className="p-5"><h3 className="text-lg font-black">{text(item.name)}</h3>{text(item.description) ? <p className="mt-2 text-sm leading-6 text-slate-600">{text(item.description)}</p> : null}{text(item.price) ? <p className="mt-3 text-lg font-black" style={{ color: primary }}>{text(item.price)}</p> : null}<TenantAddToBag product={{ name: text(item.name), href: text(item.href), price: text(item.price), image: text(item.image), description: text(item.description) }} />{text(item.href) ? <div className="mt-4"><ActionLink href={text(item.href)} primary={primary} basePath={basePath} eventName="product_click">{text(item.buttonText) || 'View product'}</ActionLink></div> : null}</div></article>)}</div></section>;
+    return <section className="mx-auto max-w-7xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="text-3xl font-black">{text(c.title)}</h2> : null}<div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{items.map((item, index) => <article key={`${text(item.name)}-${index}`} className="overflow-hidden rounded-3xl border border-black/10 bg-white shadow-sm">{text(item.image) ? <img src={text(item.image)} alt={text(item.imageAlt) || text(item.name)} loading="lazy" decoding="async" className="aspect-square w-full object-contain" /> : null}<div className="p-5"><h3 className="text-lg font-black">{text(item.name)}</h3>{text(item.description) ? <p className="mt-2 text-sm leading-6 text-slate-600">{text(item.description)}</p> : null}{text(item.price) ? <p className="mt-3 text-lg font-black" style={{ color: primary }}>{text(item.price)}</p> : null}<TenantAddToBag product={{ name: text(item.name), href: text(item.href), price: text(item.price), image: text(item.image), description: text(item.description) }} />{text(item.href) ? <div className="mt-4"><ActionLink href={text(item.href)} primary={primary} basePath={basePath} eventName="product_click">{text(item.buttonText) || 'View product'}</ActionLink></div> : null}</div></article>)}</div></section>;
   }
 
   if (section.type === 'testimonial') {
@@ -298,7 +299,7 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
 
   if (section.type === 'gallery') {
     const items = list(c.items);
-    return <section className="mx-auto max-w-7xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="mb-8 text-3xl font-black">{text(c.title)}</h2> : null}<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((item, index) => text(item.image) ? <img key={`${text(item.image)}-${index}`} src={text(item.image)} alt={text(item.alt) || text(item.title) || `Gallery image ${index + 1}`} className="aspect-[4/3] w-full rounded-2xl object-cover" /> : null)}</div></section>;
+    return <section className="mx-auto max-w-7xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="mb-8 text-3xl font-black">{text(c.title)}</h2> : null}<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((item, index) => text(item.image) ? <img key={`${text(item.image)}-${index}`} src={text(item.image)} alt={text(item.alt) || text(item.title) || `Gallery image ${index + 1}`} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-2xl bg-slate-100 object-cover" /> : null)}</div></section>;
   }
 
   if (section.type === 'image') {
@@ -312,8 +313,13 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
     // Portrait films (phone-shot commercials, 9:16) get a frame shaped like
     // the film itself, centred and height-capped — never a landscape box the
     // film pillarboxes inside. Opt in per section: settings.frame = 'portrait'.
+    // The section's call-to-action renders ABOVE the film, as page chrome
+    // (owner directive, Dec 31, 2026): the action sits with the film in
+    // the first viewport at the film's full size — the film is never
+    // shrunk to lift a button that sat below it, and nothing is overlaid
+    // on the film itself.
     const portrait = section.settings?.frame === 'portrait';
-    return <section className="mx-auto max-w-5xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="mb-6 text-3xl font-black">{text(c.title)}</h2> : null}{url ? <div className={portrait ? 'mx-auto aspect-[9/16] max-h-[82vh] w-full max-w-[430px] overflow-hidden rounded-3xl bg-black shadow-2xl ring-1 ring-black/10' : 'aspect-video overflow-hidden rounded-3xl bg-black'}>{url.includes('youtube.com') || url.includes('youtu.be') || url.includes('vimeo.com') ? <iframe src={url} className="h-full w-full" title={text(c.title) || 'Video'} allowFullScreen /> : <video src={url} controls autoPlay={autoplay} muted={autoplay} loop={autoplay} playsInline poster={poster || undefined} preload={poster ? 'metadata' : undefined} ref={autoplay ? (el: HTMLVideoElement | null) => { if (el) el.muted = true; } : undefined} className={portrait ? 'h-full w-full object-contain' : 'h-full w-full'} />}</div> : null}</section>;
+    return <section className="mx-auto max-w-5xl px-5 py-14 sm:px-6">{text(c.title) ? <h2 className="mb-6 text-3xl font-black">{text(c.title)}</h2> : null}{text(c.buttonText) ? <div className="mb-6 text-center"><ActionLink href={text(c.buttonHref) || '/contact'} primary={primary} basePath={basePath}>{text(c.buttonText)}</ActionLink></div> : null}{url ? <div className={portrait ? 'mx-auto aspect-[9/16] max-h-[82vh] w-full max-w-[430px] overflow-hidden rounded-3xl bg-black shadow-2xl ring-1 ring-black/10' : 'aspect-video overflow-hidden rounded-3xl bg-black'}>{url.includes('youtube.com') || url.includes('youtu.be') || url.includes('vimeo.com') ? <iframe src={url} className="h-full w-full" title={text(c.title) || 'Video'} allowFullScreen /> : <video src={url} controls autoPlay={autoplay} muted={autoplay} loop={autoplay} playsInline poster={poster || undefined} preload={poster ? 'metadata' : undefined} ref={autoplay ? (el: HTMLVideoElement | null) => { if (el) el.muted = true; } : undefined} className={portrait ? 'h-full w-full object-contain' : 'h-full w-full'} />}</div> : null}</section>;
   }
 
   if (section.type === 'invicta_demo') {
@@ -325,7 +331,7 @@ function Section({ section, primary, secondary, basePath, websiteId, businessNam
     return (
       <section {...narration} data-section-id={section.id} className="border-y border-amber-500/20 bg-black px-4 py-14">
         <div className="mx-auto max-w-6xl">
-          <p className="text-sm font-black uppercase tracking-widest text-amber-400">{text(c.eyebrow) || 'The simulation'}</p>
+          <p className="text-sm font-black uppercase tracking-widest text-amber-400">{text(c.eyebrow) || 'Live demo'}</p>
           <h2 className="mt-2 text-3xl font-black text-white">{text(c.title) || 'Try it out for free'}</h2>
           {text(c.text) ? <p className="mt-3 max-w-3xl leading-7 text-slate-300">{text(c.text)}</p> : null}
           <div className="mt-8"><InvictaSimDemo /></div>
@@ -372,6 +378,11 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   const readOnly = useReadOnlyTenantPreview();
   const previewHeaders = useTenantRequestHeaders();
   const paulPublic = site.subdomain === 'paul' && !readOnly && !previewHeaders['X-Website-Preview-ID'] && !onNavigate;
+  // Invicta (joininvicta.com) wears its own designed theme — molten gold on
+  // deep black, phoenix-first — scoped by the .invicta-theme class and the
+  // rules in invicta-theme.css. It never takes the light hero scheme: the
+  // light scheme's gold-tinted wash is what made the site read beige.
+  const isInvicta = site.subdomain === 'joininvicta';
   const scrollNarration = paulPublic;
   const savedConfig = applyLegacy83SandboxParity(site.id, site.subdomain, ensureComposableSiteConfig(site.config));
   const config = paulPublic ? applyPaulMarketingRequirements(savedConfig) : savedConfig;
@@ -386,8 +397,27 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   const groupedIds = new Set(resolveSiteLinkGroups(config.navigationGroups, config.pages || []).flatMap(group => group.links.map(page => page.id)));
   const flatNavigation = navigation.filter(page => !groupedIds.has(page.id));
   const design = config.meta?.designPreferences ? readWebsiteDesign(config.meta.designPreferences) : null;
-  const heroScheme = (config.meta?.designPreferences as Record<string, unknown> | undefined)?.heroScheme === 'light' ? 'light' : undefined;
   const isLegacy83 = config.template.id === 'legacy83-premium';
+  const premiumVersion = !isLegacy83 && config.meta?.designQuality === 'premium' && config.meta?.premiumTemplateVersion === 2;
+  const preferredScheme = (config.meta?.designPreferences as Record<string, unknown> | undefined)?.heroScheme;
+  const heroScheme = isInvicta ? undefined : (preferredScheme === 'light' || (premiumVersion && preferredScheme !== 'brand' && ['retail', 'botanical', 'modern', 'minimal'].includes(design?.template || '')) ? 'light' : undefined);
+  const fontFamily = (name: string | undefined, fallback: string) =>
+    name && /^[\p{L}\p{N} -]{1,60}$/u.test(name) ? `"${name}", ${fallback}` : fallback;
+  const radiusMap: Record<string, string> = { none: '0px', sm: '4px', md: '8px', lg: '12px', xl: '18px', full: '24px' };
+  const templateStyle = config.template.style || {};
+  const premiumTypography = premiumVersion ? {
+    '--tenant-heading-font': fontFamily(config.template.fonts?.heading, templateStyle.headingStyle === 'serif' ? 'Georgia, serif' : 'system-ui, sans-serif'),
+    '--tenant-body-font': fontFamily(config.template.fonts?.body, 'system-ui, sans-serif'),
+    '--tenant-design-radius': radiusMap[templateStyle.borderRadius] || '8px',
+  } : {};
+  const savedFontUrl = config.template.fonts?.googleFontsUrl;
+  let fontStylesheet: string | undefined;
+  if (premiumVersion && savedFontUrl) {
+    try {
+      const url = new URL(savedFontUrl);
+      if (url.origin === 'https://fonts.googleapis.com' && url.pathname === '/css2' && !url.username && !url.password && url.searchParams.has('family')) fontStylesheet = url.href;
+    } catch { /* Invalid legacy font URLs fall back to the local font stack. */ }
+  }
   const legacy83Schedule = site.id === LEGACY83_WEBSITE_ID && site.subdomain === 'legacy83' && config.pages?.some(item => item.slug === '/schedule-a-call');
   function navigateDraft(event: MouseEvent<HTMLDivElement>) {
     if (!onNavigate || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -420,15 +450,16 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   if (text(config.contact?.address)) tenantJsonLd.address = text(config.contact?.address);
 
   return (
-    <TenantCommerce site={{...site,config}} basePath={basePath}><div data-template={design?.template} data-density={design?.density} data-page={page.slug} data-design-quality={config.meta?.designQuality === 'premium' && !isLegacy83 ? 'premium' : undefined} data-hero-scheme={heroScheme} onClickCapture={onNavigate ? navigateDraft : undefined} className={`min-h-screen antialiased ${design ? 'tenant-designed' : ''} ${isLegacy83 ? "legacy83-premium" : ""}`} style={{ backgroundColor: background, color: textColor, '--tenant-primary': primary, '--tenant-accent': config.branding.accentColor || secondary, '--tenant-paper': background } as CSSProperties}>
+    <TenantCommerce site={{...site,config}} basePath={basePath}><div data-template={design?.template} data-density={design?.density} data-page={page.slug} data-design-quality={config.meta?.designQuality === 'premium' && !isLegacy83 ? 'premium' : undefined} data-hero-scheme={heroScheme} data-premium-version={premiumVersion ? '2' : undefined} data-design-system={premiumVersion ? config.template.id : undefined} data-card-style={premiumVersion ? templateStyle.cardStyle : undefined} data-spacing={premiumVersion ? templateStyle.spacing : undefined} data-invicta-theme={isInvicta ? 'phoenix' : undefined} onClickCapture={onNavigate ? navigateDraft : undefined} className={`min-h-screen antialiased ${design ? 'tenant-designed' : ''} ${isLegacy83 ? "legacy83-premium" : ""} ${isInvicta ? 'invicta-theme' : ''}`} style={{ backgroundColor: background, color: textColor, '--tenant-primary': primary, '--tenant-accent': config.branding.accentColor || secondary, '--tenant-paper': background, '--tenant-text': textColor, ...premiumTypography } as unknown as CSSProperties}>
+      {fontStylesheet ? <link rel="stylesheet" href={fontStylesheet} /> : null}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(tenantJsonLd) }} />
       {config.homepage.announcement ? <div className="px-4 py-2 text-center text-sm font-black text-white" style={{ backgroundColor: primary }}>{config.homepage.announcement}</div> : null}
       {/* Real document links remain usable when client routing cannot complete. */}
       <header className="sticky top-0 z-20 border-b border-black/10 bg-white/95 shadow-sm backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-4 py-4 sm:px-6">
-          <a href={hrefFor('/', basePath)} className="flex min-w-0 items-center gap-3 transition-opacity hover:opacity-80">{config.branding.logoImage ? <img src={config.branding.logoImage} alt={`${config.branding.logoText} logo`} className="h-12 w-auto max-w-44 shrink-0 object-contain" /> : null}<span className="truncate text-lg font-black" style={{ color: primary }}>{config.branding.logoText || site.siteName}</span></a>
+          <a href={hrefFor('/', basePath)} className="flex min-w-0 items-center gap-3 transition-opacity hover:opacity-80 max-sm:flex-[1_0_min(100%,16rem)]">{config.branding.logoImage ? <img src={config.branding.logoImage} alt={`${config.branding.logoText} logo`} className="h-12 w-auto max-w-44 shrink-0 object-contain" /> : null}<span className="truncate text-lg font-black" style={{ color: primary }}>{config.branding.logoText || site.siteName}</span></a>
           <nav aria-label="Main navigation" className="order-last flex w-full flex-wrap items-center gap-5 text-sm font-bold md:order-none md:w-auto">{flatNavigation.filter((item) => (item.slug !== '/contact' || legacy83Schedule) && !(legacy83Schedule && item.slug === '/schedule-a-call')).map((item) => <a key={item.id} href={hrefFor(item.slug, basePath)} className={item.slug === page.slug ? 'font-black' : 'text-slate-600 hover:text-slate-950'} style={item.slug === page.slug ? { color: primary } : undefined}>{item.navLabel || item.title}</a>)}<TenantGroupedLinks config={config} basePath={basePath} pathname={page.slug} /></nav>
-          <TenantBagButton />{navigation.some((item) => item.slug === '/contact') ? <a href={paulPublic ? ELEVATE_TRAINING_APPLY : hrefFor(legacy83Schedule ? '/schedule-a-call' : '/contact', basePath)} className="rounded-full px-5 py-2.5 text-sm font-black text-white shadow-sm transition-transform hover:-translate-y-0.5" style={{ backgroundColor: primary }}>{paulPublic ? 'Apply for Training' : legacy83Schedule ? 'Schedule a Call' : text(config.meta?.headerCtaText) || 'Contact'}</a> : null}
+          <TenantBagButton />{navigation.some((item) => item.slug === '/contact') ? <a href={paulPublic ? ELEVATE_TRAINING_APPLY : hrefFor(legacy83Schedule ? '/schedule-a-call' : '/contact', basePath)} className="shrink-0 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-black text-white shadow-sm transition-transform hover:-translate-y-0.5 max-sm:ml-auto" style={{ backgroundColor: primary }}>{paulPublic ? 'Apply for Training' : legacy83Schedule ? 'Schedule a Call' : text(config.meta?.headerCtaText) || 'Contact'}</a> : null}
         </div>
       </header>
       {paulPublic ? <PaulSponsorBanner /> : null}

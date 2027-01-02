@@ -27,7 +27,14 @@ alter table public.applicant_outreach_replies enable row level security;
 revoke all on public.applicant_outreach_contacts,public.applicant_outreach_replies from anon,authenticated;
 grant select on public.applicant_outreach_contacts,public.applicant_outreach_replies to authenticated;
 grant all on public.applicant_outreach_contacts,public.applicant_outreach_replies to service_role;
+-- Replay guard (2027-01-02): both policies below already exist on the
+-- production-shaped database (verified in pg_policies; the applied
+-- twin 20261009174302 created them), so each unguarded CREATE POLICY
+-- failed with 42710. Each creation is now preceded by DROP POLICY IF
+-- EXISTS; the definitions are unchanged.
+drop policy if exists applicant_outreach_admin_read on public.applicant_outreach_contacts;
 create policy applicant_outreach_admin_read on public.applicant_outreach_contacts for select to authenticated using(exists(select 1 from public.profiles where id=auth.uid() and role in ('admin','super_admin')));
+drop policy if exists applicant_outreach_reply_admin_read on public.applicant_outreach_replies;
 create policy applicant_outreach_reply_admin_read on public.applicant_outreach_replies for select to authenticated using(exists(select 1 from public.profiles where id=auth.uid() and role in ('admin','super_admin')));
 alter table public.applications add column if not exists outreach_interest text;
 alter table public.program_holder_students add column if not exists outreach_interest text;

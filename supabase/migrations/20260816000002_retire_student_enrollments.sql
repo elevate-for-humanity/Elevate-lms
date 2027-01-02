@@ -13,41 +13,71 @@ WHERE sh.enrollment_id = se.id
 
 ALTER TABLE public.student_hours
   DROP CONSTRAINT IF EXISTS student_hours_enrollment_fk;
-ALTER TABLE public.student_hours
-  ADD CONSTRAINT student_hours_program_enrollment_fk
-  FOREIGN KEY (enrollment_id) REFERENCES public.program_enrollments(id)
-  ON DELETE CASCADE;
+-- Replay guard (2027-01-02): the constraint already exists on the
+-- production-shaped database with this exact definition (verified in
+-- pg_constraint), so the unguarded ADD fails with 42710. It is added
+-- only when absent; where absent, the original statement runs unchanged.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.student_hours'::regclass
+      AND conname = 'student_hours_program_enrollment_fk'
+  ) THEN
+    ALTER TABLE public.student_hours
+      ADD CONSTRAINT student_hours_program_enrollment_fk
+      FOREIGN KEY (enrollment_id) REFERENCES public.program_enrollments(id)
+      ON DELETE CASCADE;
+  END IF;
+END $$;
 
-CREATE OR REPLACE VIEW public.v_paid_not_enrolled AS
-SELECT
-  s.session_id,
-  s.email,
-  s.amount,
-  s.program_slug,
-  s.application_id,
-  s.user_id,
-  s.student_id,
-  s.kind,
-  s.created_at AS paid_at,
-  a.id AS app_id_resolved,
-  a.status AS app_status
-FROM public.stripe_sessions_staging s
-LEFT JOIN public.applications a ON a.id::text = s.application_id
-LEFT JOIN public.program_enrollments pe
-  ON pe.stripe_checkout_session_id = s.session_id
-  OR (pe.stripe_payment_intent_id = s.payment_intent AND s.payment_intent IS NOT NULL)
-  OR (
-    COALESCE(pe.user_id, pe.student_id)::text = COALESCE(s.user_id, s.student_id)
-    AND pe.program_slug = s.program_slug
-    AND COALESCE(s.user_id, s.student_id) IS NOT NULL
-    AND s.program_slug IS NOT NULL
-  )
-  OR (
-    pe.user_id = a.user_id
-    AND pe.program_slug = s.program_slug
-    AND a.user_id IS NOT NULL
-  )
-WHERE pe.id IS NULL;
+-- Replay guard (2027-01-02): the view reads public.stripe_sessions_staging,
+-- which the Dec-31 Stripe eradication dropped from production, and joins
+-- program_enrollments on its pre-eradication column names
+-- (stripe_checkout_session_id / stripe_payment_intent_id, since renamed to
+-- provider_*), so the CREATE fails against the production-shaped database.
+-- It now runs only when the staging table and both columns are present;
+-- where they are (a fresh replay at this file's position), the original
+-- statement executes unchanged.
+DO $$
+BEGIN
+  IF to_regclass('public.stripe_sessions_staging') IS NOT NULL
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='program_enrollments' AND column_name='stripe_checkout_session_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='program_enrollments' AND column_name='stripe_payment_intent_id') THEN
+    EXECUTE $vw$
+    CREATE OR REPLACE VIEW public.v_paid_not_enrolled AS
+    SELECT
+      s.session_id,
+      s.email,
+      s.amount,
+      s.program_slug,
+      s.application_id,
+      s.user_id,
+      s.student_id,
+      s.kind,
+      s.created_at AS paid_at,
+      a.id AS app_id_resolved,
+      a.status AS app_status
+    FROM public.stripe_sessions_staging s
+    LEFT JOIN public.applications a ON a.id::text = s.application_id
+    LEFT JOIN public.program_enrollments pe
+      ON pe.stripe_checkout_session_id = s.session_id
+      OR (pe.stripe_payment_intent_id = s.payment_intent AND s.payment_intent IS NOT NULL)
+      OR (
+        COALESCE(pe.user_id, pe.student_id)::text = COALESCE(s.user_id, s.student_id)
+        AND pe.program_slug = s.program_slug
+        AND COALESCE(s.user_id, s.student_id) IS NOT NULL
+        AND s.program_slug IS NOT NULL
+      )
+      OR (
+        pe.user_id = a.user_id
+        AND pe.program_slug = s.program_slug
+        AND a.user_id IS NOT NULL
+      )
+    WHERE pe.id IS NULL
+    $vw$;
+  END IF;
+END $$;
 
 DROP POLICY IF EXISTS "Students view course media" ON public.media_assets;
 CREATE POLICY "Students view course media" ON public.media_assets

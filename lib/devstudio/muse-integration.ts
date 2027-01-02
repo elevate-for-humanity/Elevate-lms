@@ -12,7 +12,7 @@
  * Do not confuse it with the PARIS GitHub App ("PARIS Engineer for Elevate",
  * App ID 5477907, docs/devstudio/paris-github-app-auth.md). That App is
  * the in-repo runtime agent's credential: Dev Studio's own code (the
- * PARIS/OpenHands adapter, the git route, and now the Muse loop in
+ * PARIS/OwnEngine adapter, the git route, and now the Muse loop in
  * lib/devstudio/muse-loop.ts) uses it to call the GitHub API from the
  * Admin server. Muse's App is a separate installation, owned by Meta,
  * and nothing in this repo can call it — Dev Studio can only reproduce
@@ -45,22 +45,22 @@ export const PARIS_GITHUB_APP = {
   repository: 'elevate-for-humanity/Elevate-lms',
   credential: 'GitHub App installation token, server memory only (lib/devstudio/github-app-token.ts)',
   usedBy: [
-    'lib/devstudio/engineering-execution.ts (owned Paris repair flow; OpenHands execution removed)',
+    'lib/devstudio/engineering-execution.ts (owned Paris repair flow; OwnEngine execution removed)',
     'apps/admin/app/api/admin/dev-studio/git/route.ts (branch/commit via API)',
-    'lib/devstudio/muse-loop.ts (Muse-style loop, no OpenHands)',
+    'lib/devstudio/muse-loop.ts (Muse-style loop, no OwnEngine)',
   ],
 } as const;
 
 export type MuseIntegrationDescriptor = {
   muse: typeof MUSE_INTEGRATION;
   parisApp: typeof PARIS_GITHUB_APP;
-  /** The loop Dev Studio can drive itself, without OpenHands. */
+  /** The loop Dev Studio can drive itself, without OwnEngine. */
   studioLoop: {
     module: 'lib/devstudio/muse-loop.ts';
     route: '/api/admin/dev-studio/muse-loop';
     steps: ['read-base', 'create-branch', 'commit-files', 'open-pr', 'check-ci'];
     requires: 'admin/super_admin role + access_dev_tools permission';
-    never: 'merges to main; production writes; OpenHands dispatch';
+    never: 'merges to main; production writes; OwnEngine dispatch';
   };
   /** What Muse does that Dev Studio still cannot do itself. */
   gaps: string[];
@@ -75,11 +75,11 @@ export function getMuseIntegrationDescriptor(): MuseIntegrationDescriptor {
       route: '/api/admin/dev-studio/muse-loop',
       steps: ['read-base', 'create-branch', 'commit-files', 'open-pr', 'check-ci'],
       requires: 'admin/super_admin role + access_dev_tools permission',
-      never: 'merges to main; production writes; OpenHands dispatch',
+      never: 'merges to main; production writes; OwnEngine dispatch',
     },
     gaps: [
       'Dev Studio has no live proof the Muse loop runs end-to-end from the Admin server yet — unit tests mock GitHub; the first live run must be a small, reviewed change.',
-      'OpenHands remains the only engine for the repair/autofix panels, and it has 0 completed tasks — those panels should route to the Muse loop until OpenHands is proven live.',
+      'OwnEngine remains the only engine for the repair/autofix panels, and it has 0 completed tasks — those panels should route to the Muse loop until OwnEngine is proven live.',
       'Muse itself cannot be invoked from Dev Studio; an operator asks Muse in chat, or uses the Muse loop route for the same steps.',
     ],
   };

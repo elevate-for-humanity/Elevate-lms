@@ -29,17 +29,23 @@ describe('Studio dispatch and negative verification', () => {
     ['ai-website-manager', 'LIZZY'], ['ai-workflow-builder', 'LIZZY'],
   ])('binds the original %s task to its assigned %s capability', async (slug, role) => {
     const capture = vi.fn().mockResolvedValue({error: {message: 'Captured original task'}});
-    const lookup = vi.fn().mockReturnValue({
-      maybeSingle: async () => ({data: {id: slug + '-id', slug, role: 'specialist'}}),
-    });
+    const lookup = vi.fn((_column: string, queried: string) => ({
+      maybeSingle: async () => ({data: {id: queried + '-id', slug: queried, role: 'specialist'}}),
+    }));
     const db = { from: () => ({select: () => ({eq: lookup})}), rpc: capture };
     await expect(createAiTask(db as never, {
       title: 'Check course health', command: 'Check course health', toolName:'courses.health', agentSlug: slug,
       requestedBy: 'admin', studioRunId: 'shared-run', studioRunStepId: slug + '-step',
     })).rejects.toThrow('Captured original task');
-    expect(lookup).toHaveBeenCalledExactlyOnceWith('slug', slug);
+    // Persona split (Jan 2, 2027): this runner is the privileged
+    // engineering execution system, so a PARIS assignment resolves to
+    // the engineering surface row ('paris-engineering') and stamps
+    // THAT row's id — the capability stamped stays PARIS. Every other
+    // slug resolves to its own row exactly as before.
+    const surfaceSlug = slug === 'paris' ? 'paris-engineering' : slug;
+    expect(lookup).toHaveBeenCalledExactlyOnceWith('slug', surfaceSlug);
     expect(capture).toHaveBeenCalledWith('bind_original_studio_task_v1', expect.objectContaining({
-      p_task: expect.objectContaining({agent_type: role, agent_id: slug + '-id', studio_run_id: 'shared-run'}),
+      p_task: expect.objectContaining({agent_type: role, agent_id: surfaceSlug + '-id', studio_run_id: 'shared-run'}),
     }));
   });
 
@@ -59,7 +65,11 @@ describe('Studio dispatch and negative verification', () => {
       studioRunId:'run',studioRunStepId:'step',
     }, {actorRoles:['admin'],tenantId:'existing-tenant'})).rejects.toThrow('Captured original task');
     const task=capture.mock.calls[0]?.[1].p_task;
-    expect(task).toMatchObject({tool_name:name,agent_id:'paris-id',agent_type:'PARIS',
+    // The PARIS binding resolves through the engineering surface
+    // (persona split, Jan 2, 2027): the lookup names 'paris-engineering'
+    // and the task carries that row's id, with the PARIS capability.
+    expect(lookup).toHaveBeenCalledWith('slug','paris-engineering');
+    expect(task).toMatchObject({tool_name:name,agent_id:'paris-engineering-id',agent_type:'PARIS',
       requested_by:'existing-actor',tenant_id:'existing-tenant'});
     expect(canAgentUseTool(tool,task.agent_type)).toBe(true);
   });

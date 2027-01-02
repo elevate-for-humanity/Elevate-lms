@@ -49,7 +49,7 @@ export const INVICTA_USER_AGREEMENT_SECTIONS: AgreementSection[] = [
   {
     heading: '5. Free trial',
     body: [
-      'New accounts may start one 14-day free trial, which includes a trial credit grant recorded in the credit ledger. When the trial ends, access to studio work stops unless you hold a paid subscription or a positive balance of purchased credits; if you hold purchased credits, you keep working pay-as-you-go until that balance reaches zero. Trial credits do not carry into a paid plan.',
+      'New accounts may start one free trial. The trial includes a grant of 20 build credits and 5 Browser work credits, held in two separate purses and recorded in the credit ledger, and it runs for up to 14 days: whichever runs out first — the trial credits or the 14 days — ends the trial. No card is required to start a trial. When the trial ends, access to studio work stops unless you hold a paid subscription or a positive balance of purchased credits; if you hold purchased credits, you keep working pay-as-you-go until that balance reaches zero, and you may add credits at any time to keep working without a subscription. Trial credits do not carry into a paid plan.',
     ],
   },
   {

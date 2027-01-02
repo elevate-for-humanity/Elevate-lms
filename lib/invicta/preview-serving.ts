@@ -6,14 +6,18 @@ import {
   INVICTA_PLATFORM_BUCKET,
   contentTypeForPath,
   platformFilePath,
+  type PlatformCheckpoint,
   type PlatformResult,
 } from '@/lib/invicta/customer-platform-executor';
 import type { GeneralResult } from '@/lib/invicta/customer-general-executor';
 
 /**
  * The platform-job preview's serving core (Dec 28, 2026 — the
- * preview backup path). One implementation serves a staged job's
- * built files from the private workspace bucket; two routes wrap
+ * preview backup path). One implementation serves a job's built
+ * files — the staged delivery, and from Jan 1, 2027 the planned
+ * checkpoint too, so the Studio's live view can show the page
+ * while the job is still being checked — from the private
+ * workspace bucket; two routes wrap
  * it: the primary on the marketing service (where the Studio
  * lives) and the backup on the LMS service — an independent Cloud
  * Run service, so a marketing outage, deploy train, or cold pool
@@ -56,14 +60,44 @@ export async function serveInvictaPreviewFile(args: {
   }
   const { data: job } = await db
     .from('invicta_platform_jobs')
-    .select('state, result')
+    .select('state, result, checkpoint')
     .eq('run_id', runId)
     .eq('owner_id', userId)
     .maybeSingle();
-  const result = job?.state === 'staged' ? (job.result as PlatformResult | null) : null;
-  if (!result || !Array.isArray(result.files) || result.files.length === 0) {
+  // Two servable lane states (Jan 1, 2027 — the Studio's live build
+  // view): 'staged' serves the delivery receipt's files, and
+  // 'planned' serves the durable checkpoint's files. From 'planned'
+  // onward the job's exact final bytes already sit in the bucket —
+  // prepare wrote them all before the checkpoint was recorded, and
+  // publish only reads them back and verifies them; it never
+  // rewrites. A 'planned' preview therefore shows the job's real
+  // written files, and the X-Invicta-Preview-State header says
+  // 'building' so the Studio labels them still-being-checked until
+  // the job stages. A job whose publish later fails leaves
+  // planned/staged, and this route returns to its 404.
+  const previewState: 'building' | 'staged' | null =
+    job?.state === 'staged' ? 'staged' : job?.state === 'planned' ? 'building' : null;
+  const result = previewState === 'staged' ? (job.result as PlatformResult | null) : null;
+  const checkpoint = previewState === 'building' ? (job.checkpoint as PlatformCheckpoint | null) : null;
+  const filePaths: string[] =
+    result && Array.isArray(result.files)
+      ? result.files.map((file) => file.path)
+      : checkpoint && Array.isArray(checkpoint.files)
+        ? checkpoint.files.map((file) => file.path)
+        : [];
+  if (!previewState || filePaths.length === 0) {
     return NextResponse.json({ error: 'This job has no built page to open yet.' }, { status: 404 });
   }
+  // The entry file: the staged receipt names it; at 'planned' it is
+  // derived by the same rule publish itself uses (index.html →
+  // src/index.html → first .html → first file).
+  const entryFile = result
+    ? result.previewFile
+    : filePaths.includes('index.html')
+      ? 'index.html'
+      : filePaths.includes('src/index.html')
+        ? 'src/index.html'
+        : filePaths.find((p) => p.toLowerCase().endsWith('.html')) ?? filePaths[0];
 
   const requested = (args.path ?? []).map((segment) => decodeURIComponent(segment)).join('/');
   if (!requested) {
@@ -81,13 +115,16 @@ export async function serveInvictaPreviewFile(args: {
     // it is correct on every host this route serves from — and it
     // keeps the customer on THIS host: the backup keeps the
     // customer on the backup path for the page's assets too.
-    const entryPath = result.previewFile.split('/').map(encodeURIComponent).join('/');
+    const entryPath = entryFile.split('/').map(encodeURIComponent).join('/');
     return new NextResponse(null, {
       status: 307,
-      headers: { Location: `/api/apps/invicta/jobs/${runId}/preview/${entryPath}` },
+      headers: {
+        Location: `/api/apps/invicta/jobs/${runId}/preview/${entryPath}`,
+        'X-Invicta-Preview-State': previewState,
+      },
     });
   }
-  if (!result.files.some((file) => file.path === requested)) {
+  if (!filePaths.includes(requested)) {
     return NextResponse.json({ error: 'That file is not part of this job.' }, { status: 404 });
   }
 
@@ -120,6 +157,7 @@ export async function serveInvictaPreviewFile(args: {
       'Content-Security-Policy': 'sandbox allow-scripts allow-modals allow-forms',
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, no-store',
+      'X-Invicta-Preview-State': previewState,
     },
   });
 }
@@ -191,8 +229,12 @@ export async function readVerifiedGeneralBlobBytes(args: {
  * files, the staged file rows name each file's blob and content
  * digest, and every byte served is re-verified against BOTH —
  * the preview can never show anything the job did not deliver.
- * Same routes, same ownership and staged-state rules, same
- * sandbox headers as the platform branch.
+ * At 'planned' (Jan 1, 2027) the same verified read serves the
+ * checkpoint rows: the executor verified every planned blob by
+ * readback before the plan was recorded, so the bytes are the
+ * job's real written files, labeled 'building' until staged.
+ * Same routes, same ownership rules, same sandbox headers as
+ * the platform branch.
  */
 async function serveGeneralPreviewFile(args: {
   db: SupabaseClient;
@@ -204,12 +246,31 @@ async function serveGeneralPreviewFile(args: {
   const { db, userId, runId, viaBackup } = args;
   const { data: job } = await db
     .from('invicta_general_jobs')
-    .select('state, result')
+    .select('state, result, scope')
     .eq('run_id', runId)
     .eq('owner_id', userId)
     .maybeSingle();
-  const result = job?.state === 'staged' ? (job.result as GeneralResult | null) : null;
-  if (!result || !Array.isArray(result.files) || result.files.length === 0 || typeof result.repo !== 'string') {
+  // Same two servable lane states as the platform branch (Jan 1,
+  // 2027): 'staged' serves the delivery receipt's files; 'planned'
+  // serves the checkpoint file rows — the executor wrote and
+  // readback-verified every planned file's blob BEFORE the plan was
+  // recorded, so a 'planned' row's bytes are the job's real written
+  // files, served through the same verified read and labeled
+  // 'building' until the job stages.
+  const previewState: 'building' | 'staged' | null =
+    job?.state === 'staged' ? 'staged' : job?.state === 'planned' ? 'building' : null;
+  const result = previewState === 'staged' ? (job.result as GeneralResult | null) : null;
+  if (!previewState || (previewState === 'staged' && (!result || !Array.isArray(result.files) || result.files.length === 0))) {
+    return NextResponse.json({ error: 'This job has no built page to open yet.' }, { status: 404 });
+  }
+  const scope = (job.scope ?? null) as { repo?: unknown } | null;
+  const repo: string | null =
+    typeof result?.repo === 'string' && result.repo
+      ? result.repo
+      : typeof scope?.repo === 'string' && scope.repo
+        ? scope.repo
+        : null;
+  if (!repo) {
     return NextResponse.json({ error: 'This job has no built page to open yet.' }, { status: 404 });
   }
   const { data: fileRows } = await db
@@ -217,31 +278,40 @@ async function serveGeneralPreviewFile(args: {
     .select('path, new_blob_sha, content_digest')
     .eq('run_id', runId)
     .eq('owner_id', userId)
-    .eq('state', 'staged');
-  const stagedRows = new Map((fileRows ?? []).map((row) => [row.path as string, row]));
+    .eq('state', previewState === 'staged' ? 'staged' : 'planned')
+    .order('ordinal', { ascending: true });
+  const rowsByPath = new Map((fileRows ?? []).map((row) => [row.path as string, row]));
+  const filePaths: string[] =
+    previewState === 'staged' ? result!.files.map((file) => file.path) : [...rowsByPath.keys()];
+  if (filePaths.length === 0) {
+    return NextResponse.json({ error: 'This job has no built page to open yet.' }, { status: 404 });
+  }
 
   const requested = (args.path ?? []).map((segment) => decodeURIComponent(segment)).join('/');
   if (!requested) {
     // Same relative-Location landing as the platform branch (see
     // its comment): index.html when the job delivered one, else
     // the first delivered HTML page.
-    const entry = result.files.find((file) => file.path === 'index.html')
-      ?? result.files.find((file) => /\.html?$/i.test(file.path));
+    const entry = filePaths.find((path) => path === 'index.html')
+      ?? filePaths.find((path) => /\.html?$/i.test(path));
     if (!entry) return NextResponse.json({ error: 'This job has no built page to open yet.' }, { status: 404 });
-    const entryPath = entry.path.split('/').map(encodeURIComponent).join('/');
+    const entryPath = entry.split('/').map(encodeURIComponent).join('/');
     return new NextResponse(null, {
       status: 307,
-      headers: { Location: `/api/apps/invicta/jobs/${runId}/preview/${entryPath}` },
+      headers: {
+        Location: `/api/apps/invicta/jobs/${runId}/preview/${entryPath}`,
+        'X-Invicta-Preview-State': previewState,
+      },
     });
   }
-  const row = stagedRows.get(requested);
-  if (!row || !result.files.some((file) => file.path === requested)) {
+  const row = rowsByPath.get(requested);
+  if (!row || !filePaths.includes(requested)) {
     return NextResponse.json({ error: 'That file is not part of this job.' }, { status: 404 });
   }
 
   const bytes = await readVerifiedGeneralBlobBytes({
     userId,
-    repo: result.repo,
+    repo,
     blobSha: row.new_blob_sha,
     contentDigest: row.content_digest,
   });
@@ -267,6 +337,7 @@ async function serveGeneralPreviewFile(args: {
       'Content-Security-Policy': 'sandbox allow-scripts allow-modals allow-forms',
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'private, no-store',
+      'X-Invicta-Preview-State': previewState,
     },
   });
 }

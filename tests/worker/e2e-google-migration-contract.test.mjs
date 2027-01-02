@@ -101,9 +101,12 @@ test('production E2E preserves localhost routing and local servers survive clien
   assert.match(platform,/ELEVATE_PLAYWRIGHT_DEV === '1'/);
   // Count the private workflow key only; the public client markers contain
   // the same token as a suffix and must not be mistaken for another private key.
-  assert.equal((workflow.match(/^\s+ELEVATE_PLAYWRIGHT_DEV: '1'$/gm) ?? []).length,2);
-  assert.equal((workflow.match(/NEXT_PUBLIC_ISOLATED_QA_ORIGINS: '1'/g) ?? []).length,2);
-  assert.equal((workflow.match(/NEXT_PUBLIC_ELEVATE_PLAYWRIGHT_DEV: '1'/g) ?? []).length,2);
+  // Exactly three jobs carry the private key: the shard, the apprenticeship
+  // lane, and the authenticated-acceptance job (added Jan 2, 2027, P8). A
+  // fourth carrier is a deliberate act that must update this count.
+  assert.equal((workflow.match(/^\s+ELEVATE_PLAYWRIGHT_DEV: '1'$/gm) ?? []).length,3);
+  assert.equal((workflow.match(/NEXT_PUBLIC_ISOLATED_QA_ORIGINS: '1'/g) ?? []).length,3);
+  assert.equal((workflow.match(/NEXT_PUBLIC_ELEVATE_PLAYWRIGHT_DEV: '1'/g) ?? []).length,3);
   assert.match(platform,/NEXT_PUBLIC_ISOLATED_QA_ORIGINS === '1'/);
   const internalOrigin=readFileSync(new URL('../../lib/routing/internal-origin.ts',import.meta.url),'utf8');
   assert.match(internalOrigin,/NEXT_PUBLIC_ISOLATED_QA_ORIGINS === '1'/);

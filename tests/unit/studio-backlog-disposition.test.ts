@@ -180,7 +180,7 @@ describe('studio backlog disposition', () => {
     // Retired provider: task cancelled with the reason on the task,
     // its pending approval closed as cancelled, step skipped.
     expect(task(db, 't1').status).toBe('cancelled');
-    expect(task(db, 't1').error_message).toContain('OPENHANDS_EXECUTION_RETIRED');
+    expect(task(db, 't1').error_message).toContain('OWN_ENGINE_EXECUTION_RETIRED');
     expect(db.tables.ai_approvals.find((row) => row.id === 'ap1')!.status).toBe('cancelled');
     expect(step(db, 'c1').status).toBe('skipped');
     expect(step(db, 'c1').output.disposition).toBe('retired_provider_openhands');

@@ -7,6 +7,7 @@ vi.mock('next/headers', () => ({ headers: async () => new Map([['x-pathname', st
 vi.mock('next/navigation', () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'learner', email: 'qa@example.invalid' } } }) } }) }));
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role: 'student' } }) }) }) }) }) }));
+vi.mock('@/lib/billing/access-hold', () => ({ getBillingHold: async () => ({ held: false, sources: [] }) }));
 vi.mock('@/lib/admin/portal-preview', () => ({ resolvePortalPreviewSubject: async () => ({ userId: 'learner', previewing: state.previewing }) }));
 vi.mock('@/lib/learner/approved-paid-admission.mjs', () => ({ hasApprovedPaidLearnerEnrollment: admission, hasCareerServicesEnrollment: async () => state.careerServices, hasCompletedLearnerRecordAccess: async () => state.completedRead }));
 vi.mock('@/lib/apprenticeship/beauty-payment-gate.mjs', () => ({ loadBeautyPaymentGate: async () => null }));

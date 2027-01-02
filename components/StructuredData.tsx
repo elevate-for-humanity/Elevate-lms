@@ -4,6 +4,20 @@ import { BARBER_PRICING } from '@/lib/programs/pricing';
 import { FEATURED_BEAUTY_HOST_PARTNERS } from '@/lib/apprenticeship-programs/host-partners';
 import { organization } from '@/lib/config/organization';
 
+// Owner order Jan 1, 2027: Top Shelf Barber Lounge and Mesmerized by Beauty
+// are removed from the homepage entirely, including this structured-data
+// listing (the visible removals landed in 7702bb1e). Their partner records,
+// directory listings, and shop/school pages stay published — this filter
+// curates the homepage JSON-LD only.
+const HOMEPAGE_STRUCTURED_DATA_EXCLUDED_SLUGS = new Set([
+  'top-shelf-barber-lounge',
+  'mesmerized-by-beauty-cosmetology-academy-8420fefa',
+]);
+
+const structuredDataHostPartners = FEATURED_BEAUTY_HOST_PARTNERS.filter(
+  (shop) => !HOMEPAGE_STRUCTURED_DATA_EXCLUDED_SLUGS.has(shop.slug),
+);
+
 export default function StructuredData() {
   const barber = PROGRAMS['barber-apprenticeship'];
   // Organization telephone is the main business line. (The legacy support
@@ -133,8 +147,8 @@ export default function StructuredData() {
     '@type': 'ItemList',
     '@id': `${canonicalSiteUrl}/#featured-host-shops`,
     name: 'Featured Indiana apprenticeship Host Shops',
-    numberOfItems: FEATURED_BEAUTY_HOST_PARTNERS.length,
-    itemListElement: FEATURED_BEAUTY_HOST_PARTNERS.map((shop, index) => {
+    numberOfItems: structuredDataHostPartners.length,
+    itemListElement: structuredDataHostPartners.map((shop, index) => {
       const publicUrls = [
         shop.websiteUrl,
         shop.bookingUrl,

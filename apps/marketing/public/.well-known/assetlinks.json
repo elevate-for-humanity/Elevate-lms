@@ -10,5 +10,13 @@
         "70:7F:67:F2:33:7C:54:38:56:FD:9B:5D:AC:CB:BC:37:17:F3:60:0E:93:ED:09:E1:35:32:BE:39:93:73:05:21"
       ]
     }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.elevateforhumanity.supersonicfastcash",
+      "sha256_cert_fingerprints": []
+    }
   }
 ]

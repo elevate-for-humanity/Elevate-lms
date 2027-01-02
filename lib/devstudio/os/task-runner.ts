@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { isOpenHandsManagedTask } from '@/lib/devstudio/openhands/studio-timeout-policy.mjs';
+import { isOwnEngineManagedTask } from '@/lib/devstudio/own-engine/studio-timeout-policy.mjs';
 import { approvalReason, detectRiskTags, requiresApproval } from './risk';
 import { newTraceId, writeDevAuditLog } from './audit';
 import { ensureOriginalStudioTaskAudit } from './original-task-audit.mjs';
@@ -7,11 +7,11 @@ import { engineeringRequestKey } from '@/lib/ai/tools/engineering-request-key.mj
 import { RETIRED_OPENHANDS_TOOL, type CreateTaskInput, type TaskPlanStep } from './types';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
 import { canAgentUseTool, getAITool, type AIAgentId, type AIToolDefinition } from '@/lib/ai/tools/registry';
-import { parisCapabilityRole, type ParisCapabilityRole } from '@/lib/ai/paris-identity';
+import { PARIS_SURFACE_SLUGS, parisCapabilityRole, type ParisCapabilityRole } from '@/lib/ai/paris-identity';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { isUnregisteredInvoiceExecution } from '@/lib/ai/command-intent';
 import { reconcileStudioRunFromTask } from '@/lib/devstudio/studio-run-reconciler';
-import { isProviderConfirmationSnapshot } from '@/lib/devstudio/openhands/provider-confirmation.mjs';
+import { isProviderConfirmationSnapshot } from '@/lib/devstudio/own-engine/provider-confirmation.mjs';
 import { evaluateCorrectiveRepairAutoApproval } from '@/lib/devstudio/paris-auto-approval.mjs';
 import { commandFromTask, verifyProducedOutput } from '@/lib/ai/runtime/zora-verification.mjs';
 import {
@@ -85,12 +85,29 @@ function registeredCapability(slug?: string | null) {
   return parisCapabilityRole(slug) ?? operatorCapabilities.get(slug ?? '');
 }
 
+/**
+ * The registry slug a task assignment resolves to inside this
+ * (privileged engineering) runner. Only PARIS is surface-split: the
+ * public guide row ('paris') is not the engineering identity, so a
+ * PARIS assignment here resolves to the engineering orchestration
+ * row. Every other slug resolves to itself.
+ */
+export function parisEngineeringSurfaceSlug(slug?: string | null): string | null | undefined {
+  return slug === PARIS_SURFACE_SLUGS.publicGuide ? PARIS_SURFACE_SLUGS.engineering : slug;
+}
+
 function runtimeAgentForDevAgent(slug?: string | null, role?: string | null): AIAgentId {
   const canonicalRole = registeredCapability(slug);
   if (canonicalRole) return canonicalRole;
   const haystack = `${slug ?? ''} ${role ?? ''}`.toLowerCase();
   if (haystack.includes('paris') || haystack.includes('public_guide')) return 'PARIS';
   if (haystack.includes('ellie') || haystack.includes('curriculum')) return 'ELLIE';
+  // ELLIS — the dedicated infrastructure/database engineer (adopted
+  // spec §14, Jan 1, 2027): his registry role key is
+  // infrastructure_engineering, which previously fell through to
+  // the LIZZY fallback. Checked before the generic fallbacks so an
+  // infrastructure identity never resolves to another lane.
+  if (haystack.includes('ellis') || haystack.includes('infrastructure')) return 'ELLIS';
   if (haystack.includes('lizzy') || haystack.includes('platform_operations')) return 'LIZZY';
   if (haystack.includes('compliance') || haystack.includes('qa')) return 'ZORA';
   return 'LIZZY';
@@ -180,11 +197,11 @@ export async function createAiTask(
     toolName: input.toolName,
     toolInput: input.toolInput,
   });
-  // The retired OpenHands tool is not in the registry, so the planner can
+  // The retired OwnEngine tool is not in the registry, so the planner can
   // never resolve to it; fail closed anyway so no future registry change
   // can resurrect a provider execution path from a pinned tool name.
   if (plannedTool?.name === RETIRED_OPENHANDS_TOOL) {
-    throw new Error('OPENHANDS_EXECUTION_RETIRED');
+    throw new Error('OWN_ENGINE_EXECUTION_RETIRED');
   }
   const tool = plannedTool ? getAITool(plannedTool.name) : null;
   const riskTags = Array.from(
@@ -207,11 +224,28 @@ export async function createAiTask(
     ? compatibleStudioCapability(preferred, tool) : undefined;
   const agentSlug = boundRole?.toLowerCase() ?? input.agentSlug;
   if (agentSlug) {
-    const { data, error } = await db
+    // PARIS persona split (Jan 2, 2027 — migration 20270102030000):
+    // this runner is the privileged engineering execution system, so
+    // a PARIS assignment here is the engineering_orchestration
+    // surface and resolves to its own registry row ('paris-engineering'),
+    // whose id is what the task is stamped with. The public guide
+    // surface never creates ai_tasks and keeps resolving 'paris' in
+    // its own runtime. While the engineering row is still in flight
+    // (migration not yet applied), fall back to the 'paris' row so
+    // task creation never breaks on registry timing.
+    const surfaceSlug = parisEngineeringSurfaceSlug(agentSlug);
+    let { data, error } = await db
       .from('ai_agents')
       .select('id, slug, name, role')
-      .eq('slug', agentSlug)
+      .eq('slug', surfaceSlug)
       .maybeSingle();
+    if ((error || !data) && surfaceSlug !== agentSlug) {
+      ({ data, error } = await db
+        .from('ai_agents')
+        .select('id, slug, name, role')
+        .eq('slug', agentSlug)
+        .maybeSingle());
+    }
     if (registeredCapability(agentSlug) && (error || !data)) {
       throw new Error(`Assigned PARIS role could not be loaded: ${agentSlug}`);
     }
@@ -361,7 +395,7 @@ export async function runTaskExecution(
   if (lookupError) throw lookupError;
   if (!task) throw new Error('Task not found');
 
-  // Historical OpenHands rows are preserved for the record but can never
+  // Historical OwnEngine rows are preserved for the record but can never
   // execute again: the provider execution path is removed. Approval and
   // recovery disposition those rows; execution fails closed. The literal is
   // RETIRED_OPENHANDS_TOOL's value (see ./types): this pre-claim segment is
@@ -369,7 +403,7 @@ export async function runTaskExecution(
   // its execution collaborators — the same reason approveTask below compares
   // against the literal.
   if (task.tool_name === 'openhands.execute') {
-    throw new Error('OPENHANDS_EXECUTION_RETIRED');
+    throw new Error('OWN_ENGINE_EXECUTION_RETIRED');
   }
 
   if (task.status === 'awaiting_approval') {
@@ -1091,7 +1125,7 @@ export async function approveTask(
         task.tool_input?.repository !== 'elevate-for-humanity/Elevate-lms' ||
         !/^studio\/[a-zA-Z0-9/_-]+$/.test(task.tool_input?.branch ?? '')
     ))) {
-      throw new Error('OPENHANDS_APPROVAL_RECEIPT_OR_OWNER_MISMATCH');
+      throw new Error('OWN_ENGINE_APPROVAL_RECEIPT_OR_OWNER_MISMATCH');
     }
     // Owner policy (Elizabeth Greene, 2026-12-10): there is no human
     // approval step for a PARIS corrective repair. A repair whose only
@@ -1104,7 +1138,7 @@ export async function approveTask(
     // path, which reads the approval resolved on this record.
     const autoApproval = isParisRepair ? evaluateCorrectiveRepairAutoApproval(task) : null;
     if (!autoApproval) {
-      throw new Error('OPENHANDS_PROVIDER_RETIRED');
+      throw new Error('OWN_ENGINE_PROVIDER_RETIRED');
     }
     const { error: approvalError } = await db
       .from('ai_approvals')
@@ -1274,7 +1308,7 @@ export async function recoverStaleAiTasks(
   }
 
   for (const task of stale ?? []) {
-    if (isOpenHandsManagedTask(task)) continue;
+    if (isOwnEngineManagedTask(task)) continue;
     if (task.updated_at && Date.parse(task.updated_at) >= Date.parse(cutoff)) continue;
     let review: string | null | undefined;
     try {

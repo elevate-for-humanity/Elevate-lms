@@ -145,9 +145,25 @@ end;
 $$;
 
 drop trigger if exists trg_close_managed_trial_on_paid_subscription on public.organization_subscriptions;
-create trigger trg_close_managed_trial_on_paid_subscription
-after insert or update of status, stripe_subscription_id on public.organization_subscriptions
-for each row execute function public.close_managed_trial_on_paid_subscription();
+-- Replay guard (2027-01-02): organization_subscriptions.stripe_subscription_id
+-- was renamed to provider_subscription_id by the Dec-31 Stripe eradication
+-- (20261231050000), which also recreated this trigger on the renamed
+-- column, so against the production-shaped table the CREATE TRIGGER
+-- failed with 42703. It now runs only when the original column is
+-- present; where it is, the original statement executes unchanged.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'organization_subscriptions'
+      and column_name = 'stripe_subscription_id'
+  ) then
+    execute 'create trigger trg_close_managed_trial_on_paid_subscription
+      after insert or update of status, stripe_subscription_id on public.organization_subscriptions
+      for each row execute function public.close_managed_trial_on_paid_subscription()';
+  end if;
+end $$;
 
 revoke all on function public.close_managed_trial_on_paid_subscription() from public, anon, authenticated;
 grant execute on function public.close_managed_trial_on_paid_subscription() to service_role;

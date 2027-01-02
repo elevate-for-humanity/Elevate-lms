@@ -23,7 +23,7 @@
  *               `error_message` and `result_json.lizzy_recovery`.
  *               Historical evidence is preserved — nothing is deleted.
  *   LEAVE     — never auto-touched. `awaiting_approval` rows are human
- *               decisions (27 rows, including 19 OpenHands rows): the
+ *               decisions (27 rows, including 19 OwnEngine rows): the
  *               recovery routine does not mutate them in any way.
  *               Terminal rows (completed/cancelled), still-fresh
  *               `running` rows, and rows already dispositioned are
@@ -105,7 +105,7 @@ export function classifyLizzyRecovery(
     return {
       bucket: 'LEAVE',
       reason: 'AWAITING_HUMAN_APPROVAL',
-      detail: 'Awaiting-approval rows are human decisions. Recovery never mutates them, including the 19 pinned to the retired OpenHands tool — a human must approve or reject each one.',
+      detail: 'Awaiting-approval rows are human decisions. Recovery never mutates them, including the 19 pinned to the retired OwnEngine tool — a human must approve or reject each one.',
     };
   }
 
@@ -128,7 +128,7 @@ export function classifyLizzyRecovery(
     if (tool === RETIRED_OPENHANDS_TOOL) {
       return {
         bucket: 'WRITE_OFF',
-        reason: 'STALE_RUNNING_OPENHANDS_RETIRED',
+        reason: 'STALE_RUNNING_OWN_ENGINE_RETIRED',
         detail: 'Stuck running since before the stale window on openhands.execute, a retired provider. Its provider receipt can never settle and it can never be re-dispatched; written off with this reason recorded. (All 4 stuck production rows, Nov 23–24 2026, are this class.)',
       };
     }
@@ -158,7 +158,7 @@ export function classifyLizzyRecovery(
     if (tool === RETIRED_OPENHANDS_TOOL) {
       return {
         bucket: 'WRITE_OFF',
-        reason: 'OPENHANDS_RETIRED',
+        reason: 'OWN_ENGINE_RETIRED',
         detail: 'Queued task pinned to openhands.execute, a retired provider with no execution path. Written off; a replacement task would be planned to the owned studio.engineering.execute path.',
       };
     }
@@ -195,7 +195,7 @@ export function classifyLizzyRecovery(
     if (tool === RETIRED_OPENHANDS_TOOL) {
       return {
         bucket: 'WRITE_OFF',
-        reason: 'OPENHANDS_RETIRED',
+        reason: 'OWN_ENGINE_RETIRED',
         detail: 'Failed on openhands.execute, a retired provider. The failure belongs to a dead execution path; written off with this reason recorded.',
       };
     }

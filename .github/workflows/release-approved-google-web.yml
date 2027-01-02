@@ -312,7 +312,7 @@ jobs:
   # is no per-service REST submission or reservation to lose on a crash.
   admin:
     needs: [schema-admission, schema, marketing-reader]
-    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.schema.result == 'success' && !contains(format(',{0},', needs.schema-admission.outputs.held_surfaces), ',admin,') && (needs.marketing-reader.result == 'success' || (contains(format(',{0},', needs.schema-admission.outputs.held_surfaces), ',marketing,') && needs.marketing-reader.result == 'skipped'))
+    if: always() && !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.schema.result == 'success' && !contains(format(',{0},', needs.schema-admission.outputs.held_surfaces), ',admin,') && (needs.marketing-reader.result == 'success' || (contains(format(',{0},', needs.schema-admission.outputs.held_surfaces), ',marketing,') && needs.marketing-reader.result == 'skipped'))
     uses: ./.github/workflows/deploy-admin.yml
     permissions:
       contents: read
@@ -339,7 +339,7 @@ jobs:
 
   lms:
     needs: [schema-admission, schema, marketing-reader]
-    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.schema.result == 'success' && !contains(format(',{0},', needs.schema-admission.outputs.held_surfaces), ',lms,') && (needs.marketing-reader.result == 'success' || (contains(format(',{0},', needs.schema-admission.outputs.held_surfaces), ',marketing,') && needs.marketing-reader.result == 'skipped'))
+    if: always() && !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.schema.result == 'success' && !contains(format(',{0},', needs.schema-admission.outputs.held_surfaces), ',lms,') && (needs.marketing-reader.result == 'success' || (contains(format(',{0},', needs.schema-admission.outputs.held_surfaces), ',marketing,') && needs.marketing-reader.result == 'skipped'))
     uses: ./.github/workflows/deploy-google-lms-trigger.yml
     permissions:
       contents: read
@@ -352,7 +352,7 @@ jobs:
 
   store:
     needs: [schema-admission, schema, marketing-reader]
-    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.schema.result == 'success' && !contains(format(',{0},', needs.schema-admission.outputs.held_surfaces), ',store,') && (needs.marketing-reader.result == 'success' || (contains(format(',{0},', needs.schema-admission.outputs.held_surfaces), ',marketing,') && needs.marketing-reader.result == 'skipped'))
+    if: always() && !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.schema.result == 'success' && !contains(format(',{0},', needs.schema-admission.outputs.held_surfaces), ',store,') && (needs.marketing-reader.result == 'success' || (contains(format(',{0},', needs.schema-admission.outputs.held_surfaces), ',marketing,') && needs.marketing-reader.result == 'skipped'))
     uses: ./.github/workflows/deploy-google-store-runtime.yml
     permissions:
       contents: read
@@ -521,3 +521,4 @@ jobs:
           REQUESTED_SHA: ${{ inputs.requested_sha }}
           RELEASE_PINNED_SHA: ${{ inputs.requested_sha }}
         run: node scripts/gcp/release-coordination.mjs release-lock
+

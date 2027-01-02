@@ -27,6 +27,11 @@ CREATE INDEX IF NOT EXISTS idx_program_holder_payout_transactions_status
   ON public.program_holder_payout_transactions(status, created_at);
 
 ALTER TABLE public.program_holder_payout_transactions ENABLE ROW LEVEL SECURITY;
+-- Replay guard (2027-01-02): this policy already exists on the
+-- production-shaped database (the applied twin 20260904004439 created
+-- it), so the unguarded CREATE POLICY failed with 42710. It is now
+-- preceded by DROP POLICY IF EXISTS; the definition is unchanged.
+DROP POLICY IF EXISTS program_holder_payout_transactions_select_own ON public.program_holder_payout_transactions;
 CREATE POLICY program_holder_payout_transactions_select_own
   ON public.program_holder_payout_transactions FOR SELECT TO authenticated
   USING (

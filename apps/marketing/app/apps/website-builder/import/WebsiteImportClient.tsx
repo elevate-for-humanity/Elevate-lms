@@ -67,6 +67,20 @@ export default function WebsiteImportClient() {
     setCreating(true);
     setError('');
     try {
+      // Preserve mode runs the page-by-page site import engine: the draft
+      // is created server-side with one builder page per source page,
+      // instead of saving the AI-collapsed preview config.
+      if (mode === 'preserve' && source === 'url' && url.trim()) {
+        const response = await fetch('/api/apps/website-builder/import-site', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: url.trim() }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not import website');
+        window.location.href = `/apps/website-builder/edit/${data.website.id}?source=import&mode=${mode}`;
+        return;
+      }
       const importedConfig = {
         ...result.config,
         meta: {

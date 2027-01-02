@@ -1,7 +1,7 @@
 import 'server-only';
 import { authorizeAgentWrite, UNSCOPED_STUDENT_READ_TOOLS } from '../write-capabilities';
 
-export type AIAgentId = 'PARIS' | 'ELLIE' | 'LIZZY' | 'ZORA' | 'ROUTER';
+export type AIAgentId = 'PARIS' | 'ELLIE' | 'ELLIS' | 'LIZZY' | 'ZORA' | 'ROUTER';
 export type AIToolRisk = 'low' | 'medium' | 'high' | 'critical';
 export type AIToolClassification = 'read' | 'write';
 export type AIToolScope = 'platform' | 'tenant' | 'user';
@@ -99,7 +99,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'read',
     risk: 'low',
     scope: 'platform',
-    allowedAgents: DEVSTUDIO_AGENTS,
+    allowedAgents: [...DEVSTUDIO_AGENTS, 'ELLIS'],
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     approvalRequired: false,
     idempotent: true,
@@ -357,7 +357,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'read',
     risk: 'low',
     scope: 'platform',
-    allowedAgents: ['LIZZY', 'ZORA', 'PARIS'],
+    allowedAgents: ['LIZZY', 'ZORA', 'PARIS', 'ELLIS'],
     allowedRoles: ADMIN_ROLES,
     approvalRequired: false,
     idempotent: true,
@@ -374,7 +374,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'read',
     risk: 'low',
     scope: 'platform',
-    allowedAgents: ['LIZZY', 'ZORA', 'PARIS'],
+    allowedAgents: ['LIZZY', 'ZORA', 'PARIS', 'ELLIS'],
     allowedRoles: ADMIN_ROLES,
     approvalRequired: false,
     idempotent: true,
@@ -457,7 +457,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'read',
     risk: 'low',
     scope: 'platform',
-    allowedAgents: ['ELLIE', 'LIZZY', 'ZORA'],
+    allowedAgents: ['ELLIE', 'LIZZY', 'ZORA', 'ELLIS'],
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     approvalRequired: false,
     idempotent: true,

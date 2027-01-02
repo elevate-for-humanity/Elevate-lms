@@ -131,7 +131,7 @@ export async function authorizeInvictaStudioJob(
       reason: access.reason ?? 'subscription_required',
       error:
         access.reason === 'trial_expired'
-          ? 'Your 14-day Invicta free trial has expired. Subscribe to keep building.'
+          ? 'Your Invicta free trial has ended. Subscribe to keep building, or add credits and keep working pay-as-you-go until your balance reaches zero.'
           : access.reason === 'trial_scheduled'
             ? 'Your Invicta free trial is scheduled to begin on launch day.'
             : 'An Invicta subscription or free trial is required to run studio jobs.',

@@ -12,8 +12,10 @@ const group = concurrency?.match(/^\s+group: (.+)$/m)?.[1];
 const queue = concurrency?.match(/^\s+queue: (.+)$/m)?.[1];
 // Exercise the actual boolean/string expressions in the checked-in workflow.
 // These expressions use operators shared by JavaScript and GitHub Actions.
-function evaluate(expression, {github, inputs}) {
-  return Function('github', 'inputs', `return (${expression});`)(github, inputs);
+function evaluate(expression, {github, inputs, cancelled = false}) {
+  // GitHub permits an explicit expression wrapper on job-level if conditions.
+  const source = expression.replace(/^\s*\$\{\{([\s\S]*?)\}\}\s*$/, '$1');
+  return Function('github', 'inputs', 'cancelled', `return (${source});`)(github, inputs, () => cancelled);
 }
 function event(name, upstream = {}, inputs = {}) {
   return {github: {ref: 'refs/heads/main', event_name: name, event: {workflow_run: upstream}},
@@ -44,6 +46,8 @@ test('live checks are serialized and require an explicit deployment receipt', ()
   assert.equal(reservation(event('workflow_run', {conclusion: 'success', event: 'workflow_dispatch', head_branch: 'main'})), null);
   assert.equal(reservation(event('push')), null);
   assert.equal(reservation(event('workflow_dispatch')), null);
+  assert.equal(reservation({...event('workflow_dispatch', {}, receipt), cancelled: true}), null);
+  assert.equal(reservation(event('workflow_dispatch', {}, {...receipt, paris_documents: true})), null);
   assert.equal(queue, 'max');
   assert.doesNotMatch(workflow, /^concurrency:/m);
   assert.doesNotMatch(concurrency, /^\s+cancel-in-progress:/m);

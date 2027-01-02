@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CreditCard, Mail, LogIn } from 'lucide-react';
+import { createClient } from '@/lib/supabase/server';
+import { requireAdminClient } from '@/lib/supabase/admin';
+import { getStudentBalanceBreakdown, type StudentBalanceBreakdown } from '@/lib/billing/student-balance';
+import { StudentBalanceBreakdownCard } from '@/components/billing/StudentBalanceBreakdown';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +32,26 @@ export const metadata: Metadata = {
  * middleware PROTECTED_PREFIXES, and no layout above it enforces login.
  * Do not add requireUser / requirePortalAccess here — that would bounce the
  * student to /unauthorized before they can see how to pay.
+ *
+ * The session cookie is read ONLY to show the signed-in student their own
+ * balance breakdown (owner order, Jan 2, 2027: the student must SEE what
+ * they owe, late fees included). It never redirects and never blocks: an
+ * anonymous visitor, or any failure to load the breakdown, gets the same
+ * generic page as before.
  */
+async function loadOwnBreakdown(): Promise<StudentBalanceBreakdown | null> {
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) return null;
+    const db = await requireAdminClient();
+    if (!db) return null;
+    const breakdown = await getStudentBalanceBreakdown(db, data.user.id);
+    return breakdown.totalOwedCents > 0 ? breakdown : null;
+  } catch {
+    return null;
+  }
+}
 export default async function BillingRequiredPage({
   searchParams,
 }: {
@@ -37,6 +60,8 @@ export default async function BillingRequiredPage({
   const params = (await searchParams) ?? {};
   const reason = Array.isArray(params.reason) ? params.reason[0] : params.reason;
   const paymentFailed = reason === 'payment_failed';
+  const pastDue = reason === 'past_due';
+  const breakdown = await loadOwnBreakdown();
 
   return (
     <div className="min-h-screen bg-white flex items-center justify-center p-4">
@@ -52,14 +77,20 @@ export default async function BillingRequiredPage({
 
           {/* Message */}
           <p className="text-slate-600 mb-2">
-            {paymentFailed
-              ? 'Your most recent payment did not go through, and your Elevate for Humanity login access is paused until the past-due balance is paid.'
-              : 'Your Elevate for Humanity login access is paused because a tuition payment is past due.'}
+            {pastDue
+              ? 'Your weekly tuition payment was not received, so your dashboard and your clock-in are locked until it is paid.'
+              : paymentFailed
+                ? 'Your most recent payment did not go through, and your Elevate for Humanity login access is paused until the past-due balance is paid.'
+                : 'Your Elevate for Humanity login access is paused because a tuition payment is past due.'}
           </p>
           <p className="text-sm text-slate-500 mb-6">
-            This applies to every student — no one is exempt. Once your payment is made, your
-            access is restored.
+            {pastDue
+              ? 'To get back in: pay your past-due invoice and set up automatic payments. Once your payment is made, your access is restored automatically — no one has to turn it back on for you.'
+              : 'This applies to every student — no one is exempt. Once your payment is made, your access is restored.'}
           </p>
+
+          {/* The student's own figures, when we can identify them */}
+          {breakdown ? <StudentBalanceBreakdownCard breakdown={breakdown} /> : null}
 
           {/* Reassurance */}
           <div className="bg-white rounded-lg p-4 mb-6">

@@ -13,6 +13,8 @@ import { drainUnifiedTasks, type UnifiedDrainSummary, type UnifiedEngineDeps } f
 import { recoverStaleAiTasks } from '@/lib/devstudio/os/task-runner';
 import { recordLizzyFeedHealth, type LizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
 import { recordParisFeedHealth, type ParisFeedHealth } from '@/lib/ai/paris/feed-health';
+import { recordLaneFeedHealth, type LaneFeedHealth } from '@/lib/ai/lanes/feed-health';
+import { recordAllPersonaFeedHealth, type PersonaFeedHealth } from '@/lib/ai/personas/feed-health';
 import { recordQueueWatch, type QueueWatchVerdict } from '@/lib/ai/paris/queue-watch';
 import { recordCredentialHealth, type CredentialHealth } from '@/lib/ai/paris/credential-health';
 import { runMachineryGapWatch, type MachineryGapWatchSummary } from '@/lib/ai/paris/machinery-gaps';
@@ -24,7 +26,7 @@ import {
 } from '@/lib/devstudio/studio-backlog-disposition';
 
 export type AgentQueueDrainStage =
-  | 'lizzy' | 'ellie' | 'zora' | 'unified' | 'stale_recovery'
+  | 'lizzy' | 'ellie' | 'ellis' | 'zora' | 'unified' | 'stale_recovery'
   | 'studio_disposition' | 'studio_steps' | 'queue_watch' | 'credential_health'
   | 'machinery_gaps';
 
@@ -43,6 +45,10 @@ export interface AgentQueueDrainResult {
    * before this change it never claimed ELLIE or ZORA lane rows —
    * ZORA's producer would have fed a queue with no consumer here. */
   ellie?: LizzyDrainSummary | null;
+  /** ELLIS lane drain (Jan 1, 2027): the dedicated
+   * infrastructure/database lane the adopted spec separates from
+   * ELLIE — database census + infrastructure health reads. */
+  ellis?: LizzyDrainSummary | null;
   zora?: LizzyDrainSummary | null;
   /** LIZZY feed heartbeat + staleness verdict for this drain. Kept
    * out of `errors`: a feed-health recording failure must not strand
@@ -54,6 +60,27 @@ export interface AgentQueueDrainResult {
    * reason as LIZZY's feed: a recording failure must not strand the
    * drains, and a stale verdict is a signal, not a drain error. */
   parisFeed?: (ParisFeedHealth & { recorded: boolean; refired: boolean }) | null;
+  /** ELLIE + ZORA lane feed health (Jan 1, 2027): the two lanes
+   * drain real work on this same sweep but had no watchdog at
+   * all — their registry status was the static seed value while
+   * they completed tasks. Same isolation as the other watchdogs:
+   * a recording failure is a missing heartbeat on the next cycle,
+   * never a stranded drain. */
+  ellieFeed?: (LaneFeedHealth & { recorded: boolean }) | null;
+  /** ELLIS lane feed health (Jan 1, 2027): ELLIS drains on this
+   * same sweep from the day his lane was built, so his watchdog
+   * starts with the lane — never the ELLIE/ZORA gap of a working
+   * lane with a static registry status. Same isolation. */
+  ellisFeed?: (LaneFeedHealth & { recorded: boolean }) | null;
+  zoraFeed?: (LaneFeedHealth & { recorded: boolean }) | null;
+  /** Builder-persona feed health (Jan 2, 2027, Crew 3 item 2): the
+   * ten Dev Studio builder personas execute real work keyed on
+   * ai_tasks.agent_id but had no watchdog — their registry status
+   * was the static seed. recordAllPersonaFeedHealth derives each
+   * persona's status from its own execution evidence on this same
+   * cadence, with per-persona failure isolation inside the module.
+   * Same isolation as the lane watchdogs. */
+  personaFeeds?: Record<string, (PersonaFeedHealth & { recorded: boolean }) | null> | null;
   /** Anti-queue watcher (owner regime, Dec 24, 2026): critical-workflow
    * runs (tick + deploys) that sit queued past threshold are cancelled,
    * re-dispatched, and — for tick jobs — re-woken on the JIT runner
@@ -133,8 +160,8 @@ export async function runAgentQueueDrain(
   laneDeps: LizzyEngineDeps = {},
 ): Promise<AgentQueueDrainResult> {
   const result: AgentQueueDrainResult = {
-    lizzy: null, ellie: null, zora: null, unified: null, staleRecovered: null, feed: null,
-    parisFeed: null, studioDisposition: null, studioSteps: null, errors: [],
+    lizzy: null, ellie: null, ellis: null, zora: null, unified: null, staleRecovered: null, feed: null,
+    parisFeed: null, ellieFeed: null, ellisFeed: null, zoraFeed: null, personaFeeds: null, studioDisposition: null, studioSteps: null, errors: [],
     queueWatch: null, credentialHealth: null, machineryGaps: null,
   };
 
@@ -155,6 +182,15 @@ export async function runAgentQueueDrain(
     result.errors.push({
       stage: 'ellie',
       message: error instanceof Error ? error.message : 'ellie_drain_failed',
+    });
+  }
+
+  try {
+    result.ellis = await drainLaneQueue(createSupabaseLaneStore(db, 'ELLIS'), laneDeps, 10, 'ELLIS');
+  } catch (error) {
+    result.errors.push({
+      stage: 'ellis',
+      message: error instanceof Error ? error.message : 'ellis_drain_failed',
     });
   }
 
@@ -222,6 +258,35 @@ export async function runAgentQueueDrain(
     // Same isolation as the LIZZY feed: the watchdog must never strand
     // the drains; a missing heartbeat is itself the staleness signal.
     result.parisFeed = null;
+  }
+
+  try {
+    result.ellieFeed = await recordLaneFeedHealth(db, 'ELLIE');
+  } catch {
+    // Same isolation as the LIZZY feed: the watchdog must never strand
+    // the drains; a missing heartbeat is itself the staleness signal.
+    result.ellieFeed = null;
+  }
+
+  try {
+    result.ellisFeed = await recordLaneFeedHealth(db, 'ELLIS');
+  } catch {
+    result.ellisFeed = null;
+  }
+
+  try {
+    result.zoraFeed = await recordLaneFeedHealth(db, 'ZORA');
+  } catch {
+    result.zoraFeed = null;
+  }
+
+  try {
+    result.personaFeeds = await recordAllPersonaFeedHealth(db);
+  } catch {
+    // Same isolation as the lane watchdogs (per-persona failures are
+    // already isolated inside the module; this guards the loop
+    // itself): a persona-feed failure must never strand the drains.
+    result.personaFeeds = null;
   }
 
   try {

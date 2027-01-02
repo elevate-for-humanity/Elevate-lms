@@ -48,7 +48,7 @@ const WORKFORCE_FUNDING_MARKERS = new Set([
   'voc_rehab', 'vocational_rehabilitation', 'state_funded', 'grant_funded',
 ]);
 
-function hasWorkforceFundingMarker(payload: unknown): boolean {
+export function hasWorkforceFundingMarker(payload: unknown): boolean {
   if (!payload || typeof payload !== 'object') return false;
   const record = payload as Record<string, unknown>;
   for (const key of ['funding_path', 'funding_type', 'funding_source', 'funding', 'payer_type']) {

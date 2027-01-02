@@ -1,3 +1,8 @@
+-- Syntax repair (2027-01-02): the CREATE FUNCTION below was missing its
+-- terminating semicolon after the closing $function$ delimiter, so the
+-- statement ran into the following REVOKE and could not execute
+-- anywhere (42601). The semicolon is restored; nothing else changes.
+-- (The applied sibling 20260910080937 carries the same definition.)
 CREATE OR REPLACE FUNCTION public.audited_mutation(p_table text, p_operation text, p_row_data jsonb, p_filter jsonb DEFAULT NULL::jsonb, p_conflict_on text[] DEFAULT NULL::text[], p_audit_action text DEFAULT NULL::text, p_audit_actor_id uuid DEFAULT NULL::uuid, p_audit_target_type text DEFAULT NULL::text, p_audit_target_id text DEFAULT NULL::text, p_audit_metadata jsonb DEFAULT '{}'::jsonb, p_audit_ip inet DEFAULT NULL::inet, p_audit_user_agent text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -105,7 +110,7 @@ BEGIN
     COALESCE(p_audit_metadata,'{}'::jsonb)||jsonb_build_object('transactional',true,'operation',p_operation,'table',p_table),
     p_audit_ip,p_audit_user_agent);
   RETURN result;
-END; $function$
+END; $function$;
 
 REVOKE ALL ON FUNCTION public.audited_mutation(text,text,jsonb,jsonb,text[],text,uuid,text,text,jsonb,inet,text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.audited_mutation(text,text,jsonb,jsonb,text[],text,uuid,text,text,jsonb,inet,text) TO service_role;

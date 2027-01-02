@@ -1071,3 +1071,200 @@ describe('9. the preview entry redirect — relative, so no internal origin can 
     expect(location).not.toContain('0.0.0.0');
   });
 });
+
+describe('10. the preview route serves the planned checkpoint — the live build view (Jan 1, 2027)', () => {
+  // The Studio's live dual-pane view stands or falls on this: from
+  // 'planned' onward the job's exact final bytes already exist
+  // (platform: in the bucket, under the durable checkpoint; general:
+  // as verified git blobs named by the checkpoint file rows), and
+  // publish only verifies them. The preview route now serves those
+  // bytes with X-Invicta-Preview-State: building, so the customer
+  // watches the real page while it is still being checked — and
+  // returns to its 404 in every state before the files exist.
+  const gitBlobSha = (text: string) =>
+    createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0`).update(text).digest('hex');
+  const HTML_SHA_10 = gitBlobSha(INDEX_HTML);
+  const CSS_SHA_10 = gitBlobSha(STYLE_CSS);
+
+  function servingDb(tables: Record<string, Row[]>, bucket: Record<string, string> = {}) {
+    return {
+      from: (table: string) => new FakeQuery(tables[table] ?? []),
+      storage: {
+        from: () => ({
+          download: async (path: string) =>
+            path in bucket
+              ? {
+                  data: {
+                    arrayBuffer: async () =>
+                      new TextEncoder().encode(bucket[path]).buffer as ArrayBuffer,
+                  },
+                  error: null,
+                }
+              : { data: null, error: { message: 'not found' } },
+        }),
+      },
+    } as never;
+  }
+
+  function stubBlobFetch10(blobs: Record<string, string>) {
+    vi.stubGlobal('fetch', async (url: string) => {
+      const sha = String(url).split('/').pop() ?? '';
+      const text = blobs[sha];
+      if (text === undefined) return { ok: false, status: 404, json: async () => ({}) };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          sha,
+          encoding: 'base64',
+          content: Buffer.from(text, 'utf8').toString('base64'),
+        }),
+      };
+    });
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const PLATFORM_JOB_PLANNED: Row = {
+    ...PLATFORM_JOB_STAGED,
+    state: 'planned',
+    result: null,
+  };
+
+  it('platform planned: the entry redirect carries the building state', async () => {
+    const { serveInvictaPreviewFile } = await import('@/lib/invicta/preview-serving');
+    const db = servingDb(platformTables(PLATFORM_JOB_PLANNED), platformBucket());
+    const response = await serveInvictaPreviewFile({ db, userId: OWNER, runId: RUN_ID, viaBackup: false });
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe(`/api/apps/invicta/jobs/${RUN_ID}/preview/index.html`);
+    expect(response.headers.get('x-invicta-preview-state')).toBe('building');
+  });
+
+  it('platform planned: the written files serve from the bucket, labeled building', async () => {
+    const { serveInvictaPreviewFile } = await import('@/lib/invicta/preview-serving');
+    const db = servingDb(platformTables(PLATFORM_JOB_PLANNED), platformBucket());
+    const page = await serveInvictaPreviewFile({
+      db, userId: OWNER, runId: RUN_ID, path: ['index.html'], viaBackup: false,
+    });
+    expect(page.status).toBe(200);
+    expect(page.headers.get('x-invicta-preview-state')).toBe('building');
+    expect(page.headers.get('content-type')).toContain('text/html');
+    expect(await page.text()).toBe(INDEX_HTML);
+    const css = await serveInvictaPreviewFile({
+      db, userId: OWNER, runId: RUN_ID, path: ['style.css'], viaBackup: false,
+    });
+    expect(css.status).toBe(200);
+    expect(await css.text()).toBe(STYLE_CSS);
+    const stranger = await serveInvictaPreviewFile({
+      db, userId: OWNER, runId: RUN_ID, path: ['secret.txt'], viaBackup: false,
+    });
+    expect(stranger.status).toBe(404);
+  });
+
+  it('platform planned: the entry derivation matches publish (src/index.html before a loose .html)', async () => {
+    const { serveInvictaPreviewFile } = await import('@/lib/invicta/preview-serving');
+    const job: Row = {
+      ...PLATFORM_JOB_PLANNED,
+      checkpoint: {
+        files: [
+          { path: 'notes.html', contentDigest: digest(INDEX_HTML), bytes: INDEX_HTML.length },
+          { path: 'src/index.html', contentDigest: digest(INDEX_HTML), bytes: INDEX_HTML.length },
+        ],
+      },
+    };
+    const db = servingDb(platformTables(job), platformBucket());
+    const response = await serveInvictaPreviewFile({ db, userId: OWNER, runId: RUN_ID, viaBackup: false });
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe(`/api/apps/invicta/jobs/${RUN_ID}/preview/src/index.html`);
+  });
+
+  it('platform planning (no files written yet): still a 404 — nothing is shown before it exists', async () => {
+    const { serveInvictaPreviewFile } = await import('@/lib/invicta/preview-serving');
+    const job: Row = { ...PLATFORM_JOB_PLANNED, state: 'planning', checkpoint: null };
+    const db = servingDb(platformTables(job), platformBucket());
+    const response = await serveInvictaPreviewFile({
+      db, userId: OWNER, runId: RUN_ID, path: ['index.html'], viaBackup: false,
+    });
+    expect(response.status).toBe(404);
+    expect(response.headers.get('x-invicta-preview-state')).toBeNull();
+  });
+
+  it('platform staged: the same files now serve labeled staged', async () => {
+    const { serveInvictaPreviewFile } = await import('@/lib/invicta/preview-serving');
+    const db = servingDb(platformTables(), platformBucket());
+    const page = await serveInvictaPreviewFile({
+      db, userId: OWNER, runId: RUN_ID, path: ['index.html'], viaBackup: false,
+    });
+    expect(page.status).toBe(200);
+    expect(page.headers.get('x-invicta-preview-state')).toBe('staged');
+    expect(await page.text()).toBe(INDEX_HTML);
+  });
+
+  const GENERAL_RUN_10: Row = {
+    ...PLATFORM_RUN,
+    id: 'run-g10',
+    context: { invicta_execution_kind: 'general_job' },
+    status: 'running',
+    preview_url: null,
+    completed_at: null,
+  };
+  const GENERAL_JOB_PLANNED_10: Row = {
+    run_id: 'run-g10',
+    owner_id: OWNER,
+    state: 'planned',
+    scope: { repo: 'customer/site', project_ref: 'p'.repeat(20), workspace_id: 'ws-1', user_id: OWNER },
+    result: null,
+  };
+  const GENERAL_FILES_PLANNED_10: Row[] = [
+    { run_id: 'run-g10', owner_id: OWNER, ordinal: 0, path: 'index.html', action: 'create', source: 'model', original_blob_sha: null, new_blob_sha: HTML_SHA_10, content_digest: digest(INDEX_HTML), state: 'planned' },
+    { run_id: 'run-g10', owner_id: OWNER, ordinal: 1, path: 'style.css', action: 'create', source: 'model', original_blob_sha: null, new_blob_sha: CSS_SHA_10, content_digest: digest(STYLE_CSS), state: 'planned' },
+  ];
+
+  function generalTables10(job: Row = GENERAL_JOB_PLANNED_10, files: Row[] = GENERAL_FILES_PLANNED_10) {
+    return {
+      studio_runs: [GENERAL_RUN_10],
+      invicta_general_jobs: [job],
+      invicta_general_job_files: files,
+    };
+  }
+
+  it('general planned: the entry redirect and the verified blob serve, labeled building', async () => {
+    const { serveInvictaPreviewFile } = await import('@/lib/invicta/preview-serving');
+    stubBlobFetch10({ [HTML_SHA_10]: INDEX_HTML, [CSS_SHA_10]: STYLE_CSS });
+    const db = servingDb(generalTables10());
+    const landing = await serveInvictaPreviewFile({ db, userId: OWNER, runId: 'run-g10', viaBackup: false });
+    expect(landing.status).toBe(307);
+    expect(landing.headers.get('location')).toBe('/api/apps/invicta/jobs/run-g10/preview/index.html');
+    expect(landing.headers.get('x-invicta-preview-state')).toBe('building');
+    const page = await serveInvictaPreviewFile({
+      db, userId: OWNER, runId: 'run-g10', path: ['index.html'], viaBackup: false,
+    });
+    expect(page.status).toBe(200);
+    expect(page.headers.get('x-invicta-preview-state')).toBe('building');
+    expect(await page.text()).toBe(INDEX_HTML);
+  });
+
+  it('general planned: a blob whose bytes fail verification is a 404 — never served', async () => {
+    const { serveInvictaPreviewFile } = await import('@/lib/invicta/preview-serving');
+    // The repository answers with different bytes than the row's
+    // recorded blob identity and digest: the verified read refuses.
+    stubBlobFetch10({ [HTML_SHA_10]: '<!doctype html><html><body>Forged</body></html>' });
+    const db = servingDb(generalTables10());
+    const page = await serveInvictaPreviewFile({
+      db, userId: OWNER, runId: 'run-g10', path: ['index.html'], viaBackup: false,
+    });
+    expect(page.status).toBe(404);
+  });
+
+  it('general planning (no checkpoint rows yet): still a 404', async () => {
+    const { serveInvictaPreviewFile } = await import('@/lib/invicta/preview-serving');
+    const job: Row = { ...GENERAL_JOB_PLANNED_10, state: 'planning' };
+    const db = servingDb(generalTables10(job, []));
+    const page = await serveInvictaPreviewFile({
+      db, userId: OWNER, runId: 'run-g10', path: ['index.html'], viaBackup: false,
+    });
+    expect(page.status).toBe(404);
+  });
+});

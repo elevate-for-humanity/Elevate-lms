@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
         }),
       );
       write(fmt(results.at(-1)!));
-      write('OpenHands engineering is retired; historical task and authorization records are retained.');
+      write('OwnEngine engineering is retired; historical task and authorization records are retained.');
 
       results.push(
         await check('Supabase database', async () => {

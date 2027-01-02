@@ -230,6 +230,20 @@ export async function middleware(req: NextRequest) {
       return NextResponse.rewrite(url);
     }
   }
+  // Supersonic Fast Cash's own pricing lives at /tax-software/pricing.
+  // The root /pricing route is the Elevate career-training pricing page,
+  // so on the Supersonic host a bare /pricing served another business's
+  // prices to anyone who typed it. Rewrite to the tax pricing page (the
+  // address stays /pricing), Supersonic hosts only; every other host is
+  // untouched.
+  if (pathname === '/pricing') {
+    const pricingHost = requestHost(req);
+    if (pricingHost === 'supersonicfastcash.org' || pricingHost === 'www.supersonicfastcash.org') {
+      const url = req.nextUrl.clone();
+      url.pathname = '/tax-software/pricing';
+      return NextResponse.rewrite(url);
+    }
+  }
   if (isStaticRequest(pathname) && !isProtectedPortal(pathname) && !getPortalKeyFromPath(pathname) && !pathname.startsWith('/admin/') && !pathname.startsWith('/cosmetology-host-shop/')) return NextResponse.next();
 
   const retiredPublicPage = resolvePublicPageRedirect({
@@ -374,6 +388,21 @@ export async function middleware(req: NextRequest) {
   }
 
   const tenantSlug = tenantSlugFromAppHost(host);
+  // Platform API routes are host-independent; the tenant rewrites
+  // below exist for rendered pages only. Without this pass-through,
+  // an /api/ path on a tenant host is rewritten into the
+  // /tenant-site/ page namespace, where no route handler exists —
+  // the tenant catch-all page answers 200 HTML and the caller never
+  // reaches the API. That silently killed the public Invicta demo on
+  // joininvicta.com: its POST /api/apps/invicta/demo/jobs was
+  // rewritten to /tenant-site/api/... and answered with a web page,
+  // so every goal was rejected at submission (Jan 1, 2027).
+  if (
+    pathname.startsWith('/api/') &&
+    (tenantSlug || isCustomTenantHost(host))
+  ) {
+    return NextResponse.next({ request: { headers: requestHeaders } });
+  }
   const aliasPath = tenantSlug ? hostPageAliasPath(tenantSlug) : null;
   if (tenantSlug && aliasPath) return rewriteHostPageAliasRequest(req, aliasPath, requestHeaders);
   if (tenantSlug) {

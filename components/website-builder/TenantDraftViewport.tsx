@@ -31,12 +31,25 @@ export function TenantDraftViewport({ children, width, title }: { children: Reac
     return () => styles.forEach((style) => style.parentNode?.removeChild(style));
   }, [frameDocument]);
 
-  return <iframe
-    ref={frameRef}
-    title={title}
-    srcDoc={'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}</style></head><body></body></html>'}
-    style={{ width, maxWidth: 'none', height: 800 }}
-    className="mx-auto block border-0 bg-white shadow-sm"
-    allow="microphone 'none'; camera 'none'"
-  >{frameDocument ? createPortal(children, frameDocument.body) : null}</iframe>;
+  // Until the frame's document is ready the portal has nowhere to render,
+  // so name the state instead of presenting a blank white box: a cold or
+  // heavy draft (large photography, a large bundle) otherwise reads as a
+  // broken preview while it is still loading.
+  return (
+    <div className="relative mx-auto" style={{ width, maxWidth: 'none' }}>
+      <iframe
+        ref={frameRef}
+        title={title}
+        srcDoc={'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}</style></head><body></body></html>'}
+        style={{ width, maxWidth: 'none', height: 800 }}
+        className="block border-0 bg-white shadow-sm"
+        allow="microphone 'none'; camera 'none'"
+      >{frameDocument ? createPortal(children, frameDocument.body) : null}</iframe>
+      {!frameDocument ? (
+        <div role="status" className="absolute inset-0 flex items-center justify-center bg-white text-sm font-bold text-slate-500">
+          Loading preview…
+        </div>
+      ) : null}
+    </div>
+  );
 }

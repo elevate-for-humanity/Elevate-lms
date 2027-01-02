@@ -1,3 +1,11 @@
+-- Replay repair (Jan 2, 2027): this file is the second of two near-identical
+-- community interaction contract migrations (20260808180026 applied to
+-- production; this one never applied). Four of its CREATE POLICY statements
+-- dropped only the legacy policy names, so on a fresh replay the twin file's
+-- identically-named policies already exist and the CREATEs fail with 42710
+-- (proven by the Supabase Preview replay on 89b9d1d3, statement 4). Each of
+-- the four now drops its own name first, the pattern this file already uses
+-- for its other policies. No policy definition changes.
 -- Final interaction contracts for the canonical learner community.
 
 -- Community feed is authenticated product data, not anonymous marketing data.
@@ -6,9 +14,11 @@ DROP POLICY IF EXISTS community_posts_authenticated_read ON public.community_pos
 CREATE POLICY community_posts_authenticated_read ON public.community_posts
   FOR SELECT TO authenticated USING (true);
 DROP POLICY IF EXISTS "Auth insert" ON public.community_posts;
+DROP POLICY IF EXISTS community_posts_insert_own ON public.community_posts;
 CREATE POLICY community_posts_insert_own ON public.community_posts
   FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
 DROP POLICY IF EXISTS "Own update" ON public.community_posts;
+DROP POLICY IF EXISTS community_posts_update_own ON public.community_posts;
 CREATE POLICY community_posts_update_own ON public.community_posts
   FOR UPDATE TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 DROP POLICY IF EXISTS community_posts_delete_own ON public.community_posts;
@@ -23,6 +33,7 @@ DROP POLICY IF EXISTS study_groups_authenticated_read ON public.study_groups;
 CREATE POLICY study_groups_authenticated_read ON public.study_groups
   FOR SELECT TO authenticated USING (is_active = true OR created_by = auth.uid());
 DROP POLICY IF EXISTS "Auth insert" ON public.study_groups;
+DROP POLICY IF EXISTS study_groups_insert_authenticated ON public.study_groups;
 CREATE POLICY study_groups_insert_authenticated ON public.study_groups
   FOR INSERT TO authenticated WITH CHECK (auth.uid() IS NOT NULL AND created_by = auth.uid());
 DROP POLICY IF EXISTS study_groups_update_owner ON public.study_groups;
@@ -35,6 +46,7 @@ DROP POLICY IF EXISTS study_group_members_authenticated_read ON public.study_gro
 CREATE POLICY study_group_members_authenticated_read ON public.study_group_members
   FOR SELECT TO authenticated USING (true);
 DROP POLICY IF EXISTS "Auth join" ON public.study_group_members;
+DROP POLICY IF EXISTS study_group_members_insert_own ON public.study_group_members;
 CREATE POLICY study_group_members_insert_own ON public.study_group_members
   FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
 DROP POLICY IF EXISTS study_group_members_delete_own ON public.study_group_members;

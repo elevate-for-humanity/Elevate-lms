@@ -2,9 +2,10 @@ import 'server-only';
 
 import { getAITool } from './registry';
 import { isReadOnlyRequest, isRepositoryRevisionInspection, isUnregisteredInvoiceExecution, isUnregisteredLessonProgressExecution, quickBooksCommandIntent } from '../command-intent';
-// OpenHands has been removed: engineering execution always routes to the
-// owned internal engine (studio.engineering.execute). Naming OpenHands in
-// a command cannot select it — there is no OpenHands execution path.
+// The retired provider (OpenHands) has been removed: engineering
+// execution always routes to the owned internal engine
+// (studio.engineering.execute). Naming the retired provider in a command
+// cannot select it — there is no external execution path.
 function routeEngineeringExecution(_lower: string): 'studio.engineering.execute' {
   return 'studio.engineering.execute';
 }
@@ -48,12 +49,12 @@ function wioaFollowupInput(
   return input;
 }
 
-function isOpenHandsStatusCommand(lower: string): boolean {
+function isRetiredProviderStatusCommand(lower: string): boolean {
   if (!/\bopenhands\b/.test(lower)) return false;
 
-  // Status routing must describe the OpenHands run itself. A compound
+  // Status routing must describe the retired provider run itself. A compound
   // engineering request often contains incidental words such as "check",
-  // "result", or "running" while asking OpenHands to change the repository.
+  // "result", or "running" while asking the retired provider to change the repository.
   // Treating any one of those words anywhere in the prompt as a status query
   // silently converts mutation-capable work into a no-op status lookup.
   if (
@@ -172,9 +173,9 @@ function matchAITool(command: string, context: Record<string, unknown>): Planned
   if (isRepositoryRevisionInspection(instruction)) {
     return { name: 'studio.repository.status', input: {} };
   }
-  if (isOpenHandsStatusCommand(lower)) {
-    // OpenHands has been removed: there is no OpenHands status tool and no
-    // OpenHands route. A status query about it plans no tool.
+  if (isRetiredProviderStatusCommand(lower)) {
+    // The retired provider has been removed: there is no external status
+    // tool and no external route. A status query about it plans no tool.
     return null;
   }
   // Read-only workflow inspection outranks generic engineering keywords.
@@ -410,7 +411,7 @@ function matchAITool(command: string, context: Record<string, unknown>): Planned
 
   // Existing course media repair is Course Builder work. Route it before the
   // generic engineering/browser rules so words such as "repair", "endpoint",
-  // or "dashboard" cannot accidentally dispatch an unauthorized OpenHands job.
+  // or "dashboard" cannot accidentally dispatch an unauthorized external job.
   if (
     /\b(course|lesson)\b/.test(lower) &&
     /\b(videos?|media|mp4s?|captions?|transcripts?|assets?)\b/.test(lower) &&
@@ -431,7 +432,7 @@ function matchAITool(command: string, context: Record<string, unknown>): Planned
   if (/\b(send|email)\b.*\breminder/.test(lower)) {
     return { name: 'communications.remind', input: asAIRecord(context.toolInput) };
   }
-  // Domain generation stays inside Elevate's canonical Course Builder, never OpenHands.
+  // Domain generation stays inside Elevate's canonical Course Builder, never an external provider.
   if (/\b(generate|build|create|finish|complete|resume|make)\b.*\bcourse\b/.test(lower)) {
     return {
       name: 'courses.generate',

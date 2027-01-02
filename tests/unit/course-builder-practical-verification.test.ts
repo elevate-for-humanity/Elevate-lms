@@ -17,7 +17,7 @@ describe('universal practical verification', () => {
 
   it('prevents learners from self-approving under RLS', () => {
     const migration = read(
-      'supabase/migrations/20260911090000_universal_practical_verification.sql',
+      'supabase/migrations/20270102105100_universal_practical_verification.sql',
     );
     expect(migration).toContain(
       "with check (learner_id = (select auth.uid()) and status = 'submitted')",

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {stripTypeScriptTypes} from 'node:module';
 import {createHash} from 'node:crypto';
-import {PROVIDER_CONFIRMATION_REASON, isProviderConfirmationSnapshot} from '../../lib/devstudio/openhands/provider-confirmation.mjs';
-import {observeAcceptedOpenHandsRepair, openHandsRepairPrompt} from '../../lib/devstudio/paris-openhands-repair.mjs';
+import {PROVIDER_CONFIRMATION_REASON, isProviderConfirmationSnapshot} from '../../lib/devstudio/own-engine/provider-confirmation.mjs';
+import {observeAcceptedOwnEngineRepair, ownEngineRepairPrompt} from '../../lib/devstudio/paris-own-engine-repair.mjs';
 
-const candidateSource=readFileSync(new URL('../../lib/devstudio/openhands/paris-provider-candidate.ts',import.meta.url),'utf8');
+const candidateSource=readFileSync(new URL('../../lib/devstudio/own-engine/paris-provider-candidate.ts',import.meta.url),'utf8');
 const candidateCode=stripTypeScriptTypes(candidateSource).replace(/^import .*;\n/gm,'').replaceAll('export ','');
 const candidate=new Function('isProviderConfirmationSnapshot',candidateCode+';return isParisProviderBranchCandidate;')(isProviderConfirmationSnapshot);
 const repairId='11111111-1111-4111-8111-111111111111', repo='elevate-for-humanity/Elevate-lms', goal='Repair the confirmed defect.';
@@ -15,7 +15,7 @@ function fixture(){
   correlationId:`paris-repair:${repairId}:attempt:1`,branch:`studio/paris-openhands-${repairId}-1`,baseSha:'a'.repeat(40),
   startedAt:1,sequence:1,branchPrepared:true,dispatchRequested:true,taskId:'task'};
  const task={id:'task',tool_name:'openhands.execute',user_id:'owner',tenant_id:null,correlation_id:cp.correlationId,
-  command:openHandsRepairPrompt({...cp,goal}),tool_input:{repository:repo,branch:cp.branch},
+  command:ownEngineRepairPrompt({...cp,goal}),tool_input:{repository:repo,branch:cp.branch},
   tool_output:{start_task_id:'same-start'},requires_approval:true,approval_status:'pending',
   approval_reason:PROVIDER_CONFIRMATION_REASON,status:'awaiting_approval'};
  const lifecycle={status:'completed',startTaskId:'same-start',repository:repo,branch:cp.branch,prNumbers:[]};
@@ -36,7 +36,7 @@ test('observation refreshes a stale wait without starting work or admitting stil
   const status=mode.startsWith('completed')?'completed':mode;
   const lifecycle={...f.lifecycle,status};
   const refreshed=mode==='completed-verified'?{...f.task,status:'running',requires_approval:false,approval_status:'not_required'}:f.task;
-  const observe=()=>observeAcceptedOpenHandsRepair({repairId,actorId:'owner',attempt:1,runId:12,goal,checkpoint:f.cp},{
+  const observe=()=>observeAcceptedOwnEngineRepair({repairId,actorId:'owner',attempt:1,runId:12,goal,checkpoint:f.cp},{
    findTask:async()=>f.task,refresh:async()=>{refreshes++;return {task:refreshed,lifecycle}},
    readCandidate:async()=>{reads++;return {branch:f.github.branch}}});
   if(mode==='approval_required'||mode==='completed-gated')await assert.rejects(observe(),/APPROVAL_REQUIRED/);
@@ -46,7 +46,7 @@ test('observation refreshes a stale wait without starting work or admitting stil
 });
 test('changed receipt and actor prevent terminal admission',async()=>{
  const f=fixture();let reads=0;
- await assert.rejects(observeAcceptedOpenHandsRepair({repairId,actorId:'owner',attempt:1,runId:12,goal,checkpoint:f.cp},{
+ await assert.rejects(observeAcceptedOwnEngineRepair({repairId,actorId:'owner',attempt:1,runId:12,goal,checkpoint:f.cp},{
   findTask:async()=>f.task,refresh:async()=>({task:{...f.task,tool_output:{start_task_id:'changed'}},lifecycle:f.lifecycle}),
   readCandidate:async()=>{reads++}}),/START_RECEIPT_CHANGED/);
  assert.equal(reads,0);

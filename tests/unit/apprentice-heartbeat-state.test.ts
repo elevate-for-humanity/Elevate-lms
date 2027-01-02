@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 const mock=vi.hoisted(()=>({ failure:'', owned:true, reads:0, rpc:vi.fn() }));
 vi.mock('@/lib/audit/withApiAudit',()=>({withApiAudit:(_path:string,handler:any)=>handler}));
 vi.mock('@/lib/api/withRateLimit',()=>({applyRateLimit:async()=>null}));
-vi.mock('@/lib/barber/suspension',()=>({checkBarberSuspension:async()=>null}));
+vi.mock('@/lib/barber/suspension',()=>({checkBarberSuspension:async()=>null,checkBillingHold:async()=>null}));
 vi.mock('@/lib/supabase/server',()=>({createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:'learner'}}})}})}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({
  from:(table:string)=>{const q:any={select:()=>q,eq:()=>q,maybeSingle:async()=>({error:null,data:table==='apprentices'?(mock.owned?{id:'apprentice'}:null):table==='apprentice_sites'?{latitude:40,longitude:-86,radius_meters:100}:++mock.reads===1?{id:'shift',site_id:'site',clock_out_at:null,apprentice_id:'apprentice'}:{clock_out_at:'2026-10-27T10:00:00Z',auto_clocked_out:true}})};return q;},

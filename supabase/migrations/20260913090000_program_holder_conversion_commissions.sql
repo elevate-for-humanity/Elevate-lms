@@ -1,6 +1,12 @@
 -- Student-scoped Program Holder commissions.
 -- A routed applicant is never commissionable by itself. Eligibility begins only
 -- after the assigned Program Holder documents the call and completes enrollment.
+--
+-- Replay guard (2027-01-02): both read-own policies created below
+-- already exist on the production-shaped database (verified in
+-- pg_policies; the applied twin 20260913164926 created them), so each
+-- unguarded CREATE POLICY failed with 42710. Each creation is now
+-- preceded by DROP POLICY IF EXISTS; the definitions are unchanged.
 
 alter table public.program_holder_students
   add column if not exists next_follow_up date,
@@ -56,9 +62,11 @@ create index if not exists program_holder_commission_ledger_holder_status
 alter table public.program_holder_commission_agreements enable row level security;
 alter table public.program_holder_commission_ledger enable row level security;
 
+drop policy if exists program_holder_commission_agreements_read_own on public.program_holder_commission_agreements;
 create policy program_holder_commission_agreements_read_own
   on public.program_holder_commission_agreements for select to authenticated
   using (program_holder_id = public.current_program_holder_id());
+drop policy if exists program_holder_commission_ledger_read_own on public.program_holder_commission_ledger;
 create policy program_holder_commission_ledger_read_own
   on public.program_holder_commission_ledger for select to authenticated
   using (program_holder_id = public.current_program_holder_id());

@@ -45,7 +45,7 @@ export const OWN_ENGINE_MAX_FILE_CHARS = 200_000;
 /**
  * Repair boundary, mirroring the PARIS repair prompt: the model may only
  * change source under these roots. Keep in sync with
- * lib/devstudio/paris-openhands-repair.mjs (openHandsRepairPrompt) and
+ * lib/devstudio/paris-own-engine-repair.mjs (ownEngineRepairPrompt) and
  * lib/devstudio/muse-loop.ts (blocked paths).
  */
 const ALLOWED_PATH_PREFIXES = [

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluateExecution } from '@/lib/platform/orchestration/evaluator';
 
 describe('platform execution evidence', () => {
-  it('rejects a read-only OpenHands status result as engineering execution evidence', () => {
+  it('rejects a read-only OwnEngine status result as engineering execution evidence', () => {
     const result = evaluateExecution({
       tool: 'openhands.status',
       result: { success: true, status: 'completed' },
@@ -32,7 +32,7 @@ describe('platform execution evidence', () => {
     expect(result.reasons.join(' ')).toContain('Generic success flags are not verification');
   });
 
-  it('rejects branch-only OpenHands evidence even when GitHub reports verified', () => {
+  it('rejects branch-only OwnEngine evidence even when GitHub reports verified', () => {
     const result = evaluateExecution({
       tool: 'openhands.execute',
       result: {
@@ -52,23 +52,23 @@ describe('platform execution evidence', () => {
     expect(result.status).toBe('FAIL_BLOCKING');
   });
 
-  it('accepts a verified OpenHands PR with real changed-file and completed successful CI evidence', () => {
+  it('accepts a verified OwnEngine PR with real changed-file and completed successful CI evidence', () => {
     const result = evaluateExecution({
       tool: 'openhands.execute',
       result: {
         github_verification: {
           verified: true,
           repository: 'elevate-for-humanity/Elevate-lms',
-          branch: { name: 'fix/openhands-test', sha: '0123456789abcdef' },
+          branch: { name: 'fix/own-engine-test', sha: '0123456789abcdef' },
           pullRequests: [{
             number: 2541,
             state: 'open',
             draft: false,
             merged: false,
             headSha: '0123456789abcdef',
-            headRef: 'fix/openhands-test',
+            headRef: 'fix/own-engine-test',
             baseRef: 'main',
-            changedFiles: ['lib/devstudio/openhands/runtime.ts'],
+            changedFiles: ['lib/devstudio/own-engine/runtime.ts'],
             combinedStatus: 'success',
             checkRuns: [{ name: 'CI', status: 'completed', conclusion: 'success' }],
           }],

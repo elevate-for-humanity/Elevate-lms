@@ -90,10 +90,90 @@ async function _GET(request: Request) {
     // The reconciliation leg never breaks the monitoring report itself.
   }
 
+  // QuickBooks → ledger reconciliation (lib/billing/quickbooks-ledger-sync.ts):
+  // QuickBooks is the system of record, but the ledger only ever learned
+  // about invoices the platform itself issued — invoices created directly
+  // in QuickBooks never entered billing_invoices, so their payments were
+  // invisible and a fully-paid student could stay locked (Angel
+  // Damian-Martinez, Jan 2027). Reconcile FIRST, so the hold-release sweep
+  // below always decides on records that match QuickBooks truth.
+  let ledgerSync: unknown = null;
+  try {
+    const { runQuickBooksLedgerSync } = await import('@/lib/billing/quickbooks-ledger-sync');
+    ledgerSync = await runQuickBooksLedgerSync(db);
+  } catch {
+    // Reconciliation failure never breaks the monitoring report; the
+    // release sweep still runs on the best records available.
+    ledgerSync = { error: 'QuickBooks ledger reconciliation needs review.' };
+  }
+
+  // Billing access hold auto-release sweep (lib/billing/access-hold.ts):
+  // the safety net behind the QuickBooks/PayPal payment hooks. Every held
+  // student is re-evaluated against the platform ledger and, when a
+  // QuickBooks customer mapping exists, QuickBooks' own open-invoice
+  // balance — a settled student is released with no admin action.
+  let holdsReleased = 0;
+  try {
+    const { getBillingHold, releaseBillingHoldIfSettled } = await import('@/lib/billing/access-hold');
+    const heldUserIds = new Set<string>();
+    const [{ data: heldCosmetology }, { data: heldBarber }, { data: heldSchedules }] = await Promise.all([
+      db.from('cosmetology_subscriptions').select('user_id').eq('payment_status', 'suspended').limit(100),
+      db.from('barber_subscriptions').select('user_id').eq('payment_status', 'suspended').limit(100),
+      db.from('billing_schedules').select('customer_external_key, fulfillment_payload').eq('dunning_status', 'suspended').limit(100),
+    ]);
+    for (const row of heldCosmetology ?? []) if (row.user_id) heldUserIds.add(row.user_id);
+    for (const row of heldBarber ?? []) if (row.user_id) heldUserIds.add(row.user_id);
+    for (const row of heldSchedules ?? []) {
+      const key = row.customer_external_key as string | null;
+      const payload = row.fulfillment_payload as Record<string, unknown> | null;
+      if (key?.startsWith('user:')) heldUserIds.add(key.slice('user:'.length));
+      else if (typeof payload?.user_id === 'string') heldUserIds.add(payload.user_id);
+    }
+    const { loadQuickBooksConfig, quickBooksRequest } = await import('@/lib/integrations/quickbooks-client');
+    const qbConfig = await loadQuickBooksConfig(db).catch(() => null);
+    for (const userId of heldUserIds) {
+      const hold = await getBillingHold(db, userId);
+      if (!hold.held) continue;
+      let quickBooksOpenPastDueCents: number | null = null;
+      if (qbConfig) {
+        const { data: mapping } = await db
+          .from('billing_invoices')
+          .select('provider_payload')
+          .eq('provider', 'quickbooks')
+          .eq('customer_external_key', `user:${userId}`)
+          .not('provider_payload', 'is', null)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const qbCustomerId = (mapping?.provider_payload as any)?.CustomerRef?.value;
+        if (qbCustomerId) {
+          const result = await quickBooksRequest<any>(
+            db,
+            qbConfig,
+            `query?query=${encodeURIComponent(
+              `select * from Invoice where CustomerRef = '${qbCustomerId}' and Balance > '0'`,
+            )}`,
+          ).catch(() => null);
+          if (result) {
+            quickBooksOpenPastDueCents = ((result?.QueryResponse?.Invoice ?? []) as any[])
+              .filter((inv) => typeof inv?.DueDate === 'string' && inv.DueDate < today)
+              .reduce((sum, inv) => sum + Math.round(Number(inv?.Balance ?? 0) * 100), 0);
+          }
+        }
+      }
+      const released = await releaseBillingHoldIfSettled(db, userId, { quickBooksOpenPastDueCents });
+      if (released) holdsReleased += 1;
+    }
+  } catch {
+    // The release sweep never breaks the monitoring report itself.
+  }
+
   return NextResponse.json({
     success: true,
     timestamp: new Date().toISOString(),
     results: {
+      ledgerSync,
+      holdsReleased,
       missingScheduleEnrollments,
       activeSchedules: scheduleRows.filter((row: any) => row.status === 'active').length,
       awaitingPayPalAuthorization: scheduleRows.filter((row: any) =>

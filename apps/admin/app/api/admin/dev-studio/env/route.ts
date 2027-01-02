@@ -27,7 +27,9 @@ function maskValue(value: string) {
 
 function inferCategory(key: string): string {
   if (
-    /^(GROQ|OPENAI|OPENHANDS|ANTHROPIC|GEMINI|AZURE_OPENAI|ELEVENLABS|HEYGEN|DID_|STABILITY|RUNWAY|SUNO)/.test(
+    // OPENHANDS is the legacy prefix: vault keys from before the rename
+    // still categorize as AI provider keys.
+    /^(GROQ|OPENAI|OPENHANDS|OWN_ENGINE|ANTHROPIC|GEMINI|AZURE_OPENAI|ELEVENLABS|HEYGEN|DID_|STABILITY|RUNWAY|SUNO)/.test(
       key,
     )
   )

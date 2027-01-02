@@ -145,35 +145,52 @@ insert into public.microcourse_providers (provider_key, display_name, active, on
 values ('job-ready-indy', 'Job Ready Indy', true, 'complete')
 on conflict (provider_key) do update set display_name = excluded.display_name, active = true;
 
-insert into public.microcourses (
-  provider_id, slug, title, description, category, duration_hours, is_free,
-  provider_cost_cents, provider_enrollment_url, status, metadata
-)
-select
-  mp.id,
-  p.slug,
-  coalesce(p.title, p.name),
-  coalesce(p.short_description, p.description),
-  'workforce-readiness',
-  coalesce(p.duration_hours, p.estimated_hours, p.training_hours, p.total_hours, p.hours),
-  true,
-  0,
-  '/programs/' || p.slug,
-  'active',
-  jsonb_build_object('source_program_id', p.id, 'funded_by', 'EmployIndy', 'charge_prohibited', true)
-from public.programs p
-cross join public.microcourse_providers mp
-where mp.provider_key = 'job-ready-indy'
-  and p.partner_name = 'Job Ready Indy'
-  and coalesce((p.lms_config->>'free')::boolean, false)
-on conflict (slug) do update set
-  is_free = true,
-  provider_cost_cents = 0,
-  stripe_product_id = null,
-  stripe_price_id = null,
-  provider_enrollment_url = excluded.provider_enrollment_url,
-  status = 'active',
-  metadata = excluded.metadata;
+-- Replay guard (2027-01-02): the ON CONFLICT clause below clears
+-- microcourses.stripe_product_id / stripe_price_id, renamed to
+-- provider_product_id / provider_price_id by the Dec-31 Stripe
+-- eradication, so the seed INSERT fails with 42703 against the
+-- production-shaped database (whose catalog already holds the seven
+-- Job Ready Indy rows the applied twin 20260906164837 seeded). The
+-- INSERT now runs only when both original columns are present; where
+-- they are (a fresh replay, where this file's own CREATE TABLE
+-- executes with the original names), it executes unchanged.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='microcourses' AND column_name='stripe_product_id')
+    AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='microcourses' AND column_name='stripe_price_id') THEN
+    EXECUTE $ins$
+    insert into public.microcourses (
+      provider_id, slug, title, description, category, duration_hours, is_free,
+      provider_cost_cents, provider_enrollment_url, status, metadata
+    )
+    select
+      mp.id,
+      p.slug,
+      coalesce(p.title, p.name),
+      coalesce(p.short_description, p.description),
+      'workforce-readiness',
+      coalesce(p.duration_hours, p.estimated_hours, p.training_hours, p.total_hours, p.hours),
+      true,
+      0,
+      '/programs/' || p.slug,
+      'active',
+      jsonb_build_object('source_program_id', p.id, 'funded_by', 'EmployIndy', 'charge_prohibited', true)
+    from public.programs p
+    cross join public.microcourse_providers mp
+    where mp.provider_key = 'job-ready-indy'
+      and p.partner_name = 'Job Ready Indy'
+      and coalesce((p.lms_config->>'free')::boolean, false)
+    on conflict (slug) do update set
+      is_free = true,
+      provider_cost_cents = 0,
+      stripe_product_id = null,
+      stripe_price_id = null,
+      provider_enrollment_url = excluded.provider_enrollment_url,
+      status = 'active',
+      metadata = excluded.metadata
+    $ins$;
+  END IF;
+END $$;
 
 comment on column public.microcourses.provider_cost_cents is 'Amount owed to the certifier, in minor currency units.';
 comment on column public.microcourses.retail_price_cents is 'Provider cost plus the required 50% Elevate markup.';

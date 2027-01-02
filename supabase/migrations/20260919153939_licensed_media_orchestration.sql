@@ -69,9 +69,16 @@ revoke all on table public.course_lesson_media_matches from anon, authenticated;
 grant all on table public.licensed_media_entitlements to service_role;
 grant all on table public.course_lesson_media_matches to service_role;
 
+-- Replay guard (2027-01-02): both service-role policies created
+-- below already exist on the production-shaped database (verified in
+-- pg_policies), so each unguarded CREATE POLICY failed with 42710.
+-- Each creation is now preceded by DROP POLICY IF EXISTS; the
+-- definitions are unchanged.
+drop policy if exists licensed_media_entitlements_service_role_all on public.licensed_media_entitlements;
 create policy licensed_media_entitlements_service_role_all
   on public.licensed_media_entitlements for all to service_role
   using (true) with check (true);
+drop policy if exists course_lesson_media_matches_service_role_all on public.course_lesson_media_matches;
 create policy course_lesson_media_matches_service_role_all
   on public.course_lesson_media_matches for all to service_role
   using (true) with check (true);

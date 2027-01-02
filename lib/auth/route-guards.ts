@@ -187,28 +187,18 @@ export async function requirePortalAccess() {
 
   const { getAdminClient } = await import('@/lib/supabase/admin');
   const db = await getAdminClient();
-  const hasApprenticeBillingRole = hasAnyRole(
-    effectiveRoles,
-    ['apprentice', 'barber_apprentice', 'cosmetology_apprentice'],
-    { adminOverride: false },
-  );
 
-  if (db && !isBillingExempt(pathname) && hasApprenticeBillingRole) {
-    const { data: barberSub } = await db
-      .from('barber_subscriptions')
-      .select('payment_status, suspension_deadline')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    const isSuspended =
-      barberSub?.payment_status === 'suspended' ||
-      (barberSub?.payment_status === 'past_due' &&
-        !!barberSub.suspension_deadline &&
-        new Date(barberSub.suspension_deadline) < new Date());
-
-    if (isSuspended) redirect('/billing-required?reason=payment_failed');
+  // Billing access hold (lib/billing/access-hold.ts): a past-due self-pay
+  // learner whose billing records carry a suspension — barber or
+  // cosmetology subscription, or a dunning-suspended billing schedule —
+  // is sent to /billing-required from every portal surface. The hold is
+  // record-driven, so it applies to whichever role the learner holds;
+  // anyone without a hold record is untouched. Billing paths stay exempt
+  // so the student can reach the page that lets them pay.
+  if (db && !isBillingExempt(pathname)) {
+    const { getBillingHold } = await import('@/lib/billing/access-hold');
+    const hold = await getBillingHold(db, user.id);
+    if (hold.held) redirect('/billing-required?reason=past_due');
   }
 
   return { user, profile, effectiveRoles };

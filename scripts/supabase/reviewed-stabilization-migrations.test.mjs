@@ -304,7 +304,7 @@ test('official fetch retains history including legacy long versions and applies 
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,43);
  assert.deepEqual(s.applyBatches.slice(-40),[
-  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261226001729','20261226021000','20261226073000','20261226151000','20261226170000','20261226190000','20261226193000','20261227230000','20261228030000','20261228040000','20261228043000','20261228050000','20261228060000','20261228070000','20261228120000','20261228140000','20261228143500','20261228144500','20261228150000','20261228160000','20261228160500','20261228170000','20261228180000','20261228190000','20261228200000','20261228210000','20261228220000','20261229010000','20261229020000','20261229030000','20261229040000','20261229140000','20261229150000','20261229160000','20261229170000','20261229190000','20261229191000','20261229192000','20261229193000','20261229194000','20261229195000','20261229200000','20261229210000','20261229220000','20261230010000','20261230020000','20261230030000','20261230134500','20261231021500','20261231022500','20261231023000','20261231030000','20261231040000','20261231043000','20261231044500','20261231050000','20261231053000','20261231120000'],
+  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208','20261220130000','20261220130400','20261220150000','20261223080000','20261223120000','20261224110000','20261224113000','20261224140000','20261224150000','20261224160000','20261224170000','20261225210000','20261225223000','20261225224000','20261225230000','20261226001729','20261226021000','20261226073000','20261226151000','20261226170000','20261226190000','20261226193000','20261227230000','20261228030000','20261228040000','20261228043000','20261228050000','20261228060000','20261228070000','20261228120000','20261228140000','20261228143500','20261228144500','20261228150000','20261228160000','20261228160500','20261228170000','20261228180000','20261228190000','20261228200000','20261228210000','20261228220000','20261229010000','20261229020000','20261229030000','20261229040000','20261229140000','20261229150000','20261229160000','20261229170000','20261229190000','20261229191000','20261229192000','20261229193000','20261229194000','20261229195000','20261229200000','20261229210000','20261229220000','20261230010000','20261230020000','20261230030000','20261230134500','20261231021500','20261231022500','20261231023000','20261231030000','20261231040000','20261231043000','20261231044500','20261231050000','20261231053000','20261231120000','20261231130000','20270101150000','20270102030000','20270103090000','20270103120000','20270103123000','20270103133000','20270103140000'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
   ['20261207070359'],
   ['20261207100023'],
@@ -912,6 +912,14 @@ for (const [version,name] of generations) {
     assert.equal(parisCoreClaimDigest(history),createHash('sha256').update(body).digest('hex'));
   });
 }
+test('claim verification pins the exact SQL body for paris_claim_owner_agent',()=>{
+  const sql=readFileSync(new URL('../../supabase/migrations/20270102023000_paris_claim_owner_agent.sql',import.meta.url),'utf8');
+  const body=sql.match(/function public\.claim_paris_core_dispatch\([\s\S]*?as \$function\$([\s\S]*?)\$function\$/i)?.[1];
+  assert.ok(body);
+  const history=[...generations,['20270102023000','paris_claim_owner_agent']].map(([version,name])=>({version,name}));
+  assert.equal(parisCoreClaimDigest(history),createHash('sha256').update(body).digest('hex'));
+  assert.equal(parisCoreClaimDigest([{version:'20270102023000',name:'unreviewed'}]),parisCoreClaimDigest([]));
+});
 test('an unknown migration name cannot authorize the newer claim body',()=>{
   assert.equal(parisCoreClaimDigest([{version:'20261227090000',name:'unreviewed'}]),parisCoreClaimDigest([]));
 });
@@ -978,4 +986,27 @@ test('the instructor read query follows the installed workbook generation',()=>{
   assert.doesNotMatch(hvacInstructorReadQueryFor(intermediate),/31d6bda7e3ab1617a971f9c18309fac9/);
   const full=workbookGenerations.map(([version,name])=>({version,name}));
   assert.equal(hvacInstructorReadQueryFor(full),hvacInstructorReadQuery);
+});
+
+// The UPDATE target is not in scope inside a FROM join's ON clause in PostgreSQL.
+// Keep the target correlation in WHERE; retain every original course/module guard.
+test('lesson walk checkpoint repair uses legal target correlation and exact reviewed digest',()=>{
+ const item=reviewedMigrations.find(({version})=>version==='20261231044500');
+ assert.ok(item);
+ const source=readFileSync(join(root,'supabase/migrations',filename(item)),'utf8');
+ assert.equal(createHash('sha256').update(source).digest('hex'),item.sha256);
+ const first=source.match(/update public\.module_completion_rules r[\s\S]*?;/i)?.[0];
+ assert.ok(first);
+ assert.match(first,/from public\.module_completion_rules prev, public\.course_lessons cl\s+where cl\.id = r\.required_checkpoint_lesson_id\s+and cl\.module_id = r\.module_id\s+and prev\.course_id = r\.course_id\s+and prev\.module_id = r\.required_previous_module_id;/i);
+});
+
+// The final readback must attest the reviewed successor, not the retired
+// settlement body. Derive the expected digest from the committed SQL.
+test('store settlement readback pins the reviewed provider-neutral migration body',()=>{
+ const migration=readFileSync(new URL('../../supabase/migrations/20261231050000_rename_retired_stripe_identifiers_to_provider.sql',import.meta.url),'utf8');
+ const match=migration.match(/CREATE OR REPLACE FUNCTION public\.settle_paid_implementation_order\([\s\S]*?AS \$function\$([\s\S]*?)\$function\$/);
+ assert.ok(match,'reviewed successor function missing');
+ const digest=createHash('sha256').update(match[1]).digest('hex');
+ const verifier=readFileSync(new URL('./reviewed-stabilization-migrations.mjs',import.meta.url),'utf8');
+ assert.ok(verifier.includes("('public.settle_paid_implementation_order(uuid)','"+digest+"')"));
 });

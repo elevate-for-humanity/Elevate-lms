@@ -8,6 +8,8 @@ import {
 } from '@/lib/ai/lizzy/engine';
 import { applyLizzyRecovery } from '@/lib/ai/lizzy/recovery';
 import { recordLizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
+import { recordLaneFeedHealth } from '@/lib/ai/lanes/feed-health';
+import { recordAllPersonaFeedHealth } from '@/lib/ai/personas/feed-health';
 import { produceZoraComplianceTasks } from '@/lib/ai/zora-producer';
 import { checkZoraSecret } from '@/lib/ai/zora-alarm';
 import { drainStudioMediaAcquisition } from '@/lib/studio/media-acquisition/worker';
@@ -30,6 +32,7 @@ export const dynamic = 'force-dynamic';
  * it). Before this, LIZZY drained 10/day inside the daily autopilot
  * and ELLIE/ZORA ai_tasks had no consumer at all. Now each lane
  * drains executing as itself: ELLIE=learner/course support,
+ * ELLIS=infrastructure/database (added Jan 1, 2027 with his lane),
  * LIZZY=operations (25/tick, so the 13-row pre-Dec 14 backlog clears
  * in one sweep), ZORA=scoped compliance actions (10/tick).
  * PARIS queued work stays with the gated repair lane.
@@ -138,6 +141,34 @@ async function handleDrain(request: NextRequest) {
       logger.error('[ai-lanes-drain] LIZZY feed health recording failed', error);
       return null;
     });
+    // ELLIE + ZORA lane feed health (Jan 1, 2027): the same derived
+    // status + heartbeat LIZZY and PARIS already record, for the two
+    // lanes that had no watchdog — a recording failure parks as null,
+    // never strands the drains.
+    const ellieFeed = await recordLaneFeedHealth(db, 'ELLIE', now).catch((error) => {
+      logger.error('[ai-lanes-drain] ELLIE feed health recording failed', error);
+      return null;
+    });
+    // ELLIS lane feed health (Jan 1, 2027): his lane drains above
+    // via AI_LANE_AGENTS from the day it was built, and his
+    // watchdog starts with the lane — same isolation.
+    const ellisFeed = await recordLaneFeedHealth(db, 'ELLIS', now).catch((error) => {
+      logger.error('[ai-lanes-drain] ELLIS feed health recording failed', error);
+      return null;
+    });
+    const zoraFeed = await recordLaneFeedHealth(db, 'ZORA', now).catch((error) => {
+      logger.error('[ai-lanes-drain] ZORA feed health recording failed', error);
+      return null;
+    });
+    // Builder-persona feed health (Jan 2, 2027, Crew 3 item 2): the
+    // ten Dev Studio builder personas get the same derived status +
+    // heartbeat from their own ai_tasks.agent_id evidence. Per-persona
+    // failures are isolated inside the module; the loop itself parks
+    // as null here, never strands the drains.
+    const personaFeeds = await recordAllPersonaFeedHealth(db, now).catch((error) => {
+      logger.error('[ai-lanes-drain] builder-persona feed health recording failed', error);
+      return null;
+    });
     // Server-side media acquisition: claims planning scene-gap studio_runs
     // and sources licensed assets (Pexels API, then the held Envato
     // session) so media runs never sit waiting on a browser session.
@@ -160,7 +191,7 @@ async function handleDrain(request: NextRequest) {
       logger.error('[ai-lanes-drain] media acquisition stage failed', error);
       media = { error: error instanceof Error ? error.message : 'media acquisition failed' };
     }
-    return NextResponse.json({ success: true, lanes, crewRecovery, crewOrphanReap, zoraProducer, recovery, zora, feed, media });
+    return NextResponse.json({ success: true, lanes, crewRecovery, crewOrphanReap, zoraProducer, recovery, zora, feed, ellieFeed, ellisFeed, zoraFeed, personaFeeds, media });
   } catch (error) {
     logger.error('[ai-lanes-drain] failed', error);
     return NextResponse.json({ error: 'AI lanes drain failed' }, { status: 500 });

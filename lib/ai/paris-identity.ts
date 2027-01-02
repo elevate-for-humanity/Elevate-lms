@@ -7,8 +7,28 @@ export const PARIS_IDENTITY = {
 
 export type ParisCapabilityRole = typeof PARIS_IDENTITY.combinedFrom[number];
 
+/**
+ * Registry surface slugs for the one PARIS identity (persona split,
+ * Jan 2, 2027 — migration 20270102030000): PARIS serves two surfaces
+ * from two ai_agents rows. 'paris' is the public guide surface;
+ * 'paris-engineering' is the privileged engineering orchestration
+ * surface. Both are the same combined identity and dispatch the PARIS
+ * capability — the split is about accountable identity per surface,
+ * not about fragmenting the capability set.
+ */
+export const PARIS_SURFACE_SLUGS = {
+  publicGuide: 'paris',
+  engineering: 'paris-engineering',
+} as const;
+
+const PARIS_SURFACE_CAPABILITY: Readonly<Record<string, ParisCapabilityRole>> = {
+  [PARIS_SURFACE_SLUGS.engineering]: 'PARIS',
+};
+
 export function parisCapabilityRole(value: unknown): ParisCapabilityRole | undefined {
   if (typeof value !== 'string') return undefined;
+  const surface = PARIS_SURFACE_CAPABILITY[value.toLowerCase()];
+  if (surface) return surface;
   return PARIS_IDENTITY.combinedFrom.find(role => role === value.toUpperCase());
 }
 

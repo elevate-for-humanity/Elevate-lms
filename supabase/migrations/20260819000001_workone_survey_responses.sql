@@ -43,6 +43,12 @@ CREATE INDEX IF NOT EXISTS idx_workone_survey_app ON public.workone_survey_respo
 -- RLS: Staff and admin can read all
 ALTER TABLE public.workone_survey_responses ENABLE ROW LEVEL SECURITY;
 
+-- Replay guard (2027-01-02): all three policies below and the updated_at
+-- trigger already exist on the production-shaped database (verified in
+-- pg_policies / pg_trigger), so each unguarded CREATE failed with 42710.
+-- Each creation is now preceded by its DROP ... IF EXISTS guard, the
+-- class used across this migration chain; definitions are unchanged.
+DROP POLICY IF EXISTS "Staff and admin can read all survey responses" ON public.workone_survey_responses;
 CREATE POLICY "Staff and admin can read all survey responses"
   ON public.workone_survey_responses
   FOR SELECT
@@ -54,11 +60,13 @@ CREATE POLICY "Staff and admin can read all survey responses"
     )
   );
 
+DROP POLICY IF EXISTS "Anyone can insert survey responses" ON public.workone_survey_responses;
 CREATE POLICY "Anyone can insert survey responses"
   ON public.workone_survey_responses
   FOR INSERT
   WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Staff and admin can update survey responses" ON public.workone_survey_responses;
 CREATE POLICY "Staff and admin can update survey responses"
   ON public.workone_survey_responses
   FOR UPDATE
@@ -79,6 +87,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS update_workone_survey_responses_updated_at ON public.workone_survey_responses;
 CREATE TRIGGER update_workone_survey_responses_updated_at
   BEFORE UPDATE ON public.workone_survey_responses
   FOR EACH ROW EXECUTE FUNCTION update_workone_survey_updated_at();

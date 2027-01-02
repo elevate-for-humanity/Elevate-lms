@@ -32,7 +32,7 @@ import { RETIRED_OPENHANDS_TOOL } from '@/lib/devstudio/os/types';
  *   - Retired-provider blocks (4 blocked steps + 19 LIZZY tasks):
  *     bound to openhands.execute tasks awaiting approvals that can
  *     never lead to execution — the provider was removed and the
- *     task runner fails those rows closed (OPENHANDS_EXECUTION_RETIRED).
+ *     task runner fails those rows closed (OWN_ENGINE_EXECUTION_RETIRED).
  *   - Stale projections (1 blocked step whose task is already
  *     cancelled): the reconciler never re-ran for that transition.
  *   - Dead dependency chains (pending steps whose recorded
@@ -160,7 +160,7 @@ async function cancelRetiredProviderTask(
 ): Promise<boolean> {
   const now = new Date().toISOString();
   const message =
-    'OPENHANDS_EXECUTION_RETIRED: the OpenHands provider was removed; this approval could never lead to execution. Cancelled by the Studio backlog disposition with the reason recorded.';
+    'OWN_ENGINE_EXECUTION_RETIRED: the retired provider was removed; this approval could never lead to execution. Cancelled by the Studio backlog disposition with the reason recorded.';
   const { data, error } = await db
     .from('ai_tasks')
     .update({ status: 'cancelled', error_message: message, completed_at: now, updated_at: now })

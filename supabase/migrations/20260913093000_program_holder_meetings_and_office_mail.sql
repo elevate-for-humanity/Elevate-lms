@@ -1,3 +1,9 @@
+-- Replay guard (2027-01-02): all four policies created below already
+-- exist on the production-shaped database (verified in pg_policies;
+-- the applied twin 20260913164936 created them), so each unguarded
+-- CREATE POLICY failed with 42710. Each creation is now preceded by
+-- DROP POLICY IF EXISTS; the definitions are unchanged.
+
 create table if not exists public.program_holder_meetings (
   id uuid primary key default gen_random_uuid(),
   program_holder_id uuid not null references public.program_holders(id) on delete cascade,
@@ -36,13 +42,17 @@ create index if not exists program_holder_office_messages_recipient
 alter table public.program_holder_meetings enable row level security;
 alter table public.program_holder_office_messages enable row level security;
 
+drop policy if exists program_holder_meetings_own on public.program_holder_meetings;
 create policy program_holder_meetings_own on public.program_holder_meetings
   for all to authenticated using (program_holder_id = public.current_program_holder_id())
   with check (program_holder_id = public.current_program_holder_id() and created_by = auth.uid());
+drop policy if exists program_holder_office_messages_participant on public.program_holder_office_messages;
 create policy program_holder_office_messages_participant on public.program_holder_office_messages
   for select to authenticated using (sender_id = auth.uid() or recipient_id = auth.uid());
+drop policy if exists program_holder_office_messages_send on public.program_holder_office_messages;
 create policy program_holder_office_messages_send on public.program_holder_office_messages
   for insert to authenticated with check (sender_id = auth.uid());
+drop policy if exists program_holder_office_messages_recipient_update on public.program_holder_office_messages;
 create policy program_holder_office_messages_recipient_update on public.program_holder_office_messages
   for update to authenticated using (recipient_id = auth.uid()) with check (recipient_id = auth.uid());
 

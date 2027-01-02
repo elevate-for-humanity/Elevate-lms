@@ -30,6 +30,12 @@ create unique index if not exists user_learning_paths_user_path_uidx
 
 drop policy if exists public_read on public.learning_paths;
 drop policy if exists auth_read_learning_paths on public.learning_paths;
+-- Replay guard (2027-01-02): learning_paths_active_read already exists
+-- on the production-shaped database (the applied twin 20260906024028
+-- created it), so the unguarded CREATE POLICY failed with 42710. It
+-- is now preceded by DROP POLICY IF EXISTS, the pattern used above;
+-- the definition is unchanged.
+drop policy if exists learning_paths_active_read on public.learning_paths;
 create policy learning_paths_active_read
   on public.learning_paths
   for select to anon, authenticated

@@ -7,6 +7,7 @@ import {
   classifyRepairPhaseFailure,
   deadLetterValues,
   heartbeatValues,
+  recordRepairPhaseCompletion,
   repairPhaseIdempotencyKey,
   requeueValues,
   resumeCheckpoint,
@@ -14,7 +15,12 @@ import {
   uncertainWriteAlreadyRecorded,
 } from './repair-phase-queue.mjs';
 
-export type RepairPhase = 'prepare' | 'publish';
+/** The full journey vocabulary (owner order, Jan 1, 2027): 'prepare'
+ * and 'publish' execute through this queue; 'diagnose', 'implement',
+ * 'validate', 'deploy', 'verify' and 'certify' are recorded as
+ * completed phase jobs at the seams where their evidence is produced
+ * (see REPAIR_PHASES in repair-phase-queue.mjs for the stage map). */
+export type RepairPhase = 'prepare' | 'publish' | 'diagnose' | 'implement' | 'validate' | 'deploy' | 'verify' | 'certify';
 export type RepairPhaseJob = {
   id: string;
   repair_id: string;
@@ -403,7 +409,14 @@ export async function runParisRepairPhaseJob({
     }
 
     const handler = handlers?.[job.phase] ??
-      (job.phase === 'prepare' ? prepareParisRepair : publishParisRepair);
+      (job.phase === 'prepare' ? prepareParisRepair : job.phase === 'publish' ? publishParisRepair
+        // Recorded journey stages are inserted already completed and
+        // are never enqueued for execution; if one is ever claimed,
+        // its evidence is its result — completing it as a recorded
+        // stage is the only honest outcome (falling through to the
+        // publish handler, the old two-phase default, would have run
+        // a protected merge for a bookkeeping row).
+        : async () => ({ stageRecorded: true, phase: job.phase }));
     if (!job.run_id) throw Error('REPAIR_PHASE_RUN_REQUIRED');
     // Engine separation (Dec 29, 2026): every inference call a repair
     // makes beneath its handler resolves to the HOUSE pool — the
@@ -552,7 +565,7 @@ async function driveParisRepairExecutionUnchecked({
       return { status: outcome.status, phase, steps };
     }
     const { data: row } = await client.from('paris_code_repairs')
-      .select('status,verification').eq('id', repairId).maybeSingle();
+      .select('status,verification,candidate').eq('id', repairId).maybeSingle();
     // NO ROOT-CAUSE AGREEMENT STEP (owner design ruling, Dec 26,
     // 2026): the division was automatic at claim — the machinery read
     // the job and routed each lane its part (claim_paris_core_dispatch
@@ -633,10 +646,37 @@ async function driveParisRepairExecutionUnchecked({
         return { status: stuck.length ? 'crew-blocked' : 'crew-pending', crew: convergence, steps };
       }
       await recordParisCrewConvergence(repairId, runId);
+      // Journey stages (owner order, Jan 1, 2027): prepare's
+      // completion IS the diagnosis and the implementation — the
+      // planner diagnosed the defect and the candidate patch exists
+      // on the branch. Record both stages with the candidate's own
+      // evidence so the repair's travel is readable stage by stage.
+      // Recording is evidence-keeping, never a gate: a recording
+      // failure is noted in the drive steps and the journey proceeds.
+      try {
+        const candidate: any = (row as any)?.candidate ?? {};
+        const checkpoint: any = candidate?.checkpoint ?? {};
+        await recordRepairPhaseCompletion(client, { repairId, phase: 'diagnose', runId, evidence: {
+          branch: candidate?.branch?.name ?? null, headSha: candidate?.branch?.sha ?? null,
+          baseSha: candidate?.base_sha ?? null,
+          checkpoint1Recorded: Boolean((row as any)?.verification?.checkpoint1),
+        } });
+        await recordRepairPhaseCompletion(client, { repairId, phase: 'implement', runId, evidence: {
+          branch: candidate?.branch?.name ?? null, headSha: candidate?.branch?.sha ?? null,
+          changedFiles: Array.isArray(checkpoint?.changedFiles) ? checkpoint.changedFiles : [],
+          commits: Array.isArray(checkpoint?.commits) ? checkpoint.commits : [],
+        } });
+      } catch { steps.push({ stageRecording: 'diagnose-implement-failed' }); }
       const validation = await validateParisRepairInProcess(repairId, runId);
       steps.push({ validation: validation.status, ciRunId: validation.ciRunId ?? null });
       if (validation.status === 'pending') return { status: 'validation-pending', steps };
       if (validation.status === 'failed') return { status: 'validation-failed', steps };
+      try {
+        await recordRepairPhaseCompletion(client, { repairId, phase: 'validate', runId, evidence: {
+          ciRunId: validation.ciRunId ?? null,
+          headSha: (row as any)?.candidate?.branch?.sha ?? null,
+        } });
+      } catch { steps.push({ stageRecording: 'validate-failed' }); }
       await enqueueParisRepairPhase({ repairId, phase: 'publish', runId, db: client });
       phase = 'publish';
       continue;

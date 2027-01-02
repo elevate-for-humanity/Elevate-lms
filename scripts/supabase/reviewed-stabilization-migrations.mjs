@@ -1332,6 +1332,29 @@ const agentPermissionMapMigrations = Object.freeze([
 const holderMouProjectionResidualRetirementMigrations = Object.freeze([
   Object.freeze({version:'20270103120000',name:'retire_residual_unscoped_holder_mou_projection',sha256:'19a8e502f107024e990c71711f51c0168958332ac74cd7a11209985d0bbd1e90'}),
 ]);
+// Registered Jan 2, 2027 (release-train final-verification drive,
+// second stall behind the holder projection): with the holder
+// read-back green, controller 53278479557's schema leg failed at
+// REVIEWED_MIGRATION_HVAC_WRITTEN_READBACK_FAILED. Clause 6 of
+// hvacWrittenQuery pins md5 e7292d1b... for the qual of the
+// hvac_service_call_private policy on interaction_progress, and
+// public.hvac_service_call_owner() embeds the same pin at runtime.
+// Production's live policy deparses to 8295fa02...: it was created
+// in the direct-apply era by a path that rewrote auth.uid() into a
+// subquery (( SELECT auth.uid() AS uid )), while the reviewed
+// migration 20261210160500's own text -- the ledger's recorded
+// statement, byte-identical -- deparses to the pinned e7292d1b...
+// on production's current deparser (proven with a rolled-back
+// scratch policy created from the exact text). The forms are
+// semantically identical; only the stored expression differs. This
+// migration recreates the policy from the exact reviewed text so
+// the live catalog matches the reviewed form. No pin changes, no
+// function changes. It carries the highest version in the reviewed
+// set, so the flat list appends it last (the ordering contract
+// requires version order).
+const hvacServiceCallPolicyCanonicalMigrations = Object.freeze([
+  Object.freeze({version:'20270103123000',name:'restore_canonical_hvac_service_call_policy',sha256:'5afe59b4d3a05635b390959ab4e4738bd2fe699bb64a7130c71c09514a9d672d'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -1467,6 +1490,7 @@ export const reviewedMigrations = Object.freeze([
   ...parisPersonaSplitMigrations,
   ...agentPermissionMapMigrations,
   ...holderMouProjectionResidualRetirementMigrations,
+  ...hvacServiceCallPolicyCanonicalMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
       .insert({
         tax_year: taxYear,
         status: 'submitted',
-        payload: { ...details, kind: 'professional_inquiry', officeCode: 'SFC-IND-001' },
+        payload: { ...details, kind: 'professional_inquiry', officeCode: 'SFC-NAT-001' },
       })
       .select('id')
       .single();

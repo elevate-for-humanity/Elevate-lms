@@ -648,6 +648,30 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     discoveredFiles = rememberSourcePaths(discoveredFiles, suggestedSourcePaths(query, tree.tree, task));
     if (query === task) surfaceDiscoverySha = headSha;
   }
+  // Live-map prune (owner order, Jan 1, 2027 — "get rid of anything
+  // that's stale"): a resumed checkpoint's discoveredFiles are a
+  // snapshot of an older tree. Files that have since moved or been
+  // deleted stay on the planner's map, and the planner burns its
+  // budget reading for paths that no longer exist — the stale-map
+  // half of the PARIS_GITHUB_HTTP_404 family. At staging, prune the
+  // carried map against the CURRENT branch tree. Only a complete
+  // (untruncated) tree may prune: a truncated tree cannot prove a
+  // path absent, so nothing is removed on partial evidence. A tree
+  // read failure never blocks staging — the discovery refresh above
+  // and the planner's own live reads carry on without the prune.
+  if (saved && discoveredFiles.length) {
+    try {
+      const liveTree = await githubJson(`/git/trees/${headSha}?recursive=1`);
+      if (Array.isArray(liveTree?.tree) && liveTree.truncated !== true) {
+        const livePaths = new Set(liveTree.tree.filter((entry: any) => entry?.type === 'blob').map((entry: any) => String(entry.path)));
+        const pruned = discoveredFiles.filter(path => !livePaths.has(path));
+        if (pruned.length) {
+          discoveredFiles = discoveredFiles.filter(path => livePaths.has(path));
+          observations.push('STALE MAP PRUNED: ' + pruned.length + ' previously discovered path(s) no longer exist on the live branch and were removed from the inspection map: ' + pruned.slice(0, 6).join(', '));
+        }
+      }
+    } catch { /* the prune is housekeeping, never a staging dependency */ }
+  }
   const commits: string[] = saved?.commits ?? [];
   let writes = saved?.writes ?? 0;
   let summary = saved?.summary ?? '';
@@ -1028,12 +1052,26 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       }
       const inspection = checkInspectionBudget(inspectionHistory, action);
       if (inspection.key) {
-        inspectionHistory.push(inspection.key);
         if (inspection.decision === 'stop') {
-          // Stop wasting inference on the same source listing; preserve the branch,
-          // checkpoints and the current job, and return a precise blocked reason.
-          return NextResponse.json({error:'PARIS_PLANNER_REPEATED_INSPECTION',branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
+          // Inspection→action progression (owner order, Jan 1, 2027 —
+          // the planner must not loop): exhausting a target's budget
+          // used to kill the whole session here with
+          // PARIS_PLANNER_REPEATED_INSPECTION (131 failed repairs) —
+          // the planner died for circling instead of being made to
+          // act. The repeat is now REFUSED, not fatal: the planner is
+          // told the target is closed, that new files remain open,
+          // and that its next action must be a patch, the regression
+          // test, or completion with a concrete reason. Refused turns
+          // make no progress by construction, so a planner that keeps
+          // circling settles through the existing no-progress gate
+          // with that truthful record — progression is enforced, and
+          // no check is weakened: every distinct file keeps its full
+          // budget, and a file edited since its last read is
+          // re-inspectable (invalidateInspectionPath).
+          observations.push('INSPECTION REFUSED: '+inspection.key+' has already been inspected repeatedly in this attempt and is unchanged. Repeating it is not a legal action. Inspect a file you have not read, make the patch, write the regression test, or complete with the concrete reason no patch is possible.');
+          continue;
         }
+        inspectionHistory.push(inspection.key);
         if (inspection.decision === 'redirect') {
           observations.push('INSPECTION ALREADY COMPLETED: '+inspection.key+'. Select a different exact source file or make a justified patch. Do not repeat broad listings.');
           continue;

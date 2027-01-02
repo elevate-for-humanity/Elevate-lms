@@ -420,7 +420,7 @@ describe('4. TRIAL EXPIRED — expiry beats balance at both gates', () => {
     if (!gate.allowed) {
       expect(gate.reason).toBe('trial_expired');
       expect(gate.error).toBe(
-        'Your 14-day Invicta free trial has expired. Subscribe to keep building.',
+        'Your Invicta free trial has ended. Subscribe to keep building, or add credits and keep working pay-as-you-go until your balance reaches zero.',
       );
     }
     expect(consumeCalls(db)).toHaveLength(0);
@@ -662,7 +662,7 @@ describe('11. BROWSER JOB — TRIAL EXPIRED — expiry beats balance', () => {
     if (!gate.allowed) {
       expect(gate.reason).toBe('trial_expired');
       expect(gate.error).toBe(
-        'Your 14-day Invicta free trial has expired. Subscribe to keep building.',
+        'Your Invicta free trial has ended. Subscribe to keep building, or add credits and keep working pay-as-you-go until your balance reaches zero.',
       );
     }
     expect(consumeCalls(db)).toHaveLength(0);

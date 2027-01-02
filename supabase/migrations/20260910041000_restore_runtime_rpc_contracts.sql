@@ -1,4 +1,10 @@
 ALTER TABLE public.provisioning_jobs ADD COLUMN IF NOT EXISTS last_error text;
+-- Syntax repair (2027-01-02): all six CREATE FUNCTION statements in
+-- this file were missing the terminating semicolon after their
+-- closing $function$ delimiter, so each statement ran into the next
+-- and the file could not execute anywhere (42601). The semicolons
+-- are restored; nothing else changes. (The applied sibling
+-- 20260910080954 carries the same definitions.)
 CREATE OR REPLACE FUNCTION public.claim_provisioning_jobs(p_limit integer DEFAULT 25)
  RETURNS SETOF provisioning_jobs
  LANGUAGE plpgsql
@@ -28,7 +34,7 @@ BEGIN
   WHERE jobs.id = claimed.id
   RETURNING jobs.*;
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.complete_provisioning_job(p_job_id uuid, p_success boolean, p_error text DEFAULT NULL::text)
  RETURNS boolean
@@ -54,7 +60,7 @@ BEGIN
   GET DIAGNOSTICS affected = ROW_COUNT;
   RETURN affected = 1;
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.retry_dead_letter_job(p_job_id uuid, p_admin_user_id uuid)
  RETURNS boolean
@@ -86,7 +92,7 @@ BEGIN
   END IF;
   RETURN affected = 1;
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_org_invite_by_token(p_token text)
  RETURNS TABLE(id uuid, organization_id uuid, organization_name text, inviter_name text, email text, role text, expires_at timestamp with time zone, accepted_at timestamp with time zone)
@@ -103,7 +109,7 @@ AS $function$
   WHERE invite.token = p_token
     AND invite.expires_at > now()
   LIMIT 1
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.increment_search_count(search_query text)
  RETURNS void
@@ -114,7 +120,7 @@ AS $function$
   INSERT INTO public.search_logs(user_id, action, query, results_count, details)
   SELECT auth.uid(), 'global_search', left(search_query, 500), 0, '{}'::jsonb
   WHERE auth.uid() IS NOT NULL
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.log_admin_access(p_target_tenant_id uuid, p_action text, p_table_accessed text, p_reason text DEFAULT NULL::text)
  RETURNS void
@@ -138,7 +144,7 @@ BEGIN
     p_target_tenant_id
   );
 END;
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.claim_provisioning_jobs(integer) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.claim_provisioning_jobs(integer) TO service_role;

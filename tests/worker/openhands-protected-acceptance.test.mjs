@@ -105,7 +105,12 @@ test('classic-only, ruleset-only and mixed protection are recognized without ass
     classic: { required_pull_request_reviews: { required_approving_review_count: 1 } },
     rules: [rules[1]],
   }), true);
-  assert.equal(protectedMainPolicyVerified({ rules: [], classic: {} }), false);
+  // Jan 2, 2027 contract (bf8bcf5a root fix): a positively-read EMPTY policy
+  // (rules surface read as an empty array) is a verified zero — main's
+  // protection is platform-carried by owner ruling, so verified-absent
+  // GitHub policy verifies instead of refusing every merge forever. The
+  // never-read case below stays unverified and fails closed.
+  assert.equal(protectedMainPolicyVerified({ rules: [], classic: {} }), true);
   assert.equal(protectedMainPolicyVerified({}), false);
 });
 

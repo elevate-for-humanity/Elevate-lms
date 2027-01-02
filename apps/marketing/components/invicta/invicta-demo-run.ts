@@ -262,7 +262,12 @@ export function demoFeedAt(elapsedSeconds: number): LiveFeed {
     cursor: events.length > 0 ? events[events.length - 1].id : 0,
     steps,
     events,
+    // The recorded run is a codebase repair: it delivers no page,
+    // so the live view's preview pane carries its plain statement
+    // and the build record carries the demonstration.
+    preview: { state: 'none', url: null },
     browser: null,
     browserLogs: [],
+    browserFrames: [],
   };
 }

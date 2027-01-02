@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
+import ProgramCohortFlyer from '@/components/programs/ProgramCohortFlyer';
 import EngagementReelSection from '../../apps/marketing/app/programs/EngagementReelSection';
 import { renderToStaticMarkup } from 'react-dom/server';
 import HvacTrainingShowcase, { HvacLabHero, HvacProgramFilm } from '@/components/programs/HvacTrainingShowcase';
@@ -35,7 +36,21 @@ describe('server-rendered HVAC hero source', () => {
     const root = document.createElement('div');
     root.innerHTML = renderToStaticMarkup(<HvacLabHero />);
     expect(root.querySelector('video')).toBeNull();
-    expect(root.querySelector('img')?.getAttribute('src')).toContain('hvac-hero.webp');
+    const hero = root.querySelector('img');
+    expect(hero).toHaveAttribute('src', '/images/hvac-hero.webp');
+    expect(hero).not.toHaveAttribute('srcset');
+    const gallery = document.createElement('div');
+    gallery.innerHTML = renderToStaticMarkup(<HvacTrainingShowcase />);
+    const shared = gallery.querySelector('img[src="/images/hvac-hero.webp"]');
+    expect(shared).toHaveAttribute('loading', 'lazy');
+    expect(shared).not.toHaveAttribute('srcset');
+    const flyer = document.createElement('div');
+    flyer.innerHTML = renderToStaticMarkup(
+      <ProgramCohortFlyer programSlug="hvac-technician" programTitle="HVAC Certification" />,
+    );
+    const thumbnail = flyer.querySelector('img');
+    expect(thumbnail).toHaveAttribute('src', '/images/hvac-hero.webp');
+    expect(thumbnail).not.toHaveAttribute('srcset');
     expect(root.querySelector('img')?.className).toContain('object-cover');
     expect(root.querySelector('a')?.getAttribute('href')).toBe('#hvac-program-film');
   });

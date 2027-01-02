@@ -20,6 +20,11 @@ import {
 import {
   cureGoalPage, drawnHeroArt, extractGoalAsks, goalConformanceDefects, imageCreationFailureDefects, insertHeroIntoPage,
 } from './goal-cure';
+import {
+  closingSummaryNarration, fileReadbackNarration, filesBuiltNarration, needsDetailsNarration,
+  pageCheckNarration, placeholderNeeds, planNarration, planReadbackNarration,
+  type JobNarrationEvent,
+} from './job-narration';
 
 /**
  * Invicta's platform-workspace job executor — the sibling of the
@@ -114,7 +119,27 @@ export type PlatformDeps = {
    * to the run's event ledger): defects named, pictures created,
    * stand-ins flagged. Best-effort — recording never fails a job. */
   recordTurn?: (record: PlatformTurnRecord) => Promise<void>;
+  /** The crew talking through its work (lib/invicta/job-
+   * narration.ts), wired by the store to the run's event ledger.
+   * Events are emitted only where the work or the check they
+   * describe actually happened — the plan readback after the
+   * checkpoint comparison passes, the file readback after the
+   * last staged file matches, the rendered-page check only for
+   * a page deliverable. Best-effort — narration never fails a
+   * job. */
+  recordNarration?: (event: JobNarrationEvent) => Promise<void>;
+  /** Count this run's recorded check rounds and corrections
+   * from the event ledger itself (wired by the store), so the
+   * closing summary's numbers are the ledger's own, even when
+   * prepare and publish ran in different worker passes. */
+  countJobChecks?: () => Promise<{ checks: number; corrections: number }>;
 };
+
+/** Emit one narration event, best-effort exactly like the turn
+ * record: the telling never fails the job it describes. */
+async function narrate(deps: PlatformDeps, event: JobNarrationEvent): Promise<void> {
+  try { await deps.recordNarration?.(event); } catch { /* narration never fails the job */ }
+}
 
 /** One turn of the in-job correction loop, as recorded on the job. */
 export type PlatformTurnRecord = {
@@ -147,6 +172,13 @@ export type PlatformFailureDetail = {
   stage: 'manifest' | 'file' | 'plan';
   defects: string[];
   outputExcerpt?: string;
+  /** The rejected answer's LAST 200 characters, recorded alongside
+   * the head excerpt since Dec 31, 2026: every manifest failure on
+   * record that day showed a valid JSON head in the excerpt while
+   * the actual violation (a parse break or shape defect past the
+   * head) sat in the unrecorded tail, so the failure could never
+   * be diagnosed from the record afterward. */
+  outputTail?: string;
 };
 
 const failWithDetail = (code: string, detail: PlatformFailureDetail): never => {
@@ -202,6 +234,10 @@ const CONTENT_TYPES: Record<string, string> = {
   png: 'image/png',
   webp: 'image/webp',
   gif: 'image/gif',
+  // Planner-authored SVG markup is a text file (see assertGeneralPath);
+  // it must still serve as its image type under nosniff or a logo
+  // will not render in the preview.
+  svg: 'image/svg+xml; charset=utf-8',
 };
 
 export function contentTypeForPath(path: string): string {
@@ -253,13 +289,21 @@ async function platformAdapter(deps: PlatformDeps, job: PlatformJob) {
 }
 
 const PLATFORM_FILE_RULES =
-  'Only text files with extensions ts, tsx, js, jsx, css, scss, html, md, json or txt. Never write credentials, env files, auth, config, secret, token or middleware paths, .github content, or node_modules. ' +
+  'Only text files with extensions ts, tsx, js, jsx, css, scss, html, md, json, txt or svg (an svg is markup — write it as a text file). Never write credentials, env files, auth, config, secret, token or middleware paths, .github content, or node_modules. ' +
   'This builds the files in the customer\u2019s Invicta-provided workspace for review; it does not merge or deploy anywhere.';
 
 /** The completion cap for one turn's manifest invoke. A manifest
  * is paths and one-sentence briefs — small by construction — and
- * the cap keeps it that way: no file content rides in it. */
-export const PLATFORM_MANIFEST_MAX_TOKENS = 1024;
+ * the cap keeps it that way: no file content rides in it. The cap
+ * must still cover the largest manifest the gates themselves
+ * permit: GENERAL_JOB_CAPS.maxFiles (12) files with briefs up to
+ * the 600-character limit the manifest parse enforces is ~7,200
+ * characters of briefs alone, plus paths and asset prompts. At
+ * 1,024 tokens a legal manifest truncated mid-JSON and every
+ * correction turn regenerated the same truncation (Dec 31, 2026
+ * record: valid JSON head, the violation in the unrecorded tail).
+ * 3,072 covers the gates' own worst case with headroom. */
+export const PLATFORM_MANIFEST_MAX_TOKENS = 3072;
 
 function manifestPrompt(job: PlatformJob, budget: { promptBytes: number }, correction?: string): string {
   const prompt = JSON.stringify({
@@ -306,26 +350,129 @@ function filePrompt(job: PlatformJob, budget: { promptBytes: number }, manifest:
  * RETURNED (ok:false), not thrown: since Dec 30, 2026 the parse
  * sits INSIDE the correction loop, so an off-shape answer is a
  * named defect for the corrective re-ask, with the rejected
- * answer's head kept as the evidence. The repository fences
- * (assertGeneralPath) still fail immediately — a denied path is
- * not a correctable defect. */
+ * answer's head kept as the evidence. A denied path
+ * (assertGeneralPath) is ALSO a correctable defect at this stage
+ * (Jan 1, 2027): nothing has been written yet, so the planner can
+ * rename or drop the entry — a trial job died at this fence after
+ * two brief corrections, its terminal reason recorded as a bare
+ * scope denial the customer page could not explain. The fences
+ * still fail immediately where they guard actual writes (plan
+ * assembly, asset provisioning, publish). */
+/** Reader-side shape normalization (owner order, Jan 1, 2027: the
+ * planner's output is produced and validated in the exact shape
+ * the reader expects — when it goes to read the file, it's there).
+ * The model regularly wraps its JSON answer in a markdown fence or
+ * a sentence of prose; a strict JSON.parse of the raw answer
+ * failed those answers outright and the correction loop burned
+ * turns re-asking for what was already a valid answer wearing a
+ * fence. The reader now unwraps deterministically — a surrounding
+ * fence, or the outermost {...} span — and every downstream gate
+ * validates the extracted object with the same checks in the same
+ * order. An answer carrying no JSON object extracts to itself and
+ * fails parsing exactly as before, with the same named defect. */
+function extractJsonAnswerText(content: string): string {
+  const trimmed = content.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*\n?([\s\S]*?)\n?```$/);
+  if (fenced) return fenced[1].trim();
+  const start = trimmed.indexOf('{');
+  const end = trimmed.lastIndexOf('}');
+  if (start >= 0 && end > start) return trimmed.slice(start, end + 1);
+  return trimmed;
+}
+
 function parsePlatformManifest(content: string):
   | { ok: true; files: Array<{ path: string; brief: string }>; rawAssets: unknown; assets: AssetNeed[] }
-  | { ok: false } {
+  | { ok: false; defect: string } {
+  // Every rejection NAMES its specific violation (Dec 31, 2026):
+  // until today each of these branches returned the same generic
+  // shape text, so the correction loop re-asked with a prompt that
+  // told the model nothing about what to change — at temperature
+  // 0.1 the re-ask regenerated a materially identical manifest
+  // and the same unnamed violation burned all four turns (proof
+  // job 06ccf0f8: four identical generic defects, then refund;
+  // job 980d0029 converged only on its fourth turn, by variation,
+  // not by correction). The gates are unchanged — same checks, in
+  // the same order, with the same verdicts — only the defect text
+  // now carries the parse error or the broken rule, so a re-ask
+  // can actually correct it. The generic sentence stays as the
+  // prefix so the defect reads identically in kind to the one the
+  // plan backstop has always used.
+  const defect = (specific: string): { ok: false; defect: string } =>
+    ({ ok: false, defect: PLATFORM_SHAPE_DEFECT + ' Specifically: ' + specific });
   let out: any;
-  try { out = JSON.parse(content); } catch { return { ok: false }; }
-  if (!Array.isArray(out?.files) || out.files.length < 1 || out.files.length > GENERAL_JOB_CAPS.maxFiles) return { ok: false };
+  try { out = JSON.parse(extractJsonAnswerText(content)); } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    return defect('the manifest answer did not parse as JSON (' + message.slice(0, 160) + '). Return the manifest object alone, exactly in the shape asked.');
+  }
+  if (!Array.isArray(out?.files)) return defect('the manifest carried no "files" list. Return {"files":[...],"assets":[...]} with one entry per file.');
+  if (out.files.length < 1) return defect('the manifest "files" list was empty. Plan at least one file.');
+  if (out.files.length > GENERAL_JOB_CAPS.maxFiles) return defect('the manifest listed ' + out.files.length + ' files; the limit is ' + GENERAL_JOB_CAPS.maxFiles + '. Plan fewer files — combine related styles and scripts instead of splitting them.');
   const seen = new Set<string>();
   const files: Array<{ path: string; brief: string }> = [];
-  for (const entry of out.files as Array<any>) {
-    if (typeof entry?.path !== 'string' || typeof entry?.brief !== 'string' || !entry.brief.trim() || entry.brief.length > 600 ||
-      Object.hasOwn(entry ?? {}, 'content')) return { ok: false };
-    assertGeneralPath(entry.path);
-    if (seen.has(entry.path)) return { ok: false };
+  const relocatedAssets: Array<Record<string, unknown>> = [];
+  for (const [index, entry] of (out.files as Array<any>).entries()) {
+    if (typeof entry?.path !== 'string') return defect('file ' + (index + 1) + ' in the manifest had no usable "path" string.');
+    // A picture in a BINARY format the platform does not create
+    // (avif, ico, bmp, tiff, heic) can never be a text file either —
+    // the path fence denies its extension outright. This check must
+    // precede the brief check below (Jan 1, 2027, demo job
+    // 1c209ea5): an unbriefed picture in "files" drew "the brief for
+    // it was missing or empty" turn after turn — an instruction the
+    // model cannot follow for a picture, since briefing it only
+    // walks it into the fence. Name the real rule on the first
+    // turn: pictures are declared under "assets", in a format the
+    // platform creates. SVG is NOT in this class: it is XML markup,
+    // and demo job 850409c9 proved the planner means to AUTHOR it
+    // as a text file — it repeated "logo.svg" through all four
+    // turns against this very defect — so the fence admits .svg as
+    // a text file and the brief check below treats it as one.
+    if (/\.(?:avif|ico|bmp|tiff?|heic|heif)$/i.test(entry.path)) {
+      return defect('"' + entry.path + '" is a picture in a format the platform does not create. Pictures are declared under "assets" as .jpg, .png, .webp or .gif, each with a "prompt" saying what the picture must show — do not list pictures in "files", in any format.');
+    }
+    // A picture declared inside "files" is an asset declaration in
+    // the wrong list, not a file missing its brief (Jan 1, 2027):
+    // the model plans a page, needs a photo, and writes the asset
+    // shape {"path","prompt","customerOwn"} into the files list.
+    // The brief check below then named the wrong violation ("give
+    // every file a one-sentence brief"), the correction re-ask
+    // repeated the same arrangement at low temperature, and four
+    // turns burned to a refund (demo job 42a6574f: "menu.jpg").
+    // A picture can never be a text file, so the declaration is
+    // honored where it belongs — relocated to the assets list,
+    // where parseDeclaredAssets validates it like any declared
+    // picture (image path, prompt, dedupe). A brief written for a
+    // picture serves as its prompt. An image entry carrying
+    // neither a prompt nor a brief still fails, naming the real
+    // violation this time.
+    if (isImagePath(entry.path)) {
+      const prompt =
+        typeof entry.prompt === 'string' && entry.prompt.trim()
+          ? entry.prompt
+          : typeof entry.brief === 'string' && entry.brief.trim()
+            ? entry.brief
+            : null;
+      if (!prompt) {
+        return defect('"' + entry.path + '" is a picture, not a text file. Pictures are declared under "assets" with a "prompt" saying what the picture must show — do not list pictures in "files".');
+      }
+      relocatedAssets.push({ path: entry.path, prompt, customerOwn: entry.customerOwn === true });
+      continue;
+    }
+    if (typeof entry?.brief !== 'string' || !entry.brief.trim()) return defect('the brief for "' + entry.path + '" was missing or empty. Give every file a one-sentence brief.');
+    if (entry.brief.length > 600) return defect('the brief for "' + entry.path + '" was ' + entry.brief.length + ' characters; the limit is 600. Shorten that brief to one sentence.');
+    if (Object.hasOwn(entry ?? {}, 'content')) return defect('"' + entry.path + '" carried its content inside the manifest. The manifest is paths and briefs only — contents are asked for separately, one file at a time.');
+    try { assertGeneralPath(entry.path); } catch {
+      return defect('"' + entry.path + '" is not a path the workspace can hold. File paths end in .ts, .tsx, .js, .jsx, .css, .scss, .html, .md, .json, .txt or .svg, with no dot-segments and no env, auth, config, credential, secret, token or middleware segments; pictures are declared under "assets", never as files. Rename or drop that entry.');
+    }
+    if (seen.has(entry.path)) return defect('"' + entry.path + '" appeared more than once in the manifest. List each file exactly once.');
     seen.add(entry.path);
     files.push({ path: entry.path, brief: entry.brief });
   }
-  return { ok: true, files, rawAssets: out?.assets, assets: parseDeclaredAssets(out?.assets) };
+  if (files.length < 1) return defect('the manifest planned no text files. A page needs at least its entry file (index.html) in "files"; pictures go in "assets".');
+  const declaredAssets = [
+    ...(Array.isArray(out?.assets) ? (out.assets as Array<unknown>) : []),
+    ...relocatedAssets,
+  ];
+  return { ok: true, files, rawAssets: declaredAssets, assets: parseDeclaredAssets(declaredAssets) };
 }
 
 /** Parse one per-file answer: exactly the requested file, with
@@ -333,11 +480,22 @@ function parsePlatformManifest(content: string):
  * correctable defect for the loop, like the manifest's). Size
  * and total caps are enforced by parsePlatformPlan on the
  * assembled answer, as before. */
-function parsePlatformFileAnswer(content: string, expectedPath: string): string | null {
+function parsePlatformFileAnswer(content: string, expectedPath: string):
+  | { ok: true; content: string }
+  | { ok: false; defect: string } {
+  // Same named-violation rule as the manifest parse (Dec 31,
+  // 2026): a bare null told the correction loop nothing, so an
+  // off-shape file answer was re-asked blind. Verdicts unchanged.
+  const defect = (specific: string): { ok: false; defect: string } =>
+    ({ ok: false, defect: PLATFORM_SHAPE_DEFECT + ' Specifically: ' + specific });
   let out: any;
-  try { out = JSON.parse(content); } catch { return null; }
-  if (out?.path !== expectedPath || typeof out?.content !== 'string' || !out.content.trim() || out.content.includes('\0')) return null;
-  return out.content as string;
+  try { out = JSON.parse(extractJsonAnswerText(content)); } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    return defect('the answer for "' + expectedPath + '" did not parse as JSON (' + message.slice(0, 160) + '). Return the file object alone, exactly in the shape asked.');
+  }
+  if (out?.path !== expectedPath) return defect('the answer named "' + String(out?.path ?? '') + '" instead of the requested "' + expectedPath + '". Write exactly the one file named in "write".');
+  if (typeof out?.content !== 'string' || !out.content.trim() || out.content.includes('\0')) return defect('the answer for "' + expectedPath + '" carried no usable content. Return its complete content as a string.');
+  return { ok: true, content: out.content as string };
 }
 
 /** The one shape-defect text every parse failure in a turn is
@@ -411,10 +569,13 @@ async function invokePlatformTurn(
   // the job — carrying this detail as its evidence. The receipt
   // covers exactly the invokes actually made.
   const manifest = parsePlatformManifest(manifestResult.content);
-  if (!manifest.ok) {
+  if (manifest.ok === false) {
     return {
-      kind: 'defects', defects: [PLATFORM_SHAPE_DEFECT], receipt: combineReceipt(),
-      detail: { stage: 'manifest', defects: [PLATFORM_SHAPE_DEFECT], outputExcerpt: manifestResult.content.slice(0, 400) },
+      kind: 'defects', defects: [manifest.defect], receipt: combineReceipt(),
+      detail: {
+        stage: 'manifest', defects: [manifest.defect], outputExcerpt: manifestResult.content.slice(0, 400),
+        ...(manifestResult.content.length > 400 ? { outputTail: manifestResult.content.slice(-200) } : {}),
+      },
     };
   }
   const files: Array<{ path: string; content: string }> = [];
@@ -422,13 +583,16 @@ async function invokePlatformTurn(
     const result = await adapter.invoke({ dispatchId, prompt: filePrompt(job, budget, manifest.files, entry, correction), model: route.model, maxTokens: budget.completionTokens, intensity: job.intensity });
     receipts.push(exactUsage(result, route, budget.completionTokens, dispatchId));
     const parsedFile = parsePlatformFileAnswer(result.content, entry.path);
-    if (parsedFile === null) {
+    if (parsedFile.ok === false) {
       return {
-        kind: 'defects', defects: [PLATFORM_SHAPE_DEFECT], receipt: combineReceipt(),
-        detail: { stage: 'file', defects: [PLATFORM_SHAPE_DEFECT], outputExcerpt: result.content.slice(0, 400) },
+        kind: 'defects', defects: [parsedFile.defect], receipt: combineReceipt(),
+        detail: {
+          stage: 'file', defects: [parsedFile.defect], outputExcerpt: result.content.slice(0, 400),
+          ...(result.content.length > 400 ? { outputTail: result.content.slice(-200) } : {}),
+        },
       };
     }
-    files.push({ path: entry.path, content: parsedFile });
+    files.push({ path: entry.path, content: parsedFile.content });
   }
   return { kind: 'answer', content: JSON.stringify({ files, assets: manifest.rawAssets ?? [] }), receipt: combineReceipt() };
 }
@@ -764,6 +928,9 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
   for (const file of planned) {
     await deps.files.put(ownerId, runId, file.path, contents.get(file.path) as Buffer);
   }
+  // The build, told as it stands: the files exist in the job's
+  // workspace folder now, whatever the plan recording below does.
+  await narrate(deps, filesBuiltNarration(planned.map((f) => f.path), 'your Invicta workspace'));
   const checkpoint: PlatformCheckpoint = {
     runId, ownerId, workspace: 'invicta_platform',
     files: planned, inference: inference as InferenceReceipt, creditReceiptId: job.creditReceiptId,
@@ -771,6 +938,10 @@ export async function prepareCustomerPlatformJob(deps: PlatformDeps, runId: stri
   if (!await deps.store.savePlan(job, checkpoint)) fail('PLAN_NOT_DURABLE');
   const saved = await deps.store.loadCheckpoint(runId, ownerId);
   if (!saved || canonical(saved) !== canonical(checkpoint)) fail('PLAN_NOT_DURABLE');
+  // The plan, and its readback check, told only now that the
+  // comparison above has actually passed.
+  await narrate(deps, planNarration(planned.map((f) => f.path), 'your Invicta workspace'));
+  await narrate(deps, planReadbackNarration(planned.length));
   return checkpoint;
 }
 
@@ -821,6 +992,12 @@ export async function publishCustomerPlatformJob(deps: PlatformDeps, runId: stri
     if (!readback || digest(readback) !== f.contentDigest || readback.length !== f.bytes) fail('READBACK_UNVERIFIED');
     readbacks.set(f.path, readback);
   }
+  // The file verification, told now that every staged file has
+  // actually been read back and matched. Checks this publish ran
+  // are also counted locally, as the closing summary's fallback
+  // when the store did not wire the ledger count.
+  let localChecks = 1;
+  await narrate(deps, fileReadbackNarration(c.files.length));
   const paths = c.files.map((f) => f.path);
   const previewFile = paths.includes('index.html') ? 'index.html'
     : paths.includes('src/index.html') ? 'src/index.html'
@@ -853,6 +1030,11 @@ export async function publishCustomerPlatformJob(deps: PlatformDeps, runId: stri
       content: readbacks.get(f.path)?.toString('utf8') ?? '',
     }));
     if (unresolvedLocalReferences(deliveredFiles).length) fail('PHANTOM_ASSET_DELIVERY');
+    // The rendered-page check, told now that both of its gates
+    // (real visible content; every reference delivered) have
+    // actually run on the read-back bytes and passed.
+    localChecks += 1;
+    await narrate(deps, pageCheckNarration());
   }
   const route = exactInvictaModelRoute(job.modelId);
   if (!route) fail('SELECTED_MODEL_UNAVAILABLE');
@@ -864,5 +1046,33 @@ export async function publishCustomerPlatformJob(deps: PlatformDeps, runId: stri
     status: 'platform_staged', testsVerified: false, deploymentVerified: false,
   };
   if (!await deps.store.recordStaged(job, receipt)) fail('COMMIT_RECEIPT_NOT_DURABLE');
+  // The closing word, from the ledger's own counts: files
+  // delivered (the staged receipt), checks recorded on the run
+  // (every correction-loop turn ran the delivery gates; each
+  // named check event is a check that ran and passed — the
+  // store's count includes the ones this publish just emitted),
+  // and corrections the loop actually made. Without the store's
+  // count the line falls back to this publish's own checks and
+  // claims no corrections it cannot see.
+  const ledgerCounts = await (async () => {
+    try { return await deps.countJobChecks?.(); } catch { return undefined; }
+  })();
+  await narrate(deps, closingSummaryNarration({
+    filesDelivered: c.files.length,
+    checksRun: ledgerCounts?.checks ?? localChecks,
+    correctionsMade: ledgerCounts?.corrections ?? 0,
+  }));
+  // The post-build clarifying question: the staged files
+  // themselves are scanned for details that are still
+  // placeholders, and the question names exactly those — the
+  // deliverable is already in front of the customer.
+  const needs = placeholderNeeds(
+    c.files
+      .filter((f) => !isImagePath(f.path))
+      .map((f) => ({ path: f.path, content: readbacks.get(f.path)?.toString('utf8') ?? '' })),
+  );
+  if (needs.length) {
+    await narrate(deps, needsDetailsNarration(needs, 'your page is built and staged above'));
+  }
   return receipt;
 }

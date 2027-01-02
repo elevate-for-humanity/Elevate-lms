@@ -53,10 +53,28 @@ test('protected merge records intent before dispatch and never blindly retries i
  const reserve=branch.indexOf('protectedMergeRequest:requestReceipt');
  const guard=branch.indexOf('if(!alreadyRequested)');
  const post=[...branch.matchAll(/await gh\(['"`]\/actions\/workflows\/paris-protected-merge\.yml\/dispatches['"`]/g)];
- assert.equal(post.length,1);
+ // Exactly two dispatch sites exist, and each is preceded by its own
+ // recorded intent receipt: the initial dispatch (guarded by
+ // !alreadyRequested) and the recorded-refusal redrive (Jan 2, 2027,
+ // bf8bcf5a root fix). A third site, or either site losing its receipt
+ // write, breaks this contract.
+ assert.equal(post.length,2);
  assert.ok(guard>=0 && reserve>guard && post[0].index>reserve);
  assert.match(branch.slice(post[0].index),/method:'POST'/);
  assert.doesNotMatch(branch,/staleRequest/);
+ // The redrive may fire only on a recorded refusal for this exact PR and
+ // head, is bounded at three dispatches per head, clears the refusal, and
+ // records a fresh intent receipt (rotated nonce) before its POST.
+ const receipts=[...branch.matchAll(/protectedMergeRequest:requestReceipt/g)];
+ assert.equal(receipts.length,2);
+ assert.ok(receipts[1].index>post[0].index && receipts[1].index<post[1].index);
+ const redrive=branch.slice(branch.indexOf('Recorded-refusal redrive'),post[1].index);
+ assert.match(redrive,/refusal\?\.merged===false/);
+ assert.match(redrive,/refusal\?\.prNumber===pr\.number/);
+ assert.match(redrive,/dispatchCount<3/);
+ assert.match(redrive,/protectedMergeResult:null/);
+ assert.match(redrive,/protectedMergeDispatchCount:dispatchCount\+1/);
+ assert.match(branch.slice(post[1].index),/method:'POST'/);
 });
 
 test('late merge callback preserves the exact verified ledger and rejects different intents',async()=>{

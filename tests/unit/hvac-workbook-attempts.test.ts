@@ -59,7 +59,7 @@ beforeAll(async () => {
   CREATE TABLE program_instructors(instructor_id uuid,program_id uuid);
   CREATE TABLE program_holders(user_id uuid,status text,suspended_at timestamptz,terminated_at timestamptz,mou_terminated boolean,mou_signed boolean);
   CREATE FUNCTION public.can_access_lesson(uuid,uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT true $$;
-  ${migration('20260911090000_universal_practical_verification')}
+  ${migration('20270102105100_universal_practical_verification')}
   ${migration('20261031074025_practical_submission_authorization')}
   GRANT USAGE ON SCHEMA auth,rpc_private,public TO authenticated,service_role;
   GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;

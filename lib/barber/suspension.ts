@@ -95,3 +95,24 @@ export async function checkBarberSuspension(
 
   return null;
 }
+
+/**
+ * The billing access hold across every self-pay record family (barber
+ * and cosmetology subscriptions, dunning-suspended billing schedules) —
+ * lib/billing/access-hold.ts. The timeclock and hour-logging gates call
+ * this alongside checkBarberSuspension so a past-due hold blocks clock-in
+ * for cosmetology apprentices and schedule-billed barber apprentices
+ * exactly as it already did for barber_subscriptions rows.
+ */
+export async function checkBillingHold(
+  userId: string,
+  db: SupabaseClient,
+): Promise<NextResponse | null> {
+  const { getBillingHold } = await import('@/lib/billing/access-hold');
+  const hold = await getBillingHold(db as any, userId);
+  if (!hold.held) return null;
+  return NextResponse.json(
+    { error: 'Account suspended — payment required', billing_url: BILLING_REQUIRED_URL },
+    { status: 402 },
+  );
+}

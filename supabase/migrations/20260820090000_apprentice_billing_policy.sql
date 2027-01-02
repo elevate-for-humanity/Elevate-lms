@@ -45,9 +45,24 @@ begin
   end if;
 end $$;
 
-create index if not exists idx_program_enrollments_apprentice_billing
-  on public.program_enrollments (billing_enforcement_enabled, status, billing_state, stripe_subscription_id)
-  where program_slug ilike '%apprentice%';
+-- Replay guard (2027-01-02): program_enrollments.stripe_subscription_id
+-- was renamed to provider_subscription_id by the Dec-31 Stripe
+-- eradication, so this index fails with 42703 against the
+-- production-shaped database (the other three indexed columns are
+-- added by this file's own first statement). The index is created
+-- only when the column is present; where it is (a fresh replay at
+-- this file's position), the original statement executes unchanged.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'program_enrollments' and column_name = 'stripe_subscription_id'
+  ) then
+    create index if not exists idx_program_enrollments_apprentice_billing
+      on public.program_enrollments (billing_enforcement_enabled, status, billing_state, stripe_subscription_id)
+      where program_slug ilike '%apprentice%';
+  end if;
+end $$;
 
 comment on column public.program_enrollments.installment_amount_cents is
   'Canonical recurring apprentice installment in cents. Must be explicitly configured; never inferred from malformed legacy amount fields.';

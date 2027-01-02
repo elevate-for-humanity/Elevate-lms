@@ -82,7 +82,7 @@ function fullVerification() {
       })),
     },
     releaseAcceptance: [
-      { workflow: 'e2e-desktop-chrome.yml', sha: SHA, runId: 24, attempt: 1, jobIds: [1, 2, 3, 4, 5, 6, 7, 8] },
+      { workflow: 'e2e-desktop-chrome.yml', sha: SHA, runId: 24, attempt: 1, jobIds: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
       { workflow: 'accessibility-monitor.yml', sha: SHA, runId: 25, attempt: 1, jobIds: [9] },
     ],
     ciEvidence: { runId: 48061261511, sha: SHA, workflow: 'ci.yml', conclusion: 'success' },
@@ -113,7 +113,7 @@ function stubAcceptanceReads() {
     if (path.endsWith('/actions/workflows/accessibility-monitor.yml/runs'))
       return Response.json({ workflow_runs: [run(25, 'accessibility-monitor.yml')] });
     if (path.endsWith('/actions/runs/24/attempts/1/jobs'))
-      return Response.json(jobs(24, ['E2E desktop-chrome', 'E2E desktop-chrome shard 1/4', 'E2E desktop-chrome shard 2/4', 'E2E desktop-chrome shard 3/4', 'E2E desktop-chrome shard 4/4', 'E2E apprenticeship authenticated', 'Public Host Shop navigation and application (five devices)', 'Email device browsers']));
+      return Response.json(jobs(24, ['E2E desktop-chrome', 'E2E desktop-chrome shard 1/4', 'E2E desktop-chrome shard 2/4', 'E2E desktop-chrome shard 3/4', 'E2E desktop-chrome shard 4/4', 'E2E apprenticeship authenticated', 'E2E authenticated acceptance', 'Public Host Shop navigation and application (five devices)', 'Email device browsers']));
     if (path.endsWith('/actions/runs/25/attempts/1/jobs'))
       return Response.json(jobs(25, ['Production WCAG 2.2 Regression']));
     throw Error('Unexpected fixture request: ' + url);

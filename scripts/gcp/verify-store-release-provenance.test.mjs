@@ -53,11 +53,11 @@ test('payment workflow passes the optional exact source run to its unchanged pro
 
 const nativeStoreSource={...exactRun,path:'.github/workflows/release-approved-google-web.yml',head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},run_attempt:1,status:'in_progress',conclusion:null};
 const nativeStoreJob={id:867,run_id:123,run_attempt:1,name:'store / Deploy and verify Store on Google',status:'completed',conclusion:'success'};
-function nativeStoreFixture({run=nativeStoreSource,job=nativeStoreJob,runId='123'}={}){
+function nativeStoreFixture({run=nativeStoreSource,job=nativeStoreJob,runId='123',probeStatus=null}={}){
  const calls=[],witness=markerWitnessFixture({sha,tagObjectSha:mainSha});
  return {calls,sha,mainSha,runId,token:'fixture-token',delay:async()=>{},request:async(url)=>{
   calls.push(url);
-  if(url.includes('/compare/'))return Response.json({status:'ahead'});
+  if(url.includes('/compare/'))return Response.json({status:probeStatus&&url.endsWith('...'+run.head_sha)?probeStatus:'ahead'});
   const evidence=witness.request(url);if(evidence)return evidence;
   if(url.endsWith('/runs/123'))return Response.json(run);
   if(url.includes('/runs/123/jobs?filter=all&per_page=100'))return Response.json({total_count:1,jobs:[job]});
@@ -68,6 +68,23 @@ test('Store proves ancestral exact native deployment before its claimed parent f
  const f=nativeStoreFixture(),result=await verifyStoreReleaseProvenance(f);
  assert.deepEqual(result,{source:sha,acceptedDeploymentRun:123,mainAncestorVerified:true,deploymentJobId:867,deploymentJobAttempt:1});
  assert.equal(f.calls.some(url=>url.includes('head_sha=')),false);
+});
+test('Store accepts the claimed deployment when the pin is an ancestor of the controller run head',async()=>{
+ // The production shape (run 53232829277, pin 0cc3d6b1): the controller
+ // run is dispatched at the main tip of its moment; the claim pins an
+ // older green build that the run head descends from. The provenance
+ // gate must prove ancestry via compare and accept — before the fix it
+ // demanded head == pin and rejected every such release.
+ const headSha='c'.repeat(40);
+ const f=nativeStoreFixture({run:{...nativeStoreSource,head_sha:headSha}});
+ const result=await verifyStoreReleaseProvenance(f);
+ assert.equal(result.acceptedDeploymentRun,123);
+ assert.ok(f.calls.some(url=>url.includes('/compare/'+sha+'...'+headSha)));
+});
+test('Store still refuses the claimed deployment when the pin is not an ancestor of the run head',async()=>{
+ const headSha='c'.repeat(40);
+ const f=nativeStoreFixture({run:{...nativeStoreSource,head_sha:headSha},probeStatus:'diverged'});
+ await assert.rejects(verifyStoreReleaseProvenance(f),/STORE_RELEASE_DEPLOYMENT_SOURCE_MISMATCH/);
 });
 test('Store given no run ID still follows the exact claim, never searches for the newest',async()=>{
  const f=nativeStoreFixture();

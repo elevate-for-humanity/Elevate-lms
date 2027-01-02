@@ -120,7 +120,7 @@ async function expectInteractiveInterview(page: Page, legacyProduction: boolean,
 
 test.describe('Canonical application flow', () => {
   test('homepage exposes a visible application path', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveTitle(/Elevate/i);
     await expect(
       page.locator('main a[href*="/apply"], main a:has-text("Apply"), main button:has-text("Apply")').filter({ visible: true }).first(),
@@ -128,7 +128,7 @@ test.describe('Canonical application flow', () => {
   });
 
   test('program discovery uses visible main-content links', async ({ page }) => {
-    await page.goto('/programs');
+    await page.goto('/programs', { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('domcontentloaded');
     await expect(page.locator('main').first()).toBeVisible();
     expect(await page.locator('main a[href*="/programs/"]:visible').count()).toBeGreaterThan(0);
@@ -139,7 +139,7 @@ test.describe('Canonical application flow', () => {
     // 60s default test budget and the 5s default expect timeout; size
     // both to the waits this test already declares below.
     test.setTimeout(120_000);
-    await page.goto('/apply');
+    await page.goto('/apply', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { name: 'Choose your application' })).toBeVisible();
     await expect(page.getByRole('link', { name: /^Host Shop/ })).toHaveAttribute('href', '/partners/host-shop/apply');
     // The school now has two intentional paths: unpaid inquiry and paid
@@ -175,7 +175,7 @@ test.describe('Canonical application flow', () => {
   });
 
   test('Host Shop application provides resume access and stays usable after incomplete submit', async ({ page }) => {
-    await page.goto('/apply');
+    await page.goto('/apply', { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: /^Host Shop/ }).click();
     await expect(page).toHaveURL(/\/partners\/host-shop\/apply/);
     await expect(page.getByRole('heading', { name: 'Become an approved apprenticeship Host Site' })).toBeVisible();
@@ -269,14 +269,14 @@ test.describe('Canonical application flow', () => {
   ] as const) {
     test(`${slug} intake becomes interactive`, async ({ page }) => {
       test.setTimeout(120_000);
-      await page.goto(`/apply/student?program=${slug}&intent=inquiry`);
+      await page.goto(`/apply/student?program=${slug}&intent=inquiry`, { waitUntil: 'domcontentloaded' });
       const legacyProduction = await isPreLanguageGateProduction(page);
       await expectInteractiveInterview(page, legacyProduction, 50_000);
       await expect(page.getByText(legacyProduction ? 'Preparing PARIS…' : 'Preparing PARIS… / Preparando a PARIS…', { exact: true })).toHaveCount(0);
     });
 
     test(`${slug} installment entry becomes interactive`, async ({ page }) => {
-      await page.goto(`/enroll/${slug}?payment_plan=installments&funding=self_pay`);
+      await page.goto(`/enroll/${slug}?payment_plan=installments&funding=self_pay`, { waitUntil: 'domcontentloaded' });
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible({ timeout: 20_000 });
       await expect(page.getByRole('radio', { name: /Deposit \+ payment plan/i })).toBeChecked();
       await expect(page.getByRole('button', { name: 'Continue to Secure Payment' })).toBeVisible();
@@ -288,7 +288,7 @@ test.describe('Canonical application flow', () => {
     const slug = 'nail-technician-apprenticeship';
     const pattern = '**/api/enroll/program/' + slug;
     await page.route(pattern, route => route.fulfill({ status: 503, json: { error: 'Temporarily unavailable' } }));
-    await page.goto(`/enroll/${slug}?payment_plan=installments`);
+    await page.goto(`/enroll/${slug}?payment_plan=installments`, { waitUntil: 'domcontentloaded' });
     // The fallback renders only after the enroll page mounts and its
     // program fetch settles (the 503 is fulfilled immediately, but the
     // mount itself is client-side). The sibling tests on this same page
@@ -329,7 +329,7 @@ test.describe('Canonical application flow', () => {
 
   test('unavailable PARIS session offers standard intake recovery', async ({ page }) => {
     await installInterviewFault(page, false);
-    await page.goto('/apply/student?program=barber-apprenticeship&intent=inquiry');
+    await page.goto('/apply/student?program=barber-apprenticeship&intent=inquiry', { waitUntil: 'domcontentloaded' });
     await waitForInterviewFault(page);
     await expect(page.getByRole('alert').filter({ hasText: 'Unable to resume the application interview' })).toBeVisible({ timeout: 20_000 });
     await expectNoInterviewWrites(page);

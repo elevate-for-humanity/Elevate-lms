@@ -75,7 +75,7 @@ const acceptedEvidence={tests:'passed',deployments:'passed',exactRuntimeSha:true
   webDeploymentEvidence:{sha:'a'.repeat(40),parentRunId:23,productionJobIds:[1,2,3,4,5],
     components:['admin','lms','marketing'].map((component,index)=>({component,jobIds:[1,2,3,4].map(n=>10*index+n)}))},
   releaseAcceptance:[
-    {workflow:'e2e-desktop-chrome.yml',sha:'a'.repeat(40),runId:24,attempt:1,jobIds:[1,2,3,4,5,6,7,8]},
+    {workflow:'e2e-desktop-chrome.yml',sha:'a'.repeat(40),runId:24,attempt:1,jobIds:[1,2,3,4,5,6,7,8,9]},
     {workflow:'accessibility-monitor.yml',sha:'a'.repeat(40),runId:25,attempt:1,jobIds:[9]}],
   completionEvidence:{complete:true,sourceCommitSha:'b'.repeat(40)}};
 

@@ -1,4 +1,11 @@
 -- Issue #935: guardian verification, consent-safe recruiting, and canonical media promotion.
+--
+-- Replay guard (2027-01-02): all five policies created below already
+-- exist on the production-shaped database (verified in pg_policies;
+-- the applied twin 20260826140250 created them), so each unguarded
+-- CREATE POLICY failed with 42710. Each creation is now preceded by
+-- DROP POLICY IF EXISTS, the pattern this file already uses for the
+-- legacy policy it removes; the definitions are unchanged.
 
 alter table public.parent_student_links
   add column if not exists status text not null default 'pending',
@@ -35,6 +42,7 @@ before insert or update on public.parent_student_links
 for each row execute function public.sync_parent_student_link_verification();
 
 drop policy if exists "parent_student_links_insert_own" on public.parent_student_links;
+drop policy if exists "parents_submit_pending_relationship_requests" on public.parent_student_links;
 create policy "parents_submit_pending_relationship_requests"
 on public.parent_student_links for insert to authenticated
 with check (
@@ -45,6 +53,7 @@ with check (
   and revoked_by is null and revoked_at is null
 );
 
+drop policy if exists "authorized_staff_manage_parent_relationships" on public.parent_student_links;
 create policy "authorized_staff_manage_parent_relationships"
 on public.parent_student_links for all to authenticated
 using (rpc_private.is_admin())
@@ -71,9 +80,11 @@ create table if not exists public.candidate_employment_profiles (
   updated_at timestamptz not null default now()
 );
 alter table public.candidate_employment_profiles enable row level security;
+drop policy if exists "learners_manage_own_candidate_profile" on public.candidate_employment_profiles;
 create policy "learners_manage_own_candidate_profile"
 on public.candidate_employment_profiles for all to authenticated
 using (learner_id = auth.uid()) with check (learner_id = auth.uid());
+drop policy if exists "verified_employers_read_consented_candidates" on public.candidate_employment_profiles;
 create policy "verified_employers_read_consented_candidates"
 on public.candidate_employment_profiles for select to authenticated
 using (
@@ -93,6 +104,7 @@ create table if not exists public.recruiter_candidate_actions (
   created_at timestamptz not null default now()
 );
 alter table public.recruiter_candidate_actions enable row level security;
+drop policy if exists "recruiters_manage_own_candidate_actions" on public.recruiter_candidate_actions;
 create policy "recruiters_manage_own_candidate_actions"
 on public.recruiter_candidate_actions for all to authenticated
 using (recruiter_id = auth.uid()) with check (

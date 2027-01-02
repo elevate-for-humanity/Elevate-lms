@@ -1,3 +1,9 @@
+-- Replay guard (2027-01-02): this policy already exists on the
+-- production-shaped database (created there by the applied twin
+-- 20260818223101), so the unguarded CREATE POLICY failed with 42710.
+-- The creation is preceded by DROP POLICY IF EXISTS, the guard class
+-- used across this migration chain; the definition is unchanged.
+drop policy if exists "rapids_action_queue_admin_read" on public.rapids_action_queue;
 create policy "rapids_action_queue_admin_read"
 on public.rapids_action_queue
 for select

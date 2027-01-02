@@ -6,7 +6,7 @@ export const workbookProducts = [
     id: '2e03fb81-1385-5391-b34d-a2d3e4e9db8e',
     workbookSlug: 'prestige-elevation-barbering',
     subject: 'Barbering',
-    sections: 50,
+    sections: 51,
     image: '/images/courses/prestige-barbering.webp',
   },
   {

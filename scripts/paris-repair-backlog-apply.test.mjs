@@ -76,8 +76,11 @@ test('default run is a dry run: it plans and reads, but writes nothing and never
   assert.equal(report.mode, 'dry-run');
   assert.equal(report.dryRun, true);
   assert.equal(report.blockedRows, 2);
-  assert.equal(report.counts.requeue_eligible, 1);
-  assert.equal(report.counts.manual_review, 1);
+  // Classifier v7 (owner directive, Dec 31, 2026): the unrecognised
+  // code SOMETHING_NEW plans a bounded requeue like TIME_BUDGET does —
+  // the ungated fall-through replaced the manual_review park.
+  assert.equal(report.counts.requeue_eligible, 2);
+  assert.equal(report.counts.manual_review, 0);
   assert.equal(report.recorded, 0);
   assert.equal(report.requeued, 0);
   assert.equal(calls.updates.length, 0);

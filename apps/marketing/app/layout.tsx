@@ -40,6 +40,10 @@ import {
   MARKETING_SITE_URL,
   organizationJsonLd,
 } from '@/lib/seo/marketing-organization-schema';
+import {
+  isSupersonicHost,
+  SUPERSONIC_ORGANIZATION_JSON_LD,
+} from '@/lib/tax-software/supersonic-discovery';
 
 const siteUrl = MARKETING_SITE_URL;
 const shareImageUrl = `${siteUrl}/images/Elevate_for_Humanity_logo_81bf0fab.jpg`;
@@ -110,6 +114,20 @@ async function OrganizationJsonLdScript() {
   const requestHeaders = await headers();
   const host = requestHeaders.get('host');
   if (isTenantSiteHost(host)) return null;
+  // Supersonic Fast Cash is a first-party business served by this app on
+  // its own host (see ELEVATE_PUBLIC_HOSTS in middleware.ts) — not a
+  // tenant, so the tenant suppression above does not cover it, and the
+  // platform schema below would attribute Elevate's name, address and
+  // program list to the tax business. On the Supersonic host, emit
+  // Supersonic's own Organization schema instead.
+  if (isSupersonicHost(host)) {
+    return (
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(SUPERSONIC_ORGANIZATION_JSON_LD) }}
+      />
+    );
+  }
   // The Invicta product pages carry their own SoftwareApplication schema —
   // Invicta as the product, Elevate for Humanity as its publisher. Emitting
   // the platform Organization schema there too would describe the product

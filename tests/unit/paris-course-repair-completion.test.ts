@@ -78,7 +78,7 @@ beforeEach(()=>{
    const acceptanceJobs=(runId:number,names:string[])=>Response.json({total_count:names.length,jobs:names.map((name,index)=>({id:runId*10+index,run_id:runId,name,head_sha:'a'.repeat(40),status:'completed',conclusion:'success'}))});
    if(path.endsWith('/actions/workflows/e2e-desktop-chrome.yml/runs'))return Response.json({workflow_runs:[acceptanceRun(201,'e2e-desktop-chrome.yml')]});
    if(path.endsWith('/actions/workflows/accessibility-monitor.yml/runs'))return Response.json({workflow_runs:[acceptanceRun(202,'accessibility-monitor.yml')]});
-   if(path.endsWith('/actions/runs/201/attempts/1/jobs'))return acceptanceJobs(201,['E2E desktop-chrome','E2E desktop-chrome shard 1/4','E2E desktop-chrome shard 2/4','E2E desktop-chrome shard 3/4','E2E desktop-chrome shard 4/4','E2E apprenticeship authenticated','Public Host Shop navigation and application (five devices)','Email device browsers']);
+   if(path.endsWith('/actions/runs/201/attempts/1/jobs'))return acceptanceJobs(201,['E2E desktop-chrome','E2E desktop-chrome shard 1/4','E2E desktop-chrome shard 2/4','E2E desktop-chrome shard 3/4','E2E desktop-chrome shard 4/4','E2E apprenticeship authenticated','E2E authenticated acceptance','Public Host Shop navigation and application (five devices)','Email device browsers']);
    if(path.endsWith('/actions/runs/202/attempts/1/jobs'))return acceptanceJobs(202,['Production WCAG 2.2 Regression']);
    if(path.endsWith('/actions/runs/103/jobs'))return Response.json(nativeInventory());
    if(path.endsWith('/actions/runs/42/jobs'))return Response.json({jobs:[{name:'CI Required Gate',status:'completed',conclusion:'success'}]});

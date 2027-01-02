@@ -21,6 +21,18 @@ describe('evaluateLizzyFeedHealth', () => {
     });
     expect(health.stale).toBe(false);
     expect(health.reasons).toEqual([]);
+    // Jan 1, 2027 derivation cure: a completion inside the window
+    // reads 'active', not the pre-cure two-state 'idle'.
+    expect(health.operationalStatus).toBe('active');
+  });
+
+  it('derives idle standby when healthy but nothing has completed inside the window', () => {
+    const health = evaluateLizzyFeedHealth({
+      now: NOW, lastDrainAt: NOW.toISOString(), lastCompletedAt: null,
+      claimableCount: 0, oldestClaimableAt: null,
+    });
+    expect(health.stale).toBe(false);
+    expect(health.operationalStatus).toBe('idle');
   });
 
   it('flags a stale feed when work waits and nothing completes within the window', () => {
@@ -96,7 +108,7 @@ describe('recordLizzyFeedHealth', () => {
 
   it('records the heartbeat on the ai_agents record and stays quiet when healthy', async () => {
     const { db, updates, notifications } = fakeDb({
-      claimable: [{ id: 't1', created_at: hoursAgo(1) }],
+      claimable: [{ id: 't1', created_at: hoursAgo(1), status: 'queued', agent_type: 'LIZZY' }],
       completed: [{ completed_at: hoursAgo(1) }],
       agent: { id: 'agent-lizzy', metadata: { lizzy_feed: { last_drain_at: hoursAgo(0.05) } } },
     });
@@ -105,13 +117,36 @@ describe('recordLizzyFeedHealth', () => {
     expect(health.stale).toBe(false);
     expect(updates).toHaveLength(1);
     expect(updates[0].metadata.lizzy_feed).toMatchObject({ claimable: 1, stale: false });
-    expect(updates[0].status).toBe('idle');
+    // Jan 1, 2027 derivation cure: completed an hour ago = 'active'.
+    expect(updates[0].status).toBe('active');
+    expect(notifications).toHaveLength(0);
+  });
+
+  it('does not charge LIZZY with rows the drain may not claim (Jan 1, 2027 eligibility cure)', async () => {
+    // The Jan 1, 2027 production shape: every waiting row was
+    // ineligible — Studio-bound or automatic-mode — while LIZZY was
+    // completing work. The pre-cure count charged all of them to
+    // her as stranded backlog and pinned her at a false 'error'.
+    const { db, updates, notifications } = fakeDb({
+      claimable: [
+        { id: 't1', created_at: hoursAgo(72), status: 'queued', agent_type: 'LIZZY', studio_run_id: 'run-1' },
+        { id: 't2', created_at: hoursAgo(72), status: 'queued', agent_type: 'LIZZY', tool_input: { __executionMode: 'automatic' } },
+        { id: 't3', created_at: hoursAgo(72), status: 'queued', agent_type: 'LIZZY', approval_status: 'approved' },
+      ],
+      completed: [{ completed_at: hoursAgo(1) }],
+      agent: { id: 'agent-lizzy', metadata: { lizzy_feed: { last_drain_at: hoursAgo(0.05) } } },
+    });
+    const health = await recordLizzyFeedHealth(db, NOW);
+    expect(health.stale).toBe(false);
+    expect(health.claimableCount).toBe(0);
+    expect(updates[0].metadata.lizzy_feed).toMatchObject({ claimable: 0, ineligible_waiting: 3, stale: false });
+    expect(updates[0].status).toBe('active');
     expect(notifications).toHaveLength(0);
   });
 
   it('raises the daily alarm and marks the agent record when stale with a backlog', async () => {
     const { db, updates, notifications } = fakeDb({
-      claimable: [{ id: 't1', created_at: hoursAgo(72) }],
+      claimable: [{ id: 't1', created_at: hoursAgo(72), status: 'queued', agent_type: 'LIZZY' }],
       completed: [{ completed_at: hoursAgo(72) }],
       agent: { id: 'agent-lizzy', metadata: {} },
     });

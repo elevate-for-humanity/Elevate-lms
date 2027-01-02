@@ -42,9 +42,22 @@
  *
  * Invariant: there is no state of the system in which repairs wait
  * AND execution is idle AND the defect goes unreported.
+ *
+ * Status derivation (owner cure, Jan 1, 2027 — unified engineering
+ * team spec): the ai_agents status written here is DERIVED from the
+ * same execution evidence this evaluator already reads — never a
+ * two-state error/idle label. Stale evidence is 'error'; a fresh
+ * tick with an execution claim inside the staleness window is
+ * 'active' (PARIS demonstrably working reads as working); a fresh
+ * tick with no recent execution claim is 'idle' (healthy standby).
+ * Before this cure the write was `health.stale ? 'error' : 'idle'`,
+ * so a PARIS that ticked and executed on cadence all day still
+ * reported 'idle' — the registry could not distinguish a working
+ * orchestrator from a stopped one.
  */
 
 import { logger } from '@/lib/logger';
+import { recordAgentStatusSnapshot } from '@/lib/ai/lane-recording';
 
 export const PARIS_TICK_STALE_AFTER_MS = 30 * 60 * 1000;
 
@@ -68,9 +81,15 @@ export interface ParisFeedFacts {
   lastExecutionAt: string | null;
 }
 
+export type ParisOperationalStatus = 'active' | 'idle' | 'error';
+
 export interface ParisFeedHealth {
   stale: boolean;
   reasons: string[];
+  /** Operational status derived from execution evidence (Jan 1, 2027):
+   * 'error' when stale, 'active' when an execution claim landed
+   * inside the staleness window, otherwise 'idle' standby. */
+  operationalStatus: ParisOperationalStatus;
   lastTickAt: string | null;
   waitingCount: number;
   lastExecutionAt: string | null;
@@ -97,9 +116,18 @@ export function evaluateParisFeedHealth(facts: ParisFeedFacts): ParisFeedHealth 
     }
   }
 
+  const stale = reasons.length > 0;
+  const executionAge = age(facts.lastExecutionAt);
+  const operationalStatus: ParisOperationalStatus = stale
+    ? 'error'
+    : executionAge !== null && executionAge <= PARIS_TICK_STALE_AFTER_MS
+      ? 'active'
+      : 'idle';
+
   return {
-    stale: reasons.length > 0,
+    stale,
     reasons,
+    operationalStatus,
     lastTickAt: facts.lastTickAt,
     waitingCount: facts.waitingCount,
     lastExecutionAt: facts.lastExecutionAt,
@@ -178,6 +206,7 @@ export async function recordParisFeedHealth(
       last_execution_at: health.lastExecutionAt,
       stale: health.stale,
       reasons: health.reasons,
+      operational_status: health.operationalStatus,
       checked_at: health.checkedAt,
       last_refire_at: lastRefireAt,
     };
@@ -185,12 +214,29 @@ export async function recordParisFeedHealth(
       .from('ai_agents')
       .update({
         metadata: { ...(agent.metadata ?? {}), paris_feed: feed },
-        status: health.stale ? 'error' : 'idle',
+        status: health.operationalStatus,
         updated_at: now.toISOString(),
       })
       .eq('id', agent.id);
     if (updateError) throw new Error(`PARIS_FEED_HEARTBEAT_WRITE_FAILED: ${updateError.message}`);
     recorded = true;
+    // Dead-table rewire: the derived status also lands as a
+    // snapshot row in ai_agent_status (single writer:
+    // lib/ai/lane-recording.ts; failure-isolated by construction).
+    await recordAgentStatusSnapshot(db, {
+      agentType: 'PARIS',
+      status: health.operationalStatus,
+      activeTasks: health.waitingCount,
+      metadata: {
+        slug: 'paris',
+        stale: health.stale,
+        reasons: health.reasons,
+        last_tick_at: health.lastTickAt,
+        last_execution_at: health.lastExecutionAt,
+        checked_at: health.checkedAt,
+        source: 'paris_feed_health',
+      },
+    });
   } else {
     logger.error('[PARIS] feed health: no ai_agents row with slug=paris — heartbeat not recorded');
   }

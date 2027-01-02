@@ -15,8 +15,22 @@ ALTER TABLE public.devstudio_jobs
 ALTER TABLE public.devstudio_jobs
   ADD CONSTRAINT devstudio_jobs_status_check
   CHECK (status IN ('queued','running','completed','failed','cancelled'));
-ALTER TABLE public.devstudio_jobs
-  ADD CONSTRAINT devstudio_jobs_progress_check CHECK (progress BETWEEN 0 AND 100);
+-- Replay guard (2027-01-02): devstudio_jobs_progress_check already
+-- exists on the production-shaped database with this exact definition
+-- (verified in pg_constraint), so the unguarded ADD fails with 42710.
+-- It is added only when absent; where absent, the original statement
+-- runs unchanged. (The status check above is already drop-guarded.)
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.devstudio_jobs'::regclass
+      AND conname = 'devstudio_jobs_progress_check'
+  ) THEN
+    ALTER TABLE public.devstudio_jobs
+      ADD CONSTRAINT devstudio_jobs_progress_check CHECK (progress BETWEEN 0 AND 100);
+  END IF;
+END $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS devstudio_jobs_idempotency_active_idx
   ON public.devstudio_jobs (idempotency_key)

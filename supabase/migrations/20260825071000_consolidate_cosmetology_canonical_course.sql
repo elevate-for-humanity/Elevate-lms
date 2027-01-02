@@ -11,6 +11,18 @@ begin
     and title = 'Cosmetology Apprenticeship'
   limit 1;
 
+  -- Replay guard (2027-01-02): when the obsolete course is absent there
+  -- is nothing to consolidate, so return instead of falling through to
+  -- the canonical-course check. On the production-shaped database both
+  -- courses are gone (the applied twin 20260825071559 consolidated them
+  -- by pinned id in the direct-apply era and the catalog has since been
+  -- rebuilt), so the unguarded canonical check raised P0001. The raise
+  -- still fires exactly as authored whenever an obsolete course exists
+  -- but its canonical target does not.
+  if v_old is null then
+    return;
+  end if;
+
   select id into v_canonical
   from public.courses
   where slug in ('cosmetology-apprenticeship-course', 'cosmetology-apprenticeship')

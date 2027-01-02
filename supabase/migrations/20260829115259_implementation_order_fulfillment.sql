@@ -33,9 +33,25 @@ create table if not exists public.implementation_orders (
     check (installments_paid <= installment_count)
 );
 
-create unique index if not exists implementation_orders_checkout_session_uq
-  on public.implementation_orders (stripe_checkout_session_id)
-  where stripe_checkout_session_id is not null;
+-- Replay guard (2027-01-02): implementation_orders.stripe_checkout_session_id
+-- was renamed to provider_checkout_session_id by the Dec-31 Stripe
+-- eradication, so this index fails with 42703 against the
+-- production-shaped database (whose table the CREATE TABLE above
+-- no-ops against). The index is created only when the column is
+-- present; where it is (a fresh replay, where the CREATE TABLE
+-- executes with the original column names), the original statement
+-- executes unchanged.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'implementation_orders' and column_name = 'stripe_checkout_session_id'
+  ) then
+    create unique index if not exists implementation_orders_checkout_session_uq
+      on public.implementation_orders (stripe_checkout_session_id)
+      where stripe_checkout_session_id is not null;
+  end if;
+end $$;
 
 create index if not exists implementation_orders_status_created_idx
   on public.implementation_orders (status, created_at desc);

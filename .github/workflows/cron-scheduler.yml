@@ -79,12 +79,14 @@ on:
           - course-builder-queue
           - portal-completion-reminders
           - paris-code-repair
+          - paris-journey-supervisor
 
   # ── Daily jobs — 8 AM UTC ──────────────────────────────────────────────────
   schedule:
     - cron: '0 8 * * *' # daily-8am
     - cron: '0 20 * * *' # daily-8pm (end-of-day)
     - cron: '*/5 * * * *' # every-5-min (queue processors)
+    - cron: '*/15 * * * *' # every-15-min (journey supervisor)
     - cron: '0 9 * * 1' # weekly-monday-9am
     - cron: '0 2 * * *' # daily-2am (maintenance: guardrails + memory cleanup)
     # Retired orphan */30 trigger: no job handled it, so entire runs were skipped.
@@ -927,3 +929,25 @@ jobs:
             -H "Content-Type: application/json" \
             --max-time 60 || echo "::warning::lesson-pace-check failed"
 
+
+  journey-supervisor:
+    name: PARIS journey supervisor (every 15 min)
+    # Owner order (Jan 1, 2027): a supervisor stands in front of the
+    # unattended team — every 15 minutes it reads the repair ledger,
+    # verifies each in-flight repair's journey evidence (ownership,
+    # stage trail, no supersession write-offs, no planner loops,
+    # certified closure), and records supervisor.verdict events.
+    # It supervises; it never blocks the road.
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *'
+      || (github.event_name == 'workflow_dispatch' && github.event.inputs.job == 'paris-journey-supervisor')
+    steps:
+      - name: Journey supervisor sweep
+        run: |
+          curl -sf -X POST "$ADMIN_URL/api/cron/paris-journey-supervisor" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            --max-time 300 || echo "::warning::paris-journey-supervisor sweep failed"

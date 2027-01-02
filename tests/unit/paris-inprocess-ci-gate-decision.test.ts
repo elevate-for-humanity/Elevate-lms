@@ -91,6 +91,26 @@ it('validation wait stamps once per (head, reason), waits inside the limit, and 
  expect(inProcessValidationWaitDecision({stamp:{forHead:HEAD,reason:'CI_GATE_NOT_COMPLETE',since:'not-a-date'},headSha:HEAD,reason:'CI_GATE_NOT_COMPLETE',now:t0}).action).toBe('stamp');
 });
 
+it('validation wait on a live CI run never exhausts (owner directive, Dec 31, 2026 — repair 930e4006)',()=>{
+ const t0=Date.parse('2026-12-31T21:56:16.894Z');
+ const stamp={forHead:HEAD,reason:'CI_RUN_IN_PROGRESS',since:'2026-12-31T21:56:16.894Z'};
+ // The proof repair's exact failure: the wait began 21:56:16Z and the
+ // old law exhausted it at +1h while CI run 53044390134 was still in
+ // progress with zero failed jobs. With a live run named, the wait
+ // holds at any age — the run's terminal state renders the verdict.
+ expect(inProcessValidationWaitDecision({stamp,headSha:HEAD,reason:'CI_RUN_IN_PROGRESS',now:t0+INPROCESS_VALIDATION_WAIT_LIMIT_MS,ciRunInProgress:true}).action).toBe('wait');
+ expect(inProcessValidationWaitDecision({stamp,headSha:HEAD,reason:'CI_RUN_IN_PROGRESS',now:t0+INPROCESS_VALIDATION_WAIT_LIMIT_MS*3,ciRunInProgress:true}).action).toBe('wait');
+ // Same law for a completed run whose gate job has not completed.
+ const gateStamp={forHead:HEAD,reason:'CI_GATE_NOT_COMPLETE',since:'2026-12-31T21:56:16.894Z'};
+ expect(inProcessValidationWaitDecision({stamp:gateStamp,headSha:HEAD,reason:'CI_GATE_NOT_COMPLETE',now:t0+INPROCESS_VALIDATION_WAIT_LIMIT_MS*2,ciRunInProgress:true}).action).toBe('wait');
+ // A wait with NO live run behind it keeps the bounded exhaustion:
+ // the dispatched run never appeared at all.
+ const noRunStamp={forHead:HEAD,reason:'CI_RUN_NOT_YET_VISIBLE',since:'2026-12-31T21:56:16.894Z'};
+ const exhausted=inProcessValidationWaitDecision({stamp:noRunStamp,headSha:HEAD,reason:'CI_RUN_NOT_YET_VISIBLE',now:t0+INPROCESS_VALIDATION_WAIT_LIMIT_MS,ciRunInProgress:false});
+ expect(exhausted.action).toBe('exhaust');
+ expect(exhausted.reason).toBe('VALIDATION_WAIT_EXHAUSTED');
+});
+
 // Bounded-wait law for the release-reconciliation waits (cycling
 // class root fix, Dec 30, 2026): the verifying branch's runtime wait
 // rewrote the repair row on every monitor tick — fresh probe

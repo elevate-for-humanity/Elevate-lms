@@ -164,7 +164,7 @@ beforeAll(async () => {
   for (const file of [
     '20261206055151_schedule_paid_store_subscription.sql',
     '20261206212100_preserve_paid_store_renewal_coverage.sql',
-    '20261224210000_remove_stripe_from_apply_platform_subscription.sql',
+    '20270102106700_remove_stripe_from_apply_platform_subscription.sql',
   ])
     await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'));
   await db.query(`INSERT INTO tenants VALUES($1),($2)`, [tenant, otherTenant]);

@@ -13,9 +13,9 @@
 --    zero self-referential rules remain.
 update public.module_completion_rules r
 set required_checkpoint_lesson_id = prev.required_checkpoint_lesson_id
-from public.module_completion_rules prev
-join public.course_lessons cl on cl.id = r.required_checkpoint_lesson_id
-where r.required_checkpoint_lesson_id is not null
+-- PostgreSQL exposes the UPDATE target to WHERE, outside the FROM join.
+from public.module_completion_rules prev, public.course_lessons cl
+where cl.id = r.required_checkpoint_lesson_id
   and cl.module_id = r.module_id
   and prev.course_id = r.course_id
   and prev.module_id = r.required_previous_module_id;

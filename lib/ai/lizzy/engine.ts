@@ -68,20 +68,35 @@ export const LIZZY_ENGINE_ID = 'lizzy-engine-v1';
  * Queued ai_tasks lanes with a background consumer. PARIS is excluded on
  * purpose: PARIS = unblock/repair and its queued work belongs to the
  * gated paris_code_repairs lane, not a generic drain.
- * ELLIE = learner/course support, LIZZY = operations, ZORA = scoped compliance actions.
+ * ELLIE = learner/course support, ELLIS = infrastructure/database
+ * (added Jan 1, 2027 — the adopted spec's §14 separation of ELLIS
+ * from ELLIE), LIZZY = operations, ZORA = scoped compliance actions.
  */
-export type AiLaneAgent = 'ELLIE' | 'LIZZY' | 'ZORA';
-export const AI_LANE_AGENTS: readonly AiLaneAgent[] = ['ELLIE', 'LIZZY', 'ZORA'];
+export type AiLaneAgent = 'ELLIE' | 'ELLIS' | 'LIZZY' | 'ZORA';
+export const AI_LANE_AGENTS: readonly AiLaneAgent[] = ['ELLIE', 'ELLIS', 'LIZZY', 'ZORA'];
 export const AI_LANE_ROLES: Record<AiLaneAgent, string> = {
   ELLIE: 'CURRICULUM',
+  ELLIS: 'INFRASTRUCTURE',
   LIZZY: 'LOGISTICS',
   ZORA: 'COMPLIANCE',
 };
 export const AI_LANE_ENGINE_IDS: Record<AiLaneAgent, string> = {
   ELLIE: 'ellie-engine-v1',
+  ELLIS: 'ellis-engine-v1',
   LIZZY: LIZZY_ENGINE_ID,
   ZORA: 'zora-engine-v1',
 };
+
+/**
+ * ELLIS's lane-internal census tool (lib/ai/ellis/infrastructure.ts):
+ * a read-only database census/health verification performed with
+ * the platform's own admin client, bound into the lane store the
+ * same way paris.crew.review is bound for crew reviews. It is the
+ * only lane-internal tool ELLIS dispatches; his registry work
+ * (system.health, devstudio.health, workflows.inspect,
+ * studio.repository.status) runs through the generic planner path.
+ */
+export const ELLIS_CENSUS_TOOL = 'ellis.database.census';
 /**
  * Statuses the engine may claim. `pending` is the ai_tasks default and
  * an explicit insert status for several producers, so excluding it
@@ -132,6 +147,47 @@ export type LizzyTaskRow = {
  */
 export interface LizzyTaskStore {
   reviewCrewTask?(task: LizzyTaskRow): Promise<LizzyExecutionResult>;
+  /** ELLIS's lane-internal census executor (ELLIS lane only). */
+  executeEllisCensus?(task: LizzyTaskRow): Promise<LizzyExecutionResult>;
+  /**
+   * Permission gate (owner orders, Jan 1, 2027): may this lane
+   * dispatch `toolName` under its ai_agents.permissions map?
+   * Implemented by the Supabase store from the registry row; absent
+   * on in-memory test fakes, which then run ungated exactly as the
+   * engine did before the maps existed.
+   */
+  checkToolPermission?(
+    agent: AiLaneAgent,
+    toolName: string,
+  ): Promise<{ permitted: boolean; reason?: string }>;
+  /**
+   * Record a permission refusal in the lane's feed/heartbeat
+   * metadata. The refused task stays waiting; this is the
+   * setup-item trail, never a state change to the task.
+   */
+  recordPermissionRefusal?(
+    agent: AiLaneAgent,
+    taskId: string,
+    toolName: string,
+    reason: string,
+  ): Promise<void>;
+  /**
+   * Dead-table rewire writers (lib/ai/lane-recording.ts): the
+   * assignment row for a claim, and the activity row for a terminal
+   * outcome. Both are failure-isolated by construction — a
+   * recording failure never strands a drain.
+   */
+  recordAssignment?(task: LizzyTaskRow): Promise<void>;
+  recordActivity?(
+    task: LizzyTaskRow,
+    outcome: {
+      status: 'completed' | 'failed' | 'blocked';
+      action: string;
+      output?: unknown;
+      errorMessage?: string | null;
+      durationMs?: number | null;
+    },
+  ): Promise<void>;
   /** Lane this store is bound to (defaults to LIZZY for legacy fakes). */
   agentType?: AiLaneAgent;
   /** All rows for this lane currently in one of `statuses`. */
@@ -157,11 +213,69 @@ export function createSupabaseLaneStore(
   db: SupabaseClient,
   agentType: AiLaneAgent = 'LIZZY',
 ): LizzyTaskStore {
+  // The lane's registry id, resolved once per store and reused by
+  // the dead-table writers (agent_task_assignments.agent_id and
+  // agent_activities.agent_id both FK to ai_agents.id).
+  let agentIdPromise: Promise<string | null> | null = null;
+  const resolveAgentId = (): Promise<string | null> => {
+    agentIdPromise ??= import('@/lib/ai/lane-recording').then(({ resolveLaneAgentId }) =>
+      resolveLaneAgentId(db as never, agentType.toLowerCase()),
+    );
+    return agentIdPromise;
+  };
   return {
     agentType,
     async reviewCrewTask(task) {
       const { reviewParisCrewTask } = await import('@/lib/ai/runtime/crew-review');
       return reviewParisCrewTask(db, task);
+    },
+    async executeEllisCensus(task) {
+      const { executeEllisCensusTask } = await import('@/lib/ai/ellis/infrastructure');
+      return executeEllisCensusTask(db, task);
+    },
+    async checkToolPermission(agent, toolName) {
+      const { checkLaneToolPermission } = await import('@/lib/ai/agent-permissions');
+      const decision = await checkLaneToolPermission(db as never, agent, toolName);
+      if (decision.permitted) return { permitted: true };
+      return { permitted: false, reason: decision.reason };
+    },
+    async recordPermissionRefusal(agent, taskId, toolName, reason) {
+      const { recordPermissionRefusal } = await import('@/lib/ai/lane-recording');
+      await recordPermissionRefusal(db as never, {
+        agentSlug: agent.toLowerCase(),
+        refusal: { task_id: taskId, tool: toolName, reason, at: new Date().toISOString() },
+      });
+    },
+    async recordAssignment(task) {
+      const { recordTaskAssignment } = await import('@/lib/ai/lane-recording');
+      await recordTaskAssignment(db as never, {
+        agentId: await resolveAgentId(),
+        agentSlug: agentType.toLowerCase(),
+        task,
+      });
+    },
+    async recordActivity(task, outcome) {
+      const { completeTaskAssignment, recordTaskActivity } = await import('@/lib/ai/lane-recording');
+      const agentId = await resolveAgentId();
+      await recordTaskActivity(db as never, {
+        agentId,
+        agentSlug: agentType.toLowerCase(),
+        task,
+        action: outcome.action,
+        status: outcome.status,
+        output: outcome.output,
+        errorMessage: outcome.errorMessage ?? null,
+        durationMs: outcome.durationMs ?? null,
+      });
+      if (outcome.status === 'completed' || outcome.status === 'failed') {
+        await completeTaskAssignment(db as never, {
+          agentId,
+          task,
+          status: outcome.status,
+          output: outcome.output,
+          errorMessage: outcome.errorMessage ?? null,
+        });
+      }
     },
     async fetchTasks(statuses) {
       let query = db
@@ -300,6 +414,7 @@ export type LizzyTaskOutcome =
   | { outcome: 'failed' | 'blocked'; taskId: string; reason: string }
   | { outcome: 'awaiting_approval'; taskId: string; reason: string }
   | { outcome: 'still_running'; taskId: string; tool: string | null }
+  | { outcome: 'permission_refused'; taskId: string; tool: string; reason: string }
   | { outcome: 'not_claimed' | 'ownership_lost'; taskId: string };
 
 function eligibleForDrain(task: LizzyTaskRow, agent: AiLaneAgent = 'LIZZY'): boolean {
@@ -318,6 +433,17 @@ function eligibleForDrain(task: LizzyTaskRow, agent: AiLaneAgent = 'LIZZY'): boo
   return Number.isSafeInteger(attempts) && attempts >= 0 &&
     Number.isSafeInteger(ceiling) && attempts < ceiling;
 }
+
+/**
+ * The one drain-eligibility definition, exported for the watchdogs
+ * (Jan 1, 2027): the LIZZY feed-health evaluator counts claimable
+ * backlog through this same predicate, so the watchdog can never
+ * again charge a lane with work its drain is forbidden to claim
+ * (the false LIZZY_BACKLOG_STALE that pinned her at 'error' while
+ * she was completing work). Any future eligibility change lands
+ * here once and both sides move together.
+ */
+export const isDrainEligibleTask = eligibleForDrain;
 
 /** Crew check-in cadence (owner ruling, Dec 27, 2026): a claimed crew
  * piece must check in while it executes, not just at claim and finish —
@@ -383,6 +509,53 @@ export async function executeLaneTask(
     return { outcome: 'not_claimed', taskId: task.id };
   }
 
+  // --- Permission gate (owner orders, Jan 1, 2027) ---
+  // Before the claim: if the task's required tool is determinable
+  // (a crew review, ELLIS's census, an explicit tool_name, or the
+  // tool the planner selects for its command) and the lane's
+  // ai_agents.permissions map does not permit it, this lane does
+  // not execute the task. The task stays waiting — no claim, no
+  // status change — and the refusal is recorded in the lane's
+  // feed/heartbeat metadata as a named setup item. A refusal never
+  // throws, so it can never crash the drain. The retired-provider
+  // tool is exempt: its rows keep the honest post-claim failure
+  // below instead of waiting forever on a map that will never
+  // list a retired tool.
+  if (store.checkToolPermission) {
+    const isCrewReview =
+      task.correlation_id?.startsWith('paris-repair:') && task.correlation_id.includes(':run:');
+    const prePlanCommand = commandFromLizzyTask(task);
+    const prePlanned = prePlanCommand
+      ? planAIToolFromCommand(prePlanCommand, {
+          toolName: task.tool_name ?? undefined,
+          toolInput: task.tool_input ?? undefined,
+        })
+      : null;
+    const requiredTool = isCrewReview
+      ? 'paris.crew.review'
+      : task.tool_name === RETIRED_OPENHANDS_TOOL
+        ? null
+        : (task.tool_name ?? prePlanned?.name ?? null);
+    if (requiredTool) {
+      let decision: { permitted: boolean; reason?: string } | null = null;
+      try {
+        decision = await store.checkToolPermission(agent, requiredTool);
+      } catch {
+        // A gate that cannot read its map must not strand the
+        // drain: the task proceeds under the pre-map behavior and
+        // the watchdog's missing/stale heartbeat is the signal.
+        decision = null;
+      }
+      if (decision && !decision.permitted) {
+        const reason = decision.reason ?? `${agent}_PERMISSION_OUT_OF_SCOPE: ${requiredTool}`;
+        try {
+          await store.recordPermissionRefusal?.(agent, task.id, requiredTool, reason);
+        } catch { /* recording is isolated; the refusal stands */ }
+        return { outcome: 'permission_refused', taskId: task.id, tool: requiredTool, reason };
+      }
+    }
+  }
+
   // --- Claim (optimistic fence on status + attempts) ---
   const attempts = Number(task.attempts ?? 0);
   const startedAt = now().toISOString();
@@ -400,6 +573,29 @@ export async function executeLaneTask(
     { expectedStatus: task.status, expectedAttempts: task.attempts ?? null, expectedUpdatedAt: task.updated_at ?? null },
   );
   if (!claimed) return { outcome: 'not_claimed', taskId: task.id };
+
+  // Dead-table rewire: the claim is recorded as an assignment
+  // (agent_task_assignments). Failure-isolated — the writers never
+  // throw, and a recording failure never affects the claim.
+  try {
+    await store.recordAssignment?.(task);
+  } catch { /* recording is isolated; the claim stands */ }
+  const claimedAtMs = now().getTime();
+  const recordTerminal = async (
+    status: 'completed' | 'failed' | 'blocked',
+    action: string,
+    extra: { output?: unknown; errorMessage?: string | null } = {},
+  ): Promise<void> => {
+    try {
+      await store.recordActivity?.(task, {
+        status,
+        action,
+        output: extra.output,
+        errorMessage: extra.errorMessage ?? null,
+        durationMs: now().getTime() - claimedAtMs,
+      });
+    } catch { /* recording is isolated; the outcome stands */ }
+  };
 
   const finish = async (
     patch: Record<string, unknown>,
@@ -430,6 +626,9 @@ export async function executeLaneTask(
       completed_at: status === 'failed' ? now().toISOString() : null,
       updated_at: now().toISOString(),
     })) return lost;
+    await recordTerminal(status, typeof extra.tool === 'string' ? extra.tool : (task.tool_name ?? 'execute'), {
+      errorMessage: reason,
+    });
     return { outcome: status, taskId: task.id, reason };
   };
 
@@ -445,6 +644,35 @@ export async function executeLaneTask(
   const command = commandFromLizzyTask(task);
   if (!command) {
     return fail('failed', `${agent}_EMPTY_COMMAND: task carries no command, title, or description to execute.`);
+  }
+
+  // ELLIS's lane-internal census: a read-only database census /
+  // health verification executed with the platform's own admin
+  // client (lib/ai/ellis/infrastructure.ts), bound into the store
+  // the same way crew reviews are. Census tasks never route
+  // through the generic planner — their tool IS the census.
+  if (agent === 'ELLIS' && task.tool_name === ELLIS_CENSUS_TOOL) {
+    if (!store.executeEllisCensus) return fail('blocked', 'ELLIS_CENSUS_UNAVAILABLE');
+    try {
+      const censused = await store.executeEllisCensus({ ...task, execution_token: token });
+      if (!censused.ok || !censused.executed || censused.status !== 'completed' ||
+          censused.tool !== ELLIS_CENSUS_TOOL) {
+        return fail('blocked', 'ELLIS_CENSUS_UNVERIFIED: the census did not produce a verified result.', {
+          tool: ELLIS_CENSUS_TOOL,
+        });
+      }
+      if (!await finish({ status: 'completed', completed_at: now().toISOString(), error_message: null,
+        result_json: { ...(task.result_json ?? {}), ok: true, engine: engineId, agent, role,
+          executed: true, status: 'completed', tool: censused.tool, message: censused.message, provider: censused.provider },
+        tool_output: censused.payload ?? null, tool_name: censused.tool, updated_at: now().toISOString(),
+      })) return lost;
+      await recordTerminal('completed', ELLIS_CENSUS_TOOL, { output: censused.payload ?? null });
+      return { outcome: 'completed', taskId: task.id, tool: censused.tool };
+    } catch (error) {
+      return fail('failed', error instanceof Error ? error.message : 'ELLIS_CENSUS_FAILED', {
+        tool: ELLIS_CENSUS_TOOL,
+      });
+    }
   }
 
   // Crew reviews use a current-run, owner- and token-bound internal reader.
@@ -463,7 +691,7 @@ export async function executeLaneTask(
       } finally {
         stopHeartbeat();
       }
-      const prefix = { ELLIE: 'ACCEPTANCE', LIZZY: 'LANDING', ZORA: 'RULES' }[agent];
+      const prefix = { ELLIE: 'ACCEPTANCE', ELLIS: 'INFRASTRUCTURE', LIZZY: 'LANDING', ZORA: 'RULES' }[agent];
       if (!reviewed.ok || !reviewed.executed || reviewed.status !== 'completed' ||
           reviewed.tool !== 'paris.crew.review' || !new RegExp(`^${prefix} (CLEAR|BLOCKING)\\b`).test(reviewed.message)) {
         return fail('blocked', 'PARIS_CREW_REVIEW_VERDICT_REQUIRED');
@@ -473,6 +701,9 @@ export async function executeLaneTask(
           executed: true, status: 'completed', tool: reviewed.tool, message: reviewed.message, provider: reviewed.provider },
         tool_output: reviewed.payload ?? null, tool_name: reviewed.tool, updated_at: now().toISOString(),
       })) return lost;
+      await recordTerminal('completed', reviewed.tool ?? 'paris.crew.review', {
+        output: reviewed.payload ?? null,
+      });
       return { outcome: 'completed', taskId: task.id, tool: reviewed.tool };
     } catch (error) {
       return fail('blocked', error instanceof Error ? error.message : 'PARIS_CREW_REVIEW_FAILED');
@@ -638,6 +869,9 @@ export async function executeLaneTask(
     tool_name: result.tool ?? task.tool_name,
     updated_at: now().toISOString(),
   })) return lost;
+  await recordTerminal('completed', result.tool ?? task.tool_name ?? 'execute', {
+    output: result.payload ?? null,
+  });
   return { outcome: 'completed', taskId: task.id, tool: result.tool ?? null };
 }
 
@@ -648,6 +882,10 @@ export type LizzyDrainSummary = {
   blocked: number;
   awaitingApproval: number;
   stillRunning: number;
+  /** Tasks left waiting because their required tool is outside the
+   * lane's permission map (Jan 1, 2027). Not claimed, not failed —
+   * the refusal is recorded in the lane's feed metadata. */
+  permissionRefused: number;
   outcomes: LizzyTaskOutcome[];
 };
 
@@ -670,11 +908,16 @@ export async function drainLaneQueue(
     blocked: 0,
     awaitingApproval: 0,
     stillRunning: 0,
+    permissionRefused: 0,
     outcomes: [],
   };
   for (const row of rows.filter((row) => eligibleForDrain(row, agent)).slice(0, Math.max(1, limit))) {
     const outcome = await executeLaneTask(store, row, deps, agent);
     summary.outcomes.push(outcome);
+    if (outcome.outcome === 'permission_refused') {
+      summary.permissionRefused += 1;
+      continue;
+    }
     if (outcome.outcome === 'not_claimed') continue;
     summary.claimed += 1;
     if (outcome.outcome === 'completed') summary.completed += 1;

@@ -1,0 +1,6 @@
+-- Renumbered under the 2027-01-02 migration dedup (audit category b).
+-- The original 20260703000002_sync_admin_nav.sql consisted solely of one
+-- INSERT ... ON CONFLICT DO UPDATE writing the July ADMIN_NAV_SECTIONS_JSON payload.
+-- That payload was superseded by 5 later writers and production holds the September
+-- value; replaying it would regress live navigation. The statement was REMOVED at
+-- the root per the line-by-line audit. This file is intentionally a no-op.

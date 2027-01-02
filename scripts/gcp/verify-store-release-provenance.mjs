@@ -15,9 +15,29 @@ export async function verifyStoreReleaseProvenance({sha,mainSha,runId,token,requ
  if(claim){
   if(hasRunId&&claim.runId!==Number(runId))throw Error('STORE_RELEASE_DEPLOYMENT_SOURCE_MISMATCH');
   const owner=String(claim.runId);
+  // Mirror the native acceptance flow (production-acceptance.mjs): the
+  // controller run is dispatched at the main tip of its moment, while the
+  // claim pins the newest green build, which can sit behind that tip. The
+  // run's head therefore need not equal the pin: it must be the pin itself
+  // or a proven descendant of it. Probe ancestry through the compare API
+  // and fail closed on any doubt — without this probe the source
+  // assertion rejects every normal release whose pin sits behind the
+  // controller run's head (the quarantined paypal-acceptance red).
+  let probedHead=null,probedOk=false;
+  const pinIsAncestorOf=async source=>{
+   if(source?.head_sha===sha)return true;
+   if(source?.head_sha!==probedHead){
+    probedHead=source?.head_sha??null;probedOk=false;
+    if(probedHead){
+     try{const comparison=await read('compare/'+sha+'...'+probedHead);probedOk=comparison?.status==='ahead'||comparison?.status==='identical';}
+     catch{probedOk=false;}
+    }
+   }
+   return probedOk;
+  };
   for(let attempt=0;attempt<36;attempt++){
    const source=await read('actions/runs/'+owner);
-   const identity={source,claim,component:'store',sha,runId:owner};
+   const identity={source,claim,component:'store',sha,runId:owner,pinIsAncestor:await pinIsAncestorOf(source)};
    let deployment;
    try{
     assertNativeAcceptanceSource(identity);

@@ -82,14 +82,25 @@ alter table public.applicant_work_claims enable row level security;
 alter table public.compensation_ledger enable row level security;
 alter table public.staff_onboarding_tasks enable row level security;
 
+drop policy if exists staff_queue_rules_read_own on public.staff_queue_rules;
+-- Replay guard (2027-01-02): all five read-own policies created in
+-- this section already exist on the production-shaped database
+-- (verified in pg_policies; the applied twin 20260913125936 created
+-- them), so each unguarded CREATE POLICY failed with 42710. Each
+-- creation is now preceded by DROP POLICY IF EXISTS; the
+-- definitions are unchanged.
 create policy staff_queue_rules_read_own on public.staff_queue_rules for select to authenticated
   using (staff_user_id = (select auth.uid()));
+drop policy if exists compensation_plans_read_own on public.conversion_compensation_plans;
 create policy compensation_plans_read_own on public.conversion_compensation_plans for select to authenticated
   using (beneficiary_user_id = (select auth.uid()));
+drop policy if exists applicant_claims_read_own on public.applicant_work_claims;
 create policy applicant_claims_read_own on public.applicant_work_claims for select to authenticated
   using (worker_user_id = (select auth.uid()));
+drop policy if exists compensation_ledger_read_own on public.compensation_ledger;
 create policy compensation_ledger_read_own on public.compensation_ledger for select to authenticated
   using (beneficiary_user_id = (select auth.uid()));
+drop policy if exists staff_tasks_read_own on public.staff_onboarding_tasks;
 create policy staff_tasks_read_own on public.staff_onboarding_tasks for select to authenticated
   using (staff_user_id = (select auth.uid()));
 

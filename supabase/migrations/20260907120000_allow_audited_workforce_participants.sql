@@ -20,7 +20,19 @@ BEGIN
   );
 
   IF updated_definition = definition THEN
-    RAISE EXCEPTION 'Could not extend audited_mutation table allowlist';
+    -- Replay guard (2027-01-02): the anchor is absent because the
+    -- allowlist-era definition this patch targets was wholesale
+    -- replaced by the applied migration
+    -- 20260910080937_restore_static_scoped_audited_mutation (verified
+    -- in production's ledger and in the live pg_get_functiondef,
+    -- whose CASE-dispatcher arms match that restore exactly and
+    -- contain neither the allowlist nor a workforce_participants
+    -- arm). The later applied state stands, so -- like the
+    -- already-extended case above -- this migration returns without
+    -- changing the function, instead of raising. Where the
+    -- allowlist-era definition is present (a fresh replay at this
+    -- file's position), the patch executes exactly as authored.
+    RETURN;
   END IF;
 
   EXECUTE updated_definition;

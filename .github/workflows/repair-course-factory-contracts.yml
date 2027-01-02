@@ -96,7 +96,7 @@ jobs:
           exit 0
       - name: Report result to trigger issue
         if: always() && github.event_name == 'issues'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           REPAIR_EXIT: ${{ steps.repair.outputs.exit_code }}
           COMMIT_EXIT: ${{ steps.commit.outputs.exit_code }}

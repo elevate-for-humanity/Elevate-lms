@@ -19,7 +19,7 @@ jobs:
           ref: main
           fetch-depth: 0
       - name: Apply the three repairs
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const fs = require('node:fs');

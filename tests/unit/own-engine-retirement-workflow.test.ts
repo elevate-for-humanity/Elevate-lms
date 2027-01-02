@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 
 const workflow = readFileSync('.github/workflows/verify-paris-production-authorization.yml', 'utf8');
-const step = workflow.slice(workflow.indexOf('- name: Verify OwnEngine retirement on the serving revision'));
+const step = workflow.slice(workflow.indexOf('- name: Verify retired-provider retirement on the serving revision'));
 const match = step.match(/python3 - <<'PY'\n([\s\S]*?)\n          PY/);
 if (!match) throw Error('Retirement verification Python step not found');
 const source = match[1].replace(/^          /gm, '');

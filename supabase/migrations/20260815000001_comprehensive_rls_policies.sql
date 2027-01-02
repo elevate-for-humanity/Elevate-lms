@@ -104,25 +104,45 @@ CREATE POLICY "apprentice_hours_apprentice_update"
   );
 
 -- Supervisors can view and approve hours for their shop's apprentices
-CREATE POLICY "apprentice_hours_supervisor_access"
-  ON apprentice_hours FOR ALL
-  TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM host_shop_apprentices hsa
-      JOIN host_shops hs ON hs.id = hsa.host_shop_id
-      JOIN profiles p ON p.id = auth.uid()
-      WHERE hsa.id = apprentice_hours.host_shop_apprentice_id
-      AND (
-        -- User is the supervisor of this apprentice
-        hsa.supervisor_id = auth.uid()
-        -- OR user is the shop owner (tenant owner)
-        OR hs.owner_email = p.email
-        -- OR user is an admin
-        OR p.role IN ('admin', 'super_admin', 'staff')
-      )
-    )
-  );
+-- Replay guard (2027-01-02): host_shop_apprentices.supervisor_id does not
+-- exist on the production-shaped table (production's table carries only
+-- id/host_shop_id/apprentice_id/status/start_date/created_at; the column
+-- exists only in this chain's later CREATE TABLE shape in
+-- 20260810000006, which no-ops against the existing table), so the
+-- CREATE POLICY failed validation with 42703. The creation now runs
+-- only when the column is present; where it is, the original statement
+-- executes unchanged.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'host_shop_apprentices'
+      AND column_name = 'supervisor_id'
+  ) THEN
+    EXECUTE $pol$
+      CREATE POLICY "apprentice_hours_supervisor_access"
+        ON apprentice_hours FOR ALL
+        TO authenticated
+        USING (
+          EXISTS (
+            SELECT 1 FROM host_shop_apprentices hsa
+            JOIN host_shops hs ON hs.id = hsa.host_shop_id
+            JOIN profiles p ON p.id = auth.uid()
+            WHERE hsa.id = apprentice_hours.host_shop_apprentice_id
+            AND (
+              -- User is the supervisor of this apprentice
+              hsa.supervisor_id = auth.uid()
+              -- OR user is the shop owner (tenant owner)
+              OR hs.owner_email = p.email
+              -- OR user is an admin
+              OR p.role IN ('admin', 'super_admin', 'staff')
+            )
+          )
+        )
+    $pol$;
+  END IF;
+END $$;
 
 -- Admin can do everything
 CREATE POLICY "apprentice_hours_admin_all"
@@ -153,22 +173,36 @@ CREATE POLICY "signoffs_apprentice_select"
   );
 
 -- Supervisors can manage signoffs for their shop's apprentices
-CREATE POLICY "signoffs_supervisor_access"
-  ON competency_signoffs FOR ALL
-  TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM host_shop_apprentices hsa
-      JOIN host_shops hs ON hs.id = hsa.host_shop_id
-      JOIN profiles p ON p.id = auth.uid()
-      WHERE hsa.id = competency_signoffs.host_shop_apprentice_id
-      AND (
-        hsa.supervisor_id = auth.uid()
-        OR hs.owner_email = p.email
-        OR p.role IN ('admin', 'super_admin', 'staff')
-      )
-    )
-  );
+-- Replay guard (2027-01-02): same host_shop_apprentices.supervisor_id
+-- existence guard as apprentice_hours_supervisor_access above.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'host_shop_apprentices'
+      AND column_name = 'supervisor_id'
+  ) THEN
+    EXECUTE $pol$
+      CREATE POLICY "signoffs_supervisor_access"
+        ON competency_signoffs FOR ALL
+        TO authenticated
+        USING (
+          EXISTS (
+            SELECT 1 FROM host_shop_apprentices hsa
+            JOIN host_shops hs ON hs.id = hsa.host_shop_id
+            JOIN profiles p ON p.id = auth.uid()
+            WHERE hsa.id = competency_signoffs.host_shop_apprentice_id
+            AND (
+              hsa.supervisor_id = auth.uid()
+              OR hs.owner_email = p.email
+              OR p.role IN ('admin', 'super_admin', 'staff')
+            )
+          )
+        )
+    $pol$;
+  END IF;
+END $$;
 
 -- Admin can do everything
 CREATE POLICY "signoffs_admin_all"

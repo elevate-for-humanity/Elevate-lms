@@ -6,8 +6,12 @@
  * 30a855f9-68ff-4f2c-879c-6c6d61f0d212): 11 modules, 45 lessons, built and
  * verified in production on 2027-01-02. Lesson content lives in
  * course_lessons; this blueprint is the module/lesson map of record.
- * Supersedes the earlier 4-unit outline blueprint that was generated from
- * automotive-technician.json via vehicle-trades.ts (diesel remains there).
+ * It is not the registered generation source: its lessons carry no
+ * content or questions, so it cannot satisfy the blueprint source
+ * contract (blueprintSourcePlan / authored compiler). The registered
+ * source for automotive-technician remains the complete blueprint
+ * generated from automotive-technician.json via vehicle-trades.ts
+ * (diesel remains there too).
  */
 
 import type { CredentialBlueprint } from './types';

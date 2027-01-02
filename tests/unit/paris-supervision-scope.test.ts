@@ -24,7 +24,7 @@ const certifiedRow=(id:string,sha:string)=>{
   webDeploymentEvidence:{sha,parentRunId:23,productionJobIds:[1,2,3,4,5],
    components:['admin','lms','marketing'].map((component,index)=>({component,jobIds:[1,2,3,4].map(n=>10*index+n)}))},
   releaseAcceptance:[
-   {workflow:'e2e-desktop-chrome.yml',sha,runId:24,attempt:1,jobIds:[1,2,3,4,5,6,7,8]},
+   {workflow:'e2e-desktop-chrome.yml',sha,runId:24,attempt:1,jobIds:[1,2,3,4,5,6,7,8,9]},
    {workflow:'accessibility-monitor.yml',sha,runId:25,attempt:1,jobIds:[9]}]};
  const snapshot={id,status:'verified',release_sha:sha,source_job_id:null,candidate:{branch:{sha:src}}};
  const gate=evaluateRepairCompletion(snapshot,verification,sha);

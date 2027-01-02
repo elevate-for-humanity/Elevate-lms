@@ -49,7 +49,7 @@ it('requires original course acceptance as well as test/deployment/runtime evide
   webDeploymentEvidence:{sha,parentRunId:23,productionJobIds:[1,2,3,4,5],
    components:['admin','lms','marketing'].map((component,index)=>({component,jobIds:[1,2,3,4].map(n=>10*index+n)}))},
   releaseAcceptance:[
-   {workflow:'e2e-desktop-chrome.yml',sha,runId:24,attempt:1,jobIds:[1,2,3,4,5,6,7,8]},
+   {workflow:'e2e-desktop-chrome.yml',sha,runId:24,attempt:1,jobIds:[1,2,3,4,5,6,7,8,9]},
    {workflow:'accessibility-monitor.yml',sha,runId:25,attempt:1,jobIds:[9]}]};
  const row={...repair(),status:'verified',release_sha:sha,candidate:{branch:{sha:src}},verification};
  expect(repairDashboardReceipt(row,task(),'owner').verifiedLive).toBe(false);

@@ -16,6 +16,15 @@ export default defineConfig({
     exclude: ['node_modules', 'tests/e2e/**', '**/*.spec.ts'],
     setupFiles: ['./tests/setup.ts'],
     testTimeout: 60000,
+    // DB-backed suites boot PGlite and execute real migrations in
+    // beforeAll. Measured ~5s unloaded, but the full suite runs ~1,900
+    // files in parallel forks and the 10s default hook timeout starved
+    // those setups on the CI runner (admission run 53263671792:
+    // invicta-commerce-schema and website-draft-generation-cutover
+    // hooks timed out while every test in them passes standalone).
+    // The budget is sized to that setup work; a genuinely hung hook
+    // still fails, just on the same scale as a hung test.
+    hookTimeout: 120000,
   },
   resolve: {
     alias: {

@@ -1355,6 +1355,24 @@ const holderMouProjectionResidualRetirementMigrations = Object.freeze([
 const hvacServiceCallPolicyCanonicalMigrations = Object.freeze([
   Object.freeze({version:'20270103123000',name:'restore_canonical_hvac_service_call_policy',sha256:'5afe59b4d3a05635b390959ab4e4738bd2fe699bb64a7130c71c09514a9d672d'}),
 ]);
+// Registered Jan 2, 2027 (release-train final-verification drive,
+// third stall in the same family): with the HVAC read-back green,
+// controller 53283039442's schema leg failed at
+// REVIEWED_MIGRATION_STUDIO_REVIEW_SCHEMA_READBACK_FAILED. The
+// studio review query's completed_audit_index clause requires the
+// superseded unique index ai_tool_runs_idempotency_uq to be ABSENT:
+// migration 20261207115742 created its narrower replacement
+// (ai_tool_runs_idempotency_unique, completed rows only) and dropped
+// the old index, and the version is ledger-recorded with that exact
+// DROP INDEX statement -- but the old index still exists in
+// production, constraining non-completed rows more strictly than
+// the reviewed design allows. Its only creators are the two August
+// 2026 hardening migrations it superseded; nothing re-creates it.
+// This migration drops it idempotently. Highest version in the
+// reviewed set; the flat list appends it last.
+const studioReviewResidualIndexDropMigrations = Object.freeze([
+  Object.freeze({version:'20270103133000',name:'drop_residual_ai_tool_runs_idempotency_index',sha256:'4b444ee18962f14180c21ef1c6dd3854eb7e70a0a04fc7b7cc20fe9ea3e81c58'}),
+]);
 
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
@@ -1491,6 +1509,7 @@ export const reviewedMigrations = Object.freeze([
   ...agentPermissionMapMigrations,
   ...holderMouProjectionResidualRetirementMigrations,
   ...hvacServiceCallPolicyCanonicalMigrations,
+  ...studioReviewResidualIndexDropMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values

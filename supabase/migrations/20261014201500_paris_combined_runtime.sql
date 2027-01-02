@@ -19,6 +19,11 @@ create index if not exists paris_runtime_events_actor on public.paris_runtime_ev
 alter table public.paris_runtime_events enable row level security;
 revoke all on public.paris_runtime_events from public, anon, authenticated;
 grant select, insert, delete on public.paris_runtime_events to service_role;
+-- Replay guard (2027-01-02): this policy already exists on the
+-- production-shaped database (the applied twin 20261014201713 created
+-- it), so the unguarded CREATE POLICY failed with 42710. It is now
+-- preceded by DROP POLICY IF EXISTS; the definition is unchanged.
+drop policy if exists paris_runtime_events_service on public.paris_runtime_events;
 create policy paris_runtime_events_service on public.paris_runtime_events for all to service_role using (true) with check (true);
 comment on table public.paris_runtime_events is 'PARIS combined runtime observations; no prompt, response, secret, or autonomous replay payload.';
 -- Bound telemetry storage without consuming inference or introducing another queue.

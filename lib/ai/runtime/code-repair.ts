@@ -3436,6 +3436,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
      // either; its re-derived state lives in queuedWorkflowEvidence.)
      const evidence={...disposition,currentMainSha:sha,
       defectPresentOnCurrentRelease:disposition.state==='superseded-current-success'?false:null,
+      currentRunId:('currentRunId' in disposition&&Number.isSafeInteger((disposition as any).currentRunId))?(disposition as any).currentRunId as number:null,
       at:new Date().toISOString()};
      const priorEvidence=(candidate.verification as any)?.queuedWorkflowEvidence;
      if(priorEvidence?.state!==evidence.state||priorEvidence?.currentRunId!==evidence.currentRunId||priorEvidence?.currentMainSha!==sha){

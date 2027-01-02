@@ -131,7 +131,8 @@ describe('recordLaneFeedHealth', () => {
     expect(health.stale).toBe(true);
     expect(updates[0].status).toBe('error');
     expect(notifications).toHaveLength(1);
-    expect(notifications[0]).toMatchObject({ type: 'zora_feed_stale', idempotency_key: 'zora-feed-stale:2027-01-01' });
+    expect(notifications[0]).toMatchObject({ type: 'alert', idempotency_key: 'zora-feed-stale:2027-01-01' });
+    expect(notifications[0].metadata).toMatchObject({ kind: 'zora_feed_stale' });
   });
 
   it('reports recorded:false instead of papering over a missing agent row', async () => {

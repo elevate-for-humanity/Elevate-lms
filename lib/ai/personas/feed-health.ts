@@ -233,12 +233,15 @@ export async function recordPersonaFeedHealth(
     const day = now.toISOString().slice(0, 10);
     const { error: notifyError } = await db.from('notifications').upsert(
       {
-        type: `${slug}_feed_stale`,
+        // notifications.type is a closed vocabulary (check constraint:
+        // info/success/warning/error/alert/...). The alarm kind rides in
+        // metadata.kind; 'alert' is the type this table accepts.
+        type: 'alert',
         title: `${slug} feed is stale with work waiting`,
         message:
           `${slug} has ${health.claimableCount} waiting task(s) and its feed health is stale (${health.reasons.join(', ')}). ` +
           `Last completion: ${health.lastCompletedAt ?? 'never'}. Check the ai-lanes-drain scheduler registration and the persona's producer paths.`,
-        metadata: { agent: slug, day, reasons: health.reasons },
+        metadata: { kind: `${slug}_feed_stale`, agent: slug, day, reasons: health.reasons },
         idempotency_key: `${slug}-feed-stale:${day}`,
       },
       { onConflict: 'idempotency_key', ignoreDuplicates: true },

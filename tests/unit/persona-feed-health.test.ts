@@ -153,7 +153,8 @@ describe('recordPersonaFeedHealth', () => {
     const health = await recordPersonaFeedHealth(db as never, 'ai-developer', NOW);
     expect(health.stale).toBe(true);
     expect(notifications).toHaveLength(1);
-    expect(notifications[0].type).toBe('ai-developer_feed_stale');
+    expect(notifications[0].type).toBe('alert');
+    expect(notifications[0].metadata.kind).toBe('ai-developer_feed_stale');
     expect(notifications[0].idempotency_key).toBe('ai-developer-feed-stale:2027-01-02');
   });
 

@@ -505,10 +505,26 @@ DROP POLICY IF EXISTS "gen_courses_creator_access" ON generated_courses;
 DROP POLICY IF EXISTS "gen_courses_admin_all" ON generated_courses;
 
 -- Course creators can view and manage their courses
-CREATE POLICY "gen_courses_creator_access"
-  ON generated_courses FOR ALL
-  TO authenticated
-  USING (created_by = auth.uid());
+-- Replay guard (2027-01-02): generated_courses.created_by does not exist on
+-- production's table (no filed migration creates the table with that column),
+-- so this CREATE POLICY failed validation with 42703. It now runs only when
+-- every column it references is present; where they are, the original
+-- statement executes unchanged. The same guard class is applied to every
+-- policy below that joins on gc.created_by.
+DO $$
+BEGIN
+  IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'generated_courses' AND column_name = 'created_by'
+    ) THEN
+    EXECUTE $pol$
+      CREATE POLICY "gen_courses_creator_access"
+        ON generated_courses FOR ALL
+        TO authenticated
+        USING (created_by = auth.uid())
+    $pol$;
+  END IF;
+END $$;
 
 -- Admins can manage all courses
 CREATE POLICY "gen_courses_admin_all"
@@ -526,16 +542,31 @@ DROP POLICY IF EXISTS "gen_modules_course_access" ON generated_modules;
 DROP POLICY IF EXISTS "gen_modules_admin_all" ON generated_modules;
 
 -- Access through parent course
-CREATE POLICY "gen_modules_course_access"
-  ON generated_modules FOR ALL
-  TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM generated_courses gc
-      WHERE gc.id = generated_modules.course_id
-      AND (gc.created_by = auth.uid() OR public.is_admin())
+-- Replay guard (2027-01-02): column-existence guard (see gen_courses_creator_access above).
+DO $$
+BEGIN
+  IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'generated_modules' AND column_name = 'course_id'
     )
-  );
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'generated_courses' AND column_name = 'created_by'
+    ) THEN
+    EXECUTE $pol$
+      CREATE POLICY "gen_modules_course_access"
+        ON generated_modules FOR ALL
+        TO authenticated
+        USING (
+          EXISTS (
+            SELECT 1 FROM generated_courses gc
+            WHERE gc.id = generated_modules.course_id
+            AND (gc.created_by = auth.uid() OR public.is_admin())
+          )
+        )
+    $pol$;
+  END IF;
+END $$;
 
 -- Admins can manage all modules
 CREATE POLICY "gen_modules_admin_all"
@@ -553,16 +584,31 @@ DROP POLICY IF EXISTS "gen_lessons_course_access" ON generated_lessons;
 DROP POLICY IF EXISTS "gen_lessons_admin_all" ON generated_lessons;
 
 -- Access through parent course
-CREATE POLICY "gen_lessons_course_access"
-  ON generated_lessons FOR ALL
-  TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM generated_courses gc
-      WHERE gc.id = generated_lessons.course_id
-      AND (gc.created_by = auth.uid() OR public.is_admin())
+-- Replay guard (2027-01-02): column-existence guard (see gen_courses_creator_access above).
+DO $$
+BEGIN
+  IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'generated_lessons' AND column_name = 'course_id'
     )
-  );
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'generated_courses' AND column_name = 'created_by'
+    ) THEN
+    EXECUTE $pol$
+      CREATE POLICY "gen_lessons_course_access"
+        ON generated_lessons FOR ALL
+        TO authenticated
+        USING (
+          EXISTS (
+            SELECT 1 FROM generated_courses gc
+            WHERE gc.id = generated_lessons.course_id
+            AND (gc.created_by = auth.uid() OR public.is_admin())
+          )
+        )
+    $pol$;
+  END IF;
+END $$;
 
 -- Admins can manage all lessons
 CREATE POLICY "gen_lessons_admin_all"
@@ -580,16 +626,31 @@ DROP POLICY IF EXISTS "gen_quizzes_course_access" ON generated_quizzes;
 DROP POLICY IF EXISTS "gen_quizzes_admin_all" ON generated_quizzes;
 
 -- Access through parent course
-CREATE POLICY "gen_quizzes_course_access"
-  ON generated_quizzes FOR ALL
-  TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM generated_courses gc
-      WHERE gc.id = generated_quizzes.course_id
-      AND (gc.created_by = auth.uid() OR public.is_admin())
+-- Replay guard (2027-01-02): column-existence guard (see gen_courses_creator_access above).
+DO $$
+BEGIN
+  IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'generated_quizzes' AND column_name = 'course_id'
     )
-  );
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'generated_courses' AND column_name = 'created_by'
+    ) THEN
+    EXECUTE $pol$
+      CREATE POLICY "gen_quizzes_course_access"
+        ON generated_quizzes FOR ALL
+        TO authenticated
+        USING (
+          EXISTS (
+            SELECT 1 FROM generated_courses gc
+            WHERE gc.id = generated_quizzes.course_id
+            AND (gc.created_by = auth.uid() OR public.is_admin())
+          )
+        )
+    $pol$;
+  END IF;
+END $$;
 
 -- Admins can manage all quizzes
 CREATE POLICY "gen_quizzes_admin_all"
@@ -607,16 +668,32 @@ DROP POLICY IF EXISTS "gen_assignments_course_access" ON generated_assignments;
 DROP POLICY IF EXISTS "gen_assignments_admin_all" ON generated_assignments;
 
 -- Access through parent course
-CREATE POLICY "gen_assignments_course_access"
-  ON generated_assignments FOR ALL
-  TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM generated_courses gc
-      WHERE gc.id = generated_assignments.course_id
-      AND (gc.created_by = auth.uid() OR public.is_admin())
+-- Replay guard (2027-01-02): column-existence guard (see gen_courses_creator_access above;
+-- production's generated_assignments also has no course_id).
+DO $$
+BEGIN
+  IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'generated_assignments' AND column_name = 'course_id'
     )
-  );
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'generated_courses' AND column_name = 'created_by'
+    ) THEN
+    EXECUTE $pol$
+      CREATE POLICY "gen_assignments_course_access"
+        ON generated_assignments FOR ALL
+        TO authenticated
+        USING (
+          EXISTS (
+            SELECT 1 FROM generated_courses gc
+            WHERE gc.id = generated_assignments.course_id
+            AND (gc.created_by = auth.uid() OR public.is_admin())
+          )
+        )
+    $pol$;
+  END IF;
+END $$;
 
 -- Admins can manage all assignments
 CREATE POLICY "gen_assignments_admin_all"
@@ -634,16 +711,32 @@ DROP POLICY IF EXISTS "gen_resources_course_access" ON generated_resources;
 DROP POLICY IF EXISTS "gen_resources_admin_all" ON generated_resources;
 
 -- Access through parent course
-CREATE POLICY "gen_resources_course_access"
-  ON generated_resources FOR ALL
-  TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM generated_courses gc
-      WHERE gc.id = generated_resources.course_id
-      AND (gc.created_by = auth.uid() OR public.is_admin())
+-- Replay guard (2027-01-02): column-existence guard (see gen_courses_creator_access above;
+-- production's generated_resources also has no course_id).
+DO $$
+BEGIN
+  IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'generated_resources' AND column_name = 'course_id'
     )
-  );
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'generated_courses' AND column_name = 'created_by'
+    ) THEN
+    EXECUTE $pol$
+      CREATE POLICY "gen_resources_course_access"
+        ON generated_resources FOR ALL
+        TO authenticated
+        USING (
+          EXISTS (
+            SELECT 1 FROM generated_courses gc
+            WHERE gc.id = generated_resources.course_id
+            AND (gc.created_by = auth.uid() OR public.is_admin())
+          )
+        )
+    $pol$;
+  END IF;
+END $$;
 
 -- Admins can manage all resources
 CREATE POLICY "gen_resources_admin_all"
@@ -675,17 +768,37 @@ DROP POLICY IF EXISTS "cms_module_access" ON course_module_settings;
 DROP POLICY IF EXISTS "cms_admin_all" ON course_module_settings;
 
 -- Access through parent course
-CREATE POLICY "cms_module_access"
-  ON course_module_settings FOR ALL
-  TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM generated_modules gm
-      JOIN generated_courses gc ON gc.id = gm.course_id
-      WHERE gm.id = course_module_settings.module_id
-      AND (gc.created_by = auth.uid() OR public.is_admin())
+-- Replay guard (2027-01-02): column-existence guard (see gen_courses_creator_access above;
+-- production's course_module_settings also has no module_id).
+DO $$
+BEGIN
+  IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'course_module_settings' AND column_name = 'module_id'
     )
-  );
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'generated_modules' AND column_name = 'course_id'
+    )
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'generated_courses' AND column_name = 'created_by'
+    ) THEN
+    EXECUTE $pol$
+      CREATE POLICY "cms_module_access"
+        ON course_module_settings FOR ALL
+        TO authenticated
+        USING (
+          EXISTS (
+            SELECT 1 FROM generated_modules gm
+            JOIN generated_courses gc ON gc.id = gm.course_id
+            WHERE gm.id = course_module_settings.module_id
+            AND (gc.created_by = auth.uid() OR public.is_admin())
+          )
+        )
+    $pol$;
+  END IF;
+END $$;
 
 -- Admins can manage all settings
 CREATE POLICY "cms_admin_all"
@@ -862,9 +975,15 @@ DO $$ BEGIN
     DROP POLICY IF EXISTS "fr_admin_all" ON focused_reviews;
     
     -- Reviewers can view assigned reviews
-    EXECUTE format(
-      'CREATE POLICY "fr_reviewer_access" ON focused_reviews FOR SELECT TO authenticated USING (reviewer_id = auth.uid())'
-    );
+    -- Replay guard (2027-01-02): production's focused_reviews has no
+    -- reviewer_id column (its user column is user_id), so this creation
+    -- failed validation with 42703. It now runs only when the column is
+    -- present; where it is, the original statement executes unchanged.
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='focused_reviews' AND column_name='reviewer_id') THEN
+      EXECUTE format(
+        'CREATE POLICY "fr_reviewer_access" ON focused_reviews FOR SELECT TO authenticated USING (reviewer_id = auth.uid())'
+      );
+    END IF;
     
     -- Admins can manage all reviews
     EXECUTE format(
@@ -919,10 +1038,24 @@ DROP POLICY IF EXISTS "cgj_creator_access" ON course_generation_jobs;
 DROP POLICY IF EXISTS "cgj_admin_all" ON course_generation_jobs;
 
 -- Job creators can view their jobs
-CREATE POLICY "cgj_creator_access"
-  ON course_generation_jobs FOR SELECT
-  TO authenticated
-  USING (created_by = auth.uid());
+-- Replay guard (2027-01-02): course_generation_jobs.created_by does not exist
+-- on production's table (its creator column is user_id), so this CREATE POLICY
+-- failed validation with 42703. It now runs only when the column is present;
+-- where it is, the original statement executes unchanged.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'course_generation_jobs' AND column_name = 'created_by'
+  ) THEN
+    EXECUTE $pol$
+      CREATE POLICY "cgj_creator_access"
+        ON course_generation_jobs FOR SELECT
+        TO authenticated
+        USING (created_by = auth.uid())
+    $pol$;
+  END IF;
+END $$;
 
 -- Only admins can create/modify jobs
 CREATE POLICY "cgj_admin_all"
@@ -939,16 +1072,28 @@ DROP POLICY IF EXISTS "cma_course_access" ON course_media_assets;
 DROP POLICY IF EXISTS "cma_admin_all" ON course_media_assets;
 
 -- Access through parent course
-CREATE POLICY "cma_course_access"
-  ON course_media_assets FOR ALL
-  TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM generated_courses gc
-      WHERE gc.id = course_media_assets.course_id
-      AND (gc.created_by = auth.uid() OR public.is_admin())
-    )
-  );
+-- Replay guard (2027-01-02): column-existence guard on gc.created_by
+-- (see gen_courses_creator_access above).
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'generated_courses' AND column_name = 'created_by'
+  ) THEN
+    EXECUTE $pol$
+      CREATE POLICY "cma_course_access"
+        ON course_media_assets FOR ALL
+        TO authenticated
+        USING (
+          EXISTS (
+            SELECT 1 FROM generated_courses gc
+            WHERE gc.id = course_media_assets.course_id
+            AND (gc.created_by = auth.uid() OR public.is_admin())
+          )
+        )
+    $pol$;
+  END IF;
+END $$;
 
 -- Admins can manage all media
 CREATE POLICY "cma_admin_all"

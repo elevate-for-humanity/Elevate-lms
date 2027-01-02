@@ -90,6 +90,23 @@ async function _GET(request: Request) {
     // The reconciliation leg never breaks the monitoring report itself.
   }
 
+  // QuickBooks → ledger reconciliation (lib/billing/quickbooks-ledger-sync.ts):
+  // QuickBooks is the system of record, but the ledger only ever learned
+  // about invoices the platform itself issued — invoices created directly
+  // in QuickBooks never entered billing_invoices, so their payments were
+  // invisible and a fully-paid student could stay locked (Angel
+  // Damian-Martinez, Jan 2027). Reconcile FIRST, so the hold-release sweep
+  // below always decides on records that match QuickBooks truth.
+  let ledgerSync: unknown = null;
+  try {
+    const { runQuickBooksLedgerSync } = await import('@/lib/billing/quickbooks-ledger-sync');
+    ledgerSync = await runQuickBooksLedgerSync(db);
+  } catch {
+    // Reconciliation failure never breaks the monitoring report; the
+    // release sweep still runs on the best records available.
+    ledgerSync = { error: 'QuickBooks ledger reconciliation needs review.' };
+  }
+
   // Billing access hold auto-release sweep (lib/billing/access-hold.ts):
   // the safety net behind the QuickBooks/PayPal payment hooks. Every held
   // student is re-evaluated against the platform ledger and, when a
@@ -155,6 +172,7 @@ async function _GET(request: Request) {
     success: true,
     timestamp: new Date().toISOString(),
     results: {
+      ledgerSync,
       holdsReleased,
       missingScheduleEnrollments,
       activeSchedules: scheduleRows.filter((row: any) => row.status === 'active').length,

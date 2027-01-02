@@ -2723,7 +2723,8 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
       }
       const requestReceipt={prNumber:pr.number,headSha,nonce};
       await update(repair,{verification:{...repair.verification,protectedMergeRequest:requestReceipt,
-       protectedMergeRequestedAt:new Date().toISOString(),protectedMergeDispatchError:null}});
+       protectedMergeRequestedAt:new Date().toISOString(),protectedMergeDispatchError:null,
+       protectedMergeDispatchCount:1}});
       try{
        await gh('/actions/workflows/paris-protected-merge.yml/dispatches',{method:'POST',body:JSON.stringify({
         ref:'main',inputs:{repair_id:repair.id,pr_number:String(pr.number),expected_head_sha:headSha,request_nonce:nonce},
@@ -2736,6 +2737,50 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false,platformOwned
        });
       }
      }else{
+      // Recorded-refusal redrive (Jan 2, 2027): the dispatched merge
+      // workflow already completed for this request and recorded a
+      // refusal (protectedMergeResult.merged === false) — the merge
+      // driver declined under the policy contract in force at the time.
+      // Re-observing that same completed run can only settle this row
+      // again (PROTECTED_MERGE_COMPLETED_WITHOUT_MERGE_EVIDENCE — the
+      // technicality that wrote off repair bf8bcf5a), so a bounded
+      // redrive under the CURRENT contract takes precedence: rotate the
+      // request nonce (the observation inventory matches runs by the
+      // nonce-bearing title, so a second dispatch under the old nonce
+      // would read as an ambiguous duplicate), clear the refusal and
+      // the observation, and dispatch again. Bounded at three
+      // dispatches per candidate head; beyond the bound the observation
+      // path below resumes and the classifier's named rule for this
+      // code dispositions the row.
+      const refusal=repair.verification?.protectedMergeResult;
+      const dispatchCount=Number(repair.verification?.protectedMergeDispatchCount??1);
+      if(refusal?.merged===false&&refusal?.prNumber===pr.number&&
+         refusal?.headSha===repair.verification.pullRequest.headSha&&
+         Number.isSafeInteger(dispatchCount)&&dispatchCount<3&&
+         pr.head?.sha===repair.verification.pullRequest.headSha){
+       const headSha=repair.verification.pullRequest.headSha;
+       const nonce=crypto.randomUUID();
+       if(protectedMergeObservationTitle(repair.id,pr.number,headSha,nonce)){
+        const requestReceipt={prNumber:pr.number,headSha,nonce};
+        const redriveVerification={...repair.verification,protectedMergeRequest:requestReceipt,
+         protectedMergeRequestedAt:new Date().toISOString(),protectedMergeDispatchError:null,
+         protectedMergeResult:null,protectedMergeDispatchObservation:null,
+         protectedMergeDispatchCount:dispatchCount+1};
+        await update(repair,{verification:redriveVerification});
+        try{
+         await gh('/actions/workflows/paris-protected-merge.yml/dispatches',{method:'POST',body:JSON.stringify({
+          ref:'main',inputs:{repair_id:repair.id,pr_number:String(pr.number),expected_head_sha:headSha,request_nonce:nonce},
+         })});
+        }catch(error){
+         const reason=protectedMergeDispatchFailure(error);
+         await update(repair,{
+          ...(reason==='PROTECTED_MERGE_DISPATCH_REJECTED'?{status:'blocked',error_code:reason}:{}),
+          verification:{...redriveVerification,protectedMergeDispatchError:reason},
+         });
+        }
+       }
+       continue;
+      }
       const requestedAt=repair.verification?.protectedMergeRequestedAt;
       const requested=Date.parse(requestedAt??'');
       const now=Date.now();

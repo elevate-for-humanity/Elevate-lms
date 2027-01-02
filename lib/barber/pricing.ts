@@ -46,8 +46,8 @@ export const MIN_SETUP_FEE_CENTS = (() => {
   return 60000; // $600 default
 })();
 
-/** Payment term — fixed at 29 weekly invoices. */
-export const PAYMENT_TERM_WEEKS = 29;
+/** Payment term — fixed at 54 weekly invoices. */
+export const PAYMENT_TERM_WEEKS = 54;
 
 /** Total program hours required. Used for duration display only — not pricing. */
 export const TOTAL_HOURS_REQUIRED = 2000;
@@ -73,6 +73,18 @@ export function weeklyPaymentCents(downPaymentDollars: number): number {
   if (remaining === 0) return 0;
   return Math.ceil(remaining / PAYMENT_TERM_WEEKS);
 }
+
+/**
+ * List price for Barber Apprenticeship in cents.
+ * This is the total price shown on marketing pages and store listings.
+ */
+export const LIST_PRICE_CENTS = 600000; // $6,000
+
+/**
+ * Pay-in-full discount price in cents.
+ * This is the discounted price shown on marketing pages and store listings.
+ */
+export const PAY_IN_FULL_DISCOUNT_CENTS = 498000; // $4,980
 
 /**
  * Remaining hours for display only — never used in pricing.

@@ -623,7 +623,7 @@ export default function EnrollPage() {
                       paid. Funded paths never render this branch, so
                       agency-funded applicants never see it. */}
                   <div className="mb-6">
-                    <AutopayRequirementNotice />
+                    <AutopayRequirementNotice programSlug={programSlug} tuitionCents={tuitionCents} />
                   </div>
                   <fieldset className="mb-6 rounded-xl border border-slate-200 bg-white p-4">
                     <legend className="px-1 font-black text-slate-950">

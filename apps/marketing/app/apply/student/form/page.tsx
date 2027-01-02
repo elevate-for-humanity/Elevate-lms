@@ -86,13 +86,17 @@ export default async function StandardStudentApplicationPage({
 
   // Canonical program list (Dec 7, 2026): the same published DB programs the
   // catalog and PARIS use — replaces the form's former hard-coded 12.
-  let programOptions: { value: string; label: string }[] | undefined;
+  let programOptions: { value: string; label: string; price?: number }[] | undefined;
   try {
     const db = await requireAdminClient();
     const options = await loadApplicationProgramOptions(db);
     programOptions = (options ?? fallbackApplicationProgramOptions())
       .filter((program) => !isEmtInquiryOnly(program.slug))
-      .map((program) => ({ value: program.slug, label: applicationProgramOptionLabel(program, 'en') }));
+      .map((program) => ({
+        value: program.slug,
+        label: applicationProgramOptionLabel(program, 'en'),
+        ...(program.price ? { price: program.price } : {}),
+      }));
   } catch {
     programOptions = undefined;
   }

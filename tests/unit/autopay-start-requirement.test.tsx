@@ -33,6 +33,34 @@ const OWNER_DISCLOSURE =
   'that, a one-time $50 late fee is added to the invoice for that missed payment. This ' +
   'requirement does not apply to students funded by an agency or program.';
 
+// The same approved paragraph with the program's own figures substituted —
+// CNA is the owner's ruled $550 deposit + three monthly payments of $550 on
+// the $2,200 tuition (deposit-policy.ts / installment-terms.ts).
+const CNA_DISCLOSURE =
+  'Automatic payments are required for self-pay students. After you pay your $550 deposit, ' +
+  'you will sign the recurring-payment paperwork and set up automatic payments for your three ' +
+  'monthly installments of $550 before you start. If a payment is missed, you have a 7-day ' +
+  'grace period; after that, a one-time $50 late fee is added to the invoice for that missed ' +
+  'payment. This requirement does not apply to students funded by an agency or program.';
+
+// Cosmetology: the ruled $600 deposit + $100/week on the $6,000 tuition.
+const COSMETOLOGY_DISCLOSURE =
+  'Automatic payments are required for self-pay students. After you pay your $600 deposit, ' +
+  'you will sign the recurring-payment paperwork and set up automatic payments for your weekly ' +
+  'installments of $100 before you start. If a payment is missed, you have a 7-day grace ' +
+  'period; after that, a one-time $50 late fee is added to the invoice for that missed ' +
+  'payment. This requirement does not apply to students funded by an agency or program.';
+
+// A generic program (Medical Assistant, $5,000): the generic deposit rule
+// (a quarter of tuition) and the generic three-monthly split, both from
+// lib/programs/installment-terms — the same source checkout charges from.
+const GENERIC_DISCLOSURE =
+  'Automatic payments are required for self-pay students. After you pay your $1,250 deposit, ' +
+  'you will sign the recurring-payment paperwork and set up automatic payments for your three ' +
+  'monthly installments of $1,250 before you start. If a payment is missed, you have a 7-day ' +
+  'grace period; after that, a one-time $50 late fee is added to the invoice for that missed ' +
+  'payment. This requirement does not apply to students funded by an agency or program.';
+
 function textOf(html: string): string {
   return html
     .replace(/<[^>]+>/g, ' ')
@@ -42,9 +70,48 @@ function textOf(html: string): string {
 }
 
 describe('autopay-at-start disclosure (application, pre-deposit)', () => {
-  it('renders the owner-approved paragraph verbatim', () => {
+  it('renders the owner-approved paragraph verbatim when no program figures are on the surface', () => {
     const text = textOf(renderToStaticMarkup(<AutopayRequirementNotice />));
     expect(text).toContain(OWNER_DISCLOSURE);
+  });
+
+  it('quotes CNA\u2019s own ruled terms: $550 deposit, three monthly installments of $550', () => {
+    const text = textOf(
+      renderToStaticMarkup(<AutopayRequirementNotice programSlug="cna" tuitionCents={220_000} />),
+    );
+    expect(text).toContain(CNA_DISCLOSURE);
+  });
+
+  it('quotes a $600-deposit weekly program\u2019s own terms: $600 deposit, weekly installments of $100', () => {
+    const text = textOf(
+      renderToStaticMarkup(
+        <AutopayRequirementNotice
+          programSlug="cosmetology-apprenticeship"
+          tuitionCents={600_000}
+        />,
+      ),
+    );
+    expect(text).toContain(COSMETOLOGY_DISCLOSURE);
+  });
+
+  it('quotes a generic program\u2019s own terms from the shared installment source', () => {
+    const text = textOf(
+      renderToStaticMarkup(
+        <AutopayRequirementNotice programSlug="medical-assistant" tuitionCents={500_000} />,
+      ),
+    );
+    expect(text).toContain(GENERIC_DISCLOSURE);
+  });
+
+  it('falls back to the approved standard wording when the tuition is absent, never a blank or a guess', () => {
+    const slugOnly = textOf(
+      renderToStaticMarkup(<AutopayRequirementNotice programSlug="cna" />),
+    );
+    expect(slugOnly).toContain(OWNER_DISCLOSURE);
+    const zeroTuition = textOf(
+      renderToStaticMarkup(<AutopayRequirementNotice programSlug="cna" tuitionCents={0} />),
+    );
+    expect(zeroTuition).toContain(OWNER_DISCLOSURE);
   });
 
   it('renders the fee terms from the shared tuition late-fee policy, not a forked copy', () => {
@@ -63,11 +130,22 @@ describe('autopay-at-start disclosure (application, pre-deposit)', () => {
       'utf-8',
     );
     const branchAt = src.indexOf("fundingPath === 'self_pay' ? (");
-    const noticeAt = src.indexOf('<AutopayRequirementNotice />');
+    const noticeAt = src.indexOf('<AutopayRequirementNotice');
     const paymentFormAt = src.indexOf('Who is the invoice for?');
     expect(branchAt).toBeGreaterThan(-1);
     expect(noticeAt).toBeGreaterThan(branchAt);
     expect(noticeAt).toBeLessThan(paymentFormAt);
+  });
+
+  it('is fed the enroll page\u2019s own program figures (the slug and tuition it charges from)', () => {
+    const src = fs.readFileSync(
+      path.resolve('apps/marketing/app/enroll/[programId]/page.tsx'),
+      'utf-8',
+    );
+    const noticeAt = src.indexOf('<AutopayRequirementNotice');
+    const noticeJsx = src.slice(noticeAt, src.indexOf('/>', noticeAt));
+    expect(noticeJsx).toContain('programSlug={programSlug}');
+    expect(noticeJsx).toContain('tuitionCents={tuitionCents}');
   });
 
   it('is shown in the application form only when the applicant selects self-pay', () => {
@@ -75,10 +153,26 @@ describe('autopay-at-start disclosure (application, pre-deposit)', () => {
       path.resolve('apps/marketing/app/apply/student/StudentApplicationForm.tsx'),
       'utf-8',
     );
-    const noticeAt = src.indexOf('<AutopayRequirementNotice />');
+    const noticeAt = src.indexOf('<AutopayRequirementNotice');
     expect(noticeAt).toBeGreaterThan(-1);
     expect(src.slice(Math.max(0, noticeAt - 120), noticeAt)).toContain(
       "form.fundingSource === 'self_pay'",
+    );
+  });
+
+  it('is fed the application form\u2019s selected program and its canonical tuition', () => {
+    const src = fs.readFileSync(
+      path.resolve('apps/marketing/app/apply/student/StudentApplicationForm.tsx'),
+      'utf-8',
+    );
+    const noticeAt = src.indexOf('<AutopayRequirementNotice');
+    const noticeJsx = src.slice(noticeAt, src.indexOf('/>', noticeAt));
+    expect(noticeJsx).toContain('programSlug={form.program || undefined}');
+    expect(noticeJsx).toContain('tuitionCents={selectedTuitionCents}');
+    // The tuition is looked up from the canonical program options the server
+    // passed in — the same published program rows the applicant picked from.
+    expect(src).toContain(
+      "programOptions?.find((option) => option.value === form.program)?.price",
     );
   });
 

@@ -51,6 +51,29 @@ describe('canonical application program options (Dec 7, 2026 sweep fix)', () => 
     ]);
     expect(options).toEqual([{ slug: 'cna', title: 'CNA' }]);
   });
+
+  it('carries the program\u2019s canonical tuition through for program-aware disclosures', () => {
+    const options = toApplicationProgramOptions([
+      { slug: 'cna', title: 'CNA', kind: 'program', price: 2200 },
+      { slug: 'medical-assistant', title: 'Medical Assistant', kind: 'program', total_cost: 5000 },
+    ]);
+    expect(options).toEqual([
+      { slug: 'cna', title: 'CNA', price: 2200 },
+      { slug: 'medical-assistant', title: 'Medical Assistant', price: 5000 },
+    ]);
+  });
+
+  it('leaves price absent (never zero or invented) when the row carries none', () => {
+    const options = toApplicationProgramOptions([
+      { slug: 'welding', title: 'Welding', kind: 'program', price: null },
+      { slug: 'qma', title: 'QMA', kind: 'program', price: 0 },
+    ]);
+    expect(options).toEqual([
+      { slug: 'welding', title: 'Welding' },
+      { slug: 'qma', title: 'QMA' },
+    ]);
+    expect(fallbackApplicationProgramOptions().every((o) => o.price === undefined)).toBe(true);
+  });
 });
 
 describe('program registry dedupe (Dec 7, 2026 sweep fix)', () => {

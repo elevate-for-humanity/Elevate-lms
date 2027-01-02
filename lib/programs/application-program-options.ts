@@ -1,7 +1,19 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { catalogTuitionDollars } from '@/lib/programs/catalog-tuition';
 import { ALL_PROGRAMS } from '@/lib/programs/static-registry';
 
-export type ApplicationProgramOption = { slug: string; title: string };
+export type ApplicationProgramOption = {
+  slug: string;
+  title: string;
+  /**
+   * Canonical tuition in dollars (public.programs.price, via
+   * catalogTuitionDollars precedence), carried so the application can quote
+   * the selected program's own deposit/installment terms — e.g. the self-pay
+   * autopay disclosure. Absent when the row carries no price; surfaces then
+   * fall back to standard wording rather than guessing a figure.
+   */
+  price?: number;
+};
 
 /**
  * Canonical application program list (Dec 7, 2026 platform sweep, item 7).
@@ -78,6 +90,8 @@ type ProgramRow = {
   slug?: string | null;
   title?: string | null;
   kind?: string | null;
+  price?: number | string | null;
+  total_cost?: number | string | null;
 };
 
 /** A row is an application program unless it is explicitly a short course. */
@@ -95,7 +109,12 @@ export function toApplicationProgramOptions(
     const title = String(row.title ?? '').trim();
     if (!slug || !title || seen.has(slug) || !isApplicationProgramRow(row)) continue;
     seen.add(slug);
-    options.push({ slug, title: displayTitle(slug, title) });
+    const price = catalogTuitionDollars(row);
+    options.push({
+      slug,
+      title: displayTitle(slug, title),
+      ...(price > 0 ? { price } : {}),
+    });
   }
   return options;
 }
@@ -111,7 +130,7 @@ export async function loadApplicationProgramOptions(
 ): Promise<ApplicationProgramOption[] | null> {
   let query = client
     .from('programs')
-    .select('slug,title,kind')
+    .select('slug,title,kind,price,total_cost')
     .eq('is_active', true)
     .eq('published', true)
     .neq('status', 'archived')

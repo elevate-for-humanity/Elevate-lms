@@ -46,7 +46,7 @@ interface StudentApplicationFormProps {
   paymentSessionId?: string;
   initialFundingSource?: string;
   /** Canonical program list from the server (published DB programs). */
-  programOptions?: { value: string; label: string }[];
+  programOptions?: { value: string; label: string; price?: number }[];
 }
 
 type SubmissionResult = {
@@ -263,6 +263,12 @@ export default function StudentApplicationForm({
 
   const requiresWorkOne = form.fundingSource === 'wioa' || form.fundingSource === 'wrg';
   const isApprenticeship = form.program.includes('apprenticeship');
+  // Canonical tuition of the selected program, when this surface carries it
+  // (published DB program rows include price). The self-pay autopay
+  // disclosure quotes the program's own deposit/installment terms from it;
+  // when it is absent the notice falls back to the owner's standard wording.
+  const selectedProgramPrice = programOptions?.find((option) => option.value === form.program)?.price;
+  const selectedTuitionCents = selectedProgramPrice ? Math.round(selectedProgramPrice * 100) : undefined;
   // Owner rule (2026-11-28): workforce-funded applicants — apprentices
   // included — are never deposit-gated. Funded applications submit for
   // Admissions review; only self-pay enrollment requires verified payment.
@@ -764,7 +770,12 @@ export default function StudentApplicationForm({
               before any deposit is paid, that automatic payments and the
               signed recurring-payment paperwork are required after the
               deposit. Agency/program-funded applicants never see it. */}
-          {form.fundingSource === 'self_pay' ? <AutopayRequirementNotice /> : null}
+          {form.fundingSource === 'self_pay' ? (
+            <AutopayRequirementNotice
+              programSlug={form.program || undefined}
+              tuitionCents={selectedTuitionCents}
+            />
+          ) : null}
 
           {requiresWorkOne && (
             <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-5 text-amber-950">

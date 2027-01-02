@@ -102,7 +102,7 @@ export function compatibleVisualTask(requirement: string, action: string) {
   const requirementCoverage = matchedTerms.length / required.length;
   if (matchedTerms.length < Math.min(2, required.length) || requirementCoverage < 0.6) return null;
   return { matchMethod: 'task-compatible' as const, matchedTerms, requirementCoverage };
-}
+
 
 /** Persisted frame observations establish contextual coverage, not a complete procedure. */
 export function reviewedSceneEvidence(scene: any, asset: any) {
